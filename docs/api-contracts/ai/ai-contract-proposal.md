@@ -3,7 +3,9 @@
 Status: **Proposal: awaiting Architect approval** (A6-T1). Not binding until the Architect approves it and merges it into `initial-api-contracts.md` §8.
 Author: Agent 6 · Backend implementer: Agent 3 (A3-T7) · Frontend consumer: `@cat/ai-assistant` (A6-T0, A6-T2, A6-T3)
 Companion document: [`provider-recommendation.md`](./provider-recommendation.md) (provider, model, cost, privacy, prompt injection, evaluation; input to ADR-009)
-Last updated: 2026-11-21
+Last updated: 2026-11-21 (revision 2)
+
+**Revision 2 (2026-11-21), still a proposal.** Adds four intents requested for the initial assistant: `SUMMARIZE` (§9.6), `WORKSHEET` (§9.7), `MIND_MAP` (§9.8) and `TABLE` (§9.9). Mind maps and tables use only the existing AI allow-list (`text`, `shape`, `line`), so the canvas schema is unchanged. Changed sections: §3.1, §3.4, §7.5 (rule 8), §8.4, §9 (§9.6–§9.10), §12.2, §14 (CC-10), §16, §17, plus new fixtures. Nothing else changed from revision 1. The frontend mirrors this revision as **draft** types in `@cat/ai-assistant` (A6-T0).
 
 Every JSON block in this document that is preceded by a `fixture:` comment is a contract test fixture. A6-T0 uses them for parser and schema tests. Agent 3 may use them for controller and serialisation tests. Fixtures marked `invalid` must be **rejected**.
 
@@ -67,7 +69,11 @@ type AiIntent =
   | 'WORKED_EXAMPLE'      // generate a worked example onto the canvas (§9.2)
   | 'PRACTICE_QUESTIONS'  // create practice questions (§9.3)
   | 'LESSON_NOTES'        // summarise a board into lesson notes (§9.4)
-  | 'GENERAL';            // free-form follow-up in a conversation (§9.5)
+  | 'GENERAL'             // free-form follow-up in a conversation (§9.5)
+  | 'SUMMARIZE'           // summarise selected text, a page, or pasted text (§9.6; revision 2)
+  | 'WORKSHEET'           // a structured worksheet with a separate answer key (§9.7; revision 2)
+  | 'MIND_MAP'            // a mind map from text, placed on the canvas (§9.8; revision 2)
+  | 'TABLE';              // a table from text, placed on the canvas (§9.9; revision 2)
 
 type AiMessageRole = 'USER' | 'ASSISTANT';
 type AiMessageStatus = 'COMPLETE' | 'STREAMING' | 'FAILED' | 'CANCELLED';
@@ -152,11 +158,12 @@ type AiMessageOptions = {
   // World coordinates for the top-left of inserted content. The client computes it
   // from the viewport and engine geometry. It is a layout hint, not context.
   placement?: { x: number; y: number };   // finite, |x|,|y| <= 1_000_000
-  questionCount?: number;                 // PRACTICE_QUESTIONS only, integer 1..10, default 5
+  questionCount?: number;                 // PRACTICE_QUESTIONS: integer 1..10, default 5
+                                          // WORKSHEET: integer 1..20, default 10
 };
 ```
 
-Unknown fields in request bodies are rejected with `400 VALIDATION_FAILED`, so that a client cannot believe it sent something the server ignored. `questionCount` with any other intent is also a `400`.
+Unknown fields in request bodies are rejected with `400 VALIDATION_FAILED`, so that a client cannot believe it sent something the server ignored. `questionCount` with any intent other than `PRACTICE_QUESTIONS` or `WORKSHEET`, or outside that intent's range, is also a `400`.
 
 If no `title` is given, the server sets the title to the first 80 characters of the first user message, trimmed to a word boundary, or `"New conversation"` until there is one. Titles are never model-generated in v1.
 
@@ -703,6 +710,7 @@ The client validates every proposal with Zod **when it arrives** and again **whe
 5. `update`: the target exists, is on `proposal.pageId` and is not locked. The patch follows §7.4. The merged element passes the element schema.
 6. `delete`: the target exists, is on `proposal.pageId` and is not locked.
 7. Applying the whole proposal keeps the document within the schema invariants (at most 10,000 elements per page, at most 5 MB). The engine checks this in its transaction.
+8. The proposal is allowed for the intent of the USER message that produced it, and has no more operations than that intent's cap (§9.10). (Revision 2.)
 
 **On apply (A6-T3):**
 - All accepted operations are applied in one engine `transaction`, which is one undo step.
@@ -994,6 +1002,12 @@ Ink, images and PDF pages are counted but not interpreted. The assistant is told
 | `PRACTICE_QUESTIONS` | yes | yes | titles | yes | yes |
 | `LESSON_NOTES` | — | — | **all pages' text, in page order**: 24,000 in total, split evenly per page, with unused space passed on to later pages. This replaces the "selected", "rest of page" and "other pages" rows. | yes | no |
 | `GENERAL` | yes | yes | titles | yes | yes |
+| `SUMMARIZE` | yes | yes (when nothing is selected, the current page is the text to summarise) | titles | yes | no |
+| `WORKSHEET` | yes | yes | titles | yes | yes |
+| `MIND_MAP` | yes | yes | titles | yes | yes |
+| `TABLE` | yes | yes | titles | yes | yes |
+
+For `SUMMARIZE`, `MIND_MAP` and `TABLE` the source text is, in priority order: the selected elements; otherwise the text the user typed in the message (up to the 4,000-character message cap); otherwise the current page. Imported documents are **not** readable in v1 (§8.6: no PDF text and no image pixels), so "summarise a document" means summarising board text or pasted text. When the only content is ink, images or PDF pages, the reply says it cannot read them. See CC-10 for document text.
 
 ### 8.5 History
 
@@ -1039,6 +1053,224 @@ Each use case is a value of `intent`. The intent selects the system instructions
 ### 9.5 Follow-up (`GENERAL`)
 
 A free-form turn in an existing conversation, such as "make step 2 simpler". The output is text, with **at most one** proposal (inserts only, as in §7.2).
+
+### 9.6 Summarise text (`SUMMARIZE`, revision 2)
+
+- **Input:** the source text in §8.4 priority order: the selection, else text pasted into the message, else the current page.
+- **Output:** Markdown with a one-sentence gist followed by 3 to 7 key points. It names what it could not read (ink, images, PDF pages). The default length is at most about 200 words.
+- **Proposals:** none. The panel offers "Copy". Placing a summary on the board is a `GENERAL` follow-up ("put this on the board").
+
+<!-- fixture: post-message.request.summarize -->
+```json
+{
+  "text": "Summarise the selected notes in plain language.",
+  "intent": "SUMMARIZE",
+  "context": {
+    "boardId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e01",
+    "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02",
+    "selectedElementIds": ["0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e11"],
+    "lessonId": null
+  }
+}
+```
+
+### 9.7 Generate a worksheet (`WORKSHEET`, revision 2)
+
+- **Input:** a topic or a selection. `options.questionCount` is 1 to 20, default 10.
+- **Output:** a Markdown worksheet with fixed headings: *Title*, *Instructions*, then questions grouped under *Warm-up*, *Practice* and *Challenge*, and finally a separate *Answer key* section for the teacher. Question types are short answer, multiple choice (options labelled A to D) and fill in the blank.
+- **Proposals:** **exactly one**, containing the title, the instructions and the questions as `text` elements, optionally inside labelled `rectangle` frames per section. **Answers are never in the proposal**, as in §9.3. At most 60 operations.
+- Printing and exporting a worksheet file are out of scope for v1. The panel offers "Copy".
+
+<!-- fixture: post-message.request.worksheet -->
+```json
+{
+  "text": "A worksheet on equivalent fractions for Year 6, mixed question types.",
+  "intent": "WORKSHEET",
+  "context": {
+    "boardId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e01",
+    "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02",
+    "selectedElementIds": [],
+    "lessonId": "0193a0b3-4c2d-7e10-8b1a-6c0d2e3f4a01"
+  },
+  "options": { "placement": { "x": 0, "y": 900 }, "questionCount": 12 }
+}
+```
+
+### 9.8 Generate a mind map (`MIND_MAP`, revision 2)
+
+- **Input:** the source text in §8.4 priority order.
+- **Output:** a short text block naming the central idea and branches, followed by **exactly one** proposal:
+  - one central `ellipse` shape with the central idea as its `label`;
+  - 2 to 8 branch `rectangle` shapes with labels, arranged around the centre;
+  - optionally up to 4 child `rectangle` shapes per branch;
+  - one straight `line` (no arrowheads) from each parent's edge to each child's edge.
+  - Labels are at most 80 characters. At most 100 operations.
+- The model supplies only the tree (labels and nesting). The server computes the layout (§7.3), so a valid tree always yields a valid proposal.
+
+<!-- fixture: post-message.request.mind-map -->
+```json
+{
+  "text": "Make a mind map of the main ideas about fractions.",
+  "intent": "MIND_MAP",
+  "context": {
+    "boardId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e01",
+    "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02",
+    "selectedElementIds": [],
+    "lessonId": null
+  },
+  "options": { "placement": { "x": 0, "y": 0 } }
+}
+```
+
+<!-- fixture: proposal.mind-map (valid) -->
+```json
+{
+  "id": "0193a0c0-5a00-7c00-8a00-000000000108",
+  "summary": "Mind map: Fractions with 2 branches",
+  "boardId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e01",
+  "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02",
+  "baseRevision": 37,
+  "operations": [
+    {
+      "op": "insert",
+      "element": {
+        "id": "0193a0c0-5a00-7c00-8a00-000000000251",
+        "type": "shape",
+        "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02",
+        "index": "a2", "x": 0, "y": 0, "rotation": 0, "opacity": 1, "locked": false,
+        "shape": "ellipse", "width": 240, "height": 100,
+        "stroke": { "color": "#F2C94C", "width": 3, "dash": "solid" },
+        "fill": { "color": "#2E5240" },
+        "label": { "paragraphs": [{ "runs": [{ "text": "Fractions", "bold": true }] }] }
+      }
+    },
+    {
+      "op": "insert",
+      "element": {
+        "id": "0193a0c0-5a00-7c00-8a00-000000000252",
+        "type": "shape",
+        "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02",
+        "index": "a3", "x": 320, "y": -100, "rotation": 0, "opacity": 1, "locked": false,
+        "shape": "rectangle", "width": 220, "height": 70,
+        "stroke": { "color": "#FFFFFF", "width": 2, "dash": "solid" },
+        "fill": null,
+        "label": { "paragraphs": [{ "runs": [{ "text": "Equivalent fractions" }] }] }
+      }
+    },
+    {
+      "op": "insert",
+      "element": {
+        "id": "0193a0c0-5a00-7c00-8a00-000000000253",
+        "type": "shape",
+        "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02",
+        "index": "a4", "x": 320, "y": 130, "rotation": 0, "opacity": 1, "locked": false,
+        "shape": "rectangle", "width": 220, "height": 70,
+        "stroke": { "color": "#FFFFFF", "width": 2, "dash": "solid" },
+        "fill": null,
+        "label": { "paragraphs": [{ "runs": [{ "text": "Common denominators" }] }] }
+      }
+    },
+    {
+      "op": "insert",
+      "element": {
+        "id": "0193a0c0-5a00-7c00-8a00-000000000254",
+        "type": "line",
+        "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02",
+        "index": "a5", "x": 240, "y": 50, "rotation": 0, "opacity": 1, "locked": false,
+        "points": [0, 0, 80, -115], "curve": "straight",
+        "stroke": { "color": "#FFFFFF", "width": 2, "dash": "solid" },
+        "startArrow": "none", "endArrow": "none"
+      }
+    },
+    {
+      "op": "insert",
+      "element": {
+        "id": "0193a0c0-5a00-7c00-8a00-000000000255",
+        "type": "line",
+        "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02",
+        "index": "a6", "x": 240, "y": 50, "rotation": 0, "opacity": 1, "locked": false,
+        "points": [0, 0, 80, 115], "curve": "straight",
+        "stroke": { "color": "#FFFFFF", "width": 2, "dash": "solid" },
+        "startArrow": "none", "endArrow": "none"
+      }
+    }
+  ]
+}
+```
+
+### 9.9 Generate a table (`TABLE`, revision 2)
+
+- **Input:** the source text in §8.4 priority order, and the user's description of the columns ("a table of fraction, decimal and percentage").
+- **Output:** a text block that contains the same table as a Markdown (GFM) table, so the teacher can copy it, followed by **exactly one** proposal:
+  - an optional title `text` element above the table;
+  - one `rectangle` shape per cell, all cells in a row the same height and all cells in a column the same width, with the cell text as the `label`;
+  - header cells have bold labels and a fill from the server palette.
+  - At most 12 rows including the header, at most 6 columns, and at most 200 characters per cell. At most 80 operations.
+- Tables are made of ordinary shapes because canvas v1 has no table element. Editing a cell means editing that shape's label. A real table element would be a canvas schema change (not proposed in v1).
+
+<!-- fixture: post-message.request.table -->
+```json
+{
+  "text": "Make a table comparing fractions and decimals for the values on this page.",
+  "intent": "TABLE",
+  "context": {
+    "boardId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e01",
+    "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02",
+    "selectedElementIds": [],
+    "lessonId": null
+  },
+  "options": { "placement": { "x": 0, "y": 600 } }
+}
+```
+
+<!-- fixture: proposal.table (valid) -->
+```json
+{
+  "id": "0193a0c0-5a00-7c00-8a00-000000000109",
+  "summary": "Table: fractions and decimals (3 rows, 2 columns)",
+  "boardId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e01",
+  "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02",
+  "baseRevision": 37,
+  "operations": [
+    { "op": "insert", "element": { "id": "0193a0c0-5a00-7c00-8a00-000000000261", "type": "text", "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02", "index": "a2", "x": 0, "y": 590, "rotation": 0, "opacity": 1, "locked": false, "text": { "paragraphs": [{ "runs": [{ "text": "Fractions and decimals", "bold": true }] }] }, "width": 400, "fontFamily": "sans", "fontSize": 32, "color": "#FFFFFF", "align": "left" } },
+    { "op": "insert", "element": { "id": "0193a0c0-5a00-7c00-8a00-000000000262", "type": "shape", "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02", "index": "a3", "x": 0, "y": 640, "rotation": 0, "opacity": 1, "locked": false, "shape": "rectangle", "width": 200, "height": 48, "stroke": { "color": "#FFFFFF", "width": 2, "dash": "solid" }, "fill": { "color": "#2E5240" }, "label": { "paragraphs": [{ "runs": [{ "text": "Fraction", "bold": true }] }] } } },
+    { "op": "insert", "element": { "id": "0193a0c0-5a00-7c00-8a00-000000000263", "type": "shape", "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02", "index": "a4", "x": 200, "y": 640, "rotation": 0, "opacity": 1, "locked": false, "shape": "rectangle", "width": 200, "height": 48, "stroke": { "color": "#FFFFFF", "width": 2, "dash": "solid" }, "fill": { "color": "#2E5240" }, "label": { "paragraphs": [{ "runs": [{ "text": "Decimal", "bold": true }] }] } } },
+    { "op": "insert", "element": { "id": "0193a0c0-5a00-7c00-8a00-000000000264", "type": "shape", "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02", "index": "a5", "x": 0, "y": 688, "rotation": 0, "opacity": 1, "locked": false, "shape": "rectangle", "width": 200, "height": 48, "stroke": { "color": "#FFFFFF", "width": 2, "dash": "solid" }, "fill": null, "label": { "paragraphs": [{ "runs": [{ "text": "1/2" }] }] } } },
+    { "op": "insert", "element": { "id": "0193a0c0-5a00-7c00-8a00-000000000265", "type": "shape", "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02", "index": "a6", "x": 200, "y": 688, "rotation": 0, "opacity": 1, "locked": false, "shape": "rectangle", "width": 200, "height": 48, "stroke": { "color": "#FFFFFF", "width": 2, "dash": "solid" }, "fill": null, "label": { "paragraphs": [{ "runs": [{ "text": "0.5" }] }] } } },
+    { "op": "insert", "element": { "id": "0193a0c0-5a00-7c00-8a00-000000000266", "type": "shape", "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02", "index": "a7", "x": 0, "y": 736, "rotation": 0, "opacity": 1, "locked": false, "shape": "rectangle", "width": 200, "height": 48, "stroke": { "color": "#FFFFFF", "width": 2, "dash": "solid" }, "fill": null, "label": { "paragraphs": [{ "runs": [{ "text": "3/4" }] }] } } },
+    { "op": "insert", "element": { "id": "0193a0c0-5a00-7c00-8a00-000000000267", "type": "shape", "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02", "index": "a8", "x": 200, "y": 736, "rotation": 0, "opacity": 1, "locked": false, "shape": "rectangle", "width": 200, "height": 48, "stroke": { "color": "#FFFFFF", "width": 2, "dash": "solid" }, "fill": null, "label": { "paragraphs": [{ "runs": [{ "text": "0.75" }] }] } } }
+  ]
+}
+```
+
+### 9.10 Per-intent proposal rules (summary)
+
+| Intent | Proposals per reply | Max operations | Answers on the board |
+|---|---|---|---|
+| `EXPLAIN`, `LESSON_NOTES`, `SUMMARIZE` | 0 | — | — |
+| `WORKED_EXAMPLE` | exactly 1 (or 0 with `proposalsRejected: 1`) | 40 | n/a |
+| `PRACTICE_QUESTIONS` | exactly 1 (or 0 with `proposalsRejected: 1`) | 40 | never |
+| `WORKSHEET` | exactly 1 (or 0 with `proposalsRejected: 1`) | 60 | never |
+| `MIND_MAP` | exactly 1 (or 0 with `proposalsRejected: 1`) | 100 | n/a |
+| `TABLE` | exactly 1 (or 0 with `proposalsRejected: 1`) | 80 | n/a |
+| `GENERAL` | at most 1 | 40 | n/a |
+
+The client uses this table as a guard: a proposal for an intent that allows none, or over its operation cap, is rejected as `PROPOSAL_INVALID` (§7.5). This keeps one wrong server behaviour from reaching the canvas.
+
+<!-- fixture: post-message.request.invalid.question-count-wrong-intent (invalid: questionCount is only allowed with PRACTICE_QUESTIONS and WORKSHEET) -->
+```json
+{
+  "text": "Make a mind map.",
+  "intent": "MIND_MAP",
+  "context": {
+    "boardId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e01",
+    "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02",
+    "selectedElementIds": [],
+    "lessonId": null
+  },
+  "options": { "questionCount": 3 }
+}
+```
 
 ## 10. Failure modes
 
@@ -1229,7 +1461,7 @@ A conversation holds at most 100 messages (50 exchanges). The 101st `POST` retur
 
 ### 12.2 Proposed column additions (CC-6)
 
-- `ai_message.intent varchar(30) NULL` with a `CHECK` on the five values.
+- `ai_message.intent varchar(30) NULL` with a `CHECK` on the nine values (§3.1).
 - `ai_message.context jsonb NULL` holding the `AiContext` of USER messages.
 - `ai_message.error_code varchar(50) NULL`.
 - `ai_message.finish_reason varchar(20) NULL`.
@@ -1275,6 +1507,7 @@ These do not change any approved document yet. They need Architect approval thro
 | CC-7 | Canvas schema clarifications: (a) define `x` and `y` for a `group` element (for example, the top-left of the members' union bounds) before AI may emit groups; (b) when `teaching-tools/math` is approved, decide whether it joins the AI allow-list. No change is needed for v1. | Canvas schema §4.6, §4.7 | Later |
 | CC-8 | Fallback only if Agent 3 finds disconnect detection unreliable behind the production proxy: `POST /api/v1/ai/conversations/{id}/messages/{messageId}/cancel` → `202`. The client would call it in addition to aborting. | API §8 shape | Only if Q1 is answered "no" |
 | CC-9 | Later: recording proposal outcomes (accepted, rejected, partial) for evaluation and history, and model-based summarisation of long history. | API §8 | Later (A6-T3 or after) |
+| CC-10 | Later: summarising imported documents. Needs PDF text extraction (after A5-T3) and an amendment to §8.6, which today excludes PDF text from prompts for privacy and cost reasons. Until then `SUMMARIZE` covers board text and pasted text only (§8.4). | API §8, §8.6, `asset` module | Later (revision 2) |
 
 ## 15. Open questions for Agent 3
 
@@ -1302,6 +1535,7 @@ Each question has a proposed answer. The acceptance criterion "Agent 3 confirms 
 - Vision (reading ink, images and PDF pages) is out of scope for v1. The assistant is told such content exists and is unreadable.
 - `LESSON_NOTES` cannot save into the lesson in v1. "Copy" only.
 - No conversation deletion until CC-4 is approved.
+- `SUMMARIZE` cannot read imported PDFs or images (CC-10). Worksheets cannot be printed or exported as files in v1. Tables are grids of shapes, not a table element (§9.9).
 - No resumable streams. A dropped connection means retrying the message.
 - The v1 server emits only `insert` operations (§7.2).
 - The exact system prompts, the canvas tool schema and the provider adapter are backend internals for A3-T7. Their behaviour is covered by the evaluation set in `provider-recommendation.md` §7.
@@ -1314,10 +1548,13 @@ Each question has a proposed answer. The acceptance criterion "Agent 3 confirms 
 | `list-conversations.response` | §4.2 | yes |
 | `get-conversation.response` | §4.3 | yes |
 | `post-message.request.{worked-example, explain, practice-questions, lesson-notes, general}` | §4.4 | yes |
+| `post-message.request.{summarize, worksheet, mind-map, table}` | §9.6–§9.9 | yes |
+| `post-message.request.invalid.question-count-wrong-intent` → `400` / client validation error | §9.10 | no |
 | `event.delta`, `event.done`, `event.error` (and `event.proposal`, defined by reference) | §5.4 | yes |
 | `stream.worked-example`, `stream.provider-error`, `stream.unknown-event-and-multiline` | §5.5 | yes |
 | `stream.invalid.delta-missing-text` → `PROTOCOL_ERROR`; `stream.invalid.truncated` → `STREAM_INTERRUPTED` | §5.5 | no |
 | `proposal.worked-example`, `proposal.practice-questions`, `proposal.update-delete` | §7.7 | yes |
+| `proposal.mind-map`, `proposal.table` | §9.8, §9.9 | yes |
 | `proposal.invalid.{bad-colour, patch-changes-type, page-mismatch, disallowed-type}` | §7.7 | no |
 | `problem.{rate-limited.daily, rate-limited.per-minute, feature-disabled, conflict.stream-in-progress, validation.selection, not-found}` | §10.1 | yes |
 

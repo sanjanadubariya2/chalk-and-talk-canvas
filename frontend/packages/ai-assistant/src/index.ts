@@ -1,1 +1,62 @@
-export {};
+// Public entry point of @cat/ai-assistant. Protocol types are DRAFTS of the unapproved AI
+// contract proposal (docs/api-contracts/ai/ai-contract-proposal.md, revision 2).
+
+export * from './protocol/schemas';
+export * from './protocol/errors';
+export type { CanvasDocumentView, CanvasElement } from './protocol/canvas-draft';
+
+export { SseParser, type SseMessage } from './sse/sse-parser';
+export {
+  AiStreamDecoder,
+  type AiStreamItem,
+  type StreamDecoderOptions,
+} from './sse/stream-decoder';
+
+export {
+  validatePostMessageRequest,
+  validateCreateConversationRequest,
+  type RequestCheck,
+} from './validation/request-validation';
+export {
+  parseProposal,
+  validateProposalAgainstDocument,
+  type ProposalCheck,
+  type ProposalIssue,
+} from './validation/proposal-validation';
+
+export {
+  reviewProposal,
+  buildApplyPlan,
+  describeOperation,
+  type ApplyPlan,
+  type DocumentSnapshot,
+  type OperationPreview,
+  type ProposalCanvasPort,
+  type ProposalReview,
+} from './proposal/proposal-review';
+
+export type {
+  AiAssistantClient,
+  AiClientMode,
+  AiHttpTransport,
+  ListConversationsParams,
+  RequestOptions,
+} from './client/types';
+export { createHttpAiClient, type HttpAiClientOptions } from './client/http-client';
+export { createDemoAiClient, DEMO_NOTICE, type DemoAiClientOptions } from './demo/demo-client';
+
+export {
+  panelReducer,
+  initialPanelState,
+  type PanelEvent,
+  type PanelState,
+  type PanelStatus,
+} from './state/panel-machine';
+export { createAssistantSession, type AssistantSession } from './state/assistant-session';
+
+export {
+  AssistantPanel,
+  type AssistantContext,
+  type AssistantPanelProps,
+} from './ui/AssistantPanel';
+export { SafeMarkdown } from './ui/SafeMarkdown';
