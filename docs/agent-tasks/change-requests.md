@@ -62,5 +62,33 @@ A3-T7 (AI backend) must not start until the contract is approved.
 | ID | Requester | Affected contract | Reason | Compatibility impact | Decision | Implementation owner |
 |---|---|---|---|---|---|---|
 | CR-A3-1 | Agent 3 (also AI §15 Q12) | API §1 `code` list | CSRF rejections (`403`) have no stable code. | Additive. No other `403` exists, because owner-only access returns `404`. | **Approved, pending Agent 3's confirmation**: `CSRF_INVALID` | Architect (API §1), Agent 3 (A3-T1 baseline), Agent 1 (`apiFetch` re-primes CSRF and retries once) |
-| CR-A3-2 | Agent 3 | API §1 problem `type` URIs | Only the `validation` type is defined. | Documents existing practice. | **Approved**: `https://chalkandtalk.app/problems/<kebab-case of code>`, for example `rate-limited` or `not-found` | Architect, Agent 3 |
+| CR-A3-2 | Agent 3 | API §1 problem `type` URIs | Only the `validation` type is defined. | Documents existing practice. A pure kebab-case rule would break the approved §1 example (`VALIDATION_FAILED` → `/problems/validation`). | **Approved (revised 2026-11-22 after Agent 3's Q12 answer)**: an explicit slug per code, listed in API §1, under `https://chalkandtalk.app/problems/`. For example `validation`, `internal`, `not-found`, `rate-limited`, `csrf-invalid`. | Architect (API §1 table), Agent 3 |
 | CR-A3-3 | Agent 3 | API §1, §4 | `405`, `422` and `428` (missing `If-Match`) have no stable codes. | Additive. | **Open**, to be decided in the A3-T1 review | Architect |
+
+### Agent 3's answers to AI contract §15 (received 2026-11-22)
+
+9 confirmed, 5 amended, 0 blockers. They are based on the `agent-3/backend` working tree: Spring Boot 4.2.0, Modulith 2.2.0, Security 7.2, Spring Session JDBC, Jackson 3, Tomcat on virtual threads. The contract-side acceptance criterion "Agent 3 confirms the contract is implementable with no open questions" is **met**, subject to the Q1 proxy check below.
+
+| Q | Answer | Architect decision |
+|---|---|---|
+| Q1 | Confirm. Uses `SseEmitter` with write errors and `onError`/`onCompletion`; the heartbeat is the detection bound. `spring.mvc.async.request-timeout` must be greater than `AI_REQUEST_TIMEOUT_SECONDS` (about 150 s). No production proxy config exists yet, so behaviour behind the proxy is unverified. | Accepted. **Gate:** verify disconnect detection behind the production proxy before `features.ai` is `true` in any shared environment. CC-8 remains the fallback. |
+| Q2 | Amend. Session handling is safe (12 h timeout, no buffering filters). The security context and the MDC `requestId` are thread-local, so they are unavailable on async or provider threads. | Accepted. Revision 3 adds this to §6: the `ai` module captures `ownerId` and `requestId` at request start and passes them explicitly. |
+| Q3 | Amend. `board.api` `BoardDocumentQuery.findCurrent(boardId, ownerId)` → `Optional<CurrentDocument(JsonNode, long revision)>` (Jackson 3 types), built in A3-T3. | Accepted |
+| Q4 | Confirm, including the soft-deleted-course rule. Built in A3-T5. | Accepted |
+| Q5 | Amend. Possible once AR-T2 exposes `$defs/Element`. The networknt validator is Jackson 2 based, so Agent 3 picks a Jackson 3 validator or re-parses for validation only. Invariant 4 is added for "base document plus proposal". | Accepted. The Jackson 3 validator choice is recorded in the A3-T3 PR. |
+| Q6 | Confirm. In-memory limiter with the limitation documented; daily usage upserted with `ON CONFLICT`; concurrency slot released in `finally`. | Accepted |
+| Q7 | Confirm | Accepted |
+| Q8 | Confirm. Depends on the provider until ADR-009 is decided. | Accepted |
+| Q9 | Confirm. Bounds come from points for strokes and lines, from width/height otherwise; groups are skipped. | Accepted |
+| Q10 | Confirm. Compression is off, `Cache-Control: no-cache` and `X-Accel-Buffering: no` are sent, and proxy config arrives with the production proxy. | Accepted |
+| Q11 | Amend. `BoardDeleted` is published synchronously and no event-publication registry exists. Proposes a synchronous `@EventListener` in the same transaction for v1. | Accepted for v1. A durable `@ApplicationModuleListener` (`spring-modulith-starter-jdbc`) is deferred until a second asynchronous consumer exists. |
+| Q12 | Amend. `CSRF_INVALID` is straightforward, but kebab-case-of-code does not match `validation` or `internal`. | Accepted. CR-A3-2 is revised to explicit slugs. |
+| Q13 | Confirm. Startup runner plus `@Scheduled` every 10 minutes, as an idempotent conditional `UPDATE`. | Accepted |
+| Q14 | Confirm. The stub is `@Profile("test")`, and startup fails fast if `stub` is configured outside the test profile. | Accepted |
+
+**Additions to CC-6 from Agent 3's §11 and §12 flags (approved):**
+- (d) Enforce one stream per conversation in the database with a partial unique index on `ai_message (conversation_id) WHERE status = 'STREAMING'`. It also serves the §6.1 cleanup query and keeps `CONVERSATION_FULL` race-free.
+- (e) Add an index on `ai_usage_daily (usage_date)` for the optional service-wide quota.
+- (f) The migration order is curriculum before AI (already in CC-6 (a)).
+
+**Migration numbering:** database design §4 assigns numbers in merge order. Board tables may therefore take V003 if A3-T3 merges before A3-T4, and the §4 table is updated in that PR. This corrects the Architect's earlier note that asked for V004. Agent 3's CR-004, written on its branch, is merged into this log when that branch integrates.
