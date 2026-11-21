@@ -1,0 +1,155 @@
+# Initial API Contracts: v1
+
+Status: §2–§6 **Approved**. §7 Curriculum is **Approved (draft for phase 3)**. §8 AI is a **Placeholder** that Agent 6 must propose and the Architect must approve.
+Owner: Lead Architect · Backend implementer: Agent 3 · Frontend consumer: `@cat/api-client` plus the feature packages
+
+## 1. Conventions
+
+- **Base path:** `/api/v1`. JSON is UTF-8. Field names are `camelCase`. Timestamps are ISO-8601 UTC strings. IDs are UUID strings.
+- **Authentication:** a session cookie (`SESSION`, HttpOnly). Every endpoint except those marked *public* requires authentication. If the user is not authenticated, the API returns `401`.
+- **CSRF:** every state-changing request (POST, PUT, PATCH, DELETE) must send an `X-XSRF-TOKEN` header that matches the `XSRF-TOKEN` cookie. `GET /api/v1/auth/csrf` primes the cookie.
+- **Ownership:** a resource the caller does not own returns `404`.
+- **Errors:** `application/problem+json` (RFC 9457):
+  ```json
+  { "type": "https://chalkandtalk.app/problems/validation", "title": "Validation failed",
+    "status": 400, "detail": "title must not be blank", "instance": "/api/v1/boards",
+    "code": "VALIDATION_FAILED", "errors": [{ "field": "title", "message": "must not be blank" }],
+    "requestId": "..." }
+  ```
+  Stable `code` values: `VALIDATION_FAILED`, `UNAUTHENTICATED`, `NOT_FOUND`, `CONFLICT`, `REVISION_MISMATCH`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `RATE_LIMITED`, `FEATURE_DISABLED`, `INTERNAL_ERROR`.
+- **Pagination:** query parameters `?page=0&size=20` (size at most 100). The response looks like this:
+  ```json
+  { "items": [...], "page": 0, "size": 20, "totalItems": 42 }
+  ```
+- **OpenAPI:** springdoc exports the specification to `contracts/openapi/openapi.json`. Frontend types are generated from it. This Markdown document is the approval source. If the two disagree, the code is wrong.
+
+## 2. System
+
+### `GET /api/v1/system/capabilities`: *public*
+
+```json
+{ "canvasSchemaVersion": 1,
+  "features": { "ai": false, "curriculum": false, "pdfImport": false, "revisions": false },
+  "limits": { "maxDocumentBytes": 5242880, "maxImageBytes": 20971520, "maxPdfBytes": 52428800 } }
+```
+
+The frontend uses `features` to hide or disable modules honestly. A feature is `true` only when its backend is implemented and configured. For example, `ai` is `true` only when a provider key is present.
+
+### Health checks
+
+`GET /actuator/health` is *public* and returns `{ "status": "UP" }`.
+
+## 3. Auth
+
+| Method and path | Request | Response |
+|---|---|---|
+| `GET /auth/csrf` *public* | — | `204`. Sets the `XSRF-TOKEN` cookie. |
+| `POST /auth/register` *public* | `{ email, password, displayName }` | `201` with `User`. Starts a session. |
+| `POST /auth/login` *public* | `{ email, password }` | `200` with `User`. Rotates the session ID. |
+| `POST /auth/logout` | — | `204`. Invalidates the session. |
+| `GET /auth/me` | — | `200` with `User`, or `401` |
+
+```ts
+type User = { id: string; email: string; displayName: string; role: 'TEACHER' | 'ADMIN'; createdAt: string };
+```
+
+Validation:
+- `email` must be RFC 5322-ish and at most 320 characters.
+- `password` must be 12–128 characters.
+- `displayName` must be 1–100 characters after trimming.
+
+`register` returns `409 CONFLICT` if the email is already taken. `login` returns `401` with a generic message for any failure. After 10 failures in 15 minutes for one email or IP, it returns `429`.
+
+## 4. Boards
+
+```ts
+type BoardSummary = { id: string; title: string; createdAt: string; updatedAt: string; revision: number; thumbnailUrl: string | null };
+type Board = BoardSummary & { pageCount: number };
+```
+
+| Method and path | Request | Response |
+|---|---|---|
+| `GET /boards?page&size&q` | `q` is an optional case-insensitive title search | `200` with `Page<BoardSummary>`, newest `updatedAt` first |
+| `POST /boards` | `{ title }` (1–200 characters) | `201` with `Board`. The server creates an initial document: 1 empty page with the default background, revision 1. |
+| `GET /boards/{id}` | — | `200` with `Board` |
+| `PATCH /boards/{id}` | `{ title? }` | `200` with `Board` |
+| `DELETE /boards/{id}` | — | `204` (soft delete). Publishes a `BoardDeleted` event. |
+| `POST /boards/{id}/duplicate` | `{ title? }` | `201` with `Board` (phase 2) |
+
+### Canvas document
+
+| Method and path | Request | Response |
+|---|---|---|
+| `GET /boards/{id}/document` | — | `200` with `CanvasDocument` (schema doc). Header `ETag: "<revision>"`. |
+| `PUT /boards/{id}/document` | `CanvasDocument`, header `If-Match: "<revision>"` (required) | `200` with `{ revision: number, updatedAt: string }` and a new `ETag` |
+
+The `PUT` returns these errors:
+- `412 REVISION_MISMATCH` if the revision is stale. The body includes `currentRevision`. The client must not overwrite blindly. In phase 1 it shows "This board was changed elsewhere", with options to reload or save as a copy.
+- `428` if `If-Match` is missing.
+- `400 VALIDATION_FAILED` if the document fails schema validation or the invariants.
+- `413 PAYLOAD_TOO_LARGE` if the document exceeds 5 MB.
+- `422` if the `schemaVersion` is not the current one.
+
+Revisions (phase 2):
+- `GET /boards/{id}/revisions` returns `Page<{ revision, createdAt }>`.
+- `GET /boards/{id}/revisions/{rev}` returns the `CanvasDocument`.
+- `POST /boards/{id}/revisions/{rev}/restore` returns `{ revision }`.
+
+## 5. Assets
+
+```ts
+type Asset = { id: string; kind: 'IMAGE' | 'PDF' | 'MODEL_3D'; mimeType: string; byteSize: number;
+  originalFilename: string; status: 'PENDING' | 'READY' | 'FAILED'; width: number | null; height: number | null;
+  pageCount: number | null; contentUrl: string; createdAt: string };
+```
+
+| Method and path | Request | Response |
+|---|---|---|
+| `POST /assets` | `multipart/form-data` with a `file` field | `201` with `Asset`. The server checks the MIME type against the allow-list using magic bytes, enforces the size limits, computes the sha256 and extracts width and height (images) or page count (PDFs). |
+| `GET /assets/{id}` | — | `200` with `Asset` |
+| `GET /assets/{id}/content` | supports `Range` | streams the bytes with `Content-Type`, `Cache-Control: private, max-age=31536000, immutable`, `X-Content-Type-Options: nosniff` and `ETag` |
+| `DELETE /assets/{id}` | — | `204`. The asset is marked `DELETED`. Boards that reference it render a "missing asset" placeholder. |
+
+`POST /assets` returns `415 UNSUPPORTED_MEDIA_TYPE` or `413 PAYLOAD_TOO_LARGE` on failure. `contentUrl` is always `/api/v1/assets/{id}/content`, a same-origin URL that sends the session cookie.
+
+## 6. Shared response examples
+
+`GET /boards` returns:
+
+```json
+{ "items": [ { "id": "0193…", "title": "Week 3 — Fractions", "createdAt": "2026-11-20T09:00:00Z",
+  "updatedAt": "2026-11-21T08:12:44Z", "revision": 37, "thumbnailUrl": null } ],
+  "page": 0, "size": 20, "totalItems": 1 }
+```
+
+## 7. Curriculum (phase 3; approved draft, confirmed in A3-T5 and A5-T1)
+
+```ts
+type Course = { id; title; description; subject: string | null; gradeLevel: string | null; unitCount: number; createdAt; updatedAt };
+type Unit = { id; courseId; title; position: number; lessons: LessonSummary[] };
+type LessonSummary = { id; title; position: number; boardId: string | null; durationMinutes: number | null };
+type Lesson = LessonSummary & { unitId; objectives: string; notes: string; resources: LessonResource[] };
+type LessonResource = { id; assetId; label; position; asset: Asset };
+```
+
+| Method and path | Purpose |
+|---|---|
+| `GET /courses?page&size` · `POST /courses` · `GET/PATCH/DELETE /courses/{id}` | Course CRUD |
+| `GET /courses/{id}/outline` | Course with its units and lesson summaries, in order |
+| `POST /courses/{id}/units` · `PATCH/DELETE /units/{id}` | Unit CRUD |
+| `PUT /courses/{id}/units/order` with `{ unitIds: string[] }` | Reorder units. The list must contain exactly the course's units. |
+| `POST /units/{id}/lessons` · `GET/PATCH/DELETE /lessons/{id}` | Lesson CRUD |
+| `PUT /units/{id}/lessons/order` with `{ lessonIds }` | Reorder lessons |
+| `POST /lessons/{id}/board` | Create a board linked to the lesson. Returns `Board`. |
+| `PUT /lessons/{id}/board` with `{ boardId \| null }` | Link or unlink an existing board |
+| `POST /lessons/{id}/resources` with `{ assetId, label }` · `DELETE /lessons/{id}/resources/{resourceId}` | Lesson resources |
+
+## 8. AI (phase 4; placeholder, not approved)
+
+Agent 6 proposes this section in `docs/api-contracts/ai/ai-contract-proposal.md` (A6-T1). The Architect approves it before Agent 3 implements it. The constraints the proposal must satisfy:
+
+- Use the shape `POST /ai/conversations`, `GET /ai/conversations`, `GET /ai/conversations/{id}` and `POST /ai/conversations/{id}/messages`. The last one streams the response as `text/event-stream` with typed events (`delta`, `proposal`, `done` and `error`).
+- Requests carry an explicit, user-visible context: board ID, page ID, an optional selection of element IDs and an optional lesson ID. The server fetches the context and never trusts client-sent document content for authorisation.
+- Canvas changes come back as a `CanvasProposal { id, summary, operations: ({op:'insert', element} | {op:'update', id, patch} | {op:'delete', id})[] }`. The operations use canvas schema v1 types. The client validates them with Zod and applies them only when the user accepts.
+- If AI is disabled or unconfigured, every endpoint returns `503 FEATURE_DISABLED` and `capabilities.features.ai` is `false`.
+- Per-user rate limits and daily token quotas apply (`429 RATE_LIMITED`).
