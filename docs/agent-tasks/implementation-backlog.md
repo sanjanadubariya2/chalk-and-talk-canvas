@@ -18,10 +18,14 @@ Task details live in the `agent-N-*.md` files. Every task follows the CLAUDE.md 
 
 | ID | Title | Owner | Depends on | Milestone | Status |
 |---|---|---|---|---|---|
-| AR-T0 | Engineering foundation docs (this initialisation) | Architect | — | M0 | In review |
-| **A1-T1** | Frontend workspace scaffold, lint boundaries, test harness | Agent 1 | — | M0 | **Ready** |
-| **A3-T1** | Backend scaffold, Modulith, Flyway, docker-compose, capabilities | Agent 3 | — | M0 | **Ready** |
-| **A6-T1** | AI contract proposal and provider recommendation (docs) | Agent 6 | — | M4 (started early) | **Ready** |
+| AR-T0 | Engineering foundation docs (this initialisation) | Architect | — | M0 | Done |
+| **A1-T1** | Frontend workspace scaffold, lint boundaries, test harness | Agent 1 | — | M0 | **In progress (Wave 1)** |
+| **A3-T1** | Backend scaffold, Modulith, Flyway, docker-compose, security baseline, capabilities | Agent 3 | — | M0 | **In progress (Wave 1)** |
+| **A6-T1** | AI contract proposal and provider recommendation (docs) | Agent 6 | — | M4 (started early) | **In progress (Wave 1)** |
+| A1-T5 | Routing, providers, responsive app shell, `apiFetch` foundations (no auth) | Agent 1 | A1-T1, A1-T2 (themes) | M1 | Blocked |
+| A4-T6 | Calculator and scientific calculator (engine + widgets) | Agent 4 | A1-T1 (A1-T2 for UI) | M3 (started early) | Blocked |
+| A5-T0 | Curriculum package: catalogue structures, filtering, PDF reader foundations | Agent 5 | A1-T1 | M3 (started early) | Blocked |
+| A6-T0 | AI package: draft request/response types, SSE parser, panel state model | Agent 6 | A1-T1, A6-T1 draft | M4 (started early) | Blocked |
 | AR-T1 | CI pipeline: frontend lint, typecheck, test, build; backend test; secret scan; OpenAPI freshness | Architect | A1-T1, A3-T1 | M0 | Blocked |
 | AR-T2 | `@cat/contracts` package and `canvas-document.schema.json` (reviews the A2-T2 contracts PR) | Architect + Agent 2 | A1-T1 | M0 | Blocked |
 | A2-T1 | Renderer spike: PixiJS vs Konva (gates ADR-004) | Agent 2 | A1-T1 | M2 | Blocked |
@@ -53,16 +57,30 @@ Task details live in the `agent-N-*.md` files. Every task follows the CLAUDE.md 
 | AR-T4 | Performance budgets in CI (bundle size, canvas benchmark) | Architect + Agents 1 and 2 | A2-T2 | M5 | Blocked |
 | AR-T5 | Security review (authz matrix, upload fuzzing, XSS, dependency audit) and accessibility audit | Architect | M4 | M5 | Blocked |
 
-## What can start now, in parallel
+## Delivery waves
 
-1. **Agent 1: A1-T1.** Everything frontend unblocks from here.
-2. **Agent 3: A3-T1, then A3-T2.**
-3. **Agent 6: A6-T1.** This is documentation only, and gives the AI contract a long lead time.
-4. **Agents 2, 4 and 5:** read the contracts and prepare.
-   - Agent 2 can draft the spike plan in `docs/modules/canvas-engine/`.
-   - Agent 4 can draft the catalogue.
-   - Agent 5 can review curriculum contract §7 and raise change requests.
-   - All three start coding once A1-T1 merges.
+A wave starts when its entry condition is on `main`. Within a wave, agents work in parallel in their own worktrees.
+
+| Wave | Entry condition | Tasks |
+|---|---|---|
+| **Wave 1** (started 2026-11-21) | Architecture approved | A1-T1, A3-T1, A6-T1 |
+| **Wave 2**: independent package scaffolding | A1-T1 merged to `main` | A2-T1 (spike), A4-T6 + A4-T1 geometry core and catalogue, A5-T0, A6-T0, A1-T2 |
+| **Wave 3** | A1-T2 and A3-T1 merged | A1-T5, A3-T2, A4-T1 timer widget, A4-T6 widgets, A6-T2 (disabled-state panel) |
+| Wave 4+ | Per the dependency column above | Remaining backlog in priority order |
+
+## Coordination protocol
+
+1. **Spec first.** An agent starts a task only when it has a task section in its `agent-N-*.md` file with scope and acceptance criteria. If something is ambiguous, the agent asks the Architect rather than guessing.
+2. **Own paths only.** Agents work only in their worktree and their owned paths. Shared dependency or root configuration changes go through Agent 1 and the Architect, as a change request.
+3. **Tests.** All meaningful functionality has tests. Spike code is the only exception, and it must be reproducible.
+4. **Completion report.** Before requesting review, the agent writes a report in its PR description (or in `docs/modules/<area>/reports/<task-id>.md` when there is no PR yet) with:
+   - the task ID and a summary of what changed
+   - each acceptance criterion with evidence (command and output, or test name)
+   - the commands to run, build and test
+   - files changed outside owned paths (should be none) and any change requests raised
+   - known gaps, stubs and follow-ups, stated plainly
+5. **Review and integration.** The Architect reviews independently, runs the checks, and merges to `main` only when they pass and `main` still starts. Agents then rebase.
+6. **Contracts.** No contract changes without an approved `contract-change`. Draft types for unapproved contracts stay package-local and are marked as drafts.
 
 ## Open decisions
 
@@ -72,3 +90,4 @@ Task details live in the `agent-N-*.md` files. Every task follows the CLAUDE.md 
 | ADR-009 | AI provider and model | Architect, with the A6-T1 recommendation | Before A3-T7 |
 | Proposed `customType`s | function-graph, model-3d, math data schemas | Architect, from the A4-T1 catalogue | During A4-T1 |
 | Product name | The initial commit says "PrinceBoard"; the docs use "Chalk-and-Talk Canvas" | Product owner | Before A1-T2 (branding) |
+| Textbook metadata source | Which verified, authorised source supplies textbook catalogue records, under what licence, and whether it needs a backend API contract | Product owner + Architect | Before A5-T0 ships any records (A5-T0 itself ships none) |

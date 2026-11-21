@@ -12,7 +12,43 @@ Read first: `CLAUDE.md`, `canvas-document-schema.md` §4.7, `module-boundaries.m
 
 ---
 
-## A4-T1: Tool catalogue, geometry core and timer widget (start after A1-T1; no engine dependency)
+**Wave plan:**
+- **Wave 2** (after A1-T1 merges): confirm the A1-T1 package skeleton, then A4-T6 calculator engines, and the A4-T1 catalogue and geometry core ("prepare measurement tools").
+- **Wave 3** (after A1-T2): calculator widgets and the timer widget.
+- **Canvas integration** (A4-T2 onward) waits for the Architect-approved plugin API from A2-T3. Do not integrate with the canvas before then.
+
+---
+
+## A4-T6: Calculator and scientific calculator (Wave 2 engine; Wave 3 widgets)
+
+**Objective:** classroom calculators that teachers can open on a board, with an evaluation core that is correct and safe.
+
+**Scope:**
+- A pure TypeScript engine in `src/calculator/`, with no DOM or renderer dependencies:
+  - A basic calculator state machine: digits, decimal point, the four operations, percent, sign change, clear and clear entry, and the usual chaining semantics. Document them.
+  - A scientific expression evaluator built on a tokenizer and parser: precedence, parentheses, unary minus, powers, roots, `sin`/`cos`/`tan` and their inverses, `ln`/`log`, factorial, `π` and `e`, degree and radian modes, and memory functions.
+  - **No `eval`, `Function` or dynamic code execution.** Invalid input returns a typed error result. It never throws to the UI.
+  - Floating-point display rules that are documented, for example rounding to 12 significant digits so `0.1 + 0.2` displays `0.3`.
+- Widgets (Wave 3, needs A1-T2): basic and scientific calculator panels built only from `@cat/ui`, fully keyboard-operable, with an accessible live region for the result. They are exported as slot contributions behind the `teachingTools` flag. Calculators are not persisted to the document (a *tool or overlay* in catalogue terms).
+- Add both calculators to the A4-T1 catalogue.
+
+**Dependencies:** A1-T1 for the engine. A1-T2 for the widgets.
+
+**Acceptance criteria:**
+- The evaluator matches a table of reference results to 1e-10 relative error, including precedence and degree/radian cases.
+- Malformed expressions, division by zero and domain errors (for example `sqrt(-1)`, `ln(0)`) return clear typed errors.
+- A lint or test check confirms the calculator source contains no `eval` or `new Function`.
+- The widgets work with keyboard only and pass an axe check.
+
+**Tests required:**
+- Exhaustive unit tests for the tokenizer, parser, evaluator and basic calculator state machine.
+- RTL tests and an axe check for the widgets (Wave 3).
+
+**Definition of done:** CLAUDE.md DoD.
+
+---
+
+## A4-T1: Tool catalogue, geometry core and timer widget (Wave 2 for catalogue and geometry; Wave 3 for the timer UI; no engine dependency)
 
 **Objective:** deliver the parts of teaching tools that do not depend on the engine, and design the rest.
 

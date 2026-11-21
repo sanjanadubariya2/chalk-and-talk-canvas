@@ -9,7 +9,9 @@ Read first: `CLAUDE.md`, `docs/architecture/canvas-document-schema.md`, `system-
 
 ---
 
-## A2-T1: Renderer spike and benchmark (start immediately; gates ADR-004)
+**Wave plan:** Wave 2 (after A1-T1 merges): A2-T1. Do not build engine core (A2-T2) or finalise the renderer before the Architect records the ADR-004 decision.
+
+## A2-T1: Renderer spike and benchmark (Wave 2; gates ADR-004)
 
 **Objective:** confirm or reverse the provisional choice of PixiJS v8 with evidence.
 
@@ -24,6 +26,7 @@ Read first: `CLAUDE.md`, `docs/architecture/canvas-document-schema.md`, `system-
 - Test on a mid-range laptop and on the lowest-spec device available. Record the hardware for each.
 - Record the method and results in `docs/modules/canvas-engine/renderer-spike.md`.
 - Write a one-paragraph recommendation.
+- **Record only measured numbers.** Automated runs in headless or software-rendered browsers are labelled as such and are not representative of GPU performance. Rows for devices that have not been measured stay empty with "not yet measured". The ADR-004 gate stays open until at least one real-hardware run is recorded.
 
 **Dependencies:** A1-T1, for the workspace skeleton.
 

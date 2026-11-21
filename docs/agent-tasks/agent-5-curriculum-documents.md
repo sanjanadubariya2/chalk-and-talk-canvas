@@ -7,6 +7,45 @@ Read first: `CLAUDE.md`, API contracts §5 and §7, `canvas-document-schema.md` 
 
 ---
 
+**Wave plan:**
+- **Wave 2** (after A1-T1 merges): A5-T0.
+- **Canvas insertion** (A5-T2, A5-T3) waits for the Architect-approved plugin API from A2-T3.
+
+---
+
+## A5-T0: Curriculum package foundations: catalogue structures, filtering and PDF reader (Wave 2)
+
+**Objective:** the data model and logic the curriculum UI and PDF import will build on, without inventing data or integrating with the canvas.
+
+**Scope:**
+- Confirm the A1-T1 package skeleton for `@cat/curriculum`, and add a module README.
+- **Catalogue structures** in `src/catalogue/`: package-local TypeScript types and Zod schemas for catalogue entries, such as a textbook or resource with title, publisher, edition, ISBN, subject, grade or level, curriculum framework, language, and source and licence attribution. They are drafts and not a shared contract. If a backend API is needed, raise a change request for the Architect.
+- **Filtering** in `src/catalogue/`: pure functions for faceted filtering (subject, grade, framework, language), text search, sorting and facet counts, with ISBN-10/13 validation.
+- **No real textbook records.** The package ships an empty catalogue. Where a catalogue view is shown it reads "No catalogue source configured". Test fixtures use obviously fictional entries (for example "Example Algebra, Fixture Press"), live only under `test/` or `__fixtures__/`, and are labelled as fixtures. Real records are added only from the verified, authorised source recorded in the backlog's Open decisions.
+- **PDF reader foundations** in `src/pdf/`:
+  - a pdf.js (`pdfjs-dist`) loader that runs parsing in a Web Worker and exposes document info and page count
+  - a page renderer that rasterises a single page to a bitmap at a requested scale
+  - pure logic for page-range selection (for example "1-3, 5") and for laying out selected pages as board positions, ready for A5-T3
+  - a size-bounded render cache with eviction
+- Do not insert anything into the canvas. That is A5-T2 and A5-T3, after the plugin API is approved.
+
+**Dependencies:** A1-T1. Adding `pdfjs-dist` to your own `package.json` is allowed.
+
+**Acceptance criteria:**
+- Filtering and search are correct across combined facets, and facet counts match the filtered set.
+- ISBN validation accepts valid ISBN-10 and ISBN-13 values and rejects bad checksums.
+- The PDF loader reads page count and renders a page from a PDF generated in the test (not a real textbook).
+- The cache never exceeds its configured budget.
+- No real textbook records appear anywhere in the package.
+
+**Tests required:**
+- Unit tests for schemas, filtering, facet counts, search, ISBN validation, page-range parsing, layout and cache eviction.
+- A PDF loader test against a generated fixture PDF, for example one created with `pdf-lib` as a dev dependency.
+
+**Definition of done:** CLAUDE.md DoD.
+
+---
+
 ## A5-T1: Curriculum module UI (start after A1-T3)
 
 **Objective:** teachers can organise lessons into courses and units and open each lesson's board.

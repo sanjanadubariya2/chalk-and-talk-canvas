@@ -13,7 +13,41 @@ You do **not** write Java. Agent 3 implements the backend `ai` module from your 
 
 ---
 
-## A6-T1: AI integration contract and provider recommendation (start immediately)
+**Wave plan:**
+- **Wave 1:** A6-T1 (documents only).
+- **Wave 2** (after A1-T1 merges): A6-T0.
+- **Wave 3** (after A1-T2 and A1-T5): A6-T2, the panel UI in its honest disabled state.
+
+**Rules:** do not implement backend services. Do not mutate canvas documents directly. Canvas changes are only ever `CanvasProposal`s that the user accepts (A6-T3, through the approved plugin API).
+
+---
+
+## A6-T0: AI package foundations: structured request and response interfaces (Wave 2)
+
+**Objective:** typed, validated client-side interfaces for the AI contract, ready for the panel.
+
+**Scope:**
+- Confirm the A1-T1 package skeleton for `@cat/ai-assistant`, and add a module README.
+- In `src/protocol/`: TypeScript types and Zod schemas for the request DTOs, response DTOs, SSE events (`delta`, `proposal`, `done`, `error`) and `CanvasProposal`, mirroring the A6-T1 proposal. They are marked **draft** in code and the README until the Architect approves A6-T1. After approval, the shared parts move into `@cat/contracts` through a `contract-change` PR.
+- An incremental SSE parser that handles split chunks, multi-line `data:`, comments and unknown event types, and validates each event with Zod. Invalid events become typed errors.
+- A framework-free panel state model, a reducer or state machine covering disabled, idle, sending, streaming, cancelled, error and done, driven by parser events and an `AbortController`.
+- No UI that pretends to work. No network calls to providers. No canned responses.
+
+**Dependencies:** A1-T1 and a complete A6-T1 draft.
+
+**Acceptance criteria:**
+- The parser handles every JSON example from A6-T1 when delivered in arbitrary chunk splits.
+- Malformed events and proposals with invalid canvas operations are rejected with typed errors.
+- The state model covers every transition, including cancel during streaming.
+
+**Tests required:**
+- Unit tests for the parser (including randomised chunk splitting), schemas and state model, using the A6-T1 examples as fixtures.
+
+**Definition of done:** CLAUDE.md DoD.
+
+---
+
+## A6-T1: AI integration contract and provider recommendation (Wave 1)
 
 **Objective:** a complete, approved specification that Agent 3 can implement and you can build against.
 
