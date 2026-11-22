@@ -50,3 +50,7 @@ export {
   type AnnotationSet,
 } from './annotations/operations';
 export * from './annotations/repository';
+
+// Document import interface
+export * from './import/fileType';
+export * from './import/importer';
