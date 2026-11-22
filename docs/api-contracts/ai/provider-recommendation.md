@@ -1,8 +1,8 @@
 # AI Provider Recommendation (input to ADR-009)
 
-Status: **Proposal: awaiting Architect approval** (A6-T1). The Architect decides ADR-009. This document only recommends.
-Author: Agent 6 · Companion: [`ai-contract-proposal.md`](./ai-contract-proposal.md)
-Last updated: 2026-11-21
+Status: **Input to A6-T5; §8 superseded.** Under CR-AR-4 (product owner, 2026-11-22), ADR-009 is provider-independent and no provider is recommended until the comparison in [`provider-comparison.md`](./provider-comparison.md) (A6-T5) is complete. The §8 recommendation below is kept for traceability only and is **not** a proposal. §1, §2, §4, §5, §6 and §7 still apply as provider-neutral inputs.
+Author: Agent 6 · Companions: [`ai-contract-proposal.md`](./ai-contract-proposal.md), [`provider-comparison.md`](./provider-comparison.md)
+Last updated: 2026-11-23 (supersession note, CR-AR-4); content otherwise as of 2026-11-21
 
 ## 0. How current this is, and a disclosure
 
@@ -36,8 +36,8 @@ The backend reads all AI configuration from environment variables (overridable `
 
 | Variable | Required for AI | Secret | Committed default | Notes |
 |---|---|---|---|---|
-| `AI_PROVIDER` | yes | no | **none** (unset means AI is disabled) | v1 values: `anthropic`. `stub` exists for the `test` profile only (contract §15 Q14). Other adapters (§3) can be added later with an ADR-009 update. |
-| `AI_MODEL` | yes | no | **none** | A provider model ID, for example `claude-sonnet-5-5`. No committed default, so changing the model is always a deliberate operator decision, followed by the evaluation in §7. |
+| `AI_PROVIDER` | yes | no | **none** (unset means AI is disabled) | Identifier of a server-side adapter. Which adapters v1 ships is decided under ADR-009 after A6-T5 (CR-AR-4). `stub` exists for the `test` profile only (contract §15 Q14). |
+| `AI_MODEL` | yes | no | **none** | The configured provider's model ID. No committed default, so changing the model is always a deliberate operator decision, followed by the evaluation in §7. |
 | `AI_API_KEY` | yes | **yes** | **none, ever** | Never logged, never returned by any endpoint, never put in prompts, never in `.env.example` except as a placeholder. |
 | Limits (`AI_MAX_OUTPUT_TOKENS`, `AI_DAILY_TOKEN_QUOTA`, …) | no | no | yes (non-secret defaults) | Contract §13 |
 
@@ -244,7 +244,9 @@ An LLM judge may be used for a first pass on clarity, but it does not replace te
 
 Among the candidates that pass every threshold, choose the **cheapest per completed task**. If costs are within 20 %, choose the one with lower p95 latency. If no candidate passes, do not enable AI. Report the results instead.
 
-## 8. Recommendation
+## 8. Recommendation (superseded by CR-AR-4; kept for traceability)
+
+> **Superseded on 2026-11-22.** This section is not a proposal. ADR-009 stays provider-independent, and any recommendation comes only from the completed comparison in `provider-comparison.md` (A6-T5). The text below is one input to that comparison.
 
 ### 8.1 Recommended decision for ADR-009
 
