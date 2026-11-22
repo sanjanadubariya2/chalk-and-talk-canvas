@@ -41,6 +41,9 @@ export const AI_INSERT_ALLOWED_SHAPES: ReadonlySet<string> = new Set([
   'diamond',
 ]);
 
+/** Contract §7.1 (revision 3, R1). */
+export const MAX_PROPOSALS_PER_MESSAGE = 1;
+
 const FORBIDDEN_PATCH_KEYS = ['id', 'type', 'pageId'] as const;
 
 function formatPath(path: readonly PropertyKey[]): string {
@@ -140,8 +143,10 @@ export function parseProposal(
     }
   });
 
-  // Rule 8 (revision 2): per-intent proposal rules.
-  if (options.intent) {
+  // Rule 8: at most one proposal per message (revision 3, R1), and the per-intent rules.
+  if ((options.priorProposalCount ?? 0) >= MAX_PROPOSALS_PER_MESSAGE) {
+    issues.push({ path: '', message: 'a message may contain at most one proposal' });
+  } else if (options.intent) {
     const rule = INTENT_PROPOSAL_RULES[options.intent];
     if ((options.priorProposalCount ?? 0) >= rule.maxProposals) {
       issues.push({ path: '', message: `too many proposals for ${options.intent}` });

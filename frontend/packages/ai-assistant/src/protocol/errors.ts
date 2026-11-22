@@ -114,6 +114,8 @@ const GENERIC = 'Something went wrong. Please try again.';
 export interface ProblemMappingOptions {
   /** Formats `resetsAt` for the daily-quota message in the user's local time. */
   readonly formatTime?: (iso: string) => string;
+  /** The request that failed. `delete` changes the `STREAM_IN_PROGRESS` message (CC-4). */
+  readonly operation?: 'send' | 'delete' | 'read';
 }
 
 const defaultFormatTime = (iso: string): string =>
@@ -135,7 +137,9 @@ export function problemToFailure(
 
   if (status === 401) {
     userMessage = 'Please sign in again to use the assistant.';
-  } else if (status === 403) {
+  } else if (status === 403 || code === 'CSRF_INVALID') {
+    // CR-A3-1: `CSRF_INVALID`. `@cat/api-client` re-primes the token and retries once, so this
+    // is reached only when the retry also failed.
     userMessage = 'Your session expired. Reload the page and try again.';
   } else if (code === 'FEATURE_DISABLED') {
     userMessage = FEATURE_DISABLED_MESSAGE;
@@ -161,7 +165,10 @@ export function problemToFailure(
   } else if (code === 'CONFLICT') {
     switch (problem?.reason) {
       case 'STREAM_IN_PROGRESS':
-        userMessage = 'Wait for the current answer to finish, or stop it.';
+        userMessage =
+          options.operation === 'delete'
+            ? 'Stop the current answer before deleting this conversation.'
+            : 'Wait for the current answer to finish, or stop it.';
         retryable = true;
         break;
       case 'CONVERSATION_FULL':

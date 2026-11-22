@@ -14,30 +14,30 @@ Agent 3). No API keys exist anywhere in the frontend.
 
 ## What it contains
 
-| Area | Files | Purpose |
-|---|---|---|
+| Area             | Files                                                     | Purpose                                                                                                                                                |
+| ---------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Protocol (draft) | `src/protocol/schemas.ts`, `canvas-draft.ts`, `errors.ts` | Zod schemas and types for requests (strict), responses, SSE events, `CanvasProposal`, problem details; one error model with fixed user-facing messages |
-| Streaming | `src/sse/sse-parser.ts`, `stream-decoder.ts` | Incremental WHATWG SSE parser, then AI-level ordering and validation (§5) |
-| Validation | `src/validation/` | Pre-send request validation (same rules as the server's `400`); proposal validation in two stages (§7.5) |
-| Preview | `src/proposal/proposal-review.ts` | Preview-before-insert: operation descriptions, "board changed" warning, partial accept, re-validated apply plan, `ProposalCanvasPort` |
-| Client | `src/client/` | `AiAssistantClient` interface; `createHttpAiClient` over an injected `AiHttpTransport` |
-| Demo | `src/demo/` | `createDemoAiClient`: **replays contract fixtures, not AI**. Always `mode: 'demo'` |
-| State | `src/state/` | Pure panel reducer (disabled, idle, sending, streaming, done, cancelled, error) and the session controller (flush before send, abort on cancel) |
-| UI | `src/ui/` | `AssistantPanel`, `ProposalPreviewCard`, `SafeMarkdown` |
+| Streaming        | `src/sse/sse-parser.ts`, `stream-decoder.ts`              | Incremental WHATWG SSE parser, then AI-level ordering and validation (§5)                                                                              |
+| Validation       | `src/validation/`                                         | Pre-send request validation (same rules as the server's `400`); proposal validation in two stages (§7.5)                                               |
+| Preview          | `src/proposal/proposal-review.ts`                         | Preview-before-insert: operation descriptions, "board changed" warning, partial accept, re-validated apply plan, `ProposalCanvasPort`                  |
+| Client           | `src/client/`                                             | `AiAssistantClient` interface; `createHttpAiClient` over an injected `AiHttpTransport`                                                                 |
+| Demo             | `src/demo/`                                               | `createDemoAiClient`: **replays contract fixtures, not AI**. Always `mode: 'demo'`                                                                     |
+| State            | `src/state/`                                              | Pure panel reducer (disabled, idle, sending, streaming, done, cancelled, error) and the session controller (flush before send, abort on cancel)        |
+| UI               | `src/ui/`                                                 | `AssistantPanel`, `ProposalPreviewCard`, `SafeMarkdown`                                                                                                |
 
 ## Use cases (contract intents)
 
-| Quick action | Intent | Canvas proposal |
-|---|---|---|
-| Explain | `EXPLAIN` | none |
-| Summarise (selection, pasted text or page) | `SUMMARIZE` | none |
-| Lesson notes | `LESSON_NOTES` | none |
-| Worksheet (1–20 questions, answer key in text only) | `WORKSHEET` | one, questions only |
-| Questions (1–10) | `PRACTICE_QUESTIONS` | one, questions only |
-| Worked example | `WORKED_EXAMPLE` | one |
-| Mind map | `MIND_MAP` | one (ellipse, labelled rectangles, lines) |
-| Table | `TABLE` | one (grid of labelled rectangles) and a Markdown table in the text |
-| Free typing | `GENERAL` | at most one |
+| Quick action                                        | Intent               | Canvas proposal                                                    |
+| --------------------------------------------------- | -------------------- | ------------------------------------------------------------------ |
+| Explain                                             | `EXPLAIN`            | none                                                               |
+| Summarise (selection, pasted text or page)          | `SUMMARIZE`          | none                                                               |
+| Lesson notes                                        | `LESSON_NOTES`       | none                                                               |
+| Worksheet (1–20 questions, answer key in text only) | `WORKSHEET`          | one, questions only                                                |
+| Questions (1–10)                                    | `PRACTICE_QUESTIONS` | one, questions only                                                |
+| Worked example                                      | `WORKED_EXAMPLE`     | one                                                                |
+| Mind map                                            | `MIND_MAP`           | one (ellipse, labelled rectangles, lines)                          |
+| Table                                               | `TABLE`              | one (grid of labelled rectangles) and a Markdown table in the text |
+| Free typing                                         | `GENERAL`            | at most one                                                        |
 
 ## Safety rules the code enforces
 
@@ -56,14 +56,14 @@ Agent 3). No API keys exist anywhere in the frontend.
 
 ## Integration points still owned by other agents
 
-| Needed | Owner | Until then |
-|---|---|---|
-| `AiHttpTransport` implementation with streaming (`/api/v1` prefix, cookie, `X-XSRF-TOKEN`, raw `Response`) | Agent 1, `@cat/api-client` (CR-A6-1) | Only the demo client can be used |
-| `board.sidebar.right` slot registration and the demo-mode developer flag | Agent 1, shell (CR-A6-2) | `AssistantPanel` is exported but not mounted |
-| `ProposalCanvasPort` through the engine plugin API (ghost overlay, transaction, index re-keying) | Agent 2 (A2-T3), then Agent 6 (A6-T3) (CR-A6-3) | Preview list only |
-| Canonical canvas Zod schemas | Architect and Agent 2 (AR-T2) | `canvas-draft.ts` |
-| The `/api/v1/ai/**` backend | Agent 3 (A3-T7), after contract approval | No live AI |
-| Conversation list (server data) through TanStack Query hooks | Agent 6, after A1-T3 | Not shown |
+| Needed                                                                                                     | Owner                                           | Until then                                   |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------- |
+| `AiHttpTransport` implementation with streaming (`/api/v1` prefix, cookie, `X-XSRF-TOKEN`, raw `Response`) | Agent 1, `@cat/api-client` (CR-A6-1)            | Only the demo client can be used             |
+| `board.sidebar.right` slot registration and the demo-mode developer flag                                   | Agent 1, shell (CR-A6-2)                        | `AssistantPanel` is exported but not mounted |
+| `ProposalCanvasPort` through the engine plugin API (ghost overlay, transaction, index re-keying)           | Agent 2 (A2-T3), then Agent 6 (A6-T3) (CR-A6-3) | Preview list only                            |
+| Canonical canvas Zod schemas                                                                               | Architect and Agent 2 (AR-T2)                   | `canvas-draft.ts`                            |
+| The `/api/v1/ai/**` backend                                                                                | Agent 3 (A3-T7), after contract approval        | No live AI                                   |
+| Conversation list (server data) through TanStack Query hooks                                               | Agent 6, after A1-T3                            | Not shown                                    |
 
 ## Commands
 

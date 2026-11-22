@@ -3,7 +3,13 @@
  * Requests are validated before sending; responses are validated before use.
  */
 import type { z } from 'zod';
-import { AiClientError, clientFailure, problemToFailure, type AiFailure } from '../protocol/errors';
+import {
+  AiClientError,
+  clientFailure,
+  problemToFailure,
+  type AiFailure,
+  type ProblemMappingOptions,
+} from '../protocol/errors';
 import {
   AiConversationPageSchema,
   AiConversationSchema,
@@ -29,7 +35,10 @@ function mediaType(response: Response): string {
   return (response.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
 }
 
-async function failureFromResponse(response: Response): Promise<AiFailure> {
+async function failureFromResponse(
+  response: Response,
+  options: ProblemMappingOptions = {},
+): Promise<AiFailure> {
   let problem = null;
   if (mediaType(response) === 'application/problem+json') {
     try {
@@ -39,7 +48,7 @@ async function failureFromResponse(response: Response): Promise<AiFailure> {
       // A malformed problem body still maps by status.
     }
   }
-  return problemToFailure(response.status, problem);
+  return problemToFailure(response.status, problem, options);
 }
 
 function isAbort(error: unknown): boolean {
@@ -119,6 +128,18 @@ export function createHttpAiClient(options: HttpAiClientOptions): AiAssistantCli
         ...signalOf(opts),
       });
       return readJson(response, AiConversationSchema);
+    },
+
+    async deleteConversation(id, opts) {
+      const response = await send(transport, {
+        method: 'DELETE',
+        path: `/ai/conversations/${encodeURIComponent(id)}`,
+        accept: 'application/json',
+        ...signalOf(opts),
+      });
+      if (response.status !== 204) {
+        throw new AiClientError(await failureFromResponse(response, { operation: 'delete' }));
+      }
     },
 
     sendMessage(conversationId, request, opts) {

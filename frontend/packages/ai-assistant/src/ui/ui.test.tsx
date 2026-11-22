@@ -75,6 +75,7 @@ function liveClient(
     createConversation: async () => fixtureJson('create-conversation.response') as never,
     listConversations: vi.fn(),
     getConversation: vi.fn(),
+    deleteConversation: vi.fn(async () => undefined),
     sendMessage: (_c, _r, o) => stream(o.signal ?? new AbortController().signal),
   };
 }
@@ -208,11 +209,24 @@ describe('AssistantPanel', () => {
     expect(stream).not.toHaveBeenCalled();
   });
 
-  it('demo: labels the panel and replies, and previews a proposal without a canvas port', async () => {
+  it('demo: never enables the panel when features.ai is false (CR-A6-2(b))', () => {
     render(
       <AssistantPanel
         client={createDemoAiClient({ chunkDelayMs: 0 })}
         aiEnabled={false}
+        context={context}
+      />,
+    );
+    expect(screen.getByText('AI assistant is not configured on this server.')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByText(/Demo mode/)).toBeNull();
+  });
+
+  it('demo (tests and dev gallery only): labels the panel and replies, and previews a proposal without a canvas port', async () => {
+    render(
+      <AssistantPanel
+        client={createDemoAiClient({ chunkDelayMs: 0 })}
+        aiEnabled
         context={context}
       />,
     );
@@ -263,5 +277,27 @@ describe('AssistantPanel', () => {
     const plan = vi.mocked(port.apply).mock.calls[0]?.[0];
     expect(plan?.operations).toHaveLength(4);
     expect(screen.getByText('Placed on the board. Use Undo to remove it.')).toBeInTheDocument();
+  });
+
+  it('deletes the conversation only after an inline confirmation (CC-4)', async () => {
+    const client = liveClient(async function* () {
+      yield delta('Hi');
+      yield { kind: 'done', event: fixtureJson('event.done') as never };
+    });
+    render(<AssistantPanel client={client} aiEnabled context={context} />);
+    fireEvent.change(screen.getByLabelText('Message to the assistant'), {
+      target: { value: 'Hi' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete conversation…' }));
+    expect(client.deleteConversation).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete conversation…' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Delete conversation' }));
+    });
+    expect(client.deleteConversation).toHaveBeenCalledWith('0193a0c0-5a00-7c00-8a00-000000000001');
+    expect(screen.queryByRole('button', { name: /Delete conversation/ })).toBeNull();
+    expect(screen.getByRole('list', { name: 'Conversation' })).toBeEmptyDOMElement();
   });
 });
