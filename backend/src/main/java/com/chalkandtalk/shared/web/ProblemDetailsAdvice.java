@@ -37,8 +37,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  * {@code requestId} members (API contract section 1).
  *
  * <p>Statuses with a contract code get that code, its title and its {@code type} URI. Statuses for
- * which the contract lists no code (for example 403, 405, 428) keep {@code type: about:blank} and
- * have no {@code code} member.
+ * which the contract lists no code (for example 406) keep {@code type: about:blank} and have no
+ * {@code code} member.
  */
 @RestControllerAdvice
 public class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
@@ -48,16 +48,18 @@ public class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
   private static final String GENERIC_500_DETAIL = "An unexpected error occurred.";
 
   private static final Map<Integer, ErrorCode> CODE_BY_STATUS =
-      Map.of(
-          400, ErrorCode.VALIDATION_FAILED,
-          401, ErrorCode.UNAUTHENTICATED,
-          404, ErrorCode.NOT_FOUND,
-          409, ErrorCode.CONFLICT,
-          412, ErrorCode.REVISION_MISMATCH,
-          413, ErrorCode.PAYLOAD_TOO_LARGE,
-          415, ErrorCode.UNSUPPORTED_MEDIA_TYPE,
-          429, ErrorCode.RATE_LIMITED,
-          500, ErrorCode.INTERNAL_ERROR);
+      Map.ofEntries(
+          Map.entry(400, ErrorCode.VALIDATION_FAILED),
+          Map.entry(401, ErrorCode.UNAUTHENTICATED),
+          Map.entry(404, ErrorCode.NOT_FOUND),
+          Map.entry(405, ErrorCode.METHOD_NOT_ALLOWED),
+          Map.entry(409, ErrorCode.CONFLICT),
+          Map.entry(412, ErrorCode.REVISION_MISMATCH),
+          Map.entry(413, ErrorCode.PAYLOAD_TOO_LARGE),
+          Map.entry(415, ErrorCode.UNSUPPORTED_MEDIA_TYPE),
+          Map.entry(428, ErrorCode.PRECONDITION_REQUIRED),
+          Map.entry(429, ErrorCode.RATE_LIMITED),
+          Map.entry(500, ErrorCode.INTERNAL_ERROR));
 
   @ExceptionHandler(ApiException.class)
   ResponseEntity<Object> handleApiException(ApiException ex, HttpServletRequest request) {

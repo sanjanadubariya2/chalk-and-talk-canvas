@@ -22,7 +22,6 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -97,10 +96,8 @@ class BoardDocumentController {
   static long parseIfMatch(String ifMatch) {
     if (ifMatch == null || ifMatch.isBlank()) {
       throw new ApiException(
-          ErrorCode.VALIDATION_FAILED,
-          HttpStatus.PRECONDITION_REQUIRED,
-          "The If-Match header is required: send the ETag of the document you loaded.",
-          Map.of());
+          ErrorCode.PRECONDITION_REQUIRED,
+          "The If-Match header is required: send the ETag of the document you loaded.");
     }
     Matcher matcher = REVISION_TAG.matcher(ifMatch.trim());
     if (!matcher.matches()) {

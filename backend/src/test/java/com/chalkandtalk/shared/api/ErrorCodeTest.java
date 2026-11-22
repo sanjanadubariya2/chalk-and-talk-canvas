@@ -19,10 +19,12 @@ class ErrorCodeTest {
           Map.entry(ErrorCode.UNAUTHENTICATED, "unauthenticated"),
           Map.entry(ErrorCode.CSRF_INVALID, "csrf-invalid"),
           Map.entry(ErrorCode.NOT_FOUND, "not-found"),
+          Map.entry(ErrorCode.METHOD_NOT_ALLOWED, "method-not-allowed"),
           Map.entry(ErrorCode.CONFLICT, "conflict"),
           Map.entry(ErrorCode.REVISION_MISMATCH, "revision-mismatch"),
           Map.entry(ErrorCode.PAYLOAD_TOO_LARGE, "payload-too-large"),
           Map.entry(ErrorCode.UNSUPPORTED_MEDIA_TYPE, "unsupported-media-type"),
+          Map.entry(ErrorCode.PRECONDITION_REQUIRED, "precondition-required"),
           Map.entry(ErrorCode.RATE_LIMITED, "rate-limited"),
           Map.entry(ErrorCode.FEATURE_DISABLED, "feature-disabled"),
           Map.entry(ErrorCode.INTERNAL_ERROR, "internal"));
@@ -36,6 +38,12 @@ class ErrorCodeTest {
                     code -> code,
                     code -> code.typeUri().substring(ProblemTypes.BASE_URI.length())));
     assertThat(actual).isEqualTo(CONTRACT_SLUGS);
+  }
+
+  @Test
+  void crA33CodesHaveTheirContractStatuses() {
+    assertThat(ErrorCode.METHOD_NOT_ALLOWED.status().value()).isEqualTo(405);
+    assertThat(ErrorCode.PRECONDITION_REQUIRED.status().value()).isEqualTo(428);
   }
 
   @Test

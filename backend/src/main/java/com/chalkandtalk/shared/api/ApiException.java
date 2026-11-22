@@ -29,8 +29,8 @@ public class ApiException extends RuntimeException {
 
   /**
    * For the few contract responses whose HTTP status differs from the code's default, for example
-   * {@code 428} (missing {@code If-Match}) and {@code 422} (unsupported {@code schemaVersion}),
-   * which the API contract lists without a dedicated code.
+   * {@code 422} (unsupported {@code schemaVersion}), which the API contract lists without a
+   * dedicated code.
    */
   public ApiException(
       ErrorCode code, HttpStatus status, String detail, Map<String, Object> properties) {

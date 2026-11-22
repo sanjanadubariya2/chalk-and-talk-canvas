@@ -7,7 +7,8 @@ package com.chalkandtalk.system.web;
 public record CapabilitiesResponse(int canvasSchemaVersion, Features features, Limits limits) {
 
   /** A feature is {@code true} only when its backend is implemented and configured. */
-  public record Features(boolean ai, boolean curriculum, boolean pdfImport, boolean revisions) {}
+  public record Features(
+      boolean ai, boolean curriculum, boolean pdfImport, boolean revisions, boolean sharing) {}
 
   /** Size limits in bytes. */
   public record Limits(long maxDocumentBytes, long maxImageBytes, long maxPdfBytes) {}

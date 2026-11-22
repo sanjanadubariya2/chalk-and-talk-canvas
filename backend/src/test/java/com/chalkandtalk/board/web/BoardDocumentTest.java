@@ -132,7 +132,8 @@ class BoardDocumentTest {
   void missingIfMatchIs428() throws Exception {
     save(null, minimalDocument(boardId, pageId))
         .andExpect(status().isPreconditionRequired())
-        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.code").value("PRECONDITION_REQUIRED"));
   }
 
   @Test

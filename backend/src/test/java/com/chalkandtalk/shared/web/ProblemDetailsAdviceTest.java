@@ -106,10 +106,19 @@ class ProblemDetailsAdviceTest {
   }
 
   @Test
-  void statusWithoutContractCodeHasNoCodeMember() throws Exception {
+  void unsupportedMethodIs405MethodNotAllowed() throws Exception {
     mvc.perform(post("/test/api-exception/NOT_FOUND"))
         .andExpect(status().isMethodNotAllowed())
         .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"))
+        .andExpect(
+            jsonPath("$.type").value("https://chalkandtalk.app/problems/method-not-allowed"));
+  }
+
+  @Test
+  void statusWithoutContractCodeHasNoCodeMember() throws Exception {
+    mvc.perform(get("/test/not-acceptable").accept(MediaType.IMAGE_PNG))
+        .andExpect(status().isNotAcceptable())
         // type is the RFC 9457 default "about:blank", which may be omitted on the wire.
         .andExpect(jsonPath("$.type").doesNotExist())
         .andExpect(jsonPath("$.code").doesNotExist());
@@ -139,10 +148,19 @@ class ProblemDetailsAdviceTest {
 
   @Test
   void apiExceptionStatusOverrideKeepsTheCode() throws Exception {
+    mvc.perform(get("/test/status-override"))
+        .andExpect(status().isUnprocessableContent())
+        .andExpect(jsonPath("$.status").value(422))
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+  }
+
+  @Test
+  void preconditionRequiredHasItsOwnCode() throws Exception {
     mvc.perform(get("/test/precondition-required"))
         .andExpect(status().isPreconditionRequired())
-        .andExpect(jsonPath("$.status").value(428))
-        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        .andExpect(jsonPath("$.code").value("PRECONDITION_REQUIRED"))
+        .andExpect(
+            jsonPath("$.type").value("https://chalkandtalk.app/problems/precondition-required"));
   }
 
   @Test
@@ -174,13 +192,23 @@ class ProblemDetailsAdviceTest {
   @Validated
   static class FailingController {
 
-    @GetMapping("/test/precondition-required")
-    String preconditionRequired() {
+    @GetMapping("/test/status-override")
+    String statusOverride() {
       throw new ApiException(
           ErrorCode.VALIDATION_FAILED,
-          org.springframework.http.HttpStatus.PRECONDITION_REQUIRED,
-          "If-Match required",
+          org.springframework.http.HttpStatus.UNPROCESSABLE_CONTENT,
+          "unsupported schemaVersion",
           Map.of());
+    }
+
+    @GetMapping("/test/precondition-required")
+    String preconditionRequired() {
+      throw new ApiException(ErrorCode.PRECONDITION_REQUIRED, "If-Match required");
+    }
+
+    @GetMapping(value = "/test/not-acceptable", produces = MediaType.APPLICATION_JSON_VALUE)
+    String notAcceptable() {
+      return "{}";
     }
 
     @GetMapping("/test/uuid/{id}")

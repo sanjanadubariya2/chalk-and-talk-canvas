@@ -15,11 +15,16 @@ public enum ErrorCode {
   /** Missing or mismatched CSRF token on a state-changing request (CR-A3-1). */
   CSRF_INVALID(HttpStatus.FORBIDDEN, "csrf-invalid", "Invalid CSRF token"),
   NOT_FOUND(HttpStatus.NOT_FOUND, "not-found", "Not found"),
+  /** The HTTP method is not supported on this path (CR-A3-3). */
+  METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "method-not-allowed", "Method not allowed"),
   CONFLICT(HttpStatus.CONFLICT, "conflict", "Conflict"),
   REVISION_MISMATCH(HttpStatus.PRECONDITION_FAILED, "revision-mismatch", "Revision mismatch"),
   PAYLOAD_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "payload-too-large", "Payload too large"),
   UNSUPPORTED_MEDIA_TYPE(
       HttpStatus.UNSUPPORTED_MEDIA_TYPE, "unsupported-media-type", "Unsupported media type"),
+  /** A required precondition header, for example {@code If-Match}, is missing (CR-A3-3). */
+  PRECONDITION_REQUIRED(
+      HttpStatus.PRECONDITION_REQUIRED, "precondition-required", "Precondition required"),
   RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "rate-limited", "Too many requests"),
   FEATURE_DISABLED(HttpStatus.SERVICE_UNAVAILABLE, "feature-disabled", "Feature disabled"),
   INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "internal", "Internal server error");

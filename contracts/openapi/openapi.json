@@ -98,6 +98,9 @@
           },
           "revisions" : {
             "type" : "boolean"
+          },
+          "sharing" : {
+            "type" : "boolean"
           }
         },
         "type" : "object"
