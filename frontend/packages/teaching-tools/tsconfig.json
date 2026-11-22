@@ -1,4 +1,20 @@
 {
-  "extends": "../../tsconfig.base.json",
+  "//": "Standalone until A1-T1 lands; then this should extend ../../tsconfig.base.json (Agent 1 owns the base).",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022"],
+    "types": ["node"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
   "include": ["src"]
 }
