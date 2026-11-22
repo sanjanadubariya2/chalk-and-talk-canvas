@@ -86,7 +86,7 @@ verifies this in `ModularityTest`.
 
 - `shared`: error codes, problem-details advice, request IDs, UUID v7 `Ids`, `PageResponse`, clock
 - `identity`: `app_user`, sessions, security filter chain, `CurrentUser` (api)
-- `board`: `board`, `board_document`, `BoardDeleted` (api)
+- `board`: `board`, `board_document`, `BoardDeleted` and `BoardDocumentQuery` (api)
 - `system`: capabilities
 - `asset`, `curriculum`, `ai`: empty shells for later tasks (A3-T4, A3-T5, A3-T7)
 
