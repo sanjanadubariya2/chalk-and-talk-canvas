@@ -43,7 +43,6 @@ export type {
   RequestOptions,
 } from './client/types';
 export { createHttpAiClient, type HttpAiClientOptions } from './client/http-client';
-export { createDemoAiClient, DEMO_NOTICE, type DemoAiClientOptions } from './demo/demo-client';
 
 export {
   panelReducer,

@@ -166,6 +166,7 @@ function fakeClient(
     createConversation: vi.fn(async () => fixtureJson('create-conversation.response') as never),
     listConversations: vi.fn(),
     getConversation: vi.fn(),
+    deleteConversation: vi.fn(async () => undefined),
     sendMessage: (_id, _req, opts) => stream(opts.signal ?? new AbortController().signal),
   };
 }
@@ -253,5 +254,37 @@ describe('createAssistantSession', () => {
       status: 'cancelled',
       blocks: [{ text: 'Partial' }],
     });
+  });
+
+  it('deleteConversation deletes on the server, then resets', async () => {
+    const client = fakeClient(async function* () {
+      yield done;
+    });
+    const h = harness(client);
+    expect(await h.session.deleteConversation()).toBeNull(); // nothing to delete yet
+    expect(client.deleteConversation).not.toHaveBeenCalled();
+    await h.session.send(request);
+    expect(await h.session.deleteConversation()).toBeNull();
+    expect(client.deleteConversation).toHaveBeenCalledWith('0193a0c0-5a00-7c00-8a00-000000000001');
+    expect(h.state.conversationId).toBeNull();
+    expect(h.state.thread).toEqual([]);
+  });
+
+  it('deleteConversation reports a server failure and keeps the conversation', async () => {
+    const client = fakeClient(async function* () {
+      yield done;
+    });
+    const failure = problemToFailure(
+      409,
+      { status: 409, code: 'CONFLICT', reason: 'STREAM_IN_PROGRESS' },
+      { operation: 'delete' },
+    );
+    client.deleteConversation = vi.fn(() => Promise.reject(new AiClientError(failure)));
+    const h = harness(client);
+    await h.session.send(request);
+    expect((await h.session.deleteConversation())?.userMessage).toBe(
+      'Stop the current answer before deleting this conversation.',
+    );
+    expect(h.state.conversationId).not.toBeNull();
   });
 });

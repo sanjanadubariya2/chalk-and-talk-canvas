@@ -43,6 +43,11 @@ export interface AiAssistantClient {
   ): Promise<AiConversationPage>;
   getConversation(id: string, options?: RequestOptions): Promise<AiConversation>;
   /**
+   * Hard-deletes a conversation and its messages (CC-4, `204`). Exempt from the feature gate, so
+   * it works while AI is disabled. A conversation that is streaming returns `409 STREAM_IN_PROGRESS`.
+   */
+  deleteConversation(id: string, options?: RequestOptions): Promise<void>;
+  /**
    * Sends a message and yields validated stream items until exactly one terminal item
    * (`done`, `error` or `failure`). Pre-stream failures reject with `AiClientError`.
    * Aborting `signal` stops the stream; the iterator then yields an `ABORTED` failure.
@@ -61,7 +66,7 @@ export interface AiAssistantClient {
  */
 export interface AiHttpTransport {
   request(init: {
-    readonly method: 'GET' | 'POST';
+    readonly method: 'GET' | 'POST' | 'DELETE';
     /** Path below `/api/v1`, for example `/ai/conversations`. */
     readonly path: string;
     readonly query?: Readonly<Record<string, string>>;

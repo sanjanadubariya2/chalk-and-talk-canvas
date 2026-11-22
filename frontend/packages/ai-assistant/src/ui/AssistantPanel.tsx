@@ -7,7 +7,7 @@
  */
 import { useId, useState, type FormEvent } from 'react';
 import type { AiAssistantClient } from '../client/types';
-import { FEATURE_DISABLED_MESSAGE } from '../protocol/errors';
+import { FEATURE_DISABLED_MESSAGE, type AiFailure } from '../protocol/errors';
 import { LIMITS, type AiIntent, type PostAiMessageRequest } from '../protocol/schemas';
 import type { ProposalCanvasPort } from '../proposal/proposal-review';
 import { isBusy, type AssistantThreadMessage } from '../state/panel-machine';
@@ -60,6 +60,8 @@ export function AssistantPanel(props: AssistantPanelProps) {
   const [text, setText] = useState('');
   const [questionCount, setQuestionCount] = useState<number | null>(null);
   const [lastRequest, setLastRequest] = useState<PostAiMessageRequest | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleteFailure, setDeleteFailure] = useState<AiFailure | null>(null);
 
   if (state.status === 'disabled' || !session) {
     return (
@@ -221,6 +223,45 @@ export function AssistantPanel(props: AssistantPanelProps) {
           </button>
         ) : null}
       </form>
+
+      {!busy && state.conversationId !== null ? (
+        <div className="cat-ai-delete">
+          {confirmingDelete ? (
+            <>
+              <p id={`${headingId}-delete`}>
+                Delete this conversation for good? This also removes what was sent to the AI service
+                from this app.
+              </p>
+              <button
+                type="button"
+                aria-describedby={`${headingId}-delete`}
+                onClick={() =>
+                  void session.deleteConversation().then((failure) => {
+                    setDeleteFailure(failure);
+                    setConfirmingDelete(false);
+                  })
+                }
+              >
+                Delete conversation
+              </button>
+              <button type="button" onClick={() => setConfirmingDelete(false)}>
+                Keep it
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setDeleteFailure(null);
+                setConfirmingDelete(true);
+              }}
+            >
+              Delete conversation…
+            </button>
+          )}
+        </div>
+      ) : null}
+      {deleteFailure ? <p role="alert">{deleteFailure.userMessage}</p> : null}
     </section>
   );
 }

@@ -154,6 +154,10 @@ export function createDemoAiClient(options: DemoAiClientOptions = {}): AiAssista
       return conversation;
     },
 
+    async deleteConversation(id) {
+      conversations.delete(id);
+    },
+
     sendMessage(_conversationId, request, opts) {
       return (async function* (): AsyncGenerator<AiStreamItem> {
         const checked = validatePostMessageRequest(request);

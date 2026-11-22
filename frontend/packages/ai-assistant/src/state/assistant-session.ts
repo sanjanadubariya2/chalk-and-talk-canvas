@@ -4,7 +4,7 @@
  * Framework-free; the React hook in `ui/` is a thin wrapper.
  */
 import type { AiAssistantClient } from '../client/types';
-import { AiClientError, clientFailure, saveFailed } from '../protocol/errors';
+import { AiClientError, clientFailure, saveFailed, type AiFailure } from '../protocol/errors';
 import type { PostAiMessageRequest } from '../protocol/schemas';
 import { validatePostMessageRequest } from '../validation/request-validation';
 import { isBusy, type PanelEvent, type PanelState } from './panel-machine';
@@ -29,6 +29,11 @@ export interface AssistantSession {
   cancel(): void;
   /** Cancels any running turn (for unmount or navigation). */
   dispose(): void;
+  /**
+   * Deletes the current conversation on the server (CC-4) and resets the panel. Resolves to the
+   * failure, or `null` on success (or when there is nothing to delete). Refused while busy.
+   */
+  deleteConversation(): Promise<AiFailure | null>;
 }
 
 const defaultId = (): string => crypto.randomUUID();
@@ -47,6 +52,20 @@ export function createAssistantSession(deps: AssistantSessionDeps): AssistantSes
   return {
     cancel,
     dispose: cancel,
+
+    async deleteConversation() {
+      const state = deps.getState();
+      if (isBusy(state.status) || state.conversationId === null) return null;
+      try {
+        await deps.client.deleteConversation(state.conversationId);
+      } catch (error) {
+        return error instanceof AiClientError
+          ? error.failure
+          : clientFailure('STREAM_INTERRUPTED', String(error));
+      }
+      deps.dispatch({ type: 'NEW_CONVERSATION' });
+      return null;
+    },
 
     async send(request) {
       const state = deps.getState();

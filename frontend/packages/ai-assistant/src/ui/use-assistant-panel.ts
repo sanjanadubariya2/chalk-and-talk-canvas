@@ -15,9 +15,12 @@ export interface UseAssistantPanelOptions {
   readonly flushPendingSave?: () => Promise<void>;
 }
 
-/** The panel is usable with a live client when the server has AI enabled, or with a demo client. */
+/**
+ * The panel is usable only when the server reports `features.ai === true`, whatever the client
+ * mode (CR-A6-2(b)): a demo client never turns the panel on by itself.
+ */
 export function isPanelEnabled(client: AiAssistantClient | null, aiEnabled: boolean): boolean {
-  return client !== null && (client.mode === 'demo' || aiEnabled);
+  return client !== null && aiEnabled;
 }
 
 export function useAssistantPanel({

@@ -54,8 +54,10 @@ export const StrokeElementSchema = z.strictObject({
   tool: z.enum(['pen', 'highlighter']),
   points: z
     .array(z.number())
+    .min(3)
     .max(15_000)
-    .refine((p) => p.length % 3 === 0, 'points must be [x, y, pressure] triples'),
+    .refine((p) => p.length % 3 === 0, 'points must be [x, y, pressure] triples')
+    .refine((p) => p.every((v, i) => i % 3 !== 2 || (v >= 0 && v <= 1)), 'pressure must be 0..1'),
   color: hexColor,
   size: z.number().min(0.5).max(200),
   smoothing: z.number().min(0).max(1),
@@ -71,17 +73,22 @@ export const SHAPE_KINDS = [
   'polygon',
 ] as const;
 
-export const ShapeElementSchema = z.strictObject({
-  ...base,
-  type: z.literal('shape'),
-  shape: z.enum(SHAPE_KINDS),
-  width: positive,
-  height: positive,
-  sides: z.int().min(3).max(12).optional(),
-  stroke: strokeStyle.nullable(),
-  fill: z.strictObject({ color: hexColor }).nullable(),
-  label: RichTextSchema.optional(),
-});
+export const ShapeElementSchema = z
+  .strictObject({
+    ...base,
+    type: z.literal('shape'),
+    shape: z.enum(SHAPE_KINDS),
+    width: positive,
+    height: positive,
+    sides: z.int().min(3).max(12).optional(),
+    stroke: strokeStyle.nullable(),
+    fill: z.strictObject({ color: hexColor }).nullable(),
+    label: RichTextSchema.optional(),
+  })
+  .refine((s) => s.shape !== 'polygon' || s.sides !== undefined, {
+    message: 'polygon shapes need sides (3..12)',
+    path: ['sides'],
+  });
 
 const arrow = z.enum(['none', 'arrow', 'triangle', 'dot']);
 export const LineElementSchema = z.strictObject({
@@ -124,7 +131,9 @@ export const GroupElementSchema = z.strictObject({ ...base, type: z.literal('gro
 export const CustomElementSchema = z.strictObject({
   ...base,
   type: z.literal('custom'),
-  customType: z.string().regex(/^[a-z0-9-]+\/[a-z0-9-]+$/, 'must be "<package>/<name>"'),
+  customType: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/, 'must be "<package>/<name>"'),
   customVersion: z.int().min(1),
   width: positive,
   height: positive,
