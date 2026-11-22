@@ -34,7 +34,7 @@ Owner: Lead Architect · Backend implementer: Agent 3 · Frontend consumer: `@ca
   | `INTERNAL_ERROR` | 500 | `internal` |
   | `FEATURE_DISABLED` | 503 | `feature-disabled` |
 
-  `422` is not used: semantic validation failures are `400 VALIDATION_FAILED` (CR-A3-3). AI stream-only codes are added when the AI contract is approved (CC-1).
+  `422` has exactly one use, which is approved in §4: `422 VALIDATION_FAILED` (slug `validation`) when a document's `schemaVersion` is not the current one, so the client knows to migrate. Every other validation failure is `400 VALIDATION_FAILED` (CR-A3-3). AI stream-only codes are added when the AI contract is approved (CC-1).
 - **Problem extension members (CC-2):** `429` responses carry `limit`, `retryAfterSeconds` and `resetsAt`, plus a `Retry-After` header. `409` responses carry `reason`. `412` responses carry `currentRevision`.
 - **Pagination:** query parameters `?page=0&size=20` (size at most 100). The response looks like this:
   ```json
