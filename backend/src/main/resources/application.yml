@@ -1,0 +1,67 @@
+# Chalk-and-Talk Canvas backend configuration.
+# No secrets live here. Credentials come from environment variables (see infrastructure/.env.example).
+
+spring:
+  application:
+    name: chalk-and-talk-backend
+  autoconfigure:
+    # No default in-memory user with a generated password. Real users arrive with task A3-T2.
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:chalkandtalk}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    locations: classpath:db/migration
+  mvc:
+    problemdetails:
+      enabled: true
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+      # The contract body is exactly {"status":"UP"} (API contract section 2).
+      probes:
+        enabled: false
+  info:
+    build:
+      enabled: true
+
+springdoc:
+  paths-to-match: /api/**
+  # Every endpoint returns JSON (or problem+json); without this springdoc documents "*/*".
+  default-produces-media-type: application/json
+  api-docs:
+    path: /v3/api-docs
+
+logging:
+  structured:
+    # One JSON object per line (Logstash format). The request ID appears as the "requestId" MDC field.
+    format:
+      console: logstash
+
+chalkandtalk:
+  limits:
+    max-document-bytes: 5242880
+    max-image-bytes: 20971520
+    max-pdf-bytes: 52428800

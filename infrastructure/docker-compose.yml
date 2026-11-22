@@ -1,0 +1,52 @@
+# Local development services for Chalk-and-Talk Canvas.
+# Usage (from the repository root):
+#   cp infrastructure/.env.example infrastructure/.env   # then replace every placeholder
+#   docker compose -f infrastructure/docker-compose.yml up -d
+# Credentials come only from infrastructure/.env (gitignored). Nothing secret is stored here.
+
+name: chalk-and-talk
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in infrastructure/.env}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in infrastructure/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in infrastructure/.env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # S3-compatible object storage for local parity with production (ADR-007).
+  # PGSTY Silo: an independently maintained fork of MinIO (AGPL-3.0), S3 API compatible.
+  # The backend reaches it only through the storage port added in A3-T4, so the provider
+  # can change without code changes. It is not used before A3-T4.
+  object-storage:
+    image: docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      # Silo keeps MinIO's variable names.
+      MINIO_ROOT_USER: ${OBJECT_STORAGE_ROOT_USER:?set OBJECT_STORAGE_ROOT_USER in infrastructure/.env}
+      MINIO_ROOT_PASSWORD: ${OBJECT_STORAGE_ROOT_PASSWORD:?set OBJECT_STORAGE_ROOT_PASSWORD in infrastructure/.env}
+    ports:
+      - "127.0.0.1:${OBJECT_STORAGE_API_PORT:-9000}:9000"
+      - "127.0.0.1:${OBJECT_STORAGE_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - object-storage-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  postgres-data:
+  object-storage-data:
