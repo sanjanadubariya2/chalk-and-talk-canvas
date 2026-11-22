@@ -1,11 +1,17 @@
 # AI Integration Contract: v1 proposal
 
-Status: **Proposal: awaiting Architect approval** (A6-T1). Not binding until the Architect approves it and merges it into `initial-api-contracts.md` §8.
+Status: **Proposal, revision 3: awaiting Architect approval** (A6-T1). Revision 2 was reviewed with "changes requested" (`docs/agent-tasks/change-requests.md`, 2026-11-22). Revision 3 applies amendments R1 to R8 and Agent 3's answers to §15. Not binding until the Architect approves it and merges it into `initial-api-contracts.md` §8.
 Author: Agent 6 · Backend implementer: Agent 3 (A3-T7) · Frontend consumer: `@cat/ai-assistant` (A6-T0, A6-T2, A6-T3)
 Companion document: [`provider-recommendation.md`](./provider-recommendation.md) (provider, model, cost, privacy, prompt injection, evaluation; input to ADR-009)
-Last updated: 2026-11-21 (revision 2)
+Last updated: 2026-11-22 (revision 3)
 
-**Revision 2 (2026-11-21), still a proposal.** Adds four intents requested for the initial assistant: `SUMMARIZE` (§9.6), `WORKSHEET` (§9.7), `MIND_MAP` (§9.8) and `TABLE` (§9.9). Mind maps and tables use only the existing AI allow-list (`text`, `shape`, `line`), so the canvas schema is unchanged. Changed sections: §3.1, §3.4, §7.5 (rule 8), §8.4, §9 (§9.6–§9.10), §12.2, §14 (CC-10), §16, §17, plus new fixtures. Nothing else changed from revision 1. The frontend mirrors this revision as **draft** types in `@cat/ai-assistant` (A6-T0).
+**Revision 3 (2026-11-22), still a proposal.** Applies only decisions already recorded in `docs/agent-tasks/change-requests.md`; it adds no new amendment.
+- R1 at most one proposal block per message (§7.1); R2 and CC-4 `DELETE` endpoint, exempt from the feature gate (§2.2, §2.3, §4.5); R3 quota overshoot bound (§11.1); R4 lessons of a soft-deleted course are not found (§8.2, §12.3); R5 when a reply may have no proposal (§9.10); R6 and CR-A3-1 `CSRF_INVALID` (§10.1); R7 canvas invariant 2 in the engine transaction (§7.5); R8 endpoint list and decisions (§1, §14).
+- Agent 3's §15 answers: Q2 context capture across threads (§6.4), Q1 proxy gate (§6.1, §2.2), Q6 and CC-6 (d) concurrency enforcement (§6.3, §11.3), Q11 synchronous `BoardDeleted` listener (§12.3), Q12 and CR-A3-2 problem `type` slugs (§10.1); §15 now records every answer.
+- CC-6 (a) to (f) database amendments (§12.2) and CC-2's global definition of the problem extension members (§10.1).
+- New fixture `problem.conflict.delete-streaming` (§4.5).
+
+**Revision 2 (2026-11-21).** Adds four intents requested for the initial assistant: `SUMMARIZE` (§9.6), `WORKSHEET` (§9.7), `MIND_MAP` (§9.8) and `TABLE` (§9.9). Mind maps and tables use only the existing AI allow-list (`text`, `shape`, `line`), so the canvas schema is unchanged. Changed sections: §3.1, §3.4, §7.5 (rule 8), §8.4, §9 (§9.6–§9.10), §12.2, §14 (CC-10), §16, §17, plus new fixtures. Nothing else changed from revision 1. The frontend mirrors this revision as **draft** types in `@cat/ai-assistant` (A6-T0).
 
 Every JSON block in this document that is preceded by a `fixture:` comment is a contract test fixture. A6-T0 uses them for parser and schema tests. Agent 3 may use them for controller and serialisation tests. Fixtures marked `invalid` must be **rejected**.
 
@@ -17,7 +23,7 @@ This proposal defines the `/api/v1/ai/**` endpoints, their DTOs, the streaming p
 
 | §8 constraint | Where it is satisfied |
 |---|---|
-| Endpoint shape `POST /ai/conversations`, `GET /ai/conversations`, `GET /ai/conversations/{id}`, `POST /ai/conversations/{id}/messages` | §4. No other endpoints are added in v1. Optional additions are in §14 only. |
+| Endpoint shape `POST /ai/conversations`, `GET /ai/conversations`, `GET /ai/conversations/{id}`, `POST /ai/conversations/{id}/messages` | §4.1 to §4.4. Revision 3 adds a fifth endpoint, `DELETE /ai/conversations/{id}` (§4.5), approved as CC-4, which amends the §8 shape. No other endpoints. |
 | Message responses stream as `text/event-stream` with `delta`, `proposal`, `done`, `error` | §5 |
 | Explicit, user-visible context: board ID, page ID, optional selected element IDs, optional lesson ID | §3.2 (`AiContext`), §8 |
 | The server fetches context and never trusts client-sent document content | §8.1. The request carries IDs only; it has no field for document content. |
@@ -37,7 +43,9 @@ The streaming endpoint is a `POST`, so the client cannot use the browser `EventS
 
 ### 2.2 Feature gating
 
-`capabilities.features.ai` is `true` only when the server has a supported `AI_PROVIDER`, a non-empty `AI_MODEL` and the provider credentials (`AI_API_KEY`). See `provider-recommendation.md` §2. When it is `false`, **every** `/api/v1/ai/**` endpoint returns `503 FEATURE_DISABLED`, including the read endpoints. Stored conversations are therefore not viewable while AI is disabled. This is intentional: the module is off, not half-on.
+`capabilities.features.ai` is `true` only when the server has a supported `AI_PROVIDER`, a non-empty `AI_MODEL` and the provider credentials (`AI_API_KEY`). See `provider-recommendation.md` §2. When it is `false`, every `/api/v1/ai/**` endpoint returns `503 FEATURE_DISABLED`, including the read endpoints, **except `DELETE /ai/conversations/{id}`** (§4.5, CC-4 (a)), so that teachers can always remove what they sent. Stored conversations are not viewable while AI is disabled. This is intentional: the module is off, not half-on, but deleting data is never blocked.
+
+**Enablement gates (approved).** `features.ai` must not be `true` in any shared environment until (1) `DELETE /ai/conversations/{id}` is implemented (CC-4 (c)), and (2) disconnect detection and provider cancellation (§6.1) are verified behind the production reverse proxy (§15 Q1). CC-8 is the fallback if (2) fails.
 
 The value is read at startup. Changing configuration requires a restart in v1.
 
@@ -47,7 +55,7 @@ For every endpoint the server evaluates the following in order and returns the f
 
 1. Authentication: `401 UNAUTHENTICATED`.
 2. CSRF (state-changing requests): `403`, the existing Spring Security behaviour.
-3. Feature gate: `503 FEATURE_DISABLED`.
+3. Feature gate: `503 FEATURE_DISABLED` (skipped for `DELETE /ai/conversations/{id}`, §2.2).
 4. Media type and size: `415 UNSUPPORTED_MEDIA_TYPE`, `413 PAYLOAD_TOO_LARGE` (request bodies over 64 KiB).
 5. DTO validation: `400 VALIDATION_FAILED`.
 6. Ownership and existence: `404 NOT_FOUND`.
@@ -398,6 +406,32 @@ After step 2, every failure, including provider failures, is reported as an `err
 
 **Client rule (flush before send).** The server reads the **saved** document. Before sending, the client asks the engine's persistence adapter to flush any pending autosave and waits for it, so that the selection and page the user sees exist on the server. If the flush fails, the client does not send and shows the save error.
 
+### 4.5 `DELETE /api/v1/ai/conversations/{id}` (revision 3, CC-4)
+
+Hard-deletes the conversation and all its messages. It requires CSRF like every state-changing request. It is exempt from the feature gate (§2.2).
+
+| Result | Status |
+|---|---|
+| Deleted | `204`, no body |
+| Not found or not owned | `404 NOT_FOUND` |
+| A reply is streaming in this conversation | `409 CONFLICT` with `reason: "STREAM_IN_PROGRESS"` (CC-4 (b)). The client stops the stream first, then deletes. |
+
+Retention (optional, CC-4): when `AI_CONVERSATION_RETENTION_DAYS` is set, a scheduled purge hard-deletes conversations whose `updatedAt` is older than that many days. Unset (the default) means no purge.
+
+<!-- fixture: problem.conflict.delete-streaming -->
+```json
+{
+  "type": "https://chalkandtalk.app/problems/conflict",
+  "title": "Conflict",
+  "status": 409,
+  "detail": "A reply is streaming in this conversation",
+  "instance": "/api/v1/ai/conversations/0193a0c0-5a00-7c00-8a00-000000000001",
+  "code": "CONFLICT",
+  "reason": "STREAM_IN_PROGRESS",
+  "requestId": "5e4d3c2b-1a09-4f8e-9d7c-6b5a4f3e2d1c"
+}
+```
+
 ## 5. Streaming protocol
 
 ### 5.1 Framing
@@ -610,6 +644,8 @@ There is no cancel endpoint in v1. Cancelling means closing the connection.
 3. It stores the ASSISTANT message with status `CANCELLED`, the text and proposals generated so far, and the usage. If the provider did not report usage for the aborted stream, it stores an estimate (input tokens from the request's token estimate, output tokens as `ceil(characters / 4)`), and the estimate counts toward the quota.
 4. It writes nothing more to the response.
 
+This behaviour must be verified behind the production reverse proxy before AI is enabled in any shared environment (§2.2, §15 Q1).
+
 Proposals emitted before cancellation stay valid. The panel may still offer them, and they remain in the stored conversation.
 
 **Reload during streaming.** `GET /ai/conversations/{id}` may show an ASSISTANT message as `STREAMING`. It becomes `CANCELLED` once the server detects the disconnect. On startup the server marks every `STREAMING` message older than `AI_REQUEST_TIMEOUT_SECONDS` as `FAILED` with code `INTERNAL_ERROR`, to clean up after a crash.
@@ -626,8 +662,17 @@ The servlet async timeout must exceed `AI_REQUEST_TIMEOUT_SECONDS` so the server
 
 ### 6.3 Concurrency
 
-- At most one stream per conversation. A second `POST` while a message is `STREAMING` returns `409 CONFLICT` with `reason: "STREAM_IN_PROGRESS"`.
+- At most one stream per conversation. A second `POST` while a message is `STREAMING` returns `409 CONFLICT` with `reason: "STREAM_IN_PROGRESS"`. The database enforces this with a partial unique index on `ai_message (conversation_id) WHERE status = 'STREAMING'` (§12.2, CC-6 (d)), so two racing requests cannot both start a stream; the loser's insert fails and it returns the same `409`.
 - At most `AI_MAX_CONCURRENT_STREAMS` (default 2) streams per user across conversations, so that two browser tabs work but a script cannot open many. Exceeding it returns `429 RATE_LIMITED` with `limit: "CONCURRENT_STREAMS"`.
+
+### 6.4 Request context across threads (revision 3, §15 Q2)
+
+Streaming runs on async and provider threads, where the Spring Security context and the MDC `requestId` (both thread-local) are **not** available. Therefore:
+
+1. The `ai` module captures `ownerId` (the authenticated user's ID) and `requestId` on the request thread, **before** the response is committed.
+2. It passes them explicitly, as parameters or an immutable value object, to every component that runs during the stream: context assembly, the provider call, persistence of the ASSISTANT message, usage recording and the concurrency-slot release.
+3. Code that runs on those threads never reads `SecurityContextHolder` or the MDC, and authorisation checks there use the captured `ownerId`.
+4. Every log line written during the stream carries the captured `requestId`, which is the same value as `ErrorEvent.requestId`.
 
 ## 7. `CanvasProposal`
 
@@ -649,7 +694,7 @@ type ProposalOperation =
   | { op: 'delete'; id: string };
 ```
 
-The serialised proposal is at most 256 KiB. A message has at most 3 proposal blocks.
+The serialised proposal is at most 256 KiB. A message has at most **one** proposal block in v1 (revision 3, R1; consistent with §9.10).
 
 ### 7.2 What the v1 server emits
 
@@ -709,8 +754,8 @@ The client validates every proposal with Zod **when it arrives** and again **whe
    - `x` and `y` are finite, with absolute value at most 1,000,000.
 5. `update`: the target exists, is on `proposal.pageId` and is not locked. The patch follows §7.4. The merged element passes the element schema.
 6. `delete`: the target exists, is on `proposal.pageId` and is not locked.
-7. Applying the whole proposal keeps the document within the schema invariants (at most 10,000 elements per page, at most 5 MB). The engine checks this in its transaction.
-8. The proposal is allowed for the intent of the USER message that produced it, and has no more operations than that intent's cap (§9.10). (Revision 2.)
+7. Applying the whole proposal keeps the document within the schema invariants: at most 10,000 elements per page, at most 5 MB, and **canvas invariant 2**: no `groupId` may reference a missing or non-`group` element after an `update` or `delete` (for example, deleting a group must not leave members pointing at it). The engine checks all of these in its transaction (revision 3, R7; CR-A6-3).
+8. The proposal is allowed for the intent of the USER message that produced it, and has no more operations than that intent's cap (§9.10), and the message has at most one proposal (§7.1). (Revisions 2 and 3.)
 
 **On apply (A6-T3):**
 - All accepted operations are applied in one engine `transaction`, which is one undo step.
@@ -969,7 +1014,7 @@ Caps are in characters of the extracted text, which can be measured exactly. At 
 | Selected elements | document, `selectedElementIds` | Every selected element, in reading order (by `y`, then `x`), as described in §8.3 | 8,000 |
 | Rest of current page | document | Other elements on the page, in reading order | 6,000 |
 | Other pages | document | Page titles only (`LESSON_NOTES`: see §8.4) | 2,000 |
-| Lesson | `curriculum` API, `lessonId` | Course title, subject, grade level, unit title, lesson title, duration, objectives (≤ 2,000), notes (≤ 3,000). Resources: labels only. | 6,000 |
+| Lesson | `curriculum` API, `lessonId`. A lesson whose course is soft-deleted counts as not found (R4) and contributes nothing. | Course title, subject, grade level, unit title, lesson title, duration, objectives (≤ 2,000), notes (≤ 3,000). Resources: labels only. | 6,000 |
 | Conversation history | `ai` tables | Most recent messages, newest kept first (§8.5) | 16,000 |
 
 When a section exceeds its cap, the server keeps whole items from the start until the next one would not fit, and then appends a marker such as `[12 more elements not shown]`. A single item longer than its per-item cap is cut at a word boundary and ends with `…`.
@@ -1255,6 +1300,8 @@ A free-form turn in an existing conversation, such as "make step 2 simpler". The
 | `TABLE` | exactly 1 (or 0 with `proposalsRejected: 1`) | 80 | n/a |
 | `GENERAL` | at most 1 | 40 | n/a |
 
+"Exactly 1" also allows **0** when the reply ends with `finishReason: "MAX_TOKENS"` before the proposal, ends with an `error` event, or is cancelled before the proposal is sent (revision 3, R5). The client never requires a proposal; it only enforces the maximum.
+
 The client uses this table as a guard: a proposal for an intent that allows none, or over its operation cap, is rejected as `PROPOSAL_INVALID` (§7.5). This keeps one wrong server behaviour from reaching the canvas.
 
 <!-- fixture: post-message.request.invalid.question-count-wrong-intent (invalid: questionCount is only allowed with PRACTICE_QUESTIONS and WORKSHEET) -->
@@ -1279,15 +1326,15 @@ The client uses this table as a guard: a proposal for an intent that allows none
 | Situation | HTTP | `code` | User-facing message (panel) |
 |---|---|---|---|
 | Not signed in | 401 | `UNAUTHENTICATED` | Shell handles it: redirect to sign-in. |
-| CSRF token missing or invalid | 403 | (Spring Security default, §15 Q12) | "Your session expired. Reload the page and try again." |
+| CSRF token missing or invalid | 403 | `CSRF_INVALID` (CR-A3-1, R6) | "Your session expired. Reload the page and try again." (`@cat/api-client` first re-primes the token and retries once.) |
 | AI disabled or not configured | 503 | `FEATURE_DISABLED` | "AI assistant is not configured on this server." (The panel shows this from capabilities without making a request.) |
 | Body is not JSON | 415 | `UNSUPPORTED_MEDIA_TYPE` | "Something went wrong sending your message." |
 | Body over 64 KiB | 413 | `PAYLOAD_TOO_LARGE` | "That message is too long." |
 | Empty or over-long text, bad intent, unknown field, more than 200 selected IDs | 400 | `VALIDATION_FAILED` | Field message, for example "Messages can be at most 4,000 characters." |
-| Conversation, board or lesson not found or not owned | 404 | `NOT_FOUND` | "This conversation or board is no longer available." |
+| Conversation, board or lesson not found or not owned (including a lesson of a soft-deleted course, R4) | 404 | `NOT_FOUND` | "This conversation or board is no longer available." |
 | `context.boardId` differs from the conversation's board | 400 | `VALIDATION_FAILED` | "This conversation belongs to a different board." |
 | `pageId` not in the document, or selected IDs missing or on another page | 400 | `VALIDATION_FAILED` (`errors[].field` such as `context.selectedElementIds[0]`) | "Your selection changed before it was sent. Please try again." |
-| A reply is already streaming in this conversation | 409 | `CONFLICT`, `reason: "STREAM_IN_PROGRESS"` | "Wait for the current answer to finish, or stop it." |
+| A reply is already streaming in this conversation | 409 | `CONFLICT`, `reason: "STREAM_IN_PROGRESS"` | "Wait for the current answer to finish, or stop it." On `DELETE` (§4.5): "Stop the current answer before deleting this conversation." |
 | Conversation has 100 messages | 409 | `CONFLICT`, `reason: "CONVERSATION_FULL"` | "This conversation is full. Start a new one to continue." |
 | Board deleted after the conversation was created | 409 | `CONFLICT`, `reason: "BOARD_UNAVAILABLE"` | "The board for this conversation was deleted. You can still read it." |
 | Too many requests per minute | 429 | `RATE_LIMITED`, `limit: "REQUESTS_PER_MINUTE"` | "You're sending messages quickly. Try again in {n} seconds." |
@@ -1385,7 +1432,11 @@ Problem examples:
 }
 ```
 
-`429` responses also carry the `Retry-After` header in seconds. The `type` URIs follow the existing `https://chalkandtalk.app/problems/<slug>` pattern. The extension members `limit`, `retryAfterSeconds`, `resetsAt` and `reason` are proposed in CC-2.
+`429` responses also carry the `Retry-After` header in seconds.
+
+**Problem `type` URIs (CR-A3-2).** Each `code` has an explicit slug under `https://chalkandtalk.app/problems/`, listed in API §1 (for example `validation`, `internal`, `not-found`, `conflict`, `rate-limited`, `feature-disabled`, `csrf-invalid`). Slugs are not derived mechanically from codes. API §1 is the source of truth.
+
+**Extension members (CC-2, approved with amendments).** `limit`, `retryAfterSeconds` and `resetsAt` (on `429`) and `reason` (on `409`) are defined once in API §1 for **all** endpoints, not only AI. For example, the login `429` sends them too. `ApiError` in `@cat/api-client` exposes them (A1-T5).
 
 ### 10.2 During the stream (`error` events)
 
@@ -1429,7 +1480,7 @@ All limits are per user, configured through environment variables with non-secre
 ### 11.1 Quota semantics
 
 - Usage is recorded in `ai_usage_daily` when each reply ends (complete, failed or cancelled), using provider-reported tokens or the estimate in §6.1.
-- The daily check happens before the stream: the request is refused if `dailyTokensUsed >= AI_DAILY_TOKEN_QUOTA`. A reply that has started is never cut off for quota. One request can therefore exceed the quota by at most one reply's tokens (bounded by the context caps plus `AI_MAX_OUTPUT_TOKENS`). This is intentional, so answers are not truncated mid-sentence.
+- The daily check happens before the stream: the request is refused if `dailyTokensUsed >= AI_DAILY_TOKEN_QUOTA`. A reply that has started is never cut off for quota. Up to `AI_MAX_CONCURRENT_STREAMS` replies (default 2) can pass the pre-stream check at the same time, so a user can exceed the quota by at most that many replies' tokens, each bounded by the context caps plus `AI_MAX_OUTPUT_TOKENS` (revision 3, R3). This is intentional, so answers are not truncated mid-sentence.
 - `done.quota` reports the updated usage, so the panel can show "x% of today's AI use" without an extra endpoint.
 - The day is the UTC calendar day, matching `usage_date`. The panel shows the reset time in the user's local time.
 
@@ -1439,7 +1490,7 @@ The provider's own rate limits are an operator concern. Hitting them yields `AI_
 
 ### 11.3 Implementation note
 
-v1 runs as a single backend instance (ADR-001). In-memory counters for the per-minute and concurrency limits are acceptable. Daily usage is persisted in the database. See §15 Q6.
+v1 runs as a single backend instance (ADR-001). In-memory counters for the per-minute and concurrency limits are acceptable, and the limitation is documented in the backend module. Daily usage is persisted with an `INSERT … ON CONFLICT … DO UPDATE` upsert on `ai_usage_daily`. The concurrency slot is released in a `finally` block on every path, including cancellation and errors. One stream per conversation is also enforced in the database (§6.3). See §15 Q6.
 
 ### 11.4 Conversation size
 
@@ -1459,20 +1510,23 @@ A conversation holds at most 100 messages (50 exchanges). The 101st `POST` retur
 | Provider and model per reply | `ai_message.provider`, `model` (not exposed in the DTO) |
 | `AiMessage.intent`, `context`, `error` | **new columns, CC-6** |
 
-### 12.2 Proposed column additions (CC-6)
+### 12.2 Column, constraint and index additions (CC-6, approved with amendments)
 
-- `ai_message.intent varchar(30) NULL` with a `CHECK` on the nine values (§3.1).
+- `ai_message.intent varchar(30) NULL` with a `CHECK` on the nine values (§3.1; CC-6 (c)).
 - `ai_message.context jsonb NULL` holding the `AiContext` of USER messages.
 - `ai_message.error_code varchar(50) NULL`.
 - `ai_message.finish_reason varchar(20) NULL`.
 - `ai_message.context_revision bigint NULL`.
-- `ai_conversation.owner_id` FK → `app_user(id)` (already implied by "id, owner_id"), `lesson_id` FK → `lesson(id) ON DELETE SET NULL`.
+- `ai_conversation.owner_id` FK → `app_user(id)` (already implied by "id, owner_id"), `lesson_id` FK → `lesson(id) ON DELETE SET NULL`. Cross-module FKs are for integrity only (module-boundaries §4).
+- The §4.5 hard delete removes the conversation's messages with it (CC-4). Whether that is a cascading FK or an explicit delete is Agent 3's implementation choice.
 - Indexes: `ix_ai_conversation_owner_updated (owner_id, updated_at DESC)`, `ix_ai_conversation_owner_board (owner_id, board_id)`, `ix_ai_message_conversation_created (conversation_id, created_at)`.
-- A partial index or a query for the startup cleanup of `STREAMING` rows (§6.1).
+- **(d)** Partial unique index `ux_ai_message_one_streaming (conversation_id) WHERE status = 'STREAMING'`. It enforces one stream per conversation (§6.3), serves the §6.1 startup and scheduled cleanup query, and keeps `CONVERSATION_FULL` race-free.
+- **(e)** Index on `ai_usage_daily (usage_date)` for the optional service-wide quota (§11).
+- **(a), (f)** The migration is `V007`, after curriculum (A3-T5), because of the `lesson` FK. Numbers are assigned in merge order (database design §4).
 
 ### 12.3 Board and lesson deletion
 
-Boards are soft-deleted, so `ON DELETE SET NULL` never fires for them. The `ai` module listens for `BoardDeleted` and sets `board_id = NULL` on the owner's conversations for that board. Those conversations stay readable and become read-only (`409 BOARD_UNAVAILABLE` on new messages). Lessons are hard-deleted, so the FK `ON DELETE SET NULL` handles them. A message that references a missing lesson in its stored `context` keeps the stale ID; it is history, not a live link.
+Boards are soft-deleted, so `ON DELETE SET NULL` never fires for them. The `ai` module listens for `BoardDeleted` and sets `board_id = NULL` on the owner's conversations for that board. Those conversations stay readable and become read-only (`409 BOARD_UNAVAILABLE` on new messages). The `BoardDeleted` listener is a synchronous `@EventListener` in the publishing transaction for v1 (§15 Q11); a durable `@ApplicationModuleListener` is deferred until a second asynchronous consumer exists. Lessons are hard-deleted, so the FK `ON DELETE SET NULL` handles them. **Courses are soft-deleted**, so that FK does not fire for lessons of a deleted course. Instead, a lesson whose course is soft-deleted is treated as not found: a request naming it returns `404`, and context assembly omits it (revision 3, R4; CC-6 (b)). A message that references a missing lesson in its stored `context` keeps the stale ID; it is history, not a live link.
 
 ## 13. Configuration summary
 
@@ -1491,10 +1545,31 @@ Full details, including provider-specific values, are in `provider-recommendatio
 | `AI_CONVERSATIONS_PER_HOUR` | no | 30 | §11 |
 | `AI_REQUEST_TIMEOUT_SECONDS` | no | 120 | §6.2 |
 | `AI_PROVIDER_IDLE_TIMEOUT_SECONDS` | no | 30 | §6.2 |
+| `AI_CONVERSATION_RETENTION_DAYS` | no | unset (no purge) | §4.5 (CC-4, optional) |
 
-## 14. Proposed contract changes
+The Spring setting `spring.mvc.async.request-timeout` must be greater than `AI_REQUEST_TIMEOUT_SECONDS` (about 150 s for the 120 s default), so the server can always send its own terminal event (§6.2, §15 Q1).
 
-These do not change any approved document yet. They need Architect approval through a `contract-change` PR. Items marked **required** are needed for this proposal as written. The others are optional.
+## 14. Contract changes and decisions
+
+Decisions recorded by the Architect on 2026-11-22 in `docs/agent-tasks/change-requests.md` (R8). An approved entry takes effect only when the affected contract document is updated through a `contract-change` PR.
+
+| ID | Decision | Where revision 3 applies it |
+|---|---|---|
+| CC-1 | Approved | §10.2 |
+| CC-2 | Approved with amendments: members defined once in API §1 for all endpoints; `ApiError` exposes them | §10.1 |
+| CC-3 | Approved | §7.1 |
+| CC-4 | Approved with amendments: exempt from the feature gate; `409 STREAM_IN_PROGRESS` while streaming; required before `features.ai` is `true` in a shared environment | §2.2, §2.3, §4.5, §13 |
+| CC-5 | Deferred | — |
+| CC-6 | Approved with amendments (a) to (f) | §6.3, §11.3, §12.2, §12.3 |
+| CC-7 | Deferred | — |
+| CC-8 | Deferred; fallback if the §15 Q1 proxy check fails | §2.2, §6.1 |
+| CC-9 | Deferred | — |
+| CC-10 | Deferred; needs a privacy review | §8.4 |
+| CR-A3-1 | Approved, pending Agent 3's confirmation: `CSRF_INVALID` | §10.1 |
+| CR-A3-2 | Approved (revised): explicit slug per code in API §1 | §10.1 |
+| R1 to R8 | Required amendments | See the revision 3 note at the top |
+
+The original proposals, for reference:
 
 | ID | Change | Affects | Need |
 |---|---|---|---|
@@ -1509,32 +1584,33 @@ These do not change any approved document yet. They need Architect approval thro
 | CC-9 | Later: recording proposal outcomes (accepted, rejected, partial) for evaluation and history, and model-based summarisation of long history. | API §8 | Later (A6-T3 or after) |
 | CC-10 | Later: summarising imported documents. Needs PDF text extraction (after A5-T3) and an amendment to §8.6, which today excludes PDF text from prompts for privacy and cost reasons. Until then `SUMMARIZE` covers board text and pasted text only (§8.4). | API §8, §8.6, `asset` module | Later (revision 2) |
 
-## 15. Open questions for Agent 3
+## 15. Questions for Agent 3: answered
 
-Each question has a proposed answer. The acceptance criterion "Agent 3 confirms the contract is implementable with no open questions" is met when Agent 3 confirms or amends each one.
+Agent 3 answered all 14 on 2026-11-22: 9 confirmed, 5 amended, 0 blockers (recorded in `docs/agent-tasks/change-requests.md`). The acceptance criterion "Agent 3 confirms the contract is implementable with no open questions" is **met**, subject to the Q1 proxy gate.
 
-| # | Question | Proposed answer |
-|---|---|---|
-| Q1 | Can the servlet stack (Spring MVC with `SseEmitter`, or `StreamingResponseBody` on virtual threads) detect client disconnect within one heartbeat (15 s) and cancel the upstream provider call, both locally and behind the production reverse proxy? | Yes: write errors and the async `onError`/`onCompletion` callbacks surface the disconnect, and closing the provider SDK's stream stops generation. If the proxy hides disconnects, use CC-8. |
-| Q2 | Are long-lived requests compatible with Spring Session JDBC and the security filter chain? For example, does the session `lastAccessedTime` update correctly, and does the session expire during a 2-minute stream? | The session is read at request start. The stream does not need it afterwards. Confirm that no filter buffers `text/event-stream`. |
-| Q3 | Does the `board` module's public API expose "get the current document and revision for board X, owned by user Y" as parsed JSON (`JsonNode`), without a cross-module join? | Add a read method to `board.api` (A3-T3 owns it), for example `BoardDocumentQuery.findCurrent(boardId, ownerId)`. |
-| Q4 | Does `curriculum.api` expose lesson, unit and course titles, subject, grade level, objectives, notes and resource labels for one owned lesson? | Add `LessonContextQuery.find(lessonId, ownerId)` in A3-T5 or A3-T7. |
-| Q5 | Can the backend validate a single element against `contracts/canvas/canvas-document.schema.json` (needs `$defs/Element` or an equivalent exported definition, AR-T2) and check the invariants for "base document plus proposal"? | Ask the Architect to expose element definitions under `$defs` in AR-T2. Invariants 2 to 4 are simple checks on IDs and indexes. |
-| Q6 | Is an in-memory sliding-window limiter acceptable for per-minute and concurrency limits, given one instance (ADR-001)? | Yes for v1. Daily usage goes in `ai_usage_daily` with an upsert. Revisit if the backend scales out. |
-| Q7 | Fractional-index keys in Java: port the `fractional-indexing` algorithm (base-62 keys, for example `a2`, `a3` after `a1`), or use a library? | A small port of `generateKeyBetween` with tests against the JS package's vectors. The client re-keys on apply (§7.5), so only relative order and validity matter. |
-| Q8 | Token usage for cancelled or failed streams: does the chosen provider report usage on an aborted stream? | If not, use the estimate in §6.1, and mark estimated usage in logs. |
-| Q9 | Fallback placement needs approximate bounds for existing elements. Text with `width: null` has unknown width on the server. Acceptable? | Yes. Estimate auto-width as `0.6 × fontSize × longest line length`, and ignore rotation. The client normally sends `options.placement`, so this rarely runs. |
-| Q10 | Can the response compression filter, if any, exclude `text/event-stream`, and can the reverse proxy configuration (A3 infrastructure) disable buffering for `/api/v1/ai/**`? | Yes: exclude the media type from compression, honour `X-Accel-Buffering: no` (nginx), or the equivalent setting. |
-| Q11 | Is a `BoardDeleted` listener in `ai` that updates only `ai_conversation` acceptable under Modulith rules? | Yes: it consumes a published event and writes only its own table. |
-| Q12 | What problem `code` does the existing CSRF failure (`403`) produce? The §1 code list has none. | The panel treats any `403` as "session expired, reload". No new code is needed unless the Architect wants one. |
-| Q13 | The startup cleanup marks stale `STREAMING` messages as `FAILED`. Is a startup `ApplicationRunner` acceptable, or should it be a scheduled job? | Startup runner, plus the same query on a 10-minute schedule. Either works. |
-| Q14 | The test-profile provider stub for A6-T4: is `AI_PROVIDER=stub` acceptable, refused at startup unless the `test` profile is active? | Yes. It must never be selectable in production, and `features.ai` must report it as a real provider only under the `test` profile. |
+| # | Question (short) | Answer | Contract effect |
+|---|---|---|---|
+| Q1 | Disconnect detection within one heartbeat, locally and behind the proxy | Confirmed: `SseEmitter`, write errors, `onError`/`onCompletion`; heartbeat is the detection bound. Behind the proxy: **unverified**, no production proxy config yet | Enablement gate in §2.2 and §6.1; async timeout note in §13; CC-8 stays the fallback |
+| Q2 | Long requests with Spring Session JDBC and the filters | **Amended**: sessions are safe (12 h timeout, no buffering filters), but the security context and MDC `requestId` are thread-local | §6.4 |
+| Q3 | `board.api` read of the current document and revision | **Amended**: `BoardDocumentQuery.findCurrent(boardId, ownerId)` → `Optional<CurrentDocument(JsonNode, long revision)>` (Jackson 3), built in A3-T3 | Backend internal; no DTO change |
+| Q4 | `curriculum.api` lesson context | Confirmed, including the soft-deleted-course rule; A3-T5 | §8.2, §12.3 (R4) |
+| Q5 | Single-element JSON Schema validation and invariants | **Amended**: after AR-T2 `$defs/Element`; a Jackson 3 validator or re-parse; invariant 4 added for base document plus proposal | Backend internal; validator choice recorded in the A3-T3 PR |
+| Q6 | In-memory limiter | Confirmed; limitation documented; upsert with `ON CONFLICT`; slot released in `finally` | §11.3 |
+| Q7 | Fractional-index port | Confirmed | — |
+| Q8 | Usage for aborted streams | Confirmed; provider-dependent until ADR-009 | §6.1 estimate stays |
+| Q9 | Approximate bounds for fallback placement | Confirmed; strokes and lines from points, others from width and height, groups skipped | — |
+| Q10 | Compression and proxy buffering | Confirmed; compression off, `no-cache`, `X-Accel-Buffering: no`; proxy config arrives with the production proxy | Part of the Q1 gate |
+| Q11 | `BoardDeleted` listener | **Amended**: synchronous `@EventListener` in the same transaction for v1; durable listener deferred | §12.3 |
+| Q12 | CSRF `403` code | **Amended**: `CSRF_INVALID`; slugs are explicit, not kebab-case of the code | §10.1 (R6, CR-A3-1, CR-A3-2) |
+| Q13 | Stale `STREAMING` cleanup | Confirmed: startup runner plus `@Scheduled` every 10 minutes, idempotent conditional `UPDATE` | §12.2 (d) index serves it |
+| Q14 | Test-profile stub provider | Confirmed: `@Profile("test")`; startup fails fast if `stub` is configured outside the test profile | — |
 
 ## 16. Known gaps and follow-ups
 
 - Vision (reading ink, images and PDF pages) is out of scope for v1. The assistant is told such content exists and is unreadable.
 - `LESSON_NOTES` cannot save into the lesson in v1. "Copy" only.
-- No conversation deletion until CC-4 is approved.
+- Conversation deletion (§4.5) exists, but conversations cannot be listed while AI is disabled (§2.2). A teacher can delete a conversation only if the client already knows its ID. Listing for deletion while disabled would need a further approved change.
+- AI stays disabled in shared environments until the §2.2 gates are met.
 - `SUMMARIZE` cannot read imported PDFs or images (CC-10). Worksheets cannot be printed or exported as files in v1. Tables are grids of shapes, not a table element (§9.9).
 - No resumable streams. A dropped connection means retrying the message.
 - The v1 server emits only `insert` operations (§7.2).
@@ -1557,5 +1633,6 @@ Each question has a proposed answer. The acceptance criterion "Agent 3 confirms 
 | `proposal.mind-map`, `proposal.table` | §9.8, §9.9 | yes |
 | `proposal.invalid.{bad-colour, patch-changes-type, page-mismatch, disallowed-type}` | §7.7 | no |
 | `problem.{rate-limited.daily, rate-limited.per-minute, feature-disabled, conflict.stream-in-progress, validation.selection, not-found}` | §10.1 | yes |
+| `problem.conflict.delete-streaming` | §4.5 | yes |
 
 The base document for validating proposals is the canvas schema §7 example (board `…9e01`, page `…9e02`, stroke `…9e10` at index `a0`), plus a second page `…9e03` and a text element `…9e11` on page `…9e02` at index `a1`, `x: 120`, `y: 200`, with text "3/4 + 1/8". A6-T0 builds this document as a fixture.

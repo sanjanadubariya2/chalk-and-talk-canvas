@@ -3,7 +3,7 @@
 **Owner:** Agent 6 (AI frontend and AI contracts) · **Status:** A6-T0 done, A6-T2 started early (panel not mounted)
 
 > **Draft protocol.** Every type and schema in `src/protocol/` mirrors
-> `docs/api-contracts/ai/ai-contract-proposal.md` **revision 2**, which is a proposal awaiting
+> `docs/api-contracts/ai/ai-contract-proposal.md` **revision 3**, which is a proposal awaiting
 > Architect approval. After approval, the shared parts move to `@cat/contracts` through a
 > `contract-change` PR, and `src/protocol/canvas-draft.ts` is deleted in favour of the canonical
 > canvas schemas (AR-T2).
@@ -14,16 +14,16 @@ Agent 3). No API keys exist anywhere in the frontend.
 
 ## What it contains
 
-| Area             | Files                                                     | Purpose                                                                                                                                                |
-| ---------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Protocol (draft) | `src/protocol/schemas.ts`, `canvas-draft.ts`, `errors.ts` | Zod schemas and types for requests (strict), responses, SSE events, `CanvasProposal`, problem details; one error model with fixed user-facing messages |
-| Streaming        | `src/sse/sse-parser.ts`, `stream-decoder.ts`              | Incremental WHATWG SSE parser, then AI-level ordering and validation (§5)                                                                              |
-| Validation       | `src/validation/`                                         | Pre-send request validation (same rules as the server's `400`); proposal validation in two stages (§7.5)                                               |
-| Preview          | `src/proposal/proposal-review.ts`                         | Preview-before-insert: operation descriptions, "board changed" warning, partial accept, re-validated apply plan, `ProposalCanvasPort`                  |
-| Client           | `src/client/`                                             | `AiAssistantClient` interface; `createHttpAiClient` over an injected `AiHttpTransport`                                                                 |
-| Demo             | `src/demo/`                                               | `createDemoAiClient`: **replays contract fixtures, not AI**. Always `mode: 'demo'`                                                                     |
-| State            | `src/state/`                                              | Pure panel reducer (disabled, idle, sending, streaming, done, cancelled, error) and the session controller (flush before send, abort on cancel)        |
-| UI               | `src/ui/`                                                 | `AssistantPanel`, `ProposalPreviewCard`, `SafeMarkdown`                                                                                                |
+| Area                              | Files                                                     | Purpose                                                                                                                                                                        |
+| --------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Protocol (draft)                  | `src/protocol/schemas.ts`, `canvas-draft.ts`, `errors.ts` | Zod schemas and types for requests (strict), responses, SSE events, `CanvasProposal`, problem details; one error model with fixed user-facing messages                         |
+| Streaming                         | `src/sse/sse-parser.ts`, `stream-decoder.ts`              | Incremental WHATWG SSE parser, then AI-level ordering and validation (§5)                                                                                                      |
+| Validation                        | `src/validation/`                                         | Pre-send request validation (same rules as the server's `400`); proposal validation in two stages (§7.5)                                                                       |
+| Preview                           | `src/proposal/proposal-review.ts`                         | Preview-before-insert: operation descriptions, "board changed" warning, partial accept, re-validated apply plan, `ProposalCanvasPort`                                          |
+| Client                            | `src/client/`                                             | `AiAssistantClient` interface; `createHttpAiClient` over an injected `AiHttpTransport`                                                                                         |
+| Demo (tests and dev gallery only) | `src/demo/`                                               | `createDemoAiClient`: **replays contract fixtures, not AI**. Always `mode: 'demo'`. Exported only as `@cat/ai-assistant/demo-fixtures`, never from the main entry (CR-A6-2(b)) |
+| State                             | `src/state/`                                              | Pure panel reducer (disabled, idle, sending, streaming, done, cancelled, error) and the session controller (flush before send, abort on cancel)                                |
+| UI                                | `src/ui/`                                                 | `AssistantPanel`, `ProposalPreviewCard`, `SafeMarkdown`                                                                                                                        |
 
 ## Use cases (contract intents)
 
@@ -49,8 +49,14 @@ Agent 3). No API keys exist anywhere in the frontend.
   `dangerouslySetInnerHTML`. Raw HTML is shown as text, only absolute `http(s)` links are kept,
   and images never load.
 - **Honest states.** With `capabilities.features.ai === false` and a live client, the panel only
-  says "AI assistant is not configured on this server." Demo mode shows a permanent banner, labels
-  every reply "Demo recording, not AI", and says when it has no recording instead of inventing one.
+  says "AI assistant is not configured on this server." The panel enables **only** when
+  `features.ai` is `true`, so a demo client can never turn it on by itself. Where the demo is used
+  (tests, dev gallery), it shows a permanent banner, labels every reply "Demo recording, not AI",
+  and says when it has no recording instead of inventing one.
+- **Deleting conversations (CC-4).** `deleteConversation` is in the client, the session and the
+  panel (inline two-step confirmation). It is exempt from the feature gate on the server.
+- **Live AI stays off** in shared environments until Agent 3's backend is implemented and tested
+  and disconnect/cancellation is verified behind the production proxy (contract §2.2).
 - **Errors** always show fixed messages from contract §5.6, §10.1 and §10.2. Server detail and
   provider text are never shown.
 
@@ -58,8 +64,8 @@ Agent 3). No API keys exist anywhere in the frontend.
 
 | Needed                                                                                                     | Owner                                           | Until then                                   |
 | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------- |
-| `AiHttpTransport` implementation with streaming (`/api/v1` prefix, cookie, `X-XSRF-TOKEN`, raw `Response`) | Agent 1, `@cat/api-client` (CR-A6-1)            | Only the demo client can be used             |
-| `board.sidebar.right` slot registration and the demo-mode developer flag                                   | Agent 1, shell (CR-A6-2)                        | `AssistantPanel` is exported but not mounted |
+| `AiHttpTransport` implementation with streaming (`/api/v1` prefix, cookie, `X-XSRF-TOKEN`, raw `Response`) | Agent 1, `@cat/api-client` (CR-A6-1)            | No live client yet (tests use fakes)         |
+| `board.sidebar.right` slot registration (A1-T4). No demo flag: rejected in CR-A6-2(b)                      | Agent 1, shell (CR-A6-2(a))                     | `AssistantPanel` is exported but not mounted |
 | `ProposalCanvasPort` through the engine plugin API (ghost overlay, transaction, index re-keying)           | Agent 2 (A2-T3), then Agent 6 (A6-T3) (CR-A6-3) | Preview list only                            |
 | Canonical canvas Zod schemas                                                                               | Architect and Agent 2 (AR-T2)                   | `canvas-draft.ts`                            |
 | The `/api/v1/ai/**` backend                                                                                | Agent 3 (A3-T7), after contract approval        | No live AI                                   |
