@@ -1,0 +1,214 @@
+package com.chalkandtalk.shared.web;
+
+import com.chalkandtalk.shared.api.ApiException;
+import com.chalkandtalk.shared.api.ErrorCode;
+import com.chalkandtalk.shared.api.ProblemTypes;
+import com.chalkandtalk.shared.api.RequestIds;
+import jakarta.servlet.http.HttpServletRequest;
+import java.net.URI;
+import java.util.List;
+import java.util.Map;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.ServletWebRequest;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+/**
+ * Renders every error as RFC 9457 {@code application/problem+json} with the stable {@code code} and
+ * {@code requestId} members (API contract section 1).
+ *
+ * <p>Statuses with a contract code get that code, its title and its {@code type} URI. Statuses for
+ * which the contract lists no code (for example 403, 405, 428) keep {@code type: about:blank} and
+ * have no {@code code} member.
+ */
+@RestControllerAdvice
+public class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
+
+  private static final Logger log = LoggerFactory.getLogger(ProblemDetailsAdvice.class);
+
+  private static final String GENERIC_500_DETAIL = "An unexpected error occurred.";
+
+  private static final Map<Integer, ErrorCode> CODE_BY_STATUS =
+      Map.of(
+          400, ErrorCode.VALIDATION_FAILED,
+          401, ErrorCode.UNAUTHENTICATED,
+          404, ErrorCode.NOT_FOUND,
+          409, ErrorCode.CONFLICT,
+          412, ErrorCode.REVISION_MISMATCH,
+          413, ErrorCode.PAYLOAD_TOO_LARGE,
+          415, ErrorCode.UNSUPPORTED_MEDIA_TYPE,
+          429, ErrorCode.RATE_LIMITED,
+          500, ErrorCode.INTERNAL_ERROR);
+
+  @ExceptionHandler(ApiException.class)
+  ResponseEntity<Object> handleApiException(ApiException ex, HttpServletRequest request) {
+    ProblemDetail body = ProblemDetail.forStatusAndDetail(ex.status(), ex.getMessage());
+    ex.properties().forEach(body::setProperty);
+    return respond(body, ex.code(), request);
+  }
+
+  @ExceptionHandler(OptimisticLockingFailureException.class)
+  ResponseEntity<Object> handleOptimisticLock(
+      OptimisticLockingFailureException ex, HttpServletRequest request) {
+    ProblemDetail body =
+        ProblemDetail.forStatusAndDetail(
+            HttpStatus.CONFLICT,
+            "The resource was changed by another request. Reload it and try again.");
+    return respond(body, ErrorCode.CONFLICT, request);
+  }
+
+  @ExceptionHandler(DataIntegrityViolationException.class)
+  ResponseEntity<Object> handleDataIntegrity(
+      DataIntegrityViolationException ex, HttpServletRequest request) {
+    // Constraint details can reveal schema or other users' data, so they are only logged.
+    log.warn(
+        "Data integrity violation for {} {}", request.getMethod(), request.getRequestURI(), ex);
+    ProblemDetail body =
+        ProblemDetail.forStatusAndDetail(
+            HttpStatus.CONFLICT, "The request conflicts with the current state of the data.");
+    return respond(body, ErrorCode.CONFLICT, request);
+  }
+
+  @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+  ResponseEntity<Object> handleTypeMismatch(
+      MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
+    return respond(
+        validationProblem(List.of(error(ex.getName(), "has an invalid value"))),
+        ErrorCode.VALIDATION_FAILED,
+        request);
+  }
+
+  @ExceptionHandler(AuthenticationException.class)
+  ResponseEntity<Object> handleAuthentication(
+      AuthenticationException ex, HttpServletRequest request) {
+    ProblemDetail body =
+        ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Authentication is required.");
+    return respond(body, ErrorCode.UNAUTHENTICATED, request);
+  }
+
+  @ExceptionHandler(AccessDeniedException.class)
+  ResponseEntity<Object> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
+    // Raised by the security filter chain, in practice for a missing or invalid CSRF token.
+    ProblemDetail body =
+        ProblemDetail.forStatusAndDetail(
+            HttpStatus.FORBIDDEN, "The request was rejected. A valid CSRF token is required.");
+    return respond(body, null, request);
+  }
+
+  @ExceptionHandler(Exception.class)
+  ResponseEntity<Object> handleUnexpected(Exception ex, HttpServletRequest request) {
+    log.error("Unhandled exception for {} {}", request.getMethod(), request.getRequestURI(), ex);
+    ProblemDetail body =
+        ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, GENERIC_500_DETAIL);
+    return respond(body, ErrorCode.INTERNAL_ERROR, request);
+  }
+
+  @Override
+  protected @Nullable ResponseEntity<Object> handleMethodArgumentNotValid(
+      MethodArgumentNotValidException ex,
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
+    List<FieldViolation> errors =
+        ex.getBindingResult().getFieldErrors().stream().map(ProblemDetailsAdvice::toError).toList();
+    return handleExceptionInternal(ex, validationProblem(errors), headers, status, request);
+  }
+
+  @Override
+  protected @Nullable ResponseEntity<Object> handleHandlerMethodValidationException(
+      HandlerMethodValidationException ex,
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
+    List<FieldViolation> errors =
+        ex.getParameterValidationResults().stream()
+            .flatMap(result ->
+                result.getResolvableErrors().stream()
+                    .map(error ->
+                        error(
+                            String.valueOf(result.getMethodParameter().getParameterName()),
+                            error.getDefaultMessage())))
+            .toList();
+    return handleExceptionInternal(ex, validationProblem(errors), headers, status, request);
+  }
+
+  /** Enriches every problem produced by the Spring MVC base handler. */
+  @Override
+  protected ResponseEntity<Object> createResponseEntity(
+      @Nullable Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+    ProblemDetail problem =
+        body instanceof ProblemDetail detail ? detail : ProblemDetail.forStatus(status);
+    ErrorCode code = CODE_BY_STATUS.get(status.value());
+    if (code == ErrorCode.INTERNAL_ERROR) {
+      problem.setDetail(GENERIC_500_DETAIL);
+    }
+    enrich(problem, code, ((ServletWebRequest) request).getRequest());
+    return ResponseEntity.status(status)
+        .headers(headers)
+        .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+        .body(problem);
+  }
+
+  private static ResponseEntity<Object> respond(
+      ProblemDetail body, @Nullable ErrorCode code, HttpServletRequest request) {
+    enrich(body, code, request);
+    return ResponseEntity.status(body.getStatus())
+        .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+        .body(body);
+  }
+
+  private static void enrich(
+      ProblemDetail problem, @Nullable ErrorCode code, HttpServletRequest request) {
+    if (code != null) {
+      problem.setType(URI.create(code.typeUri()));
+      problem.setTitle(code.title());
+      problem.setProperty(ProblemTypes.CODE, code.name());
+    }
+    if (problem.getInstance() == null) {
+      problem.setInstance(URI.create(request.getRequestURI()));
+    }
+    String requestId = RequestIds.current();
+    if (requestId != null) {
+      problem.setProperty(ProblemTypes.REQUEST_ID, requestId);
+    }
+  }
+
+  private static ProblemDetail validationProblem(List<FieldViolation> errors) {
+    String detail =
+        errors.isEmpty()
+            ? "The request is invalid."
+            : errors.getFirst().field() + " " + errors.getFirst().message();
+    ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
+    body.setProperty(ProblemTypes.ERRORS, errors);
+    return body;
+  }
+
+  private static FieldViolation toError(FieldError error) {
+    return error(error.getField(), error.getDefaultMessage());
+  }
+
+  private static FieldViolation error(String field, @Nullable String message) {
+    return new FieldViolation(field, message == null ? "is invalid" : message);
+  }
+
+  /** One entry of the {@code errors} problem member. */
+  public record FieldViolation(String field, String message) {}
+}

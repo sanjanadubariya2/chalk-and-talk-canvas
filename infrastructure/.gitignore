@@ -1,0 +1,4 @@
+# Local credentials for docker compose and bootRun. Only .env.example is committed.
+.env
+.env.*
+!.env.example

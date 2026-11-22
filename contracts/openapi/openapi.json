@@ -1,0 +1,87 @@
+{
+  "components" : {
+    "schemas" : {
+      "CapabilitiesResponse" : {
+        "properties" : {
+          "canvasSchemaVersion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "features" : {
+            "$ref" : "#/components/schemas/Features"
+          },
+          "limits" : {
+            "$ref" : "#/components/schemas/Limits"
+          }
+        },
+        "type" : "object"
+      },
+      "Features" : {
+        "properties" : {
+          "ai" : {
+            "type" : "boolean"
+          },
+          "curriculum" : {
+            "type" : "boolean"
+          },
+          "pdfImport" : {
+            "type" : "boolean"
+          },
+          "revisions" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "Limits" : {
+        "properties" : {
+          "maxDocumentBytes" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "maxImageBytes" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "maxPdfBytes" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      }
+    }
+  },
+  "info" : {
+    "description" : "Generated from the backend by springdoc. The approval source is docs/api-contracts/initial-api-contracts.md.",
+    "title" : "Chalk-and-Talk Canvas API",
+    "version" : "v1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/v1/system/capabilities" : {
+      "get" : {
+        "description" : "Supported canvas schema version, which features are available, and upload and document size limits. Public.",
+        "operationId" : "capabilities",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CapabilitiesResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Server capabilities",
+        "tags" : [ "System" ]
+      }
+    }
+  },
+  "servers" : [ {
+    "description" : "Generated server url",
+    "url" : "http://localhost"
+  } ]
+}
