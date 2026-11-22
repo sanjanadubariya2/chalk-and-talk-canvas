@@ -1,7 +1,7 @@
 /**
  * DRAFT AI protocol schemas.
  *
- * Mirrors docs/api-contracts/ai/ai-contract-proposal.md (revision 3), which is a PROPOSAL awaiting
+ * Mirrors docs/api-contracts/ai/ai-contract-proposal.md (revision 4), which is a PROPOSAL awaiting
  * Architect approval. Section numbers in comments refer to that document. After approval, the
  * shared parts move to `@cat/contracts` through a `contract-change` PR.
  *

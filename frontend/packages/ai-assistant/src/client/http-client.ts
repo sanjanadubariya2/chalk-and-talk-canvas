@@ -1,5 +1,5 @@
 /**
- * Live client for the `/api/v1/ai/**` contract (draft, revision 3).
+ * Live client for the `/api/v1/ai/**` contract (draft, revision 4).
  * Requests are validated before sending; responses are validated before use.
  */
 import type { z } from 'zod';

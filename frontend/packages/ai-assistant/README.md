@@ -3,7 +3,7 @@
 **Owner:** Agent 6 (AI frontend and AI contracts) · **Status:** A6-T0 done, A6-T2 started early (panel not mounted)
 
 > **Draft protocol.** Every type and schema in `src/protocol/` mirrors
-> `docs/api-contracts/ai/ai-contract-proposal.md` **revision 3**, which is a proposal awaiting
+> `docs/api-contracts/ai/ai-contract-proposal.md` **revision 4** (DTOs, events and fixtures unchanged since revision 3), which is a proposal awaiting
 > Architect approval. After approval, the shared parts move to `@cat/contracts` through a
 > `contract-change` PR, and `src/protocol/canvas-draft.ts` is deleted in favour of the canonical
 > canvas schemas (AR-T2).
@@ -54,7 +54,9 @@ Agent 3). No API keys exist anywhere in the frontend.
   (tests, dev gallery), it shows a permanent banner, labels every reply "Demo recording, not AI",
   and says when it has no recording instead of inventing one.
 - **Deleting conversations (CC-4).** `deleteConversation` is in the client, the session and the
-  panel (inline two-step confirmation). It is exempt from the feature gate on the server.
+  panel (inline two-step confirmation). It is exempt from the feature gate on the server, and so is
+  `listConversations` (summaries only, revision 4, CR-A6-6). The panel does not yet offer a
+  "manage conversations while AI is off" view; that is A6-T2 work.
 - **Live AI stays off** in shared environments until Agent 3's backend is implemented and tested
   and disconnect/cancellation is verified behind the production proxy (contract §2.2).
 - **Errors** always show fixed messages from contract §5.6, §10.1 and §10.2. Server detail and
