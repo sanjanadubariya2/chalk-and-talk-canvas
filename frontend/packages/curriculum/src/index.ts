@@ -17,3 +17,10 @@ export * from './catalogue/isbn';
 export * from './catalogue/filter';
 export * from './catalogue/library';
 export * from './catalogue/book';
+
+// PDF reader foundations
+export * from './pdf/loader';
+export * from './pdf/pageRange';
+export * from './pdf/layout';
+export * from './pdf/renderCache';
+export * from './pdf/readerNavigation';
