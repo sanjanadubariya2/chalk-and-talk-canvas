@@ -69,6 +69,8 @@ host time-zone names such as `Asia/Calcutta`.
 |---|---|---|
 | System | `GET /api/v1/system/capabilities` *(public)*, `GET /actuator/health` *(public)*, `GET /actuator/info` *(public)* | All features `false` until implemented |
 | Auth (identity) | `GET /auth/csrf`, `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | Argon2id hashing (`{argon2}` delegating format), Spring Session JDBC, session-ID and CSRF-token rotation on login, login rate limit |
+| Boards | `GET/POST /boards`, `GET/PATCH/DELETE /boards/{id}` | Owner-only (404 otherwise), soft delete, `BoardDeleted` event, `q` search |
+| Canvas document | `GET/PUT /boards/{id}/document` | `ETag`/`If-Match`, atomic compare-and-swap (`412` with `currentRevision`), `428`, `413` above 5 MB, `422` for an unsupported `schemaVersion`, validation of the envelope and invariants 1–3 |
 
 All paths are under `/api/v1`. Errors are RFC 9457 `application/problem+json` with `code` and
 `requestId`. Every response carries `X-Request-Id`. Logs are JSON (Logstash format).
@@ -81,13 +83,20 @@ State-changing requests need the CSRF header: call `GET /api/v1/auth/csrf`, then
 `com.chalkandtalk.<module>.{api,web,internal}`. Other modules may use only `api`. Spring Modulith
 verifies this in `ModularityTest`.
 
-- `shared`: error codes, problem-details advice, request IDs, UUID v7 `Ids`, clock
+- `shared`: error codes, problem-details advice, request IDs, UUID v7 `Ids`, `PageResponse`, clock
 - `identity`: `app_user`, sessions, security filter chain, `CurrentUser` (api)
+- `board`: `board`, `board_document`, `BoardDeleted` (api)
 - `system`: capabilities
-- `board`, `asset`, `curriculum`, `ai`: empty shells for later tasks (A3-T3, A3-T4, A3-T5, A3-T7)
+- `asset`, `curriculum`, `ai`: empty shells for later tasks (A3-T4, A3-T5, A3-T7)
+
+Pages are not a table. Per ADR-005 they live inside the `jsonb` canvas document, which the
+backend validates on save but does not model element by element.
 
 ## Known gaps (see `docs/agent-tasks/change-requests.md`)
 
+- Full JSON Schema validation of canvas documents is pending, because
+  `contracts/canvas/canvas-document.schema.json` does not exist yet (A2-T2/AR-T2). Until then the
+  envelope, the limits and invariants 1–3 are enforced.
 - The login rate limit is in memory: it is per instance and resets on restart. Behind a reverse
   proxy, enable `server.forward-headers-strategy` so it sees client IPs.
 - A disabled account keeps an existing session until it expires. `GET /auth/me` ends it.
