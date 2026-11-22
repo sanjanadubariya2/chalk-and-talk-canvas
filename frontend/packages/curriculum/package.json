@@ -2,11 +2,24 @@
   "name": "@cat/curriculum",
   "version": "0.0.0",
   "private": true,
+  "description": "Curriculum library, textbook catalogue structures, PDF reader foundations, document import and annotations for Chalk-and-Talk Canvas.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json"
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "pdfjs-dist": "6.5.438",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.0",
+    "@types/node": "^24.19.2",
+    "pdf-lib": "^1.17.1",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.1"
   }
 }
