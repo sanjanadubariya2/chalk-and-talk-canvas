@@ -1,51 +1,67 @@
 package com.chalkandtalk.identity.internal;
 
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
+import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.savedrequest.NullRequestCache;
+import org.springframework.session.web.http.CookieSerializer;
+import org.springframework.session.web.http.DefaultCookieSerializer;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 /**
- * Security baseline (ADR-006, architecture section 6, task A3-T1).
+ * Security configuration (ADR-006, architecture section 6, tasks A3-T1 and A3-T2).
  *
  * <ul>
+ *   <li>Authentication is a server-side session (Spring Session JDBC, {@code SESSION} cookie),
+ *       started by the JSON login and register endpoints through {@link SessionAuthenticator}.
  *   <li>CSRF uses {@link CookieCsrfTokenRepository}: an {@code XSRF-TOKEN} cookie readable by the
- *       SPA and an {@code X-XSRF-TOKEN} request header carrying the raw cookie value.
- *   <li>Only {@link #PUBLIC_GET_PATHS} are reachable anonymously. Everything else requires
- *       authentication.
+ *       SPA and an {@code X-XSRF-TOKEN} request header. It applies to every state-changing request,
+ *       including login and register.
+ *   <li>Only {@link #PUBLIC_GET_PATHS} and {@link #PUBLIC_POST_PATHS} are reachable anonymously.
+ *       Everything else requires authentication.
  *   <li>Authentication and access-denied failures are delegated to the MVC exception resolvers, so
  *       they are rendered as {@code application/problem+json} by the shared problem-details advice.
  * </ul>
  *
- * <p>There are deliberately no users, login mechanism, HTTP Basic, form login, JWT or CORS here.
- * Session-based login arrives with task A3-T2.
+ * <p>There is deliberately no HTTP Basic, form login, JWT, CORS or in-memory user.
  */
 @Configuration(proxyBeanMethods = false)
 @EnableWebSecurity
 class SecurityConfiguration {
 
-  /** The complete anonymous allow-list. Adding to it is a security decision. */
+  /** Anonymous GET allow-list. Adding to it is a security decision. */
   static final String[] PUBLIC_GET_PATHS = {
-    "/actuator/health", "/actuator/info", "/api/v1/system/capabilities"
+    "/actuator/health", "/actuator/info", "/api/v1/system/capabilities", "/api/v1/auth/csrf"
   };
+
+  /** Anonymous POST allow-list (still CSRF-protected). Adding to it is a security decision. */
+  static final String[] PUBLIC_POST_PATHS = {"/api/v1/auth/register", "/api/v1/auth/login"};
 
   @Bean
   SecurityFilterChain securityFilterChain(
       HttpSecurity http,
       CsrfTokenRepository csrfTokenRepository,
+      SecurityContextRepository securityContextRepository,
       @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver)
       throws Exception {
     http.authorizeHttpRequests(authorize ->
             authorize
                 .requestMatchers(HttpMethod.GET, PUBLIC_GET_PATHS)
+                .permitAll()
+                .requestMatchers(HttpMethod.POST, PUBLIC_POST_PATHS)
                 .permitAll()
                 .anyRequest()
                 .authenticated())
@@ -53,6 +69,7 @@ class SecurityConfiguration {
             csrf.csrfTokenRepository(csrfTokenRepository)
                 // The SPA echoes the raw XSRF-TOKEN cookie value in X-XSRF-TOKEN.
                 .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
+        .securityContext(context -> context.securityContextRepository(securityContextRepository))
         .requestCache(cache -> cache.requestCache(new NullRequestCache()))
         .exceptionHandling(exceptions ->
             exceptions
@@ -62,6 +79,7 @@ class SecurityConfiguration {
                     exceptionResolver.resolveException(request, response, null, ex)))
         .httpBasic(basic -> basic.disable())
         .formLogin(form -> form.disable())
+        // POST /api/v1/auth/logout is an ordinary authenticated endpoint (AuthController).
         .logout(logout -> logout.disable());
     return http.build();
   }
@@ -72,5 +90,36 @@ class SecurityConfiguration {
     repository.setCookiePath("/");
     repository.setCookieCustomizer(cookie -> cookie.sameSite("Lax"));
     return repository;
+  }
+
+  /**
+   * The {@code SESSION} cookie of Spring Session (API contract section 1): HttpOnly, SameSite=Lax,
+   * and Secure unless {@code SESSION_COOKIE_SECURE=false} (plain-HTTP localhost only).
+   */
+  @Bean
+  CookieSerializer sessionCookieSerializer(AuthProperties properties) {
+    DefaultCookieSerializer serializer = new DefaultCookieSerializer();
+    serializer.setCookieName("SESSION");
+    serializer.setCookiePath("/");
+    serializer.setUseHttpOnlyCookie(true);
+    serializer.setSameSite("Lax");
+    serializer.setUseSecureCookie(properties.sessionCookieSecure());
+    return serializer;
+  }
+
+  @Bean
+  SecurityContextRepository securityContextRepository() {
+    return new HttpSessionSecurityContextRepository();
+  }
+
+  /**
+   * Argon2id for new hashes (architecture section 6). The delegating format ({@code {argon2}...})
+   * lets the algorithm or its parameters change later; old hashes are upgraded on login.
+   */
+  @Bean
+  PasswordEncoder passwordEncoder() {
+    String defaultId = "argon2";
+    return new DelegatingPasswordEncoder(
+        defaultId, Map.of(defaultId, Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8()));
   }
 }

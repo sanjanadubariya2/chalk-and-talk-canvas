@@ -31,16 +31,27 @@ class SecurityBaselineTest {
   @Autowired CsrfTokenRepository csrfTokenRepository;
 
   @Test
-  void allowListIsExactlyTheThreeContractPaths() {
+  void allowListIsExactlyTheContractPublicEndpoints() {
     assertThat(SecurityConfiguration.PUBLIC_GET_PATHS)
         .containsExactlyInAnyOrder(
-            "/actuator/health", "/actuator/info", "/api/v1/system/capabilities");
+            "/actuator/health",
+            "/actuator/info",
+            "/api/v1/system/capabilities",
+            "/api/v1/auth/csrf");
+    assertThat(SecurityConfiguration.PUBLIC_POST_PATHS)
+        .containsExactlyInAnyOrder("/api/v1/auth/register", "/api/v1/auth/login");
   }
 
   @ParameterizedTest
   @ValueSource(strings = {"/actuator/health", "/actuator/info", "/api/v1/system/capabilities"})
   void publicPathsAreReachableAnonymously(String path) throws Exception {
     mvc.perform(get(path)).andExpect(status().isOk());
+  }
+
+  @Test
+  void publicPostPathsStillRequireCsrf() throws Exception {
+    mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content("{}"))
+        .andExpect(status().isForbidden());
   }
 
   @Test

@@ -20,6 +20,7 @@ From the repository root:
 cp infrastructure/.env.example infrastructure/.env
 # Edit infrastructure/.env: choose your own POSTGRES_USER/POSTGRES_PASSWORD and
 # OBJECT_STORAGE_ROOT_USER/OBJECT_STORAGE_ROOT_PASSWORD (password at least 8 characters).
+# Keep SESSION_COOKIE_SECURE=false only for plain-HTTP localhost.
 docker compose -f infrastructure/docker-compose.yml up -d
 ```
 
@@ -54,6 +55,8 @@ credentials, so the app refuses to start without them.
 |---|---|---|
 | `POSTGRES_HOST` / `POSTGRES_PORT` / `POSTGRES_DB` | `localhost` / `5432` / `chalkandtalk` | Database location |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` | none (required) | Database credentials |
+| `SESSION_COOKIE_SECURE` | `true` | `Secure` flag on the `SESSION` cookie. Use `false` only for plain-HTTP localhost. |
+| `SESSION_TIMEOUT` | `12h` | Session idle timeout |
 | `SERVER_PORT` | `8080` | HTTP port |
 | `OBJECT_STORAGE_ROOT_USER` / `OBJECT_STORAGE_ROOT_PASSWORD` | none (required by compose) | Local Silo credentials (compose only until A3-T4) |
 
@@ -65,25 +68,27 @@ host time-zone names such as `Asia/Calcutta`.
 | Area | Endpoints | Notes |
 |---|---|---|
 | System | `GET /api/v1/system/capabilities` *(public)*, `GET /actuator/health` *(public)*, `GET /actuator/info` *(public)* | All features `false` until implemented |
-| Security baseline | everything except the three public paths returns `401` problem+json | CSRF (`XSRF-TOKEN` cookie, `X-XSRF-TOKEN` header) on every state-changing request; no users or login yet (A3-T2) |
+| Auth (identity) | `GET /auth/csrf`, `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | Argon2id hashing (`{argon2}` delegating format), Spring Session JDBC, session-ID and CSRF-token rotation on login, login rate limit |
 
 All paths are under `/api/v1`. Errors are RFC 9457 `application/problem+json` with `code` and
 `requestId`. Every response carries `X-Request-Id`. Logs are JSON (Logstash format).
 
-State-changing requests must send the `XSRF-TOKEN` cookie value back as `X-XSRF-TOKEN`. The
-endpoint that primes the cookie (`GET /api/v1/auth/csrf`) arrives with A3-T2.
+State-changing requests need the CSRF header: call `GET /api/v1/auth/csrf`, then send the
+`XSRF-TOKEN` cookie value back as `X-XSRF-TOKEN`.
 
 ## Modules
 
 `com.chalkandtalk.<module>.{api,web,internal}`. Other modules may use only `api`. Spring Modulith
 verifies this in `ModularityTest`.
 
-- `shared`: error codes, problem-details advice, request IDs
-- `identity`: security filter chain (users and sessions arrive with A3-T2)
+- `shared`: error codes, problem-details advice, request IDs, UUID v7 `Ids`, clock
+- `identity`: `app_user`, sessions, security filter chain, `CurrentUser` (api)
 - `system`: capabilities
 - `board`, `asset`, `curriculum`, `ai`: empty shells for later tasks (A3-T3, A3-T4, A3-T5, A3-T7)
 
 ## Known gaps (see `docs/agent-tasks/change-requests.md`)
 
-- No database migrations yet. The first ones (identity) arrive with A3-T2.
+- The login rate limit is in memory: it is per instance and resets on restart. Behind a reverse
+  proxy, enable `server.forward-headers-strategy` so it sees client IPs.
+- A disabled account keeps an existing session until it expires. `GET /auth/me` ends it.
 - No "workspace" model exists. It is not in the approved contracts (CR-001).

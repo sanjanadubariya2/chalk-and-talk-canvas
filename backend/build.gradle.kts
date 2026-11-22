@@ -14,6 +14,8 @@ version = "0.1.0-SNAPSHOT"
 val springModulithVersion = "2.2.0"
 val springdocVersion = "3.2.1"
 val googleJavaFormatVersion = "2.0.0"
+// Not managed by the Spring Boot BOM. Required by Spring Security's Argon2PasswordEncoder.
+val bouncyCastleVersion = "1.82"
 
 java {
     toolchain {
@@ -34,6 +36,9 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+    implementation("org.springframework.boot:spring-boot-starter-jdbc")
+    implementation("org.springframework.boot:spring-boot-starter-session-jdbc")
+    implementation("org.bouncycastle:bcprov-jdk18on:$bouncyCastleVersion")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-database-postgresql")
     implementation("org.springframework.modulith:spring-modulith-starter-core")

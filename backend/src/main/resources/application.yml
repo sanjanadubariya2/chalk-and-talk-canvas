@@ -5,7 +5,7 @@ spring:
   application:
     name: chalk-and-talk-backend
   autoconfigure:
-    # No default in-memory user with a generated password. Real users arrive with task A3-T2.
+    # No default in-memory user with a generated password. Users are stored in app_user (identity).
     exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   datasource:
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:chalkandtalk}
@@ -19,6 +19,11 @@ spring:
       hibernate.jdbc.time_zone: UTC
   flyway:
     locations: classpath:db/migration
+  session:
+    timeout: ${SESSION_TIMEOUT:12h}
+    jdbc:
+      # V002__identity_spring_session.sql owns these tables; Spring must not create them.
+      initialize-schema: never
   mvc:
     problemdetails:
       enabled: true
@@ -31,6 +36,8 @@ server:
   error:
     include-message: never
     include-stacktrace: never
+  # Behind a trusted reverse proxy, enable this so the login rate limit sees real client IPs:
+  # forward-headers-strategy: native
 
 management:
   endpoints:
@@ -65,3 +72,9 @@ chalkandtalk:
     max-document-bytes: 5242880
     max-image-bytes: 20971520
     max-pdf-bytes: 52428800
+  auth:
+    # API contract section 3: 10 failed logins per 15 minutes per email and per IP.
+    login-max-failures: 10
+    login-failure-window: 15m
+    # SESSION cookie Secure flag. HttpOnly and SameSite=Lax are always set (SecurityConfiguration).
+    session-cookie-secure: ${SESSION_COOKIE_SECURE:true}
