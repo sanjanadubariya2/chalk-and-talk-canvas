@@ -27,6 +27,7 @@ Checks (scratchpad harness using Agent 1's unchanged workspace config, see `A6-T
 | `AiHttpTransport` adapter | A1-T5 streaming helper (CR-A6-1) | Not started by Agent 1 |
 | Panel mounted in `board.sidebar.right` | A1-T4 (A1-T5 slots, A2-T4 persistence) | Not started |
 | Replace `canvas-draft.ts` with `@cat/contracts` | AR-T2 (CR-A6-4) | `@cat/contracts` is an empty skeleton |
+| Panel UI on `@cat/ui` primitives and tokens (design input above) | A1-T2 on `main` | Agent 1 confirmed; the current panel uses unstyled semantic HTML |
 | Ghost preview and apply (A6-T3) | Approved A2-T3 plugin API | Requirements only (CR-A6-3) |
 | AI E2E spec (`frontend/e2e/specs/ai-assistant/`) | A3-T7 with the test-profile stub (Q14), A1-T1 E2E harness | No AI backend exists |
 | Live AI | A3-T7 implemented and tested, `DELETE` implemented, proxy cancellation verified (contract §2.2) | **Off.** Nothing in this branch can turn it on. |
@@ -34,11 +35,18 @@ Checks (scratchpad harness using Agent 1's unchanged workspace config, see `A6-T
 ## Integration runbook (run when the dependencies land)
 
 1. **A1-T1 on `main`:** `git rebase main` on `agent-6/ai-copilot`; resolve add/add conflicts in `frontend/packages/ai-assistant/{package.json,tsconfig.json,README.md,src/index.ts}` by taking this branch's versions; confirm with `git diff main -- frontend ':!frontend/packages/ai-assistant'` that **no** file outside the package differs except `pnpm-lock.yaml`. Then from `frontend/`: `pnpm install`, `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm e2e` (smoke suite).
-2. **A1-T5:** add `src/client/api-client-transport.ts` adapting the generic helper to `AiHttpTransport`, with tests for the abort, `CSRF_INVALID` retry passthrough and unread body.
-3. **AR-T2:** delete `protocol/canvas-draft.ts`; import the element schemas from `@cat/contracts`; stop exporting canvas element types; keep `canvas-draft.test.ts` cases as regression tests against the canonical schemas.
-4. **Architect approval of revision 3:** move the shared DTOs into `@cat/contracts` through the `contract-change` PR; remove the "draft" markers.
-5. **A2-T3 approved:** A6-T3 implements `ProposalCanvasPort` on the plugin API, with tests for one undo step, re-keying and invariant 2.
-6. **A3-T7 with the test stub:** A6-T4 adds `frontend/e2e/specs/ai-assistant/` (stream, stop, error, delete, preview and apply). AI stays disabled in shared environments until the proxy cancellation check is recorded as passed.
+2. **A1-T2 (`@cat/ui`) on `main`:** rebuild the panel UI from `@cat/ui` primitives only, per the product owner's design input (2026-11-22, relayed by Agent 1):
+   - the Copilot is a **tab** in the collapsible right sidebar beside Properties and Tools, and must not dominate the canvas;
+   - use only `Panel`, `Button`, `IconButton`, `Field`/`TextArea`, `EmptyState` and `Spinner`, with token colours. Tailwind's default palette is removed, so no `slate-*` or `gray-*`;
+   - proposal cards use the `accent` and `accent-subtle` tokens;
+   - the not-configured state is `<EmptyState tone="unavailable">`.
+
+   Keep the RTL tests' roles and names so behaviour stays covered. Check styling only after Agent 1's Tailwind `@source` fix is on `main`.
+3. **A1-T5:** add `src/client/api-client-transport.ts` adapting the generic helper to `AiHttpTransport`, with tests for the abort, `CSRF_INVALID` retry passthrough and unread body.
+4. **AR-T2:** delete `protocol/canvas-draft.ts`; import the element schemas from `@cat/contracts`; stop exporting canvas element types; keep `canvas-draft.test.ts` cases as regression tests against the canonical schemas.
+5. **Architect approval of revision 3:** move the shared DTOs into `@cat/contracts` through the `contract-change` PR; remove the "draft" markers.
+6. **A2-T3 approved:** A6-T3 implements `ProposalCanvasPort` on the plugin API, with tests for one undo step, re-keying and invariant 2.
+7. **A3-T7 with the test stub:** A6-T4 adds `frontend/e2e/specs/ai-assistant/` (stream, stop, error, delete, preview and apply). AI stays disabled in shared environments until the proxy cancellation check is recorded as passed.
 
 ## Change requests
 

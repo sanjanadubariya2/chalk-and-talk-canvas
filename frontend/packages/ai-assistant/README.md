@@ -71,6 +71,10 @@ Agent 3). No API keys exist anywhere in the frontend.
 | The `/api/v1/ai/**` backend                                                                                | Agent 3 (A3-T7), after contract approval        | No live AI                                   |
 | Conversation list (server data) through TanStack Query hooks                                               | Agent 6, after A1-T3                            | Not shown                                    |
 
+## Design (product owner, 2026-11-22)
+
+The Copilot is a tab in the collapsible right sidebar, beside Properties and Tools, and must not dominate the canvas. Build only from `@cat/ui` primitives (`Panel`, `Button`, `IconButton`, `Field`/`TextArea`, `EmptyState`, `Spinner`) and token colours. Proposal cards use `accent`/`accent-subtle`. The not-configured state is `<EmptyState tone="unavailable">`. **Not applied yet:** `@cat/ui` is not on `main` (A1-T2), so the panel currently uses unstyled semantic HTML with accessible roles and names.
+
 ## Commands
 
 The workspace commands come from A1-T1 (`pnpm test`, `pnpm lint`, `pnpm typecheck` at `frontend/`).
