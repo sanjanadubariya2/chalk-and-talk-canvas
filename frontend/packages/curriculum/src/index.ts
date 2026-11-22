@@ -1,1 +1,19 @@
-export {};
+/**
+ * @cat/curriculum: public entry point. Other packages import only from here.
+ *
+ * Status: A5-T0 foundations. This is logic only: no UI, no canvas insertion and
+ * no network calls. See README.md.
+ */
+
+// Catalogue: structures, sources, validation
+export * from './catalogue/jurisdiction';
+export * from './catalogue/india';
+export * from './catalogue/sources';
+export * from './catalogue/schema';
+export * from './catalogue/catalogue';
+export * from './catalogue/isbn';
+
+// Catalogue: filtering, library navigation, book and chapter navigation
+export * from './catalogue/filter';
+export * from './catalogue/library';
+export * from './catalogue/book';
