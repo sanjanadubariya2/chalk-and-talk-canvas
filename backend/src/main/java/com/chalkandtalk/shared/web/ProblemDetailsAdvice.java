@@ -21,6 +21,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -104,12 +105,20 @@ public class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
     return respond(body, ErrorCode.UNAUTHENTICATED, request);
   }
 
-  @ExceptionHandler(AccessDeniedException.class)
-  ResponseEntity<Object> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
-    // Raised by the security filter chain, in practice for a missing or invalid CSRF token.
+  @ExceptionHandler(CsrfException.class)
+  ResponseEntity<Object> handleCsrf(CsrfException ex, HttpServletRequest request) {
+    // Missing or mismatched token. The client re-primes with GET /api/v1/auth/csrf and retries.
     ProblemDetail body =
         ProblemDetail.forStatusAndDetail(
             HttpStatus.FORBIDDEN, "The request was rejected. A valid CSRF token is required.");
+    return respond(body, ErrorCode.CSRF_INVALID, request);
+  }
+
+  @ExceptionHandler(AccessDeniedException.class)
+  ResponseEntity<Object> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
+    // No other 403 exists: owner-only access returns 404 (API contract section 1).
+    ProblemDetail body =
+        ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "The request was rejected.");
     return respond(body, null, request);
   }
 

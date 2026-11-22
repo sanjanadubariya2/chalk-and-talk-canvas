@@ -76,7 +76,8 @@ All paths are under `/api/v1`. Errors are RFC 9457 `application/problem+json` wi
 `requestId`. Every response carries `X-Request-Id`. Logs are JSON (Logstash format).
 
 State-changing requests need the CSRF header: call `GET /api/v1/auth/csrf`, then send the
-`XSRF-TOKEN` cookie value back as `X-XSRF-TOKEN`.
+`XSRF-TOKEN` cookie value back as `X-XSRF-TOKEN`. A missing or wrong token returns `403` with
+code `CSRF_INVALID` (type `.../problems/csrf-invalid`): re-prime and retry once.
 
 ## Modules
 

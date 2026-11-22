@@ -101,7 +101,9 @@ class SecurityBaselineTest {
     mvc.perform(request)
         .andExpect(status().isForbidden())
         .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-        .andExpect(jsonPath("$.status").value(403));
+        .andExpect(jsonPath("$.status").value(403))
+        .andExpect(jsonPath("$.code").value("CSRF_INVALID"))
+        .andExpect(jsonPath("$.type").value("https://chalkandtalk.app/problems/csrf-invalid"));
   }
 
   @Test
@@ -111,7 +113,8 @@ class SecurityBaselineTest {
                 .with(CsrfTestSupport.realCsrf(csrfTokenRepository))
                 .cookie(new Cookie("XSRF-TOKEN", "token-in-cookie"))
                 .header("X-XSRF-TOKEN", "a-different-token"))
-        .andExpect(status().isForbidden());
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value("CSRF_INVALID"));
   }
 
   @Test

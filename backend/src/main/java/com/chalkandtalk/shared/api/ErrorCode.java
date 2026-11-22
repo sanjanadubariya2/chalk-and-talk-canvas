@@ -5,10 +5,15 @@ import org.springframework.http.HttpStatus;
 /**
  * Stable machine-readable error codes returned in the {@code code} member of every problem response
  * that has one (API contract section 1). Clients branch on these, never on titles.
+ *
+ * <p>Each code has an explicit problem {@code type} slug under {@link ProblemTypes#BASE_URI}
+ * (CR-A3-2). Slugs are part of the contract: they are listed, not derived from the code name.
  */
 public enum ErrorCode {
   VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "validation", "Validation failed"),
   UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "unauthenticated", "Authentication required"),
+  /** Missing or mismatched CSRF token on a state-changing request (CR-A3-1). */
+  CSRF_INVALID(HttpStatus.FORBIDDEN, "csrf-invalid", "Invalid CSRF token"),
   NOT_FOUND(HttpStatus.NOT_FOUND, "not-found", "Not found"),
   CONFLICT(HttpStatus.CONFLICT, "conflict", "Conflict"),
   REVISION_MISMATCH(HttpStatus.PRECONDITION_FAILED, "revision-mismatch", "Revision mismatch"),
