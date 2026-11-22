@@ -67,6 +67,22 @@ describe('CC-4: deleteConversation over HTTP', () => {
     );
   });
 
+  it('maps the contract fixture problem.conflict.delete-streaming', async () => {
+    const { t } = transport(
+      new Response(JSON.stringify(fixtureJson('problem.conflict.delete-streaming')), {
+        status: 409,
+        headers: { 'content-type': 'application/problem+json' },
+      }),
+    );
+    const err = await createHttpAiClient({ transport: t })
+      .deleteConversation('abc')
+      .catch((e: unknown) => e);
+    expect((err as AiClientError).failure).toMatchObject({
+      status: 409,
+      userMessage: 'Stop the current answer before deleting this conversation.',
+    });
+  });
+
   it('maps a 404 to the not-available message', async () => {
     const body = JSON.stringify({ status: 404, code: 'NOT_FOUND' });
     const { t } = transport(

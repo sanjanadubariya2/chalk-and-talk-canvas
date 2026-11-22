@@ -1,5 +1,6 @@
 // Public entry point of @cat/ai-assistant. Protocol types are DRAFTS of the unapproved AI
-// contract proposal (docs/api-contracts/ai/ai-contract-proposal.md, revision 2).
+// contract proposal (docs/api-contracts/ai/ai-contract-proposal.md, revision 3).
+// The demo client is not exported here (CR-A6-2(b)); see `@cat/ai-assistant/demo-fixtures`.
 
 export * from './protocol/schemas';
 export * from './protocol/errors';
