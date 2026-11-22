@@ -156,8 +156,8 @@ Asset files are never stored in the database. `storage_key` points into the stor
 |---|---|---|
 | V001__identity_create_app_user | A3-T2 | app_user |
 | V002__identity_spring_session | A3-T2 | Spring Session tables |
-| V003__asset_create_asset | A3-T4 | asset |
-| V004__board_create_tables | A3-T3 | board, board_document |
+| V003__board_create_tables | A3-T3 (merged 2026-11-23) | board, board_document |
+| V004__asset_create_asset | A3-T4 | asset |
 | V005__board_document_revision | A3-T6 | revisions |
 | V006__curriculum_create_tables | A3-T5 | course, course_unit, lesson, lesson_resource |
 | V007__ai_create_tables | A3-T7 | ai_* |

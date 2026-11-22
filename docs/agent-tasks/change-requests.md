@@ -36,9 +36,9 @@ Decisions follow the product owner's approval of the consolidated plan on 2026-1
 
 | ID | Subject | Decision |
 |---|---|---|
-| CR-A3-1 | `CSRF_INVALID` code | **Approved and confirmed** (Agent 3 Q12) |
+| CR-A3-1 | `CSRF_INVALID` code | **Approved, implemented, merged** (2026-11-23) |
 | CR-A3-2 | Explicit problem `type` slug per code | **Approved** |
-| CR-A3-3 | Codes for `405`, `422`, `428` | **Open**: decided in the A3-T1 review |
+| CR-A3-3 | Codes for `405`, `422`, `428` | **Decided (Architect, 2026-11-23):** `405 METHOD_NOT_ALLOWED`, `428 PRECONDITION_REQUIRED`; `422` is not used (semantic validation is `400 VALIDATION_FAILED`). Recorded in API §1. Implementation is a follow-up (Agent 3). |
 | CR-A3-4 | "Workspace" domain model | **Rejected for v1.** Boards belong to `app_user`. Sharing is per board (ADR-019). |
 | CR-A3-5 | Default first page of a new board | **Approved:** Paper, `{ "color": "#FFFFFF", "pattern": "none" }`. Recorded in the canvas schema in AR-T2. |
 | CR-A3-6 | Local S3-compatible storage is PGSTY Silo (AGPL-3.0 MinIO fork) | **Approved by the product owner.** Recorded in ADR-007, local development only. |

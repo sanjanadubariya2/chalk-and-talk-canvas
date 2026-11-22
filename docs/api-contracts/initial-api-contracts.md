@@ -16,7 +16,26 @@ Owner: Lead Architect · Backend implementer: Agent 3 · Frontend consumer: `@ca
     "code": "VALIDATION_FAILED", "errors": [{ "field": "title", "message": "must not be blank" }],
     "requestId": "..." }
   ```
-  Stable `code` values: `VALIDATION_FAILED`, `UNAUTHENTICATED`, `NOT_FOUND`, `CONFLICT`, `REVISION_MISMATCH`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `RATE_LIMITED`, `FEATURE_DISABLED`, `INTERNAL_ERROR`.
+  Stable `code` values and their problem `type` slugs (`https://chalkandtalk.app/problems/<slug>`, CR-A3-2: explicit per code):
+
+  | `code` | HTTP | slug |
+  |---|---|---|
+  | `VALIDATION_FAILED` | 400 | `validation` |
+  | `UNAUTHENTICATED` | 401 | `unauthenticated` |
+  | `CSRF_INVALID` | 403 | `csrf-invalid` (CR-A3-1; the client re-primes the token and retries once) |
+  | `NOT_FOUND` | 404 | `not-found` |
+  | `METHOD_NOT_ALLOWED` | 405 | `method-not-allowed` (CR-A3-3) |
+  | `CONFLICT` | 409 | `conflict` |
+  | `REVISION_MISMATCH` | 412 | `revision-mismatch` |
+  | `PAYLOAD_TOO_LARGE` | 413 | `payload-too-large` |
+  | `UNSUPPORTED_MEDIA_TYPE` | 415 | `unsupported-media-type` |
+  | `PRECONDITION_REQUIRED` | 428 | `precondition-required` (CR-A3-3; for example a missing `If-Match`) |
+  | `RATE_LIMITED` | 429 | `rate-limited` |
+  | `INTERNAL_ERROR` | 500 | `internal` |
+  | `FEATURE_DISABLED` | 503 | `feature-disabled` |
+
+  `422` is not used: semantic validation failures are `400 VALIDATION_FAILED` (CR-A3-3). AI stream-only codes are added when the AI contract is approved (CC-1).
+- **Problem extension members (CC-2):** `429` responses carry `limit`, `retryAfterSeconds` and `resetsAt`, plus a `Retry-After` header. `409` responses carry `reason`. `412` responses carry `currentRevision`.
 - **Pagination:** query parameters `?page=0&size=20` (size at most 100). The response looks like this:
   ```json
   { "items": [...], "page": 0, "size": 20, "totalItems": 42 }

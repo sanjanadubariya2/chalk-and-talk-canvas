@@ -178,4 +178,3 @@ Contracts come before parallel work: AR-T7 (done) lets A3-T9 and A1-T7 run in pa
 | ADR-009 | Provider and model, after A6-T5 | Product owner and Architect |
 | ADR-024 | Approve the speech assessment (AR-T11) | Product owner |
 | Sticky notes in the schema | Element type or labelled shape (CR-A1-5c) | Architect, in AR-T2 |
-| CR-A3-3 | Codes for `405`, `422`, `428` | Architect, in the A3-T1 review |
