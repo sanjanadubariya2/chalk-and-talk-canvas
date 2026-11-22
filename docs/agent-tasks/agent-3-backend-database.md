@@ -144,7 +144,7 @@ These are listed in the backlog and specified when they are scheduled:
 - **Merge order:** A3-T1 (committed `0b4808a`) → A3-T2 → A3-T3, as separate commits or PRs.
 - **Default first page:** Paper `{ "color": "#FFFFFF", "pattern": "none" }` (CR-A3-5).
 - **No "workspace" aggregate** (CR-A3-4, rejected).
-- **No pushes or public PRs** until repository visibility is confirmed (CR-AR-6).
+- **The repository is private** (CR-AR-6). Push and open PRs only there.
 
 ### A3-T4 (scope note)
 `asset.storage_key` is **not unique**. Delete a stored object only when no non-deleted row references its key (DB §3.3), for Copy board.

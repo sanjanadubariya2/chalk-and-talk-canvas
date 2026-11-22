@@ -157,7 +157,7 @@ Contracts come before parallel work: AR-T7 (done) lets A3-T9 and A1-T7 run in pa
 | R8 | AI provider undecided | Production Copilot can only show "unavailable" | Provider-independent build plus the test stub; A6-T5 comparison | Agent 6, product owner |
 | R9 | Prototype stand-ins leaking into production | Fake functionality | Lint rule A1-T12; review checklist | Agent 1, Architect |
 | R10 | Silo is AGPL-3.0 | Licence exposure if bundled | Local development only (ADR-007) | Agent 3 |
-| R11 | The repository is public and the intended visibility is unconfirmed | Publishing work prematurely | No pushes or PRs until confirmed; integrate locally | Product owner |
+| R11 | The repository was public with all branches pushed before the decision | Code and author email were exposed for a period | Set to private on 2026-11-22; no forks; secret scan clean; never made public without approval | Product owner, Architect |
 | R12 | Copy board shares stored objects between owners | An asset deleted by one owner breaks the other | Non-unique `storage_key`; delete the object only when unreferenced (DB §3.3) | Agent 3 |
 
 ## Coordination protocol
@@ -166,7 +166,7 @@ Contracts come before parallel work: AR-T7 (done) lets A3-T9 and A1-T7 run in pa
 2. **Own paths only.** No edits to Architect-owned files. Raise change requests in the PR description or in `docs/modules/<area>/change-requests.md`. No new dependency, package-local toolchain or competing implementation without a recorded decision.
 3. **Tests.** All meaningful functionality has tests, run in the canonical workspace. Spike code is the only exception, and it must be reproducible.
 4. **Completion report.** Before review, write a report (PR description, or `docs/modules/<area>/reports/<task-id>.md`) with: the task ID and summary; each acceptance criterion with evidence; commands; files outside owned paths (should be none); CRs raised; known gaps and stubs. Label every result as agent-reported.
-5. **Review and integration.** The Architect reviews independently, runs the checks, and merges to `main` only when they pass and `main` still starts. Agents then rebase. **No pushes or public PRs until repository visibility is confirmed (CR-AR-6).**
+5. **Review and integration.** The Architect reviews independently, runs the checks, and merges to `main` only when they pass and `main` still starts. Agents then rebase. **The repository is private (CR-AR-6). Pushes and PRs go only to the private repository. It is never made public without the product owner's explicit approval.**
 6. **Contracts.** No contract changes without an approved `contract-change`. Draft types for unapproved contracts stay package-local and are marked as drafts.
 7. **Prototype boundary.** The prototype is reference only (module-boundaries §1.2).
 
@@ -176,8 +176,6 @@ Contracts come before parallel work: AR-T7 (done) lets A3-T9 and A1-T7 run in pa
 |---|---|---|
 | ADR-004 | PixiJS or Konva, with low-end or IFP evidence | Architect, from A2-T1 |
 | ADR-009 | Provider and model, after A6-T5 | Product owner and Architect |
-| ADR-012, ADR-013, ADR-014 | Confirm or reject Agent 4's recorded entries (geometry ownership, locale-independent maths direction, Escape key) | Product owner |
 | ADR-024 | Approve the speech assessment (AR-T11) | Product owner |
-| Repository visibility | Public or private before any push or PR | Product owner |
 | Sticky notes in the schema | Element type or labelled shape (CR-A1-5c) | Architect, in AR-T2 |
 | CR-A3-3 | Codes for `405`, `422`, `428` | Architect, in the A3-T1 review |

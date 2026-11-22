@@ -50,9 +50,9 @@ Decisions follow the product owner's approval of the consolidated plan on 2026-1
 |---|---|---|---|
 | CR-A4-1 | A4 CR-001 | Package-local toolchain versions (Vitest 5.1.1, Vite 7.3.8, TypeScript 7.0.2) | **Rejected as declared.** Align to the canonical workspace pins (TypeScript 6.0.3, Vitest 4.1.12). Drop the package-local `vitest.config.ts`. Agent 1 chooses one axe helper for the workspace (A1-T2). |
 | CR-A4-2 | A4 CR-002 | `Vec2` location | **Approved:** the `Vec2` type goes in `@cat/contracts` (AR-T2); the vector helpers are exported by `@cat/canvas-engine`. Agent 4's private copy stays private and is deleted on adoption. |
-| CR-A4-3 | A4 CR-003 | Divider, number line and geometry utilities ownership | **Pending product-owner confirmation of ADR-012.** Interim: (a) divider → Agent 4; (b) number line → Agent 4; (c) generic primitives → engine, teaching constructions → Agent 4. Nothing changes until it is confirmed. |
+| CR-A4-3 | A4 CR-003 | Divider, number line and geometry utilities ownership | **Approved via ADR-012 (product owner, 2026-11-22):** (a) divider → Agent 4; (b) number line → Agent 4; (c) generic primitives → engine (Agent 2), teaching constructions → Agent 4. Backlog tasks for the divider and number-line UI are added in phase 3. |
 | CR-A4-4 | A4 CR-004 | `teaching-tools/number-line` customType | **Deferred** until the A2-T3 plugin API exists |
-| CR-AR-1 | — | Agent 4 edited Architect-owned files (`system-architecture.md`, `module-boundaries.md`, `agent-2-canvas-engine.md`) | **Revert on the branch.** ADR-012 to ADR-014 are recorded on `main` as pending confirmation. |
+| CR-AR-1 | — | Agent 4 edited Architect-owned files (`system-architecture.md`, `module-boundaries.md`, `agent-2-canvas-engine.md`) | **Revert on the branch.** ADR-012 to ADR-014 are now recorded on `main` as Accepted (product owner, 2026-11-22), in the Architect's wording. |
 
 ### Agent 5 (curriculum)
 
@@ -80,7 +80,7 @@ Decisions follow the product owner's approval of the consolidated plan on 2026-1
 | CR-AR-3 | Speech features stay behind a flag until the audio, retention and privacy assessment is approved | ADR-024, AR-T11 |
 | CR-AR-4 | AI stays provider-independent; provider comparison (A6-T5) before any recommendation. **Supersedes** the provider recommendation in `provider-recommendation.md` §8, which becomes one input to A6-T5. | ADR-009 |
 | CR-AR-5 | Development continues without IFP hardware; real IFP validation is outstanding; no production-readiness claim until it passes | master-product-definition §7, A1-T9 |
-| CR-AR-6 | Confirm repository visibility before publishing implementation work or opening public PRs | Backlog open decisions |
+| CR-AR-6 | Repository visibility: **private during development** (product owner, 2026-11-22). It must not be made public, or pushed to any public repository, without the product owner's explicit approval. The repository was found PUBLIC with all branches pushed at 06:04Z; the Architect set it to private on 2026-11-22. A pattern secret scan of all pushed branches found nothing. | Backlog coordination protocol |
 | CR-AR-7 | The prototype is a design reference only; production uses the real engine, APIs, persistence and AI | module-boundaries §1.2, A1-T12 |
 
 ---

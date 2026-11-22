@@ -170,8 +170,6 @@ An external launcher is never described as an integrated in-app feature.
 | ADR-004 renderer | Confirm PixiJS or switch to Konva, using spike evidence that includes a low-end or IFP-class device | Architect, with Agent 2's evidence |
 | ADR-009 AI provider | Provider and model, after the A6-T5 comparison | Product owner and Architect |
 | ADR-024 speech | Approve the audio-processing, retention and privacy assessment | Product owner |
-| ADR-012, ADR-013, ADR-014 | Recorded on Agent 4's branch as "decided by the Lead Architect" (geometry ownership, maths direction is the same in right-to-left languages, the Escape-key rule). Not yet confirmed. | Product owner |
-| Repository visibility | The GitHub repository is currently public. Confirm the intended visibility before pushing implementation work or opening PRs. | Product owner |
 | Sticky notes in the schema | A dedicated element type, or a shape with a fill and label | Architect (AR-T2) |
 
 ## 7. Production-readiness gates
