@@ -1,9 +1,15 @@
 # AI Integration Contract: v1 proposal
 
-Status: **Proposal, revision 3: awaiting Architect approval** (A6-T1). Revision 2 was reviewed with "changes requested" (`docs/agent-tasks/change-requests.md`, 2026-11-22). Revision 3 applies amendments R1 to R8 and Agent 3's answers to §15. Not binding until the Architect approves it and merges it into `initial-api-contracts.md` §8.
+Status: **Proposal, revision 4: awaiting Architect approval** (A6-T1, AR-T10). Revision 2 was reviewed with "changes requested" (`docs/agent-tasks/change-requests.md`, 2026-11-22). Revision 3 applies amendments R1 to R8 and Agent 3's answers to §15. Not binding until the Architect approves it and merges it into `initial-api-contracts.md` §8.
 Author: Agent 6 · Backend implementer: Agent 3 (A3-T7) · Frontend consumer: `@cat/ai-assistant` (A6-T0, A6-T2, A6-T3)
-Companion document: [`provider-recommendation.md`](./provider-recommendation.md) (provider, model, cost, privacy, prompt injection, evaluation; input to ADR-009)
-Last updated: 2026-11-22 (revision 3)
+Companion documents: [`provider-comparison.md`](./provider-comparison.md) (A6-T5, the provider-independent comparison that feeds ADR-009) and [`provider-recommendation.md`](./provider-recommendation.md) (configuration, cost model, privacy, prompt injection, evaluation; its §8 recommendation is superseded by CR-AR-4 and is one input to A6-T5)
+Last updated: 2026-11-22 (revision 4)
+
+**Revision 4 (2026-11-22), still a proposal.** Applies only decisions recorded in `docs/agent-tasks/change-requests.md`; it adds no new amendment and changes no DTO, event or fixture.
+- CR-A6-6: `GET /ai/conversations` (summaries only) is exempt from the feature gate, like `DELETE`, so teachers can find and delete conversations while AI is off (§2.2, §2.3, §4.2, §16).
+- CR-A6-7: deleting a conversation keeps its `ai_usage_daily` rows, which hold no content (§4.5, §11.1, §12.2).
+- CR-AR-4 (ADR-009, provider independence): the contract names no provider or model; `AI_PROVIDER` is an adapter identifier chosen by the operator (§2.2, §13).
+- CR-A6-8 is a backend test requirement for A3-T7. It is recorded in §14 and does not change the contract text.
 
 **Revision 3 (2026-11-22), still a proposal.** Applies only decisions already recorded in `docs/agent-tasks/change-requests.md`; it adds no new amendment.
 - R1 at most one proposal block per message (§7.1); R2 and CC-4 `DELETE` endpoint, exempt from the feature gate (§2.2, §2.3, §4.5); R3 quota overshoot bound (§11.1); R4 lessons of a soft-deleted course are not found (§8.2, §12.3); R5 when a reply may have no proposal (§9.10); R6 and CR-A3-1 `CSRF_INVALID` (§10.1); R7 canvas invariant 2 in the engine transaction (§7.5); R8 endpoint list and decisions (§1, §14).
@@ -28,10 +34,10 @@ This proposal defines the `/api/v1/ai/**` endpoints, their DTOs, the streaming p
 | Explicit, user-visible context: board ID, page ID, optional selected element IDs, optional lesson ID | §3.2 (`AiContext`), §8 |
 | The server fetches context and never trusts client-sent document content | §8.1. The request carries IDs only; it has no field for document content. |
 | `CanvasProposal { id, summary, operations }` in canvas v1 types; Zod validation; applied only on user accept | §7. Three additive fields are proposed in §14 CC-3. |
-| `503 FEATURE_DISABLED` on every endpoint when AI is disabled; `capabilities.features.ai = false` | §2.2, §10 |
+| `503 FEATURE_DISABLED` on every endpoint when AI is disabled; `capabilities.features.ai = false` | §2.2, §10. Two approved exemptions let teachers find and remove stored data while AI is off: `DELETE /ai/conversations/{id}` (CC-4) and `GET /ai/conversations` (revision 4, CR-A6-6). |
 | Per-user rate limits and daily token quotas, `429 RATE_LIMITED` | §11 |
 
-Out of scope for v1: vision (images and PDF pixels are never sent), model-written content saved directly into lessons, multi-user conversations, resumable streams, and conversation deletion (proposed as CC-4).
+Out of scope for v1: vision (images and PDF pixels are never sent), model-written content saved directly into lessons, multi-user conversations and resumable streams. Conversation deletion was added in revision 3 (CC-4, §4.5).
 
 ## 2. Conventions
 
@@ -43,7 +49,12 @@ The streaming endpoint is a `POST`, so the client cannot use the browser `EventS
 
 ### 2.2 Feature gating
 
-`capabilities.features.ai` is `true` only when the server has a supported `AI_PROVIDER`, a non-empty `AI_MODEL` and the provider credentials (`AI_API_KEY`). See `provider-recommendation.md` §2. When it is `false`, every `/api/v1/ai/**` endpoint returns `503 FEATURE_DISABLED`, including the read endpoints, **except `DELETE /ai/conversations/{id}`** (§4.5, CC-4 (a)), so that teachers can always remove what they sent. Stored conversations are not viewable while AI is disabled. This is intentional: the module is off, not half-on, but deleting data is never blocked.
+`capabilities.features.ai` is `true` only when the server has a supported `AI_PROVIDER`, a non-empty `AI_MODEL` and the provider credentials (`AI_API_KEY`). See `provider-recommendation.md` §2. The contract is provider-independent (ADR-009, CR-AR-4): no endpoint, DTO, event or default depends on which provider is configured. When `features.ai` is `false`, every `/api/v1/ai/**` endpoint returns `503 FEATURE_DISABLED`, with two exceptions, so that teachers can always find and remove what they sent:
+
+- `DELETE /ai/conversations/{id}` (§4.5, CC-4 (a)).
+- `GET /ai/conversations` (§4.2, revision 4, CR-A6-6). It returns conversation **summaries only** (title, board and lesson IDs, message count, timestamps), never message content.
+
+`GET /ai/conversations/{id}` and the `POST` endpoints stay gated, so message content is not viewable while AI is disabled. This is intentional: the module is off, not half-on, but finding and deleting data is never blocked.
 
 **Enablement gates (approved).** `features.ai` must not be `true` in any shared environment until (1) `DELETE /ai/conversations/{id}` is implemented (CC-4 (c)), and (2) disconnect detection and provider cancellation (§6.1) are verified behind the production reverse proxy (§15 Q1). CC-8 is the fallback if (2) fails.
 
@@ -55,7 +66,7 @@ For every endpoint the server evaluates the following in order and returns the f
 
 1. Authentication: `401 UNAUTHENTICATED`.
 2. CSRF (state-changing requests): `403`, the existing Spring Security behaviour.
-3. Feature gate: `503 FEATURE_DISABLED` (skipped for `DELETE /ai/conversations/{id}`, §2.2).
+3. Feature gate: `503 FEATURE_DISABLED` (skipped for `DELETE /ai/conversations/{id}` and `GET /ai/conversations`, §2.2).
 4. Media type and size: `415 UNSUPPORTED_MEDIA_TYPE`, `413 PAYLOAD_TOO_LARGE` (request bodies over 64 KiB).
 5. DTO validation: `400 VALIDATION_FAILED`.
 6. Ownership and existence: `404 NOT_FOUND`.
@@ -213,7 +224,7 @@ Creates an empty conversation bound to one board.
 
 ### 4.2 `GET /api/v1/ai/conversations?page&size&boardId`
 
-Lists the caller's conversations, newest `updatedAt` first. `boardId` is an optional filter. Pagination follows §1 (size at most 100). An unknown or unowned `boardId` filter returns an empty page, not `404`, so the filter cannot be used to probe for boards.
+Lists the caller's conversations, newest `updatedAt` first. It returns summaries only, never message content, and is exempt from the feature gate (§2.2, revision 4, CR-A6-6). `boardId` is an optional filter. Pagination follows §1 (size at most 100). An unknown or unowned `boardId` filter returns an empty page, not `404`, so the filter cannot be used to probe for boards.
 
 <!-- fixture: list-conversations.response -->
 ```json
@@ -409,6 +420,8 @@ After step 2, every failure, including provider failures, is reported as an `err
 ### 4.5 `DELETE /api/v1/ai/conversations/{id}` (revision 3, CC-4)
 
 Hard-deletes the conversation and all its messages. It requires CSRF like every state-changing request. It is exempt from the feature gate (§2.2).
+
+The user's `ai_usage_daily` rows are **kept** (revision 4, CR-A6-7). They hold only token counts per user and day, with no content. Keeping them stops a user from resetting the daily quota (§11.1) by deleting conversations. The retention purge below keeps them too.
 
 | Result | Status |
 |---|---|
@@ -1480,6 +1493,7 @@ All limits are per user, configured through environment variables with non-secre
 ### 11.1 Quota semantics
 
 - Usage is recorded in `ai_usage_daily` when each reply ends (complete, failed or cancelled), using provider-reported tokens or the estimate in §6.1.
+- Usage rows are independent of conversations. Deleting a conversation (§4.5) or the retention purge never changes them (revision 4, CR-A6-7).
 - The daily check happens before the stream: the request is refused if `dailyTokensUsed >= AI_DAILY_TOKEN_QUOTA`. A reply that has started is never cut off for quota. Up to `AI_MAX_CONCURRENT_STREAMS` replies (default 2) can pass the pre-stream check at the same time, so a user can exceed the quota by at most that many replies' tokens, each bounded by the context caps plus `AI_MAX_OUTPUT_TOKENS` (revision 3, R3). This is intentional, so answers are not truncated mid-sentence.
 - `done.quota` reports the updated usage, so the panel can show "x% of today's AI use" without an extra endpoint.
 - The day is the UTC calendar day, matching `usage_date`. The panel shows the reset time in the user's local time.
@@ -1518,7 +1532,7 @@ A conversation holds at most 100 messages (50 exchanges). The 101st `POST` retur
 - `ai_message.finish_reason varchar(20) NULL`.
 - `ai_message.context_revision bigint NULL`.
 - `ai_conversation.owner_id` FK → `app_user(id)` (already implied by "id, owner_id"), `lesson_id` FK → `lesson(id) ON DELETE SET NULL`. Cross-module FKs are for integrity only (module-boundaries §4).
-- The §4.5 hard delete removes the conversation's messages with it (CC-4). Whether that is a cascading FK or an explicit delete is Agent 3's implementation choice.
+- The §4.5 hard delete removes the conversation's messages with it (CC-4). Whether that is a cascading FK or an explicit delete is Agent 3's implementation choice. `ai_usage_daily` has no FK to `ai_conversation` or `ai_message` and the delete does not touch it (revision 4, CR-A6-7).
 - Indexes: `ix_ai_conversation_owner_updated (owner_id, updated_at DESC)`, `ix_ai_conversation_owner_board (owner_id, board_id)`, `ix_ai_message_conversation_created (conversation_id, created_at)`.
 - **(d)** Partial unique index `ux_ai_message_one_streaming (conversation_id) WHERE status = 'STREAMING'`. It enforces one stream per conversation (§6.3), serves the §6.1 startup and scheduled cleanup query, and keeps `CONVERSATION_FULL` race-free.
 - **(e)** Index on `ai_usage_daily (usage_date)` for the optional service-wide quota (§11).
@@ -1530,11 +1544,11 @@ Boards are soft-deleted, so `ON DELETE SET NULL` never fires for them. The `ai` 
 
 ## 13. Configuration summary
 
-Full details, including provider-specific values, are in `provider-recommendation.md` §2. All of these are environment variables. `.env.example` lists them with placeholder values only. No secret has a default.
+Full details are in `provider-recommendation.md` §2. Provider candidates are compared, with no default, in `provider-comparison.md` (A6-T5). All of these are environment variables. `.env.example` lists them with placeholder values only. No secret has a default.
 
 | Variable | Secret | Default | Purpose |
 |---|---|---|---|
-| `AI_PROVIDER` | no | unset (AI disabled) | Provider adapter, for example `anthropic` |
+| `AI_PROVIDER` | no | unset (AI disabled) | Identifier of the server-side provider adapter, chosen by the operator. No provider is a default (ADR-009, CR-AR-4) |
 | `AI_MODEL` | no | unset (AI disabled) | Provider model ID |
 | `AI_API_KEY` | **yes** | none, ever | Provider credential |
 | `AI_MAX_OUTPUT_TOKENS` | no | 4000 | §11 |
@@ -1553,7 +1567,7 @@ The Spring setting `spring.mvc.async.request-timeout` must be greater than `AI_R
 
 Decisions recorded by the Architect on 2026-11-22 in `docs/agent-tasks/change-requests.md` (R8). An approved entry takes effect only when the affected contract document is updated through a `contract-change` PR.
 
-| ID | Decision | Where revision 3 applies it |
+| ID | Decision | Where revisions 3 and 4 apply it |
 |---|---|---|
 | CC-1 | Approved | §10.2 |
 | CC-2 | Approved with amendments: members defined once in API §1 for all endpoints; `ApiError` exposes them | §10.1 |
@@ -1568,6 +1582,10 @@ Decisions recorded by the Architect on 2026-11-22 in `docs/agent-tasks/change-re
 | CR-A3-1 | Approved, pending Agent 3's confirmation: `CSRF_INVALID` | §10.1 |
 | CR-A3-2 | Approved (revised): explicit slug per code in API §1 | §10.1 |
 | R1 to R8 | Required amendments | See the revision 3 note at the top |
+| CR-A6-6 | Approved (revision 4): `GET /ai/conversations` is exempt from the feature gate | §2.2, §2.3, §4.2 |
+| CR-A6-7 | Approved (revision 4): conversation deletion keeps `ai_usage_daily` rows | §4.5, §11.1, §12.2 |
+| CR-A6-8 | Approved for A3-T7: a backend test asserts `ownerId` and `requestId` on stream-thread logs and persistence | Backend test requirement; no contract text change |
+| CR-AR-4 | Approved (ADR-009): the contract stays provider-independent; the provider comparison (A6-T5) comes before any recommendation | §2.2, §13 |
 
 The original proposals, for reference:
 
@@ -1609,12 +1627,12 @@ Agent 3 answered all 14 on 2026-11-22: 9 confirmed, 5 amended, 0 blockers (recor
 
 - Vision (reading ink, images and PDF pages) is out of scope for v1. The assistant is told such content exists and is unreadable.
 - `LESSON_NOTES` cannot save into the lesson in v1. "Copy" only.
-- Conversation deletion (§4.5) exists, but conversations cannot be listed while AI is disabled (§2.2). A teacher can delete a conversation only if the client already knows its ID. Listing for deletion while disabled would need a further approved change.
+- While AI is disabled, teachers can list conversations (summaries only) and delete them, but cannot read message content (§2.2). Revision 4 closes the revision 3 gap.
 - AI stays disabled in shared environments until the §2.2 gates are met.
 - `SUMMARIZE` cannot read imported PDFs or images (CC-10). Worksheets cannot be printed or exported as files in v1. Tables are grids of shapes, not a table element (§9.9).
 - No resumable streams. A dropped connection means retrying the message.
 - The v1 server emits only `insert` operations (§7.2).
-- The exact system prompts, the canvas tool schema and the provider adapter are backend internals for A3-T7. Their behaviour is covered by the evaluation set in `provider-recommendation.md` §7.
+- The exact system prompts, the canvas tool schema and the provider adapter are backend internals for A3-T7. Their behaviour is covered by the evaluation set in `provider-recommendation.md` §7. No provider is chosen yet (ADR-009, A6-T5).
 
 ## 17. Fixture index (for A6-T0)
 
