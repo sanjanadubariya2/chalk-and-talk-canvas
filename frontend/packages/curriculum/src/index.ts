@@ -24,3 +24,29 @@ export * from './pdf/pageRange';
 export * from './pdf/layout';
 export * from './pdf/renderCache';
 export * from './pdf/readerNavigation';
+
+// Highlights, notes and bookmarks
+export * from './annotations/model';
+export {
+  addBookmark,
+  addHighlight,
+  addNote,
+  annotationCountsByPage,
+  annotationsOnPage,
+  AnnotationValidationError,
+  clampRect,
+  defaultAnnotationEnv,
+  emptyAnnotationSet,
+  isPageBookmarked,
+  mergeLineRects,
+  nextBookmarkPage,
+  previousBookmarkPage,
+  removeAnnotation,
+  sortedBookmarks,
+  toggleBookmark,
+  updateAnnotation,
+  type AnnotationEnv,
+  type AnnotationPatch,
+  type AnnotationSet,
+} from './annotations/operations';
+export * from './annotations/repository';
