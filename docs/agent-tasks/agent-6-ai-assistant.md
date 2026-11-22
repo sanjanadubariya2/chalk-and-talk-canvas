@@ -114,3 +114,29 @@ You do **not** write Java. Agent 3 implements the backend `ai` module from your 
 
 - **A6-T3:** proposal preview and apply. A ghost overlay through the engine plugin API, with accept, reject and partial accept, applied as one undoable transaction. It depends on A2-T3.
 - **A6-T4:** end-to-end integration with A3-T7, plus an AI E2E test against a provider stub that the server enables only in the test profile.
+
+---
+
+## Plan update, 2026-11-22
+
+- **Placement (ADR-023):** the Copilot stays in the prototype's right-sidebar **Copilot tab**. Do not move it or introduce another layout. Your panel fills the tab that Agent 1 provides (A1-T8).
+- **Provider independence (ADR-009, CR-AR-4):** no provider names, model ids or provider-specific behaviour in code, contract or defaults. The `provider-recommendation.md` §8 recommendation is **superseded**; it is one input to A6-T5.
+- **Prototype:** its scripted Copilot responses never ship. The demo fixtures stay test-only (`@cat/ai-assistant/demo-fixtures`, CR-A6-2b).
+
+### A6-T5: provider comparison
+- **Scope:**
+  - Compare at least three providers, including at least one that can be self-hosted or run in a specific region, on:
+    - **cost** per request and per teacher-month, at the contract's context caps
+    - **latency** (time to first token and total time)
+    - **structured-output reliability** (valid proposals as a share of attempts on the §7 evaluation set)
+    - **availability** (published SLAs, regions, rate limits)
+    - **privacy** (training use, retention, DPA, processing regions, suitability for schools)
+  - Separate *measured* figures from *published* ones, with sources and dates. Measured runs need explicit cost approval and keys held by the operator; no keys in the repository.
+- **Output:** `docs/api-contracts/ai/provider-comparison.md`. It recommends only after the comparison is complete.
+- **Acceptance:** every criterion is covered for every candidate, or marked "not available"; the Architect and the product owner review it before ADR-009 is decided.
+
+### A6-T2 (revised)
+Built on `@cat/ui` inside the Copilot tab, matching the prototype's Copilot design: context chip, quick actions, thread, Stop, honest unavailable and error states, proposal preview card. **Acceptance:** E2E S6 (disabled path now; full path in A6-T4).
+
+### Revision 4 (small)
+Apply CR-A6-6 (the conversation list is exempt from the feature gate) and CR-A6-7 (usage rows are kept when a conversation is deleted). After that, the Architect approves the contract (AR-T10).

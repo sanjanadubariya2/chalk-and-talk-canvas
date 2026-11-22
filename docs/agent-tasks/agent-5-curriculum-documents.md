@@ -123,3 +123,12 @@ Read first: `CLAUDE.md`, API contracts §5 and §7, `canvas-document-schema.md` 
 - A Playwright import spec.
 
 **Definition of done:** CLAUDE.md DoD.
+
+---
+
+## Plan update, 2026-11-22
+
+- **Source policy (CR-A5-1, product owner):** v1 uses teacher-uploaded and institution-provided documents with confirmed rights. No third-party textbook records, and no external catalogue.
+- **Records:** the widened A5-T0 scope is recorded (CR-A5-3). The annotations API is deferred (CR-A5-2), so annotations stay session-only and labelled as such.
+- **Before merging:** drop your worktree copy of `change-requests.md`; replace the package-local tsconfig, vitest config and npm install with the canonical workspace; pin `zod` and `pdfjs-dist` exactly.
+- **Phase 3:** A5-T3 (PDF import) and A5-T2 (image import), after A2-T3 and A3-T4. The prototype's fictional notebooks and main-thread pdf.js are not production behaviour; the production pdf.js worker path must be verified in the browser.

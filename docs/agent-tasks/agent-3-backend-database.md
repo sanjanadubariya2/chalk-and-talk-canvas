@@ -136,3 +136,37 @@ These are listed in the backlog and specified when they are scheduled:
 - **A3-T6:** Board revisions and duplication
 - **A3-T7:** AI module, implementing the approved AI contract and the ADR-009 provider
 - **A3-T8:** Thumbnails
+
+---
+
+## Plan update, 2026-11-22
+
+- **Merge order:** A3-T1 (committed `0b4808a`) → A3-T2 → A3-T3, as separate commits or PRs.
+- **Default first page:** Paper `{ "color": "#FFFFFF", "pattern": "none" }` (CR-A3-5).
+- **No "workspace" aggregate** (CR-A3-4, rejected).
+- **No pushes or public PRs** until repository visibility is confirmed (CR-AR-6).
+
+### A3-T4 (scope note)
+`asset.storage_key` is **not unique**. Delete a stored object only when no non-deleted row references its key (DB §3.3), for Copy board.
+
+### A3-T9: sharing backend (contract `docs/api-contracts/sharing.md`, ADR-019)
+- **Scope:**
+  - Migration `board_share_link` (DB §3.2.1).
+  - Owner endpoints: create, list and revoke one or all.
+  - Viewer endpoints: `/shared/{token}`, `/document`, `/assets/{assetId}/content`, the last only for assets referenced by the current document in the §5 fields.
+  - `POST /shared/{token}/copy` (authenticated, CSRF), including asset rows for the copying teacher.
+  - Hashed tokens with constant-time lookup; rate limits; headers; tokens redacted from logs.
+  - Links revoked on board soft-delete; `features.sharing` in capabilities.
+- **Depends on:** A3-T3, A3-T4.
+- **Acceptance:**
+  - Integration tests for each endpoint and error.
+  - Revoked, expired, unknown and deleted-board links return identical `404`s.
+  - An unreferenced asset returns `404` through the link.
+  - Revocation takes effect on the next request.
+  - No owner identity in shared responses.
+  - The copy is independent of the source and keeps no share links.
+  - Brute-force attempts are rate-limited.
+  - No session is created for viewers.
+
+### A3-T7 (scope note)
+Provider-independent (ADR-009). The `AiProvider` port plus the test-profile stub are enough for A6-T4. No production adapter is chosen until A6-T5 and the ADR-009 decision. Includes CR-A6-6, CR-A6-7 and CR-A6-8.

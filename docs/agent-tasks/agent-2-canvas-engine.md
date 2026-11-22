@@ -123,3 +123,37 @@ Read first: `CLAUDE.md`, `docs/architecture/canvas-document-schema.md`, `system-
 - An integration test against the real API in E2E.
 
 **Definition of done:** CLAUDE.md DoD.
+
+---
+
+## Plan update, 2026-11-22
+
+The prototype is a design reference only. Its SVG renderer is not a production renderer, and production uses this engine (module-boundaries §1.2).
+
+### A2-T1 (scope note)
+Complete both renderers on D1 (three runs each, in a dedicated browser session). Add **D2 as an IFP-class device**, preferably an Android-based panel browser. If no physical device is available, record D2 as "not yet measured". ADR-004 stays Provisional until D2 is measured.
+
+### A2-core: merge the renderer-independent core (CR-A2-1, approved)
+- **Scope:** rebase on A1-T1, start from Agent 1's skeleton (CR-A2-3), use the canonical toolchain, and delete the package-local npm lockfile. Swap the local model types for `@cat/contracts` when AR-T2 lands.
+- **Acceptance:** canonical `typecheck`, `lint` and `test` pass in CI; no renderer, React binding or `RenderContext` in the merge.
+
+### A2-T4 (scope note, ADR-020)
+Expose the save-status model (`saved`, `saving`, `unsaved`, `offline`, `error`, `conflict`) and recovery events for Agent 1's UI. Local recovery is engine-side; the backend provides only revision semantics.
+
+### A2-T3 (scope note)
+`RenderContext` must support dashed vector strokes (for ADR-022 Type 1) and a world-space DOM/WebGL overlay host (for Type 2 and Copilot ghost previews, CR-A6-3). Do not implement solids or 3D objects; those belong to Agent 4. Publish `plugin-api.md` for approval before merge.
+
+### A2-T5: background change and Improve visibility command (ADR-018)
+- **Scope:**
+  - `setPageBackground` never touches elements.
+  - `planVisibility(pageId, targetSurface, mapping)` returns per-element colour changes for content below 3:1. The mapping data is injected from `@cat/ui`; the engine doesn't import it.
+  - `previewVisibility(plan)` shows an overlay without changing the document.
+  - `applyVisibility(plan)` runs as **one transaction** (one undo step).
+- **Acceptance:**
+  - Unit tests: a background change leaves every element deep-equal.
+  - Planning is pure, and the preview doesn't change the document.
+  - Applying and then undoing restores exact equality; cancelling leaves the document identical.
+
+### A2-T6: text styles and core shapes (after AR-T2)
+- **Scope:** render `cursive` and `handwritingStyle` through the registry font ids passed in by the shell, falling back as ADR-016 says; render the extended shape enum (CR-A1-5a).
+- **Acceptance:** an unknown style falls back without data loss; documents round-trip unchanged.

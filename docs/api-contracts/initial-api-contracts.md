@@ -1,6 +1,6 @@
 # Initial API Contracts: v1
 
-Status: §2–§6 **Approved**. §7 Curriculum is **Approved (draft for phase 3)**. §8 AI is a **Placeholder** that Agent 6 must propose and the Architect must approve.
+Status: §2–§6 **Approved**. §7 Curriculum is **Approved (draft for phase 3)**. §8 AI is a **Placeholder**: revision 3 of the proposal is under review. §9 Sharing is **Approved** (2026-11-22).
 Owner: Lead Architect · Backend implementer: Agent 3 · Frontend consumer: `@cat/api-client` plus the feature packages
 
 ## 1. Conventions
@@ -29,7 +29,7 @@ Owner: Lead Architect · Backend implementer: Agent 3 · Frontend consumer: `@ca
 
 ```json
 { "canvasSchemaVersion": 1,
-  "features": { "ai": false, "curriculum": false, "pdfImport": false, "revisions": false },
+  "features": { "ai": false, "curriculum": false, "pdfImport": false, "revisions": false, "sharing": false },
   "limits": { "maxDocumentBytes": 5242880, "maxImageBytes": 20971520, "maxPdfBytes": 52428800 } }
 ```
 
@@ -153,3 +153,7 @@ Agent 6 proposes this section in `docs/api-contracts/ai/ai-contract-proposal.md`
 - Canvas changes come back as a `CanvasProposal { id, summary, operations: ({op:'insert', element} | {op:'update', id, patch} | {op:'delete', id})[] }`. The operations use canvas schema v1 types. The client validates them with Zod and applies them only when the user accepts.
 - If AI is disabled or unconfigured, every endpoint returns `503 FEATURE_DISABLED` and `capabilities.features.ai` is `false`.
 - Per-user rate limits and daily token quotas apply (`429 RATE_LIMITED`).
+
+## 9. Sharing (v1, approved 2026-11-22)
+
+See [`sharing.md`](./sharing.md): owner-managed, revocable view links for one board and the assets it references, plus the Copy board action (ADR-019). Named viewers and editors are deferred.

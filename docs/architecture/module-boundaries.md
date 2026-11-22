@@ -18,6 +18,27 @@ This document defines which module owns what, which dependencies are allowed and
 
 E2E tests: Agent 1 owns the harness and the smoke suite. Feature agents add specs under `frontend/e2e/specs/<their-area>/`. This is the one sanctioned shared directory, and agents write only their own subfolder.
 
+### 1.1 Feature ownership added on 2026-11-22 (one owner per feature)
+
+| Feature | Owner | Not owned by |
+|---|---|---|
+| Prototype layout in production (dock, trays, command bar, top and bottom bars, sidebar tabs) | Agent 1 (`apps/web`, `@cat/ui`) | Feature packages contribute through slots only |
+| Typography, handwriting font registry, surface presets, ink palette and visibility mapping data | Agent 1 (`@cat/ui`) | The engine receives hex colours and font ids only |
+| Background-change visibility *command*: plan, preview overlay, single transaction | Agent 2 | |
+| Autosave, save-status model, IndexedDB recovery buffer | Agent 2 | Agent 1 renders status, the recovery prompt and the conflict dialog. Agent 3 guarantees revision semantics only. |
+| Sharing links, scope enforcement, Copy board | Agent 3 (backend `board` module) | Agent 1 builds the Share dialog UI and the read-only viewer route |
+| Command registry (typed and voice commands) | Agent 1 | Agent 6 may invoke registered intents. It never adds a second registry. |
+| Shell link-outs (search, translate, meeting, web link) | Agent 1 | |
+| Screen recording, document camera, classroom widgets | Agent 4 | |
+| Insert-format builders (table, mind map, timeline, templates) | Agent 4 | The AI server builds its own layouts in Java (Agent 3) from the same layout specification |
+| 3D Type 1 solids, Type 2 interactive objects, Type 3 simulations | Agent 4 | Agent 2 provides only the plugin drawing and overlay hosts |
+| Copilot tab content | Agent 6 | Agent 1 provides the tab host |
+| Speech (dictation, captions, voice input), behind the `speech` flag | Agent 1 | |
+
+### 1.2 Prototype boundary
+
+`docs/modules/design-system/prototype/**` is a design reference. No production package or app may import it, copy its stand-in renderer or ship its fixture data or scripted responses. Agent 1 enforces this with a lint rule (A1-T12). Reproducing its *design* (layout, tokens, interactions) in production code is expected.
+
 ## 2. Frontend dependency rules
 
 ```
@@ -81,6 +102,8 @@ Plugins mutate the document only through `EngineCommands`, such as `insertElemen
 
 `RouteContribution`, `SlotContribution { slot: 'board.toolbar' | 'board.sidebar.right' | 'board.panel.bottom' | 'app.nav'; component; order }` and `FeatureFlag` keys.
 
+**Sidebar tabs (ADR-023):** a `board.sidebar.right` contribution also carries `tab: { id: 'properties' | 'toolbox' | 'library' | 'copilot'; label; icon }`. The tab set and order are fixed by the prototype, so a contribution fills an existing tab and cannot add or move one. The `copilot` tab is filled by `@cat/ai-assistant`. Feature flags include `sharing`, `speech` (off by default, ADR-024), `ai` (from capabilities) and `teachingTools`.
+
 ### 3.3 AI to canvas proposals (Agent 6 proposes, Architect approves)
 
 The AI never mutates a board directly. The backend returns a `CanvasProposal`, which contains a list of element inserts and updates expressed in canvas schema types. `@cat/ai-assistant` previews it as a ghost layer through an engine overlay. Engine commands apply it only when the user explicitly accepts.
@@ -100,6 +123,7 @@ The AI never mutates a board directly. The backend returns a `CanvasProposal`, w
 - Modules do not join across each other's tables in queries. Cross-module data is fetched through the owning module's `api` service.
 - A database foreign key across modules (for example `board.owner_id` → `app_user.id`) is allowed for integrity only.
 - Deletion fan-out uses events. For example, `BoardDeleted` lets `curriculum` unlink lessons.
+- Sharing (ADR-019) lives in the `board` module. Shared asset streaming is served from `board` and calls `asset.api` only after `board` has confirmed that the current document references the asset. `asset` never accepts share tokens itself.
 - Only Agent 3 writes backend code. Agent 6 specifies AI behaviour and contracts, and Agent 3 implements the backend `ai` module against them.
 
 ## 5. Change process

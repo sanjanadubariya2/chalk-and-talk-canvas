@@ -154,3 +154,81 @@ Read first: `CLAUDE.md`, `docs/architecture/system-architecture.md` §4, `docs/a
 - A bundle size check.
 
 **Definition of done:** CLAUDE.md DoD.
+
+---
+
+## Plan update, 2026-11-22 (prototype decisions; supersedes conflicting text above)
+
+Design reference: the approved prototype at `docs/modules/design-system/prototype`. Reproduce its layout and behaviour in production code. **Do not import from it**, copy its SVG stand-in renderer, or ship its fixture data or scripted responses (module-boundaries §1.2). Product scope: `master-product-definition.md`.
+
+### A1-T2 (revised): design system
+- **Typography (ADR-015):** Atkinson Hyperlegible Next for UI and body, Bricolage Grotesque for headings. Self-hosted; only the weights the design system defines. Remove Inter and Plus Jakarta Sans.
+- **App appearance** Light, Dark and Auto, plus **three canvas surfaces** (Paper, Graphite, Chalkboard, CR-A1-1). Their values and ink palette are as in master-product-definition §3.3, exported as data.
+- **Visibility mapping data (ADR-018):** for each slot, a light shade and a dark shade, plus a function `suggest(hex, surface)` for custom colours below 3:1.
+- **Handwriting font registry (ADR-016):** ids map to bundled fonts, with a default per style. Selectable per locale or institution. No UK-only assumption.
+- Pick one axe helper for the workspace (CR-A4-1).
+- **Acceptance:**
+  - Automated contrast tests: default ink ≥ 7:1 and slot shades ≥ 4.5:1 on their surfaces; AA for every UI token in both appearances.
+  - The font-registry fallback is tested.
+  - No other UI typeface is present in the build.
+
+### A1-T5 (scope note)
+Slots support sidebar **tab** contributions (module-boundaries §3.2). `apiFetch` exposes the CC-2 problem members. On `CSRF_INVALID` it re-primes the token and retries once.
+
+### A1-T6: production shell in the prototype layout
+- **Scope:**
+  - Dock (Select, Pan, Draw, Text, Shapes, Insert, Tools, Classroom, Media & web, Live lesson), category trays, command bar (Ctrl K), top and bottom bars.
+  - Right sidebar tabs: Properties, Toolbox, Library, Copilot, in the prototype's position.
+  - Floating tool windows, settings, IFP density (bottom actions, lower sidebar start).
+  - Feature status comes from one catalogue that carries the ADR-021 category. Unavailable features show "Not available yet" with the reason.
+- **Depends on:** A1-T5.
+- **Acceptance:**
+  - Visual and behaviour parity with the prototype's reference screenshots: laptop light and dark, IFP 1920×1080, tablet, phone.
+  - No horizontal scroll at 360 px.
+  - Targets ≥ 48 CSS px at IFP density.
+  - Keyboard-operable, axe clean.
+  - The Copilot tab is in the prototype's position.
+
+### A1-T4 (scope note)
+Adds the save-status UI (`saved`, `saving`, `unsaved`, `offline`, `error`, `conflict`), the recovery prompt (when local recovery is newer than the server copy), the conflict dialog (reload, save as copy) and the unload warning (ADR-020). Covers E2E S3 and S4.
+
+### A1-T7: sharing UI (contract `docs/api-contracts/sharing.md` §9)
+- **Scope:**
+  - The existing Share dialog: create a link with an optional expiry; show the URL once; list links with status and last access; revoke one or all.
+  - Viewer route `/s/{token}`: read-only canvas, "Copy to my boards", and a not-found page that doesn't distinguish revoked, expired and unknown links.
+  - Honest "no link is created" state while `features.sharing` is false.
+- **Depends on:** A1-T4. It may build against the contract before A3-T9 lands, but it is merged only once tested against A3-T9.
+- **Acceptance:** E2E S5 against the real backend; nothing is presented as sharing until a real link exists.
+
+### A1-T8: Copilot tab host
+- **Scope:** provide the `copilot` sidebar tab and the `AssistantContext` (board, page, selection, lesson), `flushPendingSave` and `getPlacement`. Do not build any Copilot UI yourself; Agent 6 fills the tab.
+- **Acceptance:** the tab keeps its prototype position and size; context updates with the selection.
+
+### A1-T10: external services and command registry
+- **Scope:**
+  - Launchers per master-product-definition §4.6. Category 2 items are labelled "opens in a new tab"; the YouTube embed has a fallback; the offline states match the prototype.
+  - The command registry is the single source of intents, and each intent runs through undoable commands. It handles typed commands only; voice comes in A1-T13.
+- **Acceptance:** E2E S7; unknown phrases are refused; every board change can be undone.
+
+### A1-T11: Improve visibility UI
+- **Scope:**
+  - After a background change, if content falls below 3:1, show a non-blocking prompt.
+  - Show the A2-T5 preview, with Apply and Cancel.
+  - Never recolour automatically.
+- **Acceptance:** E2E S2.
+
+### A1-T12: prototype boundary and lint
+- **Scope:** add an ESLint rule forbidding imports from `docs/**` and `prototype/**` in production packages, and apply the CR-A2-3 spike ignore.
+- **Acceptance:** a fixture import fails lint.
+
+### A1-T13: speech features (flag `speech`, off by default)
+- **Scope:** dictation, live captions and voice commands, all through the A1-T10 registry.
+- **Rule:** the flag may not be turned on in any shared environment until AR-T11 is approved (ADR-024).
+- **Acceptance:** with the flag off, no speech UI or permission prompt appears; with it on, there is an explicit notice that audio goes to the browser's speech service.
+
+### A1-T9: real interactive flat-panel validation (Outstanding: hardware)
+- **Scope:**
+  - On physical IFPs at 1920×1080 and 3840×2160: touch target sizes, pen versus finger (stylus-only mode), sidebar reachability from standing height, bottom navigation, split-screen use, canvas visibility, fps.
+  - Record the device, browser and OS for each run.
+- Development does not wait for this task. **Production readiness cannot be claimed until it passes** (master-product-definition §7).
+- **Acceptance:** E2E S8 checks pass on at least two physical panel models, including one Android-based panel browser, with a recorded report.

@@ -6,6 +6,83 @@ Each entry records the requesting agent, the affected contract, the reason, the 
 
 An approved entry is not in effect until the contract document is updated through a `contract-change` PR. Implementation follows that PR, not this log.
 
+**Numbering (from 2026-11-22):** `CR-A<agent>-<n>` for agent requests, `CC-<n>` for AI contract changes, and `CR-AR-<n>` for Architect items. Agents had each started their own `CR-001…` sequences in their worktree copies of this file. Those entries are re-numbered below, and **the worktree copies must be dropped on rebase.** Agents add new requests in their PR description or in `docs/modules/<area>/change-requests.md`, and the Architect copies them here.
+
+## Consolidated register (2026-11-22)
+
+Decisions follow the product owner's approval of the consolidated plan on 2026-11-22. "Old ID" is the number used in the agent's worktree.
+
+### Agent 1 (shell and design system)
+
+| ID | Old ID | Subject | Contract or file | Decision | Implementation owner |
+|---|---|---|---|---|---|
+| CR-A1-1 | A1 CR-001 | Two app themes (light, dark) plus three canvas surfaces, instead of a chalkboard app theme | A1-T2 scope | **Approved**: A1-T2 updated | Agent 1 |
+| CR-A1-2 | A1 CR-002 | Product name and Inter / Plus Jakarta Sans | Backlog open decisions | **Closed.** The name "Chalk-and-Talk Canvas" is confirmed. The fonts are **superseded by ADR-015** (Atkinson Hyperlegible Next, Bricolage Grotesque). | Agent 1 (switch fonts in A1-T2) |
+| CR-A1-3 | A1 CR-003 | Tailwind `@source` fix | Information | **Closed** (noted: restyle-check packages that were styled before the fix) | — |
+| CR-A1-4 | A1 CR-004 | `cursive` value for `TextElement.fontFamily` | Canvas schema §4.4 | **Approved with amendment (ADR-016):** add `'cursive'` and an optional `handwritingStyle?: string` (registry id). Unknown values fall back to `'handwriting'` or the default style. No migration. | Architect (AR-T2), Agent 1 (registry), Agent 2 (rendering, A2-T6) |
+| CR-A1-5 | A1 CR-005 | Extra 2D shapes, 3D solids, sticky notes, measured lines | Canvas schema §4.2, §4.3, §4.7 | **Approved, split:** (a) extend the `shape` enum (unknown values render as `rectangle`); (b) 3D solids = `teaching-tools/solid`, Type 1, Agent 4 (ADR-022); (c) sticky notes: **Open**, element type vs labelled shape, decided in AR-T2; (d) measured line = `line` plus an optional measurement label, decided in AR-T2 | Architect (AR-T2), Agent 2 (rendering of core shapes), Agent 4 (solid element) |
+| CR-A1-6 | A1 CR-006 | Media tools ownership | Module boundaries | **Approved:** recording and document camera → Agent 4; link-outs → Agent 1 (module-boundaries §1.1) | Agents 1 and 4 |
+| CR-A1-7 | A1 CR-007 | Speech privacy, command registry, Insert builders | ADR, module boundaries | (a) **Flag-gated (ADR-024)** until the AR-T11 assessment is approved; (b) **Approved:** the shell owns the command registry, and Agent 6 only invokes registered intents; (c) **Approved:** Insert-format builders → Agent 4 | Agent 1, Agent 4, Architect (AR-T11) |
+
+### Agent 2 (canvas engine)
+
+| ID | Subject | Decision | Implementation owner |
+|---|---|---|---|
+| CR-A2-1 | The renderer-independent core may merge before ADR-004 | **Approved** as a scoped exception, recorded in ADR-004. Excludes the renderer, the React binding and the plugin `RenderContext`. | Agent 2 |
+| CR-A2-2 | Canonical canvas types in `@cat/contracts`; rotation stored at full precision | **Approved** (a) in AR-T2; (b) rotation is exempt from 2 dp rounding; the schema §2 text is updated in AR-T2 | Architect + Agent 2 |
+| CR-A2-3 | Lint ignores `packages/*/spike/**`; skeleton overlap handling; tsconfig `lib` override | **Approved.** Agent 1 applies the lint change; Agent 2 starts from Agent 1's skeleton on rebase. | Agents 1 and 2 |
+
+### Agent 3 (backend)
+
+| ID | Subject | Decision |
+|---|---|---|
+| CR-A3-1 | `CSRF_INVALID` code | **Approved and confirmed** (Agent 3 Q12) |
+| CR-A3-2 | Explicit problem `type` slug per code | **Approved** |
+| CR-A3-3 | Codes for `405`, `422`, `428` | **Open**: decided in the A3-T1 review |
+| CR-A3-4 | "Workspace" domain model | **Rejected for v1.** Boards belong to `app_user`. Sharing is per board (ADR-019). |
+| CR-A3-5 | Default first page of a new board | **Approved:** Paper, `{ "color": "#FFFFFF", "pattern": "none" }`. Recorded in the canvas schema in AR-T2. |
+| CR-A3-6 | Local S3-compatible storage is PGSTY Silo (AGPL-3.0 MinIO fork) | **Approved by the product owner.** Recorded in ADR-007, local development only. |
+| CR-A3-7 | Migration numbers follow merge order | **Approved by the product owner.** Recorded in database-design §4. |
+
+### Agent 4 (teaching tools)
+
+| ID | Old ID | Subject | Decision |
+|---|---|---|---|
+| CR-A4-1 | A4 CR-001 | Package-local toolchain versions (Vitest 5.1.1, Vite 7.3.8, TypeScript 7.0.2) | **Rejected as declared.** Align to the canonical workspace pins (TypeScript 6.0.3, Vitest 4.1.12). Drop the package-local `vitest.config.ts`. Agent 1 chooses one axe helper for the workspace (A1-T2). |
+| CR-A4-2 | A4 CR-002 | `Vec2` location | **Approved:** the `Vec2` type goes in `@cat/contracts` (AR-T2); the vector helpers are exported by `@cat/canvas-engine`. Agent 4's private copy stays private and is deleted on adoption. |
+| CR-A4-3 | A4 CR-003 | Divider, number line and geometry utilities ownership | **Pending product-owner confirmation of ADR-012.** Interim: (a) divider → Agent 4; (b) number line → Agent 4; (c) generic primitives → engine, teaching constructions → Agent 4. Nothing changes until it is confirmed. |
+| CR-A4-4 | A4 CR-004 | `teaching-tools/number-line` customType | **Deferred** until the A2-T3 plugin API exists |
+| CR-AR-1 | — | Agent 4 edited Architect-owned files (`system-architecture.md`, `module-boundaries.md`, `agent-2-canvas-engine.md`) | **Revert on the branch.** ADR-012 to ADR-014 are recorded on `main` as pending confirmation. |
+
+### Agent 5 (curriculum)
+
+| ID | Old ID | Subject | Decision |
+|---|---|---|---|
+| CR-A5-1 | A5 CR-001 | Textbook metadata source | **Decided (product owner):** v1 uses teacher-uploaded and institution-provided documents with confirmed rights. No third-party textbooks without licensing approval. No external catalogue in v1. |
+| CR-A5-2 | A5 CR-002 | Annotations persistence API | **Deferred** until after phase 2. Annotations stay session-only and labelled as such. The proposal is kept for review. |
+| CR-A5-3 | A5 CR-003 | Widened A5-T0 scope and pre-A1-T1 start | **Recorded:** the scope is accepted as logic-only groundwork. The catalogue UI is not exposed in v1. |
+
+### Agent 6 (AI), from the revision 3 self-review
+
+| ID | Finding | Decision |
+|---|---|---|
+| CR-A6-6 | F1: `GET /ai/conversations` (summaries only) is also exempt from the feature gate, so teachers can find and delete conversations while AI is off | **Approved**: revision 4 text, small |
+| CR-A6-7 | F2: deleting a conversation keeps its `ai_usage_daily` rows | **Approved** |
+| CR-A6-8 | F6: a backend test asserts `ownerId` and `requestId` on stream-thread logs and persistence | **Approved**, A3-T7 |
+| — | F3: API §1 and DB §3.5 follow-up | Architect `contract-change` PR when the AI contract is approved |
+| — | F4, F5 | Covered by CR-A3-1 and CR-A3-3 |
+
+### Product-owner amendments of 2026-11-22 (recorded here for traceability)
+
+| ID | Decision | Where recorded |
+|---|---|---|
+| CR-AR-2 | v1 sharing = Owner + View link; Copy board is an action; named viewers and editors deferred | ADR-019, `sharing.md` |
+| CR-AR-3 | Speech features stay behind a flag until the audio, retention and privacy assessment is approved | ADR-024, AR-T11 |
+| CR-AR-4 | AI stays provider-independent; provider comparison (A6-T5) before any recommendation. **Supersedes** the provider recommendation in `provider-recommendation.md` §8, which becomes one input to A6-T5. | ADR-009 |
+| CR-AR-5 | Development continues without IFP hardware; real IFP validation is outstanding; no production-readiness claim until it passes | master-product-definition §7, A1-T9 |
+| CR-AR-6 | Confirm repository visibility before publishing implementation work or opening public PRs | Backlog open decisions |
+| CR-AR-7 | The prototype is a design reference only; production uses the real engine, APIs, persistence and AI | module-boundaries §1.2, A1-T12 |
+
 ---
 
 ## 2026-11-22 · AI integration review (A6-T1 revisions 1 and 2, A6-T0)

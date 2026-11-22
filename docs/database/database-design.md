@@ -94,6 +94,21 @@ If zero rows are updated, the API returns `409`/`412`.
 
 PK `(board_id, revision)`. A snapshot is taken at most once every 5 minutes per board. Retention is the last 50 snapshots, enforced by a scheduled job.
 
+#### 3.2.1 `board_share_link` (ADR-019; contract `docs/api-contracts/sharing.md`; task A3-T9)
+
+| Column | Type | Constraints |
+|---|---|---|
+| id | uuid | PK |
+| board_id | uuid | NOT NULL, FK → board(id) ON DELETE CASCADE |
+| created_by | uuid | NOT NULL, FK → app_user(id) |
+| token_hash | bytea | NOT NULL, `ux_board_share_link_token_hash` (SHA-256 of the token; the token itself is never stored) |
+| created_at | timestamptz | NOT NULL |
+| expires_at | timestamptz | NULL |
+| revoked_at | timestamptz | NULL |
+| last_accessed_at | timestamptz | NULL (updated at most once per minute) |
+
+Index: `ix_board_share_link_board_active (board_id) WHERE revoked_at IS NULL`. Boards are soft-deleted, so a viewer lookup must also check `board.deleted_at IS NULL` through the `board` module. When a board is soft-deleted, its links are revoked in the same transaction.
+
 ### 3.3 asset
 
 **`asset`**
@@ -106,7 +121,7 @@ PK `(board_id, revision)`. A snapshot is taken at most once every 5 minutes per 
 | mime_type | varchar(100) | NOT NULL. Allow-list: `image/png`, `image/jpeg`, `image/webp`, `image/gif`, `application/pdf`, `model/gltf-binary` |
 | byte_size | bigint | NOT NULL. Limits: 20 MB for images, 50 MB for PDFs and 3D models |
 | sha256 | char(64) | NOT NULL |
-| storage_key | varchar(512) | NOT NULL, `ux_asset_storage_key` |
+| storage_key | varchar(512) | NOT NULL, indexed `ix_asset_storage_key` (**not unique**: Copy board (sharing §6) creates new asset rows for the copying teacher that point at the same stored object. The stored object is deleted only when no row with status ≠ `DELETED` still references its key.) |
 | original_filename | varchar(255) | NOT NULL (sanitised) |
 | status | varchar(20) | CHECK in (`PENDING`,`READY`,`FAILED`,`DELETED`) |
 | width, height | int | NULL (images) |
@@ -146,8 +161,9 @@ Asset files are never stored in the database. `storage_key` points into the stor
 | V005__board_document_revision | A3-T6 | revisions |
 | V006__curriculum_create_tables | A3-T5 | course, course_unit, lesson, lesson_resource |
 | V007__ai_create_tables | A3-T7 | ai_* |
+| V00n__board_share_link | A3-T9 | board_share_link |
 
-Migration numbers are assigned in merge order. If tasks land in a different order, renumber before merging, never after.
+Migration numbers are assigned in merge order. If tasks land in a different order, renumber before merging, never after. Approved under CR-A3-7: board tables take V003 if A3-T3 merges before A3-T4, and the table above is updated in that PR.
 
 ## 5. Local development and test
 

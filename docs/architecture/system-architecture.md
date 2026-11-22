@@ -1,6 +1,6 @@
 # System Architecture
 
-Status: **Initial: approved by the Lead Architect** · Last updated: 2026-11-21
+Status: **Approved by the Lead Architect** · Last updated: 2026-11-22 (ADR-015 to ADR-024; v1 sharing scope; product definition in `master-product-definition.md`)
 
 ## 1. Context
 
@@ -13,14 +13,18 @@ Chalk-and-Talk Canvas is a browser-based teaching whiteboard. Its primary users 
 3. **Teaching tools:** ruler, protractor, compass, timer, graph and function plotter, and 3D model viewer.
 4. **Curriculum and documents:** courses, units and lessons linked to boards, plus PDF and image import onto the canvas.
 5. **AI assistant:** a contextual teaching assistant that proposes content and canvas changes. The user must accept a proposal before anything changes.
-6. **Quality:** integration tests, E2E tests and performance budgets.
+6. **Sharing (v1 scope, ADR-019):** revocable read-only view links and a Copy board action.
+7. **Quality:** integration tests, E2E tests and performance budgets.
+
+The product scope and the status of every capability are in `master-product-definition.md`. The approved prototype (`docs/modules/design-system/prototype`) is the design reference only. Production code never imports it, and none of its stand-ins count as delivered functionality.
 
 ### Out of scope for the initial phases
 
 These are deliberately deferred. The design must not prevent them.
 
 - Real-time multi-user collaboration (see ADR-008).
-- Student accounts, classes and sharing permissions beyond owner-only access.
+- Student accounts and classes.
+- Sharing beyond v1 view links and Copy board: named viewers, named editors and simultaneous editing (ADR-019).
 - Native or mobile apps.
 - Offline-first editing. Local unsaved-changes recovery is in scope.
 
@@ -140,7 +144,14 @@ Cross-cutting choices:
 
 - **Authentication:** email and password, hashed with Argon2id through Spring Security's `DelegatingPasswordEncoder`. Sessions are server-side (Spring Session JDBC) and use an `HttpOnly`, `Secure`, `SameSite=Lax` cookie.
 - **CSRF:** Spring's cookie-based CSRF token (`XSRF-TOKEN` cookie, `X-XSRF-TOKEN` header). `@cat/api-client` handles it automatically.
-- **Authorisation:** in the initial phases every resource is owner-only. Each service method checks `ownerId == currentUser`. Return `404` rather than `403` for resources the user does not own, so their existence is not revealed.
+- **Authorisation:** every resource is owner-only, except for the single v1 sharing exception below. Each service method checks `ownerId == currentUser`. Return `404` rather than `403` for resources the user does not own, so their existence is not revealed.
+- **Sharing (ADR-019):** a view link gives anonymous, read-only access to exactly **one** board's current saved document and the assets that document references. It gives no access to anything else.
+  - **Tokens:** 256-bit random, shown once, stored only as a SHA-256 hash, compared in constant time.
+  - **Expiry and revocation:** a revoked, expired or deleted-board link returns `404`, effective immediately.
+  - **Privacy:** shared responses never contain owner identity.
+  - **Abuse protection:** viewer endpoints are rate-limited per IP; tokens are redacted from logs; responses carry `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex`.
+  - **Copy board** requires a signed-in teacher and a CSRF token, and creates an independent board owned by that teacher.
+  - The contract is in `docs/api-contracts/sharing.md`.
 - **Uploads:** an allow-list of MIME types, verified by magic bytes. Size limits apply. Files are served with `Content-Disposition` and `X-Content-Type-Options: nosniff`. SVG is not allowed in phase 1.
 - **AI:** provider keys live only on the server, in environment variables. The browser never talks to an AI provider directly. AI output is treated as untrusted. Canvas changes from AI are proposals that the user must accept.
 
@@ -162,14 +173,27 @@ Cross-cutting choices:
 | ADR-001 | **Modular monolith backend** with Spring Modulith-enforced module boundaries. A single deployable gives the lowest operational cost, and module boundaries keep future extraction possible. | Accepted |
 | ADR-002 | **pnpm workspace with source packages** for frontend modules. Each agent owns a package. Boundaries are enforced through `exports` and ESLint (`eslint-plugin-boundaries` or an equivalent). | Accepted |
 | ADR-003 | **Contracts live in `contracts/` and `@cat/contracts`** and are owned by the Architect. The REST API is approved in Markdown. The backend exports `openapi.json` with springdoc. Frontend types are generated with `openapi-typescript`. CI fails if the export is stale. | Accepted |
-| ADR-004 | **Canvas renderer: PixiJS v8 (WebGL, with WebGPU optional), behind an engine-owned `Renderer` interface.** The document model, hit-testing, tools and selection are renderer-independent. See §9. | **Provisional:** confirmed or reversed by the A2-T1 spike |
+| ADR-004 | **Canvas renderer: PixiJS v8 (WebGL, with WebGPU optional), behind an engine-owned `Renderer` interface.** The document model, hit-testing, tools and selection are renderer-independent. See §9. **Scoped exception (CR-A2-1, 2026-11-22):** the renderer-independent engine core may merge before this decision. The renderer, the React binding and the plugin `RenderContext` may not. The spike must include a low-end or IFP-class device. | **Provisional:** confirmed or reversed by the A2-T1 spike |
 | ADR-005 | **Canvas document as a versioned JSON document** stored as `jsonb`, one current document per board. Saves are whole-document with optimistic concurrency (revision plus `If-Match`). | Accepted for phases 1–3 |
 | ADR-006 | **Server-side sessions with cookies** (Spring Session JDBC) plus CSRF, instead of JWTs in browser storage. | Accepted |
-| ADR-007 | **Object storage port:** local filesystem in development, S3-compatible storage (MinIO locally for parity) in production. | Accepted |
+| ADR-007 | **Object storage port:** local filesystem in development, S3-compatible storage in production. **Local parity service (CR-A3-6, product owner 2026-11-22):** PGSTY Silo (`docker.io/pgsty/silo`, pinned). It is an independently maintained AGPL-3.0 fork of MinIO, not MinIO Community Edition, and is used for local development only. It is never bundled or distributed. The backend reaches storage only through the storage port, so the provider can change. | Accepted |
 | ADR-008 | **Real-time collaboration deferred.** The schema uses a flat element map, stable IDs and fractional z-indices, so a later CRDT or OT layer (for example Yjs) can be added without a format rewrite. | Deferred |
-| ADR-009 | **AI provider behind a backend `AiProvider` port.** The provider, model and limits are configured through environment variables. The concrete provider is chosen in task A6-T1 and A3-T7 and recorded here. | Open |
+| ADR-009 | **AI provider behind a backend `AiProvider` port.** The provider, model and limits are configured through environment variables. **Provider-independent (product owner 2026-11-22):** no provider is locked in. No code, contract or default configuration may assume a specific provider. Before any recommendation, A6-T5 delivers a provider comparison covering cost, latency, structured-output reliability, availability and privacy. The provider and model are then recorded here. | Open |
 | ADR-010 | **Router: React Router (library mode).** This is a small, well-known API, and feature packages export route objects. | Accepted |
 | ADR-011 | **Headless UI primitives: Radix UI, styled with Tailwind** inside `@cat/ui`. Feature packages must not import Radix directly. | Accepted |
+| ADR-012 | Geometry ownership split between `@cat/canvas-engine` and `@cat/teaching-tools` (proposed on `agent-4/teaching-tools` as CR-A4-3) | **Pending product-owner confirmation.** The wording on Agent 4's branch is not in effect. |
+| ADR-013 | Mathematical direction is the same in every locale, including right-to-left (proposed on `agent-4/teaching-tools`) | **Pending product-owner confirmation** |
+| ADR-014 | Escape closes the teaching-tools panel and never clears a calculation (proposed on `agent-4/teaching-tools`) | **Pending product-owner confirmation** |
+| ADR-015 | **Typography:** Atkinson Hyperlegible Next for UI and body, Bricolage Grotesque for headings. Self-hosted (SIL OFL), only the weights defined in `@cat/ui`, no other UI typefaces. Supersedes Inter and Plus Jakarta Sans. | Accepted (product owner, 2026-11-22) |
+| ADR-016 | **Configurable handwriting:** the document stores a text *style* (`handwriting` = print, `cursive` = joined) and an optional `handwritingStyle` id. A font registry in `@cat/ui` maps ids to bundled fonts per locale or institution. Defaults (Playpen Sans, Playwrite GB J) are configuration, not contract. Unknown ids fall back to the default for the style. Schema change through AR-T2 (CR-A1-4, amended). | Accepted (product owner, 2026-11-22) |
+| ADR-017 | **Canvas surfaces and theme-aware ink:** Paper, Graphite and Chalkboard are page content, independent of the app appearance (Light, Dark, Auto). Ink is chosen as a slot, resolved to the surface shade, and stored as a fixed hex colour. The mapping and contrast figures are in `master-product-definition.md` §3.3. The data lives in `@cat/ui`; the engine receives only hex. | Accepted (product owner, 2026-11-22) |
+| ADR-018 | **Background change never recolours content.** The optional Improve visibility action computes a colour plan for content below 3:1 on the new surface. It shows a preview, needs confirmation, and applies as one engine transaction (one undo step). Cancelling changes nothing. The plan is computed by the engine (A2-T5) from mapping data supplied by `@cat/ui` (A1-T2). The UI is A1-T11. | Accepted (product owner, 2026-11-22) |
+| ADR-019 | **v1 sharing:** Owner, plus revocable, optionally expiring, anonymous read-only **view links** scoped to one board and its referenced assets. **Copy board** is an action available to signed-in teachers from a view link, not an access level. A link shows the current saved revision. Named viewers, named editors and simultaneous editing are deferred (ADR-008 still applies). Implemented in the backend `board` module. See §6 and `docs/api-contracts/sharing.md`. | Accepted (product owner, 2026-11-22) |
+| ADR-020 | **Saving and recovery:** reaffirms ADR-005. Engine-side autosave, debounced 2 s. Save-status model: `saved`, `saving`, `unsaved`, `offline`, `error`, `conflict`. A `412` never overwrites the server copy. An IndexedDB recovery buffer is offered on reopen when it is newer than the server revision. The app warns before unloading with unsaved changes. Local recovery is client-side (Agent 2). The backend guarantees only revision semantics. | Accepted (product owner, 2026-11-22) |
+| ADR-021 | **External services are classified truthfully:** (1) in-app, (2) external service in a new tab, (3) needs backend or API integration, (4) deferred. The feature catalogue carries the category, and the UI labels category 2 as "opens in a new tab". No launcher is described as an in-app integration. The table is in `master-product-definition.md` §4.6. | Accepted (product owner, 2026-11-22) |
+| ADR-022 | **Three distinct kinds of 3D**, each with its own task and element type: Type 1 `teaching-tools/solid` (2D vector drawing of a solid, hidden edges dashed); Type 2 `teaching-tools/model-3d` (interactive Three.js, lazy-loaded, hosted in an engine overlay); Type 3 simulations (tool-window widgets with documented models; results placed as ordinary elements). Agent 4 implements all three. Agent 2 provides only the plugin drawing and overlay hosts. | Accepted (product owner, 2026-11-22) |
+| ADR-023 | **Copilot placement and workflow:** the Copilot stays in the prototype's right-sidebar Copilot tab. The sidebar slot supports tab contributions (module-boundaries §3.2). Agent 6's panel fills that tab. Proposals always preview first, need explicit accept or reject, and apply as one undo step through the plugin API. When unavailable, the panel shows an honest unavailable state. | Accepted (product owner, 2026-11-22) |
+| ADR-024 | **Speech features** (dictation, live captions, voice commands) use the browser vendor's speech service. They ship behind the `speech` feature flag, **off by default**, until an audio-processing, retention and privacy assessment (AR-T11) is approved. | **Flag-gated: assessment pending** |
 
 ## 9. Canvas engine evaluation (ADR-004)
 

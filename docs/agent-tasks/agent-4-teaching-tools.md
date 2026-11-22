@@ -109,3 +109,55 @@ Read first: `CLAUDE.md`, `canvas-document-schema.md` §4.7, `module-boundaries.m
 - **A4-T3:** the function graph custom element
 - **A4-T4:** the 3D model viewer, a Three.js custom element with a DOM or WebGL overlay that is lazy-loaded and uses GLB assets through A3-T4
 - **A4-T5:** the math/LaTeX element
+
+---
+
+## Plan update, 2026-11-22
+
+- **Before merging:**
+  - Revert your edits to Architect-owned files (CR-AR-1). ADR-012 to ADR-014 are recorded on `main` as *pending confirmation*.
+  - Drop your worktree copy of `change-requests.md`. Your requests are now CR-A4-1 to CR-A4-4.
+  - Align to the canonical toolchain (CR-A4-1).
+- The prototype's tools are design references. Production tools use the real plugin API, not the prototype's SVG renderer.
+
+### A4-T7: Type 1, 2D drawings of 3D solids (ADR-022)
+- **Scope:**
+  - A `teaching-tools/solid` custom element: solid kind (cube, cuboid, sphere, hemisphere, cone, cylinder, pyramids, prisms, octahedron), dimensions, projection preset, hidden edges dashed.
+  - Nets of solids, with fold lines dashed.
+  - Drawn as 2D vectors through `RenderContext`. **Not** labelled interactive.
+- **Depends on:** A2-T3, AR-T2 (`dataSchema` approval).
+- **Acceptance:**
+  - Hidden-edge correctness is tested per solid and preset.
+  - Editable dimensions; PNG and SVG export; round-trip.
+  - The catalogue lists it as Type 1.
+
+### A4-T4 (revised): Type 2, interactive 3D objects
+- **Scope:**
+  - A `teaching-tools/model-3d` element (`builtinModelId` or `assetId`, `cameraState`) for the solids explorer, molecules, planets and globe.
+  - Three.js, lazy-loaded, in the engine overlay host.
+  - Only one live WebGL view at a time; the others show a still.
+  - A licence record for every bundled model or texture.
+- **Acceptance:**
+  - Rotate and zoom by touch, pen, mouse and keyboard.
+  - ≥ 30 fps on the reference laptop; IFP figure recorded when hardware is available.
+  - Not in the shell's initial bundle.
+  - Reduced-motion support.
+
+### A4-T8: Type 3, educational simulations
+- **Scope:**
+  - Pendulum (length, amplitude, gravity or planet; measured period against the formula).
+  - Projectile (speed, angle, height, gravity; range, maximum height, flight time; trajectory).
+  - Documented equations and numerical method.
+  - Play, pause, reset and step; place the results on the board as ordinary elements.
+- **Acceptance:**
+  - Pendulum period within 1 % of 2π√(L/g) for amplitudes ≤ 5°, and within 0.5 % of a reference integration up to 60°.
+  - Projectile outputs match the analytic formulas to 1e-6 relative error.
+  - Keyboard-operable; reduced motion; low-power mode.
+
+### A4-T9: media and classroom widgets
+- **Scope:** screen recording and document camera (browser APIs, local only; honest permission errors), plus dice, name picker (names stay on the device), team points, spotlight and shade.
+- **Acceptance:** no fake success when permission is denied; works within the A1-T6 tool windows.
+
+### A4-T10: Insert-format builders
+- **Scope:** table, mind map, tree, process flow, cycle, timeline, Venn, T-chart and templates, built as ordinary core elements through `EngineCommands`. Publish the layout specification so Agent 3's AI layouts match.
+- **Acceptance:** output is editable core elements; one undo step per insert.
