@@ -1,6 +1,6 @@
 import { Dialog as R } from 'radix-ui';
 import { X } from 'lucide-react';
-import { useRef, type ReactNode } from 'react';
+import { useRef, type ReactNode, type RefObject } from 'react';
 import { cn } from '../cn';
 import { IconButton } from './IconButton';
 
@@ -14,6 +14,8 @@ export interface DialogProps {
   /** Action buttons, right-aligned. Put the primary action last. */
   footer?: ReactNode;
   size?: 'sm' | 'md' | 'lg';
+  /** The element that takes focus when the dialog opens; by default the first focusable one. */
+  initialFocusRef?: RefObject<HTMLElement | null>;
 }
 
 const widths = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-3xl' } as const;
@@ -27,6 +29,7 @@ export function Dialog({
   children,
   footer,
   size = 'md',
+  initialFocusRef,
 }: DialogProps) {
   // Controlled dialogs are often opened from elsewhere (a menu item, a shortcut), so Radix has no
   // Trigger to return focus to. Remember what had focus when the dialog opened and restore it.
@@ -37,9 +40,14 @@ export function Dialog({
         <R.Overlay className="fixed inset-0 z-50 bg-overlay animate-in" />
         <R.Content
           {...(description ? {} : { 'aria-describedby': undefined })}
-          onOpenAutoFocus={() => {
+          onOpenAutoFocus={(e) => {
             returnFocus.current =
               document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            const initial = initialFocusRef?.current;
+            if (initial) {
+              e.preventDefault();
+              initial.focus();
+            }
           }}
           onCloseAutoFocus={(e) => {
             const el = returnFocus.current;

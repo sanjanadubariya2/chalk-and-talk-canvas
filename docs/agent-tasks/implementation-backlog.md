@@ -116,6 +116,36 @@ Product scope: `../architecture/master-product-definition.md`. Task details: the
 | A6-T3 | Proposal preview and apply through the plugin API (one undo step) | A2-T3, A6-T2 | 4 | Blocked |
 | A6-T4 | End-to-end integration and E2E against the test-profile stub | A3-T7, A6-T3 | 4 | Blocked |
 
+## Tasks added 2026-12-06 (Prototype (4) audit and A1-T6 catalogue)
+
+These rows come from the Prototype (4) reconciliation (§3) and from assigning the 51 catalogue entries A1-T6 left as `unassigned`. Tasks marked **D1** are inside the open product decision on the 2026-12-06 additions: they stay "Not available yet" in the catalogue until the product owner decides their v1 scope. Entries marked (d) stay **Deferred** (not in v1).
+
+| ID | Task | Depends on | Phase | Status |
+|---|---|---|---|---|
+| AR-T12 | **Board-file format contract:** `.board.json` = `{ format: "cat-board", formatVersion: 1, document: CanvasDocument v1, assets?: manifest }`. Import validates, assigns new board, page and element IDs and enforces limits. | AR-T2 | 3 | Ready (Architect) |
+| A2-T7 | Engine export and import: PNG and SVG rendering export; board-file serialise and validate | A2-T3, AR-T12 | 3 | Blocked |
+| A1-T14 | Page management bar, teach/presentation mode (present, replay), find on board, split view, print or save as PDF, File menu (open/save board file, export image) | A1-T6, A2-T7 | 3 | Blocked |
+| A1-T18 | Appearance and access settings: ink-aware palette, low-power mode, easy-read, high contrast, reduced motion (ADR-025, WCAG 2.2 AA) | A1-T6, A1-T2 | 3 | Blocked |
+| A2-T8 | Ink behaviours (**D1**): marker, fading ink (never persisted), two-colour pen, palm eraser, snap to grid | A2-T3 | 4 | Blocked: D1 |
+| A4-T11 | Generative and classroom teaching tools (**D1** for the 2026-12-06 additions): number line, solver, fractions, units, statistics, hundred square, clock, practice generator, prime factors, sequences, probability tree, written methods, triangle, mensuration, coordinates, periodic table, solar system, molar mass, lab equipment, equation balancer, atoms and electrons, world map, world clock | A2-T3; D1 for the additions | 4 | Blocked |
+| A1-T15 | Internationalisation framework and the approved v1 languages, with native-speaker review | D2 | 5 | Blocked: D2 |
+| A1-T16 | Correct the stale statements S1–S8 in Agent 1's design docs and prototype notes (documentation only, no prototype redesign) | — | 3 | Ready |
+
+### Catalogue ownership (the 51 entries A1-T6 left `unassigned`)
+
+| Catalogue entries | Owner task |
+|---|---|
+| Draw: `find`; Live lesson: `present`, `replay`; Pages: `split`; Share: `export-pdf` | A1-T14 |
+| Share: `export-image`, `board-file` | A2-T7 (engine) + A1-T14 (menu) + AR-T12 (format) |
+| Text: `note` (sticky note) | A2-T6 |
+| Pages: `snap` | A2-T8 (D1) |
+| Draw: `smart-shapes` (d), `handwriting-recognition` (d), `partial-erase` (d); Shapes: `custom-shapes` (d), `hand-drawn` (d) | Deferred (owner when un-deferred: Agent 2) |
+| Insert: `media-file`; Live lesson: `screen-capture` | A4-T9 |
+| Maths, Geometry, Science (except `simulations`) and Geography entries listed in A4-T11 | A4-T11 |
+| Science: `simulations` (d) | A4-T8 (Deferred in the catalogue until A4-T8) |
+| Appearance and access: `ink-aware`, `low-power`, `easy-read`, `high-contrast`, `reduce-motion` | A1-T18 |
+| Insert: `office-files` (d); Media: `web-page` (d); Classroom: `attendance` (d), `student-devices` (d); Live lesson: `remote` (d); Pages: `custom-surface` (d) | Deferred, not in v1 |
+
 ## Implementation sequence
 
 **Authorisation (product owner, 2026-12-06): Phases 2 to 5 are approved** ("finish all the phases"). Each phase still starts only when its entry condition is on `main`, and every merge still needs CI and Architect verification. Open decisions stay open and gate only the tasks that depend on them: ADR-009 provider selection and credentials (A3-T7, A6-T3, A6-T4), D1 scope of the 2026-12-06 additions, D2 interface languages and reviewers (A1-T15), AR-T11 speech privacy assessment (A1-T13 stays flag-off), and physical IFP hardware (A1-T9).

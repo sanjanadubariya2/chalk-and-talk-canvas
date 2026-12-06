@@ -20,6 +20,13 @@ export type ShellSidebarContribution = SidebarSlotContribution<ShellComponent>;
 
 export type FeatureFlags = Readonly<Record<FeatureFlag, boolean>>;
 
+/**
+ * Where a route renders: inside the app layout (top bar and navigation), or full screen with its
+ * own chrome, like the board workspace. Shell-side only; the contract stays framework-neutral.
+ */
+export type RouteLayout = 'app' | 'full-screen';
+export type RegisteredRoute = ShellRoute & { layout: RouteLayout };
+
 export interface SidebarTab {
   id: SidebarTabId;
   /** The contribution filling this tab, or null when none is registered or its flag is off. */
@@ -27,10 +34,10 @@ export interface SidebarTab {
 }
 
 export interface ShellRegistry {
-  registerRoute(route: ShellRoute): void;
+  registerRoute(route: ShellRoute, options?: { layout?: RouteLayout }): void;
   registerSlot(contribution: ShellSlotContribution): void;
   /** Every registered route, in registration order. Flags are applied when a route renders. */
-  routes(): readonly ShellRoute[];
+  routes(): readonly RegisteredRoute[];
   /** Contributions to one slot whose flag is on, by ascending `order`, then `id`. */
   slot(slot: ShellSlot, flags: FeatureFlags): readonly ShellSlotContribution[];
   /** The fixed right-sidebar tabs (ADR-023), in prototype order, with their contributions. */
@@ -48,7 +55,7 @@ const PATH = /^\/(?!\/)[^\s?#]*$/;
  * misconfigured package fails at start-up (and in its tests) instead of rendering wrongly.
  */
 export function createShellRegistry(): ShellRegistry {
-  const routes: ShellRoute[] = [];
+  const routes: RegisteredRoute[] = [];
   const slots: ShellSlotContribution[] = [];
   const ids = new Set<string>();
 
@@ -65,7 +72,7 @@ export function createShellRegistry(): ShellRegistry {
   }
 
   return {
-    registerRoute(route) {
+    registerRoute(route, options) {
       if (!PATH.test(route.path) || route.path === '/') {
         throw new RegistryError(
           `Route "${route.id}" needs an absolute path below "/", got "${route.path}"`,
@@ -76,7 +83,7 @@ export function createShellRegistry(): ShellRegistry {
       }
       checkFlag(route.id, route.featureFlag);
       claimId('route', route.id);
-      routes.push(route);
+      routes.push({ ...route, layout: options?.layout ?? 'app' });
     },
 
     registerSlot(contribution) {

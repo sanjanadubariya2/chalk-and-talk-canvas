@@ -58,6 +58,8 @@ credentials, so the app refuses to start without them.
 | `SESSION_COOKIE_SECURE` | `true` | `Secure` flag on the `SESSION` cookie. Use `false` only for plain-HTTP localhost. |
 | `SESSION_TIMEOUT` | `12h` | Session idle timeout |
 | `SERVER_PORT` | `8080` | HTTP port |
+| `APP_PUBLIC_ORIGIN` | `http://localhost:5173` | Web app origin for share-link URLs |
+| `BOARD_REVISION_PRUNE_CRON` | `0 23 * * * *` | When old revision snapshots are pruned to the newest 50 (Spring cron; `-` disables) |
 | `OBJECT_STORAGE_ROOT_USER` / `OBJECT_STORAGE_ROOT_PASSWORD` | none (required by compose) | Local Silo root credentials (compose) |
 | `STORAGE_TYPE` | `filesystem` | Asset storage adapter (ADR-007): `filesystem` or `s3` |
 | `STORAGE_FILESYSTEM_ROOT` | `~/.chalkandtalk/assets` | Object directory for `filesystem` |
@@ -78,6 +80,8 @@ host time-zone names such as `Asia/Calcutta`.
 | System | `GET /api/v1/system/capabilities` *(public)*, `GET /actuator/health` *(public)*, `GET /actuator/info` *(public)* | All features `false` until implemented |
 | Auth (identity) | `GET /auth/csrf`, `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | Argon2id hashing (`{argon2}` delegating format), Spring Session JDBC, session-ID and CSRF-token rotation on login, login rate limit |
 | Boards | `GET/POST /boards`, `GET/PATCH/DELETE /boards/{id}` | Owner-only (404 otherwise), soft delete, `BoardDeleted` event, `q` search |
+| Revisions and duplicate | `GET /boards/{id}/revisions`, `GET /boards/{id}/revisions/{rev}`, `POST /boards/{id}/revisions/{rev}/restore`, `POST /boards/{id}/duplicate` | Owner-only. See "Revisions and duplicate" below |
+| Sharing | `GET/POST/DELETE /boards/{id}/share-links`, `DELETE /boards/{id}/share-links/{linkId}`, `GET /shared/{token}` *(public)*, `GET /shared/{token}/document` *(public)*, `GET /shared/{token}/assets/{assetId}/content` *(public)*, `POST /shared/{token}/copy` | See "Sharing" below |
 | Assets | `POST /assets`, `GET /assets/{id}`, `GET /assets/{id}/content`, `DELETE /assets/{id}` | Owner-only (404 otherwise). See "Assets" below |
 | Canvas document | `GET/PUT /boards/{id}/document` | `ETag`/`If-Match`, atomic compare-and-swap (`412` with `currentRevision`), `428`, `413` above 5 MB, `422` for an unsupported `schemaVersion`, full JSON Schema validation plus the invariants (see below) |
 
@@ -95,10 +99,11 @@ verifies this in `ModularityTest`.
 
 - `shared`: error codes, problem-details advice, request IDs, UUID v7 `Ids`, `PageResponse`, clock
 - `identity`: `app_user`, sessions, security filter chain, `CurrentUser` (api)
-- `board`: `board`, `board_document`, `BoardDeleted` and `BoardDocumentQuery` (api)
+- `board`: `board`, `board_document`, `board_document_revision`, `board_share_link`,
+  `BoardDeleted` and `BoardDocumentQuery` (api)
 - `system`: capabilities
-- `asset`: `asset` table, upload validation, the `ObjectStorage` port and its adapters (no `api` yet;
-  sharing adds one in A3-T9)
+- `asset`: `asset` table, upload validation, the `ObjectStorage` port and its adapters, and
+  `AssetCopier` and `AssetContentStreamer` (api) for Duplicate, Copy board and shared viewing
 - `curriculum`, `ai`: empty shells for later tasks (A3-T5, A3-T7)
 
 Pages are not a table. Per ADR-005 they live inside the `jsonb` canvas document, which the
@@ -129,6 +134,55 @@ Every `PUT /boards/{id}/document` body goes through `CanvasDocumentValidator`:
 `errors[]` holds at most 20 entries. Each `field` is an RFC 6901 JSON Pointer into the document
 (`""` is the whole document), for example `/elements/<id>/fill/color`. `custom.data` is opaque.
 Evaluation stops early on hostile input, and the validator's error lists are bounded.
+
+## Revisions and duplicate (A3-T6)
+
+- **Snapshots.** A successful document save copies the new document into `board_document_revision`
+  (in SQL, in the same transaction) unless the board has a snapshot newer than 5 minutes. The save's
+  row lock on `board_document` serialises this per board. `RevisionRetentionJob` keeps the newest
+  50 per board (`BOARD_REVISION_PRUNE_CRON`, hourly by default; `-` disables).
+- **Restore** locks the document, snapshots the current revision (regardless of the interval, so
+  the restore can be undone), then saves the snapshot as a new revision and returns
+  `{ revision }` with the new `ETag`. A snapshot with another `schemaVersion` is `422`.
+- **Duplicate** (`{ title? }`, default `"Copy of <title>"` trimmed to 200 characters, as for Copy
+  board in sharing section 6) creates a board whose document is a deep copy of the current one:
+  `boardId` replaced, page and element IDs kept, revision 1, no revisions copied. Every asset the
+  document references in `image.assetId` or in `custom.data.assetId` of `curriculum/pdf-page` and
+  `teaching-tools/model-3d`, **and that the board owner owns and has not deleted**, gets a new asset
+  row with the same storage key (no byte copy), and the document is rewritten to the new IDs.
+  Other references are left as they are. `asset.api.AssetCopier` does this inside the board
+  transaction: it share-locks the source rows, then takes the storage-key advisory lock that asset
+  delete takes, in that order, so delete and copy cannot deadlock or lose the stored bytes.
+- `capabilities.features.revisions` is now `true`.
+
+## Sharing (A3-T9, docs/api-contracts/sharing.md)
+
+- **Tokens:** 32 bytes from `SecureRandom`, base64url (43 characters). Only `SHA-256(token)` is
+  stored (`board_share_link.token_hash`, unique). The URL `<APP_PUBLIC_ORIGIN>/s/<token>` is
+  returned once by `POST /boards/{id}/share-links` and never again. Lookups are by hash, with a
+  final `MessageDigest.isEqual`. Malformed tokens are rejected without a query.
+- **Owner endpoints:** owner-only (`404`). At most 20 active links per board (`409`,
+  `reason: SHARE_LINK_LIMIT`; the board row is locked while counting). `expiresAt` must be in the
+  future and at most 365 days ahead (`400`). Revoking is idempotent. Soft-deleting a board revokes
+  its links in the same transaction, and viewer lookups also check `board.deleted_at`.
+- **Viewer endpoints** are public GETs (`/api/v1/shared/**` is on the anonymous allow-list) and
+  never create a session. Unknown, malformed, revoked and expired tokens and deleted boards all
+  get the same `404` body. Asset content is served only if the **current** document references the
+  asset (`image.assetId`, or `custom.data.assetId` of `curriculum/pdf-page` and
+  `teaching-tools/model-3d`) **and** the board owner owns it, through `asset.api.AssetContentStreamer`
+  (the same Range/ETag streaming as `/assets/{id}/content`). `last_accessed_at` is written at most
+  once a minute.
+- **Copy board** (`POST /shared/{token}/copy`) needs a session and the CSRF header. It reuses
+  Duplicate's `copyBoard`: `"Copy of <title>"`, new asset rows for the owner's live referenced
+  assets, taken under the asset delete lock. Links are not copied.
+- **`SharedResponseFilter`** (ahead of Spring Security, so errors are covered too) adds
+  `Cache-Control: private, no-store` (asset content: `private, max-age=300`), `Referrer-Policy:
+  no-referrer`, `X-Robots-Tag: noindex, nofollow` and `nosniff` to every `/shared/**` response, and
+  enforces 120 requests per minute per client IP. Copies are limited to 10 per hour per user. Both
+  return `429 RATE_LIMITED` with `limit`, `retryAfterSeconds`, `resetsAt` and `Retry-After`.
+- **Redaction:** problem `instance` values and logged paths replace the token segment with
+  `redacted` (`RequestPaths`).
+- `capabilities.features.sharing` is now `true`.
 
 ## Assets (A3-T4)
 
@@ -185,6 +239,8 @@ longer accepted, so a multipart body is never parsed before the request is authe
   upload crashed between storing it and inserting its row has no row, so the sweeper keeps it. `PENDING`
   and `FAILED` are never written: processing is synchronous. `capabilities.features.pdfImport`
   stays `false` until the PDF import feature (A5-T3) ships.
+- The sharing rate limits (per IP, per user) are in memory like the login limit: per instance,
+  reset on restart.
 - The login rate limit is in memory: it is per instance and resets on restart. Behind a reverse
   proxy, enable `server.forward-headers-strategy` so it sees client IPs.
 - A disabled account keeps an existing session until it expires. `GET /auth/me` ends it.

@@ -56,6 +56,10 @@ class Board {
     return ownerId;
   }
 
+  String getTitle() {
+    return title;
+  }
+
   void rename(String newTitle, Instant now) {
     this.title = newTitle;
     this.updatedAt = now;

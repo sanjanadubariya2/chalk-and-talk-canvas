@@ -1,4 +1,4 @@
-package com.chalkandtalk.asset.web;
+package com.chalkandtalk.asset.internal;
 
 /** Entity-tag comparison for conditional requests (RFC 9110 section 8.8.3.2). */
 final class EntityTags {
