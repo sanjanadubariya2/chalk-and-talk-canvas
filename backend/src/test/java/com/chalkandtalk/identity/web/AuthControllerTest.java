@@ -43,7 +43,7 @@ class AuthControllerTest {
     MvcResult result =
         mvc.perform(
                 post("/api/v1/auth/register")
-                    .with(csrf())
+                    .with(csrf().asHeader())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(
                         registerJson(
@@ -88,7 +88,7 @@ class AuthControllerTest {
     Session existing = TestUsers.register(mvc);
     mvc.perform(
             post("/api/v1/auth/register")
-                .with(csrf())
+                .with(csrf().asHeader())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(registerJson(existing.email().toUpperCase(), "another-password", "X")))
         .andExpect(status().isConflict())
@@ -105,7 +105,7 @@ class AuthControllerTest {
       throws Exception {
     mvc.perform(
             post("/api/v1/auth/register")
-                .with(csrf())
+                .with(csrf().asHeader())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(registerJson(email, password, name)))
         .andExpect(status().isBadRequest())
@@ -118,7 +118,7 @@ class AuthControllerTest {
   void passwordLongerThan128IsRejected() throws Exception {
     mvc.perform(
             post("/api/v1/auth/register")
-                .with(csrf())
+                .with(csrf().asHeader())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(registerJson(TestUsers.randomEmail(), "x".repeat(129), "Name")))
         .andExpect(status().isBadRequest())
@@ -246,7 +246,7 @@ class AuthControllerTest {
 
   private static MockHttpServletRequestBuilder login(String email, String password) {
     return post("/api/v1/auth/login")
-        .with(csrf())
+        .with(csrf().asHeader())
         .contentType(MediaType.APPLICATION_JSON)
         .content(loginJson(email, password));
   }

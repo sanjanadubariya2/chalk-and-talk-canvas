@@ -1,4 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { StrokeElement } from '../model/types';
 import { docWith, makeEngine, PAGE_ID, rect, uid } from '../test-support/fixtures';
@@ -352,5 +353,93 @@ describe('<CanvasView>', () => {
       />,
     );
     expect(await screen.findByRole('alert')).toHaveTextContent('could not start');
+  });
+  describe('warm-up while the board loads (engine null)', () => {
+    const base = (renderer: FakeRenderer, env: ReturnType<typeof fakeEnv>) => ({
+      tool: new PenTool(),
+      layoutText,
+      createRenderer: vi.fn(() => renderer),
+      env: env.env,
+    });
+
+    it('mounts the renderer before the engine exists and hands it over without remounting', async () => {
+      const renderer = new FakeRenderer();
+      renderer.againFrames = 3; // the ink warm-up asks for more frames
+      const env = fakeEnv();
+      const props = base(renderer, env);
+      const onController = vi.fn();
+      const { rerender } = render(
+        <CanvasView {...props} engine={null} pageId={null} onController={onController} />,
+      );
+      await act(() => Promise.resolve());
+      expect(renderer.mount).toHaveBeenCalledOnce();
+      expect(screen.getByRole('application')).toHaveAttribute('data-status', 'loading');
+      expect(screen.getByRole('application')).toHaveAttribute('aria-busy', 'true');
+      // The warm-up frames run with no document and no controller.
+      for (let i = 0; i < 5; i++) env.flush();
+      expect(renderer.frames).toBe(4);
+      expect(renderer.documents).toBe(0);
+      expect(onController).not.toHaveBeenCalled();
+
+      const engine = makeEngine();
+      rerender(<CanvasView {...props} engine={engine} pageId={null} onController={onController} />);
+      await act(() => Promise.resolve());
+      expect(props.createRenderer).toHaveBeenCalledOnce();
+      expect(renderer.mount).toHaveBeenCalledOnce();
+      expect(renderer.sizes).toHaveLength(1); // resized, not mounted again
+      expect(renderer.documents).toBe(1);
+      expect(renderer.destroyed).toBe(false);
+      expect(screen.getByRole('application')).toHaveAttribute('data-status', 'ready');
+      expect(onController).toHaveBeenCalledWith(expect.any(CanvasController));
+    });
+
+    it('shows the first page when no page is given', async () => {
+      const renderer = new FakeRenderer();
+      const setDocument = vi.spyOn(renderer, 'setDocument');
+      const engine = makeEngine();
+      render(<CanvasView {...base(renderer, fakeEnv())} engine={engine} pageId={null} />);
+      await act(() => Promise.resolve());
+      expect(setDocument).toHaveBeenCalledWith(engine.doc, PAGE_ID);
+    });
+
+    it('destroys a warm renderer that is never claimed (unmounted while loading)', async () => {
+      const renderer = new FakeRenderer();
+      const { unmount } = render(
+        <CanvasView {...base(renderer, fakeEnv())} engine={null} pageId={null} />,
+      );
+      await act(() => Promise.resolve());
+      unmount();
+      await act(() => Promise.resolve());
+      expect(renderer.destroyed).toBe(true);
+    });
+
+    it('creates one renderer under StrictMode double effects', async () => {
+      const renderer = new FakeRenderer();
+      const props = base(renderer, fakeEnv());
+      const { rerender } = render(
+        <StrictMode>
+          <CanvasView {...props} engine={null} pageId={null} />
+        </StrictMode>,
+      );
+      await act(() => Promise.resolve());
+      rerender(
+        <StrictMode>
+          <CanvasView {...props} engine={makeEngine()} pageId={PAGE_ID} />
+        </StrictMode>,
+      );
+      await act(() => Promise.resolve());
+      // The mount-time double run reuses the warm renderer instead of creating a second one.
+      expect(props.createRenderer).toHaveBeenCalledOnce();
+      expect(renderer.mount).toHaveBeenCalledOnce();
+      expect(renderer.destroyed).toBe(false);
+      expect(screen.getByRole('application')).toHaveAttribute('data-status', 'ready');
+    });
+
+    it('shows the error state when the warm-up mount fails', async () => {
+      const renderer = new FakeRenderer();
+      renderer.mount.mockRejectedValueOnce(new Error('no WebGL'));
+      render(<CanvasView {...base(renderer, fakeEnv())} engine={null} pageId={null} />);
+      expect(await screen.findByRole('alert')).toHaveTextContent('could not start');
+    });
   });
 });

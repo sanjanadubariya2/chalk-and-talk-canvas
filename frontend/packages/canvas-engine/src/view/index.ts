@@ -20,3 +20,11 @@ export { strokeOutline } from './stroke-outline';
 // Persistence, browser side (A2-T4): local recovery, connectivity and page-hide flush.
 export { IndexedDbRecoveryStore, RECOVERY_DB_NAME } from './persistence/indexeddb-recovery-store';
 export { browserConnectivity, bindPageLifecycle } from './persistence/browser';
+export { startLongFrameLogger } from './long-frame-logger';
+export type {
+  LongFrameLogger,
+  LongFrameLoggerOptions,
+  LongFrameRecord,
+  LongFrameScript,
+  CanvasFrameNote,
+} from './long-frame-logger';
