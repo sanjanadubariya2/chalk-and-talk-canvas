@@ -1,5 +1,6 @@
 package com.chalkandtalk.identity.internal;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
@@ -14,6 +15,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.savedrequest.NullRequestCache;
@@ -68,7 +70,7 @@ class SecurityConfiguration {
         .csrf(csrf ->
             csrf.csrfTokenRepository(csrfTokenRepository)
                 // The SPA echoes the raw XSRF-TOKEN cookie value in X-XSRF-TOKEN.
-                .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
+                .csrfTokenRequestHandler(new HeaderOnlyCsrfTokenRequestHandler()))
         .securityContext(context -> context.securityContextRepository(securityContextRepository))
         .requestCache(cache -> cache.requestCache(new NullRequestCache()))
         .exceptionHandling(exceptions ->
@@ -82,6 +84,18 @@ class SecurityConfiguration {
         // POST /api/v1/auth/logout is an ordinary authenticated endpoint (AuthController).
         .logout(logout -> logout.disable());
     return http.build();
+  }
+
+  /**
+   * Reads the CSRF token from the {@code X-XSRF-TOKEN} header only. The default handler falls back
+   * to the {@code _csrf} request parameter, and reading a parameter makes the servlet container
+   * parse (and spool) a multipart body before the request is authenticated (A3-T4).
+   */
+  static final class HeaderOnlyCsrfTokenRequestHandler extends CsrfTokenRequestAttributeHandler {
+    @Override
+    public String resolveCsrfTokenValue(HttpServletRequest request, CsrfToken csrfToken) {
+      return request.getHeader(csrfToken.getHeaderName());
+    }
   }
 
   @Bean

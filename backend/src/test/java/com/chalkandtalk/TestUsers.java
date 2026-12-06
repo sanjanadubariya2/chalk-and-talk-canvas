@@ -24,9 +24,9 @@ public final class TestUsers {
   /** A logged-in test user. */
   public record Session(UUID userId, String email, String password, Cookie sessionCookie) {
 
-    /** Adds the session cookie and a valid CSRF token. */
+    /** Adds the session cookie and a valid CSRF token in the X-XSRF-TOKEN header. */
     public MockHttpServletRequestBuilder apply(MockHttpServletRequestBuilder request) {
-      return request.cookie(sessionCookie).with(csrf());
+      return request.cookie(sessionCookie).with(csrf().asHeader());
     }
   }
 
@@ -44,7 +44,7 @@ public final class TestUsers {
     MvcResult result =
         mvc.perform(
                 post("/api/v1/auth/register")
-                    .with(csrf())
+                    .with(csrf().asHeader())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(
                         """
