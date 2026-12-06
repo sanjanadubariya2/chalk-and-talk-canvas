@@ -140,20 +140,38 @@ Screenshots were captured during the session; they are not committed. Pixi's 400
 ### 6.1 What was measured and how
 
 - **Production code path.** `spike/src/a2t2.ts` (`?bench=a2t2`) drives the real `PixiRenderer` and `CanvasController` from `src/view/` over an `EngineCore` loaded with the same deterministic 5,000-stroke scene as §2. Pen input goes through the controller's Pointer Events path (`PenTool`, coalesced samples), and each committed stroke goes through `EngineCommands`. The spike rows (Konva, and Pixi with whole-stage redraw) use the unchanged §2 code.
-- **Conditions 1 and 2 applied.** Live ink is drawn on the overlay canvas, so the scene canvas is redrawn only when a stroke is committed. Text is re-rasterised for the zoom (§6.4).
+- **Conditions 1 and 2 applied.** Live ink is drawn on its own low-latency layer (§6.2), so the scene canvas is redrawn only when a stroke is committed. Text is re-rasterised for the zoom (§6.4).
 - **Frame pacing.** D1's panel ran at 303 Hz in most runs and at 60 Hz in some (the OS switched modes; it was not controlled). Ink rows use `&hz=60`, which renders only on rAF ticks 16.7 ms apart, so all three renderers are compared at an emulated 60 Hz, as in §3.4. Pan and zoom rows run at the native rate, and the table gives it per run.
 - **Fresh process per run.** Each run loaded in a tab that had first navigated to another site (`localhost` and then `127.0.0.1`), which forces a new renderer process. The JS heap at the start of every run was 4.1 to 5.4 MB, which confirms a fresh heap. The tab was visible and in the foreground for all 24 runs, and nothing else ran on the machine. Three runs per row; medians are reported, and the runs are listed where they differ.
 - **Discarded runs, for the record:** a first same-tab batch ran while lint, typecheck and tests were running on the same machine (native rAF fell to 4 to 10 Hz), and a first fresh-tab batch let two runs overlap in background tabs. Neither batch is used.
 
-### 6.2 Ink latency (criterion 2: p50 ≤ 9.2 ms and p95 ≤ 16.3 ms)
+### 6.2 Ink latency (A2-T2 review: production p50 and p95 no worse than Konva in the same session)
 
-| Renderer (5,000-stroke board, emulated 60 Hz)            | fps   | event→frame p50 / p95 / max ms (runs)                     | events | scene redraws during ink |
-| -------------------------------------------------------- | ----- | --------------------------------------------------------- | ------ | ------------------------ |
-| **Production** (`PixiRenderer`, overlay ink), 1280 × 720 | 59.86 | **9.7 / 16.7** / 36.1 (9.5, 9.7, 10.2 / 16.6, 16.7, 16.7) | 2,472  | 6 (runs: 50, 6, 6)       |
-| Konva spike (ink layer), 1280 × 534                      | 59.86 | **8.9 / 16.4** / 20.6 (8.9, 8.9, 9.2 / 16.4, 16.4, 16.3)  | 2,492  | —                        |
-| Pixi spike (whole-stage redraw), 1280 × 534              | 56.38 | 17.6 / 31.6 / 56.6                                        | 829    | every frame              |
+The A2-T2 review (system-architecture §9.4) replaced the fixed 9.2 / 16.3 ms target with a **paired criterion**. In each pair, production and the Konva spike run back to back, each in a fresh process, using the §3.4 method, at an emulated 60 Hz, on a 5,000-stroke board, with the run order alternated. The check is that production's p50 and p95 are each ≤ Konva's in the same pair.
 
-**Criterion 2 is not met, by 0.5 ms (p50) and 0.4 ms (p95).** In the same session, Konva itself measured 8.9 / 16.4, so its p95 is 0.1 ms over the 16.3 ms target that came from its own §3.4 run. The production path is 0.8 ms (p50) and 0.3 ms (p95) behind Konva and is about 2× better than the spike's whole-stage redraw. In production, an overlay-only frame takes 0.7 ms p50 and 1.5 ms p95 in `renderFrame`. A frame that also redraws the scene (a stroke commit) takes 6.3 ms p50 and 14.4 ms max. The remaining gap is most likely the per-event engine work that the Konva spike does not do: pointer normalisation, `PenTool` decimation, and rebuilding the live outline from all points each frame. This was not profiled further. With 60 Hz pacing, about 8.3 ms of every figure is frame quantisation (half a frame).
+**What changed since the first A2-T2 measurement:**
+
+- **Low-latency ink layer.** Live ink is drawn on its own Canvas 2D layer (`InkLayer`, `getContext('2d', { desynchronized: true })`). It is filled with the non-zero rule, so a self-overlapping highlighter cap is not blended twice. The WebGL overlay now holds only previews and selection chrome, and the WebGL overlay is the fallback when the browser provides no 2D context. The bench recorded `{ layer: '2d', desynchronized: true }` in every production run. Ink-only frames take 0.1 ms p50 and 0.3 ms p95 in `renderFrame`, against 0.7 / 1.5 ms on the WebGL overlay.
+- **Commit path.** The engine applied each command's patches twice: once to validate and once in the store. `DocumentStore.commit` now installs the validated result and rejects one based on a stale document. Invariant checks look only at the changed indices. A new top-most element is appended to the last chunk without an ordering pass. An ordering bug also flagged every new element as reordered, which disabled that fast path; it is fixed. On D1 a warm stroke commit went from 8.6 ms (command) + 6.7 ms (frame) to about 4–5 ms + 2–3 ms. The first commit in a process is still cold, at about 24 ms.
+- **Not done:** `pointerrawupdate` and predicted events (`getPredictedEvents`). The bench synthesises events, so neither can be measured with this method, and neither was added.
+
+**Six pairs, fresh process per run, all with native rAF at 60 Hz** (agent-reported, D1). Three pairs were run first. Three more followed to check repeatability, and all six are listed:
+
+| Pair        | Order          | Production p50 / p95 / max ms | Konva p50 / p95 / max ms | Production no worse on p50 and p95? |
+| ----------- | -------------- | ----------------------------- | ------------------------ | ----------------------------------- |
+| 1           | Production 1st | 8.7 / 16.2 / 26.8             | 8.7 / 16.4 / 41.8        | Yes                                 |
+| 2           | Konva 1st      | 8.6 / 16.4 / 28.2             | 8.8 / 16.6 / 32.2        | Yes                                 |
+| 3           | Production 1st | 8.6 / 16.3 / 28.5             | 8.7 / 16.4 / 28.8        | Yes                                 |
+| 4           | Konva 1st      | **9.2 / 19.2 / 166.8**        | 8.7 / 16.4 / 26.3        | **No**                              |
+| 5           | Production 1st | 8.5 / 16.2 / 34.1             | 8.6 / 16.4 / 30.5        | Yes                                 |
+| 6           | Konva 1st      | 8.7 / 16.3 / 25.9             | 8.8 / 16.4 / 28.2        | Yes                                 |
+| Median of 6 | —              | 8.65 / 16.3                   | 8.7 / 16.4               | —                                   |
+
+**The paired criterion is met in 5 of 6 pairs (including all of pairs 1–3). Pair 4 is a miss and is not discarded.** In that run production consumed 2,225 events against about 2,490 in the others, averaged 57 fps, and had one 166.8 ms event→frame stall. Its own `renderFrame` times were normal (ink 0.1 / 0.4 ms, scene redraw 5.1 ms p50 and 20.4 ms max), so the stall happened outside the renderer's frame: GC, host scheduling or the commit path. This run cannot tell which. It has not been reproduced. Production events were 2,490–2,492 and scene redraws 6 per run in the other five runs.
+
+The bench also records a **diagnostic** figure that excludes events consumed by a commit frame. It is not the criterion. It equalled the primary figure within 0.1 ms in pairs 1–3, 5 and 6, and was 9.2 / 18.8 in pair 4.
+
+Superseded pairs measured before the commit-path fixes, for the record: production 8.9 / 17.1 against Konva 9.1 / 16.5, and 8.7 / 17.3 against 8.9 / 16.6 (p95 missed in both). The first A2-T2 measurement (WebGL overlay ink) was 9.7 / 16.7 against Konva 8.9 / 16.4. The Pixi spike with whole-stage redraw measured 17.6 / 31.6 in that session. With 60 Hz pacing, about 8.3 ms of every figure is frame quantisation (half a frame).
 
 ### 6.3 Pan and zoom, 5,000 strokes (fresh process per run)
 
@@ -173,7 +191,7 @@ The production renderer holds the native rate at 1920 × 1080, with **0 frames o
 - Elements sit in **render-group chunks of 256** in paint order, so a commit rebuilds one chunk (measured at 1.6 ms) instead of the page (20 ms).
 - An updated element is replaced in place. This also fixes an ordering bug in which an updated element jumped to the top of the paint order.
 
-**10,000 strokes were not measured.** The benchmark's 10,000-stroke document serialises to 10.1 MB, and the production `EngineCore` correctly rejects it (`LIMITS.maxDocumentBytes` = 5 MiB). A 10,000-stroke board of this density cannot be a valid document. §3.3's 10k rows (spike, no document) stand as the renderer-only figure. **For the Architect:** confirm that 5,000 typical strokes per board is the intended scale, or revisit the document limit.
+**10,000 strokes through `EngineCore`** are not possible. The benchmark's 10,000-stroke document serialises to 10.1 MB, and `EngineCore` correctly rejects it (`LIMITS.maxDocumentBytes` = 5 MiB). Per the A2-T2 review the 5 MiB limit stays for v1, and 10,000 strokes are measured renderer-only in §6.8.
 
 ### 6.4 Text at 400 % (criterion 3)
 
@@ -212,11 +230,25 @@ The value is a starting point. It is configurable per view (`maxBackingPixels`) 
 
 ### 6.7 Status against the A2-T2 measurement criteria
 
-| Criterion                                                              | Status on D1 (agent-reported)                                                     |
-| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| 1. Render-group camera container                                       | Met (§6.3), with chunked render groups and no per-element culling                 |
-| 2. Ink latency ≤ 9.2 / 16.3 ms (software proxy)                        | **Not met:** 9.7 / 16.7 ms; Konva 8.9 / 16.4 ms in the same session (§6.2)        |
-| 3. Text crisp at 400 %                                                 | Met (visual, §6.4)                                                                |
-| 5. Resize, DPR, 4K cap documented                                      | Implemented and unit-tested; cap rationale in §6.6 (emulated 4K only)             |
-| 6. Re-measure at 1920 × 1080 and 3840 × 2160, memory per fresh process | Done for 5,000 strokes; 10,000 strokes blocked by the 5 MiB document limit (§6.3) |
-| Real pen, real panels, D2, A1-T9                                       | **Open**                                                                          |
+| Criterion                                                              | Status on D1 (agent-reported)                                                       |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 1. Render-group camera container                                       | Met (§6.3), with chunked render groups and no per-element culling                   |
+| 2. Ink latency no worse than Konva, paired (software proxy)            | Met in 5 of 6 pairs (pairs 1–3 all met); pair 4 missed with a 166.8 ms stall (§6.2) |
+| 3. Text crisp at 400 %                                                 | Met (visual, §6.4)                                                                  |
+| 5. Resize, DPR, 4K cap documented                                      | Implemented and unit-tested; cap rationale in §6.6 (emulated 4K only)               |
+| 6. Re-measure at 1920 × 1080 and 3840 × 2160, memory per fresh process | Done for 5,000 strokes; 10,000 strokes renderer-only (no `EngineCore`, §6.8)        |
+| Real pen, real panels, D2, A1-T9                                       | **Open**                                                                            |
+
+### 6.8 10,000 strokes, renderer only (no `EngineCore`; A2-T2 review item 3)
+
+> **Renderer-only, not a product path.** `?bench=a2t2&scenario=strokes10k&direct=1` builds the 10,000-stroke document (10,093,978 bytes serialised, over the 5 MiB v1 limit) and passes it straight to `PixiRenderer.setDocument`, with no `EngineCore`, no document validation, no history and no commands. Queries go to a bare `SpatialIndex`. The renderer, chunking and the pan/zoom script are the production ones. The bench labels every result `mode: 'renderer-only (no EngineCore, no document validation)'`.
+
+Fresh process per run, three runs per row, agent-reported on D1. Native rAF was 60 Hz in all nine runs.
+
+| Configuration (10,000 strokes, renderer only) | Backing     | avg fps (runs) | frame p50 / p95 / p99 / max ms (median) | frames > 33 ms | render CPU avg / p95 ms (runs) | setup ms (runs)     | JS heap after (runs) |
+| --------------------------------------------- | ----------- | -------------- | --------------------------------------- | -------------- | ------------------------------ | ------------------- | -------------------- |
+| 1920 × 1080, DPR 1                            | 1920 × 1080 | 60, 60, 60     | 16.7 / 17.1 / 17.3 / 17.8               | 0, 0, 0        | 0.59/0.9, 0.55/0.8, 0.53/0.8   | 1,442, 1,458, 1,395 | 185.4, 168.9, 185.0  |
+| 3840 × 2160 (emulated), DPR 1, capped (0.625) | 2400 × 1350 | 60, 60, 60     | 16.7 / 17.1 / 17.4 / 17.9               | 0, 0, 0        | 0.52/0.7, 0.57/0.8, 0.55/0.8   | 1,417, 1,482, 1,462 | 187.5, 187.6, 187.1  |
+| 3840 × 2160 (emulated), DPR 1, uncapped       | 3840 × 2160 | 60, 60, 60     | 16.7 / 17.1 / 17.3 / 17.7               | 0, 0, 0        | 0.66/1.0, 0.57/0.8, 0.61/0.7   | 1,523, 1,586, 1,451 | 186.9, 187.2, 187.0  |
+
+The renderer holds 60 Hz with 10,000 strokes at both sizes, with no frame over 33 ms and about 0.6 ms of render CPU per frame. These runs are capped by the 60 Hz panel, so unlike §6.3 they do not show fill-rate headroom above 60 fps. Setup (about 1.4–1.6 s) is building all elements once. The JS heap is about 185 MB without the engine. None of this changes the v1 5 MiB limit.
