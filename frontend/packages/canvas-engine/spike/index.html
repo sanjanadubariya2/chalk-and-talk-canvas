@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Renderer spike (A2-T1, throwaway)</title>
+    <style>
+      body { font: 13px system-ui, sans-serif; margin: 8px; color: #111; background: #fff; }
+      nav a { margin-right: 8px; }
+      #stage { border: 1px solid #ccc; display: inline-block; }
+      pre { max-height: 40vh; overflow: auto; background: #f4f4f5; padding: 8px; }
+    </style>
+  </head>
+  <body>
+    <nav id="nav"></nav>
+    <div id="stage"></div>
+    <pre id="out"></pre>
+    <script type="module">
+      const runs = [];
+      for (const r of ['pixi', 'konva'])
+        for (const s of ['strokes5k', 'strokes10k', 'textures20', 'ink5k']) runs.push(`renderer=${r}&scenario=${s}`);
+      for (const r of ['pixi', 'konva']) for (const z of [0.25, 1, 4]) runs.push(`renderer=${r}&scenario=text&zoom=${z}`);
+      document.getElementById('nav').innerHTML = runs.map((q) => `<a href="?${q}">${q.replace('renderer=', '').replace('&scenario=', ' / ')}</a>`).join('');
+    </script>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
