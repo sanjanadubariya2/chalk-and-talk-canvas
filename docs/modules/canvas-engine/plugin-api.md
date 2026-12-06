@@ -69,7 +69,8 @@ interface CustomElementDefinition<D> {
 ### 4.1 Geometry (P1, P2)
 
 - `getBounds` returns the **unrotated local box in world units**; the element's `rotation` turns it about its centre. It feeds the spatial index, selection frames and marquee selection. Anything drawn outside it (labels, for example) is visible but not hit-testable.
-- `hitTest` gets the point already in the element's unrotated local frame, plus the hit slop in world units.
+- `hitTest` gets the point **relative to the element's `x`, `y`, with the rotation removed**: the same frame `render` draws in (Architect, 2026-12-06). It also gets the hit slop in world units. `getBounds` stays a world-positioned box.
+- A `getBounds` or `hitTest` that throws falls back to the element's box, so a plugin bug cannot break selection.
 - Selection, move, resize and rotate work on custom elements like any other element. Resize changes `x`, `y`, `width` and `height` as `resize` allows, and never `data`.
 - **The eraser does not erase custom elements** (P2). It is stroke-only (schema §4.1). Delete them by selecting.
 
@@ -134,15 +135,19 @@ The ruler, protractor and compass are a `ToolDefinition`, an `OverlayDefinition`
 | `text(value, at, { fontFamily, fontSize, color, align?, baseline?, bold? })` | One line, laid out with the engine's text layout so it matches text elements. `value` is plain text: markup is drawn literally, never parsed.                                                                     |
 | `bitmap(source, box, { smoothing? })`                                        | Draws an `ImageBitmap`, canvas, `OffscreenCanvas` or image. The engine uploads it; the plugin keeps ownership.                                                                                                    |
 | `asset(assetId)`                                                             | Loads an uploaded asset through the canvas's `resolveAsset` (A1-T4). Returns `loading`, `ready` (with a bitmap) or `missing` at once, and calls `render` again when the state changes.                            |
+| `assetUrl(assetId)`                                                          | The URL of an uploaded asset, for plugins that load the file themselves (a PDF for pdf.js). It resolves through `resolveAsset` and returns only a URL that passes the asset URL check below, or `null`.           |
 | `placeholder(box, label)`                                                    | The labelled "not available" box that unknown types get.                                                                                                                                                          |
 | `zoom`, `resolution`                                                         | Rasterise bitmaps at `zoom × resolution` pixels per world unit. With `zoomDependent: true`, `render` is called again when the zoom bucket changes (the power-of-two buckets text already uses).                   |
 | `signal`                                                                     | Aborted when the element is removed, re-rendered or the canvas unmounts. Tie async work to it.                                                                                                                    |
 | `invalidate()`                                                               | Asks for another `render` on the next frame, for example after async rasterising finishes.                                                                                                                        |
 
+**Asset URL check (Architect, 2026-12-06).** One shared check, `checkAssetUrl`, guards every asset URL: image loading, `asset`, `assetUrl` and `OverlayHost.asset`. It accepts only a same-origin URL produced by `resolveAsset` for exactly the requested asset, on one of two routes: `/api/v1/assets/{id}/content` or `/api/v1/shared/{token}/assets/{id}/content`. The id in the path must equal the requested id. It rejects other origins (including protocol-relative `//host` and backslash tricks), credentials in the URL, `javascript:`, `data:` and `blob:` URLs, dot segments and encoded separators (`%2e`, `%2f`, `%5c`, `%00`), query strings and fragments. A URL taken from document data never reaches it: plugins pass an asset id, never a URL.
+
 Rules:
 
 - `render` is synchronous and quick, about 1 ms per element as a target. It must not touch the DOM. Async work (PDF rasterising, model snapshots) starts from `render`, is tied to `signal`, and calls `invalidate()` when it finishes.
-- `render` runs again when the element changes, after `invalidate()`, after a zoom bucket change (when `zoomDependent`), and after the plugin is re-registered.
+- `render` runs again when the element changes, after `invalidate()`, after a zoom bucket change (when `zoomDependent`), when an asset it asked for finishes loading, and after the plugin is re-registered.
+- If `render` throws, or passes something invalid (a colour that is not `#RRGGBB`, a non-finite coordinate, more than 100,000 points in one call), the element is drawn as a "could not be drawn" placeholder and the error is reported with `reportError`. Dash patterns that are invalid or would produce more than 10,000 dashes are drawn solid.
 - Hit-testing never calls `render`. It uses `getBounds` and `hitTest`.
 - **Not in A2-T3:** exporting to PNG or SVG. An export path will call the same `render` against an export surface. It needs its own task.
 
@@ -191,7 +196,7 @@ An overlay is mounted once per canvas while its plugin is registered. It decides
 
 - `engine`, `pageId()`, `viewport()`, `onViewportChange`, `worldToScreen`, `screenToWorld`, `activeToolId()` and `onToolChange`;
 - `previewOperations` (§7);
-- `asset(assetId): Promise<string | null>`, the URL of an uploaded asset through the canvas's `resolveAsset` (A1-T4), for overlays that load a file themselves, such as a glTF model. `null` means missing. This is the only way an overlay gets a URL for document content (§1.6).
+- `asset(assetId): Promise<string | null>`, the URL of an uploaded asset through the canvas's `resolveAsset` (A1-T4), for overlays that load a file themselves, such as a glTF model. `null` means missing or rejected. Only URLs that pass the asset URL check (§6) are returned. This is the only way an overlay gets a URL for document content (§1.6).
 - `focusCanvas()`, to give keyboard focus back to the canvas, for example on Esc;
 - `createWorldLayer({ box, rotation?, interactive?, label?, sizing? })`, which returns a `WorldLayer` with an `element` the plugin fills, `update(...)`, `onScreenRect(...)` and `destroy()`.
 
@@ -257,18 +262,20 @@ Binding additions on approval: untrusted content (§1.6, §6, §8) and bounded o
 
 ## 12. Implementation (A2-T3, follow-up PRs)
 
-1. **Export and core PR:**
-   - the registry, the custom element lifecycle (validation, migration, placeholders, re-index on registration) and `RenderContext` over the PixiJS renderer, with dashed patterns;
+1. **Export and core PR (implemented):**
+   - the registry, the custom element lifecycle (validation, migration, placeholders, re-index on registration) and `RenderContext` over the PixiJS renderer, with dashed patterns, `asset`, `assetUrl` and the asset URL check;
    - the types are exported here, and Agents 4, 5 and 6 start after it merges;
    - the Playwright spec lands here as `test.fixme` (below).
+   - **Not yet honoured in this PR** (later PRs): `resize`, `describe` and `openEditor` on definitions; the `elements` preview kind; `ctx.snap`. Registering a plugin with `overlays` or `snapProviders` throws "not available yet" until the overlay host and snapping land, rather than accepting them and doing nothing.
 2. `applyOperations` (bounded, §7) and the ghost layer (CR-A6-3).
 3. The overlay host (world layers, `asset`, focus and input routing, the development content guard), then the text editor overlay on top of it, in-app clipboard and the remaining shortcuts.
 
 **Enforcing §1.6 (untrusted content):**
 
-- **Engine source scan.** A test, like `core-boundary.test.ts`, fails if `src/` (outside tests) uses `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `dangerouslySetInnerHTML` or `srcdoc`.
+- **Engine source scan (implemented).** `core-boundary.test.ts` fails if `src/` (outside tests) uses `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `dangerouslySetInnerHTML`, `srcdoc`, `createContextualFragment` or `DOMParser`.
 - **Development guard in the overlay host.** A `MutationObserver` on world layers throws on the elements, attributes and URLs listed in §8. Tests cover each case, and check that `asset` URLs and plain `textContent` pass.
-- **Literal text.** A test checks that `RenderContext.text` and the text editor draw `<b>x</b>` as literal characters.
+- **Literal text.** A test checks that `RenderContext.text` (implemented) and the text editor (with the overlay host) draw markup as literal characters.
+- **Asset URLs (implemented).** `asset-url.test.ts` covers cross-origin, protocol-relative, mismatched-id, `javascript:`, `data:`, `blob:` and encoded-traversal URLs.
 - **Lint for the plugin packages.** I will ask Agent 1 (root ESLint owner) for a workspace `no-restricted-syntax` rule against the HTML sinks in `canvas-engine`, `teaching-tools`, `curriculum` and `ai-assistant`.
 
 **Enforcing §7 (bounded operations):** tests for an insert on another page, an update or delete of another page's element, a patch setting `pageId`, the per-page element limit and the document size limit. Each must throw `CommandError` and leave the document and history unchanged.
