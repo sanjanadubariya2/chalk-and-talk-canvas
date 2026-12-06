@@ -1,6 +1,52 @@
 {
   "components" : {
     "schemas" : {
+      "AssetResponse" : {
+        "properties" : {
+          "byteSize" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "contentUrl" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "height" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "IMAGE", "PDF", "MODEL_3D" ],
+            "type" : "string"
+          },
+          "mimeType" : {
+            "type" : "string"
+          },
+          "originalFilename" : {
+            "type" : "string"
+          },
+          "pageCount" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "status" : {
+            "enum" : [ "PENDING", "READY", "FAILED" ],
+            "type" : "string"
+          },
+          "width" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "BoardResponse" : {
         "properties" : {
           "createdAt" : {
@@ -239,6 +285,157 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/api/v1/assets" : {
+      "post" : {
+        "description" : "The type is detected from the file's magic bytes (the client Content-Type is ignored): PNG, JPEG, WebP, GIF, PDF or binary glTF. Images may be up to 20 MB, PDFs and models up to 50 MB.",
+        "operationId" : "upload",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssetResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "413" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssetResponse"
+                }
+              }
+            },
+            "description" : "The file exceeds the size limit for its type"
+          },
+          "415" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssetResponse"
+                }
+              }
+            },
+            "description" : "The file is not an allow-listed type"
+          }
+        },
+        "summary" : "Upload a file",
+        "tags" : [ "Assets" ]
+      }
+    },
+    "/api/v1/assets/{id}" : {
+      "delete" : {
+        "description" : "Marks the asset DELETED. The stored bytes are removed once no other asset row references them.",
+        "operationId" : "delete_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Deleted"
+          }
+        },
+        "summary" : "Delete an asset",
+        "tags" : [ "Assets" ]
+      },
+      "get" : {
+        "operationId" : "get_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssetResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get an asset's metadata",
+        "tags" : [ "Assets" ]
+      }
+    },
+    "/api/v1/assets/{id}/content" : {
+      "get" : {
+        "description" : "Supports a single byte range (Range, If-Range) and If-None-Match. Several ranges in one request are not supported; the full content is sent instead.",
+        "operationId" : "content",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/octet-stream" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "The full content"
+          },
+          "206" : {
+            "content" : {
+              "application/octet-stream" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "The requested byte range"
+          },
+          "304" : {
+            "description" : "Not modified (If-None-Match matched)"
+          },
+          "416" : {
+            "description" : "The range is not satisfiable"
+          }
+        },
+        "summary" : "Download an asset's bytes",
+        "tags" : [ "Assets" ]
+      }
+    },
     "/api/v1/auth/csrf" : {
       "get" : {
         "description" : "Public.",
