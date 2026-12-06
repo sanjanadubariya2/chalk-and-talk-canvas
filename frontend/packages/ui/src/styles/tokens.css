@@ -195,19 +195,19 @@
 /* ---------- Canvas surfaces (independent of the app theme) ---------- */
 [data-canvas-surface='paper'] {
   --cat-canvas-bg: #ffffff;
-  --cat-canvas-pattern: #e5e9ee;
+  --cat-canvas-pattern: #dfe4ea;
   --cat-canvas-ink: #111827;
   --cat-canvas-gutter: #eef1f4;
 }
 [data-canvas-surface='graphite'] {
   --cat-canvas-bg: #1a1f25;
-  --cat-canvas-pattern: #2b323b;
+  --cat-canvas-pattern: #2f3742;
   --cat-canvas-ink: #f1f4f7;
   --cat-canvas-gutter: #0e1216;
 }
 [data-canvas-surface='chalkboard'] {
   --cat-canvas-bg: #1f3b2d;
-  --cat-canvas-pattern: #2e5240;
+  --cat-canvas-pattern: #335745;
   --cat-canvas-ink: #f3f0e2;
   --cat-canvas-gutter: #142a1f;
 }

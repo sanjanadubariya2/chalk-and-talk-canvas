@@ -5,6 +5,14 @@
 export { cn } from './cn';
 export { contrastRatio, relativeLuminance } from './contrast';
 export { UI_TYPEFACES } from './typefaces';
+export {
+  CANVAS_SURFACES,
+  getCanvasSurface,
+  surfaceForBackground,
+  type CanvasSurface,
+  type CanvasSurfaceId,
+  type SurfaceTone,
+} from './surfaces';
 
 export { ThemeProvider, type ThemeProviderProps } from './theme/ThemeProvider';
 export { useTheme, type ThemeContextValue } from './theme/ThemeContext';
