@@ -17,6 +17,9 @@ export default tseslint.config(
       'e2e/test-results/**',
       'e2e/playwright-report/**',
       'e2e/blob-report/**',
+      // Throwaway renderer benchmarks (A2-T1 spike, CR-A2-3): not product code, never shipped.
+      // Matches .prettierignore.
+      'packages/*/spike/**',
     ],
   },
   {

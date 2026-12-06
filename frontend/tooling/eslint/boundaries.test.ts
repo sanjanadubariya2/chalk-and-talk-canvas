@@ -171,3 +171,14 @@ describe('Radix stays inside @cat/ui (ADR-011)', () => {
     expect(await radixErrors('packages/ui/src/components/fixture.tsx', imports)).toEqual([]);
   });
 });
+
+describe('the A2-T1 renderer spike is not linted (CR-A2-3)', () => {
+  it('ignores packages/*/spike/** and still lints package sources', async () => {
+    expect(
+      await eslint.isPathIgnored(path.join(workspaceRoot, 'packages/canvas-engine/spike/bench.ts')),
+    ).toBe(true);
+    expect(
+      await eslint.isPathIgnored(path.join(workspaceRoot, 'packages/canvas-engine/src/index.ts')),
+    ).toBe(false);
+  });
+});
