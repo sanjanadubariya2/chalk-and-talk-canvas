@@ -43,6 +43,18 @@ describe('patches and store', () => {
     expect([...must(all.mock.calls[0])[1].elements].sort()).toEqual([uid('b'), uid('c')]);
     expect(onA).not.toHaveBeenCalled(); // a was untouched
   });
+
+  it('commits a precomputed result once and rejects a stale one', () => {
+    const store = new DocumentStore(docWith(rect(uid('a'))));
+    const listener = vi.fn();
+    store.subscribe(listener);
+    const base = store.getState();
+    const result = applyPatches(base, [{ kind: 'element', id: uid('b'), value: rect(uid('b')) }]);
+    expect(store.commit(result, base)).toEqual(result.inverse);
+    expect(store.getState()).toBe(result.doc);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(() => store.commit(result, base)).toThrow(/stale/);
+  });
 });
 
 describe('EngineCommands', () => {

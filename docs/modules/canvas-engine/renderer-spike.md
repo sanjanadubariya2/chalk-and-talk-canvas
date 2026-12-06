@@ -1,6 +1,6 @@
 # A2-T1 Renderer Spike: PixiJS v8 vs Konva
 
-Status: **D1 complete (both renderers, three runs each). D2 not yet measured, so ADR-004 stays Provisional** (A2-T1 scope note). · Owner: Agent 2 · Last updated: 2026-12-06
+Status: **D1 complete (both renderers, three runs each), plus the A2-T2 production-view re-measurement in §6. D2 not yet measured, so ADR-004 stays Provisional** (A2-T1 scope note). · Owner: Agent 2 · Last updated: 2026-12-06
 Spike code: `frontend/packages/canvas-engine/spike/` (throwaway). It has no `package.json` or lockfile of its own: its libraries are devDependencies of `@cat/canvas-engine`, resolved by the workspace lockfile. It sits outside `src/`, so it is excluded from the package typecheck, tests and every build.
 
 > **Evidence rule (task A2-T1):** only measured numbers appear below. Rows that have not been measured say "not yet measured". Headless or software-rendered runs must be labelled. A run taken while the browser was shared with another automated session is labelled **preliminary** and does not count towards the gate.
@@ -117,7 +117,7 @@ Screenshots were captured during the session; they are not committed. Pixi's 400
 
 ### 3.6 Memory
 
-**Not reliably measured.** `performance.memory.usedJSHeapSize` grew across iframe runs, from 141 MB after the first run to over 1 GB later, because the driver page and earlier frames share one renderer-process heap. These numbers are invalid as per-renderer memory, so none are recorded. GPU memory is not visible to the page. Re-measure with one fresh tab per run.
+**Not reliably measured.** `performance.memory.usedJSHeapSize` grew across iframe runs, from 141 MB after the first run to over 1 GB later, because the driver page and earlier frames share one renderer-process heap. These numbers are invalid as per-renderer memory, so none are recorded. GPU memory is not visible to the page. Re-measured with a fresh renderer process per run in §6.5.
 
 ## 4. Observations
 
@@ -132,3 +132,123 @@ Screenshots were captured during the session; they are not committed. Pixi's 400
 **Recommendation: confirm PixiJS v8 for ADR-004 once D2 confirms the trend, with two binding conditions for A2-T2. Until D2 is measured, ADR-004 stays Provisional.** On D1, the rule's main test, PixiJS beating Konva by ≥ 1.5× fps under load, is met by a wide margin. With the camera container as a render group, PixiJS holds about 60 fps (vsync-capped) at 5,000 and 10,000 strokes, where Konva manages 14.4 and 7.0 fps. Pixi spends under 0.5 ms of main-thread time per frame where Konva spends 32 to 64 ms, which matters most on the weak classroom hardware ADR-004 is worried about. Textures are at parity. The rule also asks about blocking issues in text quality and input latency. Neither is blocking on this evidence, but both need fixes. (1) **Live ink must be drawn on its own layer or canvas, so the static scene is not re-rendered per ink frame.** The spike's whole-stage redraw gave a software-proxy p50 of 25.6 ms against Konva's 9.2 ms. A2-T2 acceptance should include an ink-latency measurement no worse than the Konva spike figure. (2) **Text must be re-rasterised for zoom** (resolution tied to zoom × DPR) or use MSDF or the DOM overlay, because default Pixi text is soft at 400 %. If D2 (an IFP-class panel) shows a different picture, for example a GPU or driver where WebGL underperforms Canvas 2D, Konva remains the documented fallback, and the engine's renderer-independent core makes that switch cheap.
 
 **Gate status:** A2-T1 acceptance criterion 1 (complete results for both renderers on at least one device) is met for fps, latency, text and bundle size. Memory is not reliably measured (§3.6). The scope note's D2 requirement is **open**: no IFP-class or low-end device is available to Agent 2. The Architect decides whether to record ADR-004 as Accepted now or wait for D2.
+
+## 6. A2-T2 re-measurement with the production view (D1, 2026-12-06)
+
+> **All figures are agent-reported** (Agent 2, one session, D1 only). Ink latency is a **software proxy** with **emulated 60 Hz** frame pacing. The 3840 × 2160 rows are a **4K-sized canvas emulated on D1's 1920 × 1080 panel** (the canvas is laid out at 3840 × 2160 CSS px, and only the GPU and CPU cost is real). Nothing here is a real-pen, real-panel or D2 result, so ADR-004 condition 3, D2 and A1-T9 stay open.
+
+### 6.1 What was measured and how
+
+- **Production code path.** `spike/src/a2t2.ts` (`?bench=a2t2`) drives the real `PixiRenderer` and `CanvasController` from `src/view/` over an `EngineCore` loaded with the same deterministic 5,000-stroke scene as §2. Pen input goes through the controller's Pointer Events path (`PenTool`, coalesced samples), and each committed stroke goes through `EngineCommands`. The spike rows (Konva, and Pixi with whole-stage redraw) use the unchanged §2 code.
+- **Conditions 1 and 2 applied.** Live ink is drawn on its own low-latency layer (§6.2), so the scene canvas is redrawn only when a stroke is committed. Text is re-rasterised for the zoom (§6.4).
+- **Frame pacing.** D1's panel ran at 303 Hz in most runs and at 60 Hz in some (the OS switched modes; it was not controlled). Ink rows use `&hz=60`, which renders only on rAF ticks 16.7 ms apart, so all three renderers are compared at an emulated 60 Hz, as in §3.4. Pan and zoom rows run at the native rate, and the table gives it per run.
+- **Fresh process per run.** Each run loaded in a tab that had first navigated to another site (`localhost` and then `127.0.0.1`), which forces a new renderer process. The JS heap at the start of every run was 4.1 to 5.4 MB, which confirms a fresh heap. The tab was visible and in the foreground for all 24 runs, and nothing else ran on the machine. Three runs per row; medians are reported, and the runs are listed where they differ.
+- **Discarded runs, for the record:** a first same-tab batch ran while lint, typecheck and tests were running on the same machine (native rAF fell to 4 to 10 Hz), and a first fresh-tab batch let two runs overlap in background tabs. Neither batch is used.
+
+### 6.2 Ink latency (A2-T2 review: production p50 and p95 no worse than Konva in the same session)
+
+The A2-T2 review (system-architecture §9.4) replaced the fixed 9.2 / 16.3 ms target with a **paired criterion**. In each pair, production and the Konva spike run back to back, each in a fresh process, using the §3.4 method, at an emulated 60 Hz, on a 5,000-stroke board, with the run order alternated. The check is that production's p50 and p95 are each ≤ Konva's in the same pair.
+
+**What changed since the first A2-T2 measurement:**
+
+- **Low-latency ink layer.** Live ink is drawn on its own Canvas 2D layer (`InkLayer`, `getContext('2d', { desynchronized: true })`). It is filled with the non-zero rule, so a self-overlapping highlighter cap is not blended twice. The WebGL overlay now holds only previews and selection chrome, and the WebGL overlay is the fallback when the browser provides no 2D context. The bench recorded `{ layer: '2d', desynchronized: true }` in every production run. Ink-only frames take 0.1 ms p50 and 0.3 ms p95 in `renderFrame`, against 0.7 / 1.5 ms on the WebGL overlay.
+- **Commit path.** The engine applied each command's patches twice: once to validate and once in the store. `DocumentStore.commit` now installs the validated result and rejects one based on a stale document. Invariant checks look only at the changed indices. A new top-most element is appended to the last chunk without an ordering pass. An ordering bug also flagged every new element as reordered, which disabled that fast path; it is fixed. On D1 a warm stroke commit went from 8.6 ms (command) + 6.7 ms (frame) to about 4–5 ms + 2–3 ms. The first commit in a process is still cold, at about 24 ms.
+- **Not done:** `pointerrawupdate` and predicted events (`getPredictedEvents`). The bench synthesises events, so neither can be measured with this method, and neither was added.
+
+**Six pairs, fresh process per run, all with native rAF at 60 Hz** (agent-reported, D1). Three pairs were run first. Three more followed to check repeatability, and all six are listed:
+
+| Pair        | Order          | Production p50 / p95 / max ms | Konva p50 / p95 / max ms | Production no worse on p50 and p95? |
+| ----------- | -------------- | ----------------------------- | ------------------------ | ----------------------------------- |
+| 1           | Production 1st | 8.7 / 16.2 / 26.8             | 8.7 / 16.4 / 41.8        | Yes                                 |
+| 2           | Konva 1st      | 8.6 / 16.4 / 28.2             | 8.8 / 16.6 / 32.2        | Yes                                 |
+| 3           | Production 1st | 8.6 / 16.3 / 28.5             | 8.7 / 16.4 / 28.8        | Yes                                 |
+| 4           | Konva 1st      | **9.2 / 19.2 / 166.8**        | 8.7 / 16.4 / 26.3        | **No**                              |
+| 5           | Production 1st | 8.5 / 16.2 / 34.1             | 8.6 / 16.4 / 30.5        | Yes                                 |
+| 6           | Konva 1st      | 8.7 / 16.3 / 25.9             | 8.8 / 16.4 / 28.2        | Yes                                 |
+| Median of 6 | —              | 8.65 / 16.3                   | 8.7 / 16.4               | —                                   |
+
+**The paired criterion is met in 5 of 6 pairs (including all of pairs 1–3). Pair 4 is a miss and is not discarded.** In that run production consumed 2,225 events against about 2,490 in the others, averaged 57 fps, and had one 166.8 ms event→frame stall. Its own `renderFrame` times were normal (ink 0.1 / 0.4 ms, scene redraw 5.1 ms p50 and 20.4 ms max), so the stall happened outside the renderer's frame: GC, host scheduling or the commit path. This run cannot tell which. It has not been reproduced. Production events were 2,490–2,492 and scene redraws 6 per run in the other five runs.
+
+The bench also records a **diagnostic** figure that excludes events consumed by a commit frame. It is not the criterion. It equalled the primary figure within 0.1 ms in pairs 1–3, 5 and 6, and was 9.2 / 18.8 in pair 4.
+
+Superseded pairs measured before the commit-path fixes, for the record: production 8.9 / 17.1 against Konva 9.1 / 16.5, and 8.7 / 17.3 against 8.9 / 16.6 (p95 missed in both). The first A2-T2 measurement (WebGL overlay ink) was 9.7 / 16.7 against Konva 8.9 / 16.4. The Pixi spike with whole-stage redraw measured 17.6 / 31.6 in that session. With 60 Hz pacing, about 8.3 ms of every figure is frame quantisation (half a frame).
+
+### 6.3 Pan and zoom, 5,000 strokes (fresh process per run)
+
+| Configuration                                                     | Backing     | native Hz (runs) | avg fps (runs)          | frame p99 ms (runs) | frames > 33 ms (runs)      | render CPU avg / p95 ms | setup ms | JS heap after run |
+| ----------------------------------------------------------------- | ----------- | ---------------- | ----------------------- | ------------------- | -------------------------- | ----------------------- | -------- | ----------------- |
+| **Production**, 1920 × 1080, DPR 1                                | 1920 × 1080 | 303, 303, 60     | 299.9, 299.4, 60.0      | 3.5, 3.5, 17.2      | 0, 0, 0                    | **0.34 / 0.8**          | 829      | 96.0 MB           |
+| **Production**, 3840 × 2160 (emulated), DPR 1, **uncapped**       | 3840 × 2160 | 294, 294, 60     | 224.5, 209.4, 60.0      | 16.7, 16.6, 17.2    | 16 of 2,303, 7 of 2,095, 0 | 0.49 / 0.9              | 1,102    | 113.5 MB          |
+| **Production**, 3840 × 2160 (emulated), DPR 1, **capped** (0.625) | 2400 × 1350 | 303, 303, 60     | 247.1, 270.3, 60.0      | 9.9, 13.3, 17.1     | 3 of 2,517, 6 of 2,703, 0  | 0.51 / 0.9              | 915      | 93.8 MB           |
+| Pixi spike (render group), 1280 × 534                             | DPR 1.25    | 303, 60, 60      | 298.7, 60.0, 60.0       | 3.6, 17.1, 17.2     | 0, 0, 0                    | 0.20 / 0.4              | 526      | 76.2 MB           |
+| Konva spike, 1280 × 534                                           | DPR 1.25    | n/a              | 17.1, 15.3, 15.8 → 15.8 | 76.6, 100.1, 83.4   | all frames                 | 29.1 / 37.6             | 144      | 18.4 MB           |
+
+The production renderer holds the native rate at 1920 × 1080, with **0 frames over 33 ms** and **under 1 ms** of main-thread render time at p95. That keeps the A2-T1 margin over Konva (about 85× less render CPU).
+
+**A regression was found and fixed during this measurement.** The first production version hid off-screen elements every frame (`visible = false/true` through the spatial index). In PixiJS v8, any `visible` change, add or remove rebuilds the render group's instruction set. Profiling in the page measured about 4 µs per element: 20 ms for a 5,000-element group against 0.05 ms to draw all 5,000 without a rebuild. With per-frame culling, production averaged 6.9 ms of render CPU (p95 13.9 ms) and 143 fps where the spike ran at 0.19 ms and 299 fps. The fix (engine-architecture §12):
+
+- No per-element culling. All committed elements of the page are drawn, and the 5 MiB document limit bounds how many there can be.
+- Elements sit in **render-group chunks of 256** in paint order, so a commit rebuilds one chunk (measured at 1.6 ms) instead of the page (20 ms).
+- An updated element is replaced in place. This also fixes an ordering bug in which an updated element jumped to the top of the paint order.
+
+**10,000 strokes through `EngineCore`** are not possible. The benchmark's 10,000-stroke document serialises to 10.1 MB, and `EngineCore` correctly rejects it (`LIMITS.maxDocumentBytes` = 5 MiB). Per the A2-T2 review the 5 MiB limit stays for v1, and 10,000 strokes are measured renderer-only in §6.8.
+
+### 6.4 Text at 400 % (criterion 3)
+
+Captured in the same session at zoom 4 with the §3.5 text scene (Arial, 16 and 32 px), using the production renderer, the Konva spike and the Pixi spike. Screenshots were inspected and are not committed. **Production: crisp, indistinguishable from Konva.** The text is re-rasterised at resolution 4 (zoom 4 × backing 1, power-of-two bucket). **The Pixi spike's default `Text` is visibly soft**, as in §3.5. Criterion 3 is met on D1 (visual inspection, agent-reported).
+
+The demo scene (`?bench=a2t2&scenario=demo`: every element type, a grid background, and a selected rotated star) was also inspected. It showed one defect, which is fixed: a **translucent highlighter showed a darker blob at its end cap**, because PixiJS applies alpha per triangle and the outline overlaps itself there. Elements with opacity below 1 are now rendered once into a zoom-aware cached texture and drawn with the element's alpha (engine-architecture §12). The defect is gone after the fix and the highlighter stays crisp at 400 %.
+
+### 6.5 Memory (JS heap, fresh process per run)
+
+`performance.memory.usedJSHeapSize` after each run, in MB. The median is shown first, then the three runs. This measures the JS heap only. GPU memory is not visible to the page, and Chrome reports the value coarsened.
+
+| Run                                         | Heap after run (median; runs) |
+| ------------------------------------------- | ----------------------------- |
+| Production, pan/zoom, 1920 × 1080           | 96.0 (95.2, 96.0, 97.5)       |
+| Production, pan/zoom, 3840 × 2160 uncapped  | 113.5 (114.3, 113.5, 97.6)    |
+| Production, pan/zoom, 3840 × 2160 capped    | 93.8 (91.9, 93.8, 97.9)       |
+| Production, ink (5,000 strokes + 6 commits) | 118.5 (110.0, 119.4, 118.5)   |
+| Pixi spike, pan/zoom                        | 76.2 (73.6, 126.5, 76.2)      |
+| Pixi spike, ink                             | 137.2 (137.2, 127.4, 142.3)   |
+| Konva spike, pan/zoom                       | 18.4 (20.3, 18.4, 17.6)       |
+| Konva spike, ink                            | 26.5 (29.9, 22.8, 26.5)       |
+
+Pixi keeps tessellated stroke geometry in JS (about 60 MB more than Konva for 5,000 strokes), where Konva redraws paths from points. Production adds the engine (validated document, spatial index, history), about 20 MB over the Pixi spike. This supersedes §3.6.
+
+### 6.6 Backing-resolution cap (criterion 5)
+
+`DEFAULT_MAX_BACKING_PIXELS` = **2560 × 1440 (3,686,400 px)**. The resolution is reduced in 1/8 steps, never above DPR and never below 0.5. A 4K panel at 100 % scaling therefore renders at 0.625 (2400 × 1350 backing), and a 4K panel at 200 % scaling (CSS 1920 × 1080, DPR 2) at 1.25.
+
+Why this value:
+
+1. **Fill rate.** On D1's integrated GPU, the uncapped 4K canvas could not hold the native rate: 224.5 and 209.4 fps in the two runs at the native rate (mean 217), with 16 and 7 frames over 33 ms and p99 at 16.7 ms. The capped canvas ran 19 % faster (247.1 and 270.3 fps, mean 259) with fewer long frames (3 and 6). Render CPU is the same (about 0.5 ms), so the cost is GPU fill. IFP panels usually pair 4K glass with weaker GPUs than D1's Radeon 680M, so they will gain at least as much.
+2. **Memory.** Two full-screen canvases (scene and overlay) at 4K need 2 × 8.3 MP × 4 bytes, about 66 MB of colour buffers before MSAA. At the cap (2400 × 1350 = 3.2 MP) they need about 26 MB.
+3. **Legibility.** The cap only bites on 4K panels at low OS scaling. At 100 % scaling, canvas content renders at 2400 × 1350 and is upscaled 1.6× to the panel. That is softer than native 4K but has more pixels than a 1080p panel, which is acceptable at classroom viewing distance. At 200 % scaling, the usual setting for 4K panels, the resolution is 1.25 per CSS px (2400 × 1350 as well). Text and translucent elements are rasterised at zoom × backing resolution, so they follow the cap.
+
+The value is a starting point. It is configurable per view (`maxBackingPixels`) and should be tuned on real panels in A1-T9. It has not been validated on a real 4K panel.
+
+### 6.7 Status against the A2-T2 measurement criteria
+
+| Criterion                                                              | Status on D1 (agent-reported)                                                       |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 1. Render-group camera container                                       | Met (§6.3), with chunked render groups and no per-element culling                   |
+| 2. Ink latency no worse than Konva, paired (software proxy)            | Met in 5 of 6 pairs (pairs 1–3 all met); pair 4 missed with a 166.8 ms stall (§6.2) |
+| 3. Text crisp at 400 %                                                 | Met (visual, §6.4)                                                                  |
+| 5. Resize, DPR, 4K cap documented                                      | Implemented and unit-tested; cap rationale in §6.6 (emulated 4K only)               |
+| 6. Re-measure at 1920 × 1080 and 3840 × 2160, memory per fresh process | Done for 5,000 strokes; 10,000 strokes renderer-only (no `EngineCore`, §6.8)        |
+| Real pen, real panels, D2, A1-T9                                       | **Open**                                                                            |
+
+### 6.8 10,000 strokes, renderer only (no `EngineCore`; A2-T2 review item 3)
+
+> **Renderer-only, not a product path.** `?bench=a2t2&scenario=strokes10k&direct=1` builds the 10,000-stroke document (10,093,978 bytes serialised, over the 5 MiB v1 limit) and passes it straight to `PixiRenderer.setDocument`, with no `EngineCore`, no document validation, no history and no commands. Queries go to a bare `SpatialIndex`. The renderer, chunking and the pan/zoom script are the production ones. The bench labels every result `mode: 'renderer-only (no EngineCore, no document validation)'`.
+
+Fresh process per run, three runs per row, agent-reported on D1. Native rAF was 60 Hz in all nine runs.
+
+| Configuration (10,000 strokes, renderer only) | Backing     | avg fps (runs) | frame p50 / p95 / p99 / max ms (median) | frames > 33 ms | render CPU avg / p95 ms (runs) | setup ms (runs)     | JS heap after (runs) |
+| --------------------------------------------- | ----------- | -------------- | --------------------------------------- | -------------- | ------------------------------ | ------------------- | -------------------- |
+| 1920 × 1080, DPR 1                            | 1920 × 1080 | 60, 60, 60     | 16.7 / 17.1 / 17.3 / 17.8               | 0, 0, 0        | 0.59/0.9, 0.55/0.8, 0.53/0.8   | 1,442, 1,458, 1,395 | 185.4, 168.9, 185.0  |
+| 3840 × 2160 (emulated), DPR 1, capped (0.625) | 2400 × 1350 | 60, 60, 60     | 16.7 / 17.1 / 17.4 / 17.9               | 0, 0, 0        | 0.52/0.7, 0.57/0.8, 0.55/0.8   | 1,417, 1,482, 1,462 | 187.5, 187.6, 187.1  |
+| 3840 × 2160 (emulated), DPR 1, uncapped       | 3840 × 2160 | 60, 60, 60     | 16.7 / 17.1 / 17.3 / 17.7               | 0, 0, 0        | 0.66/1.0, 0.57/0.8, 0.61/0.7   | 1,523, 1,586, 1,451 | 186.9, 187.2, 187.0  |
+
+The renderer holds 60 Hz with 10,000 strokes at both sizes, with no frame over 33 ms and about 0.6 ms of render CPU per frame. These runs are capped by the 60 Hz panel, so unlike §6.3 they do not show fill-rate headroom above 60 fps. Setup (about 1.4–1.6 s) is building all elements once. The JS heap is about 185 MB without the engine. None of this changes the v1 5 MiB limit.

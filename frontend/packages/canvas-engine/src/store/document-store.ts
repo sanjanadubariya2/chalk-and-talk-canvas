@@ -4,6 +4,7 @@ import {
   emptyChangeSet,
   isEmptyChangeSet,
   mergeChangeSets,
+  type ApplyResult,
   type ChangeSet,
   type Patch,
 } from './patches';
@@ -34,7 +35,17 @@ export class DocumentStore {
 
   /** Apply patches and return their inverse. Low-level: commands and history call this. */
   apply(patches: readonly Patch[]): Patch[] {
-    const result = applyPatches(this.doc, patches);
+    return this.commit(applyPatches(this.doc, patches), this.doc);
+  }
+
+  /**
+   * Install a result already computed with `applyPatches(base, …)`, so a caller that had to
+   * apply the patches to validate them does not apply them twice. `base` must be the current
+   * document; a stale result is rejected.
+   */
+  commit(result: ApplyResult, base: CanvasDocument): Patch[] {
+    if (base !== this.doc)
+      throw new Error('DocumentStore.commit: result is based on a stale document');
     if (isEmptyChangeSet(result.changes)) return [];
     this.doc = result.doc;
     mergeChangeSets(this.pending, result.changes);
