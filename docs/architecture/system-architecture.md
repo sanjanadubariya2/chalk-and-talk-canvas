@@ -173,7 +173,7 @@ Cross-cutting choices:
 | ADR-001 | **Modular monolith backend** with Spring Modulith-enforced module boundaries. A single deployable gives the lowest operational cost, and module boundaries keep future extraction possible. | Accepted |
 | ADR-002 | **pnpm workspace with source packages** for frontend modules. Each agent owns a package. Boundaries are enforced through `exports` and ESLint (`eslint-plugin-boundaries` or an equivalent). | Accepted |
 | ADR-003 | **Contracts live in `contracts/` and `@cat/contracts`** and are owned by the Architect. The REST API is approved in Markdown. The backend exports `openapi.json` with springdoc. Frontend types are generated with `openapi-typescript`. CI fails if the export is stale. | Accepted |
-| ADR-004 | **Canvas renderer: PixiJS v8 (WebGL, with WebGPU optional), behind an engine-owned `Renderer` interface.** The document model, hit-testing, tools and selection are renderer-independent. See §9. **Scoped exception (CR-A2-1, 2026-11-22):** the renderer-independent engine core may merge before this decision. The renderer, the React binding and the plugin `RenderContext` may not. The spike must include a low-end or IFP-class device. | **Provisional:** confirmed or reversed by the A2-T1 spike |
+| ADR-004 | **Canvas renderer: PixiJS v8 (WebGL, with WebGPU optional), behind an engine-owned `Renderer` interface.** The document model, hit-testing, tools and selection are renderer-independent. See §9. **Scoped exception (CR-A2-1, 2026-11-22):** the renderer-independent engine core may merge before this decision. The renderer, the React binding and the plugin `RenderContext` may not. The spike must include a low-end or IFP-class device. **A2-T1 result (2026-12-06):** PixiJS v8 with a render-group camera container is the **recommended candidate** (D1 laptop: 59.6 vs 14.4 fps at 5,000 strokes, 59.4 vs 7.0 fps at 10,000, well above the 1.5× rule). It carries three binding conditions and the hardware evidence is still missing; see §9.4. | **Provisional: PixiJS recommended.** A2-T2 may start (product owner, 2026-12-06). Real-panel validation still gates confirmation (§9.4). |
 | ADR-005 | **Canvas document as a versioned JSON document** stored as `jsonb`, one current document per board. Saves are whole-document with optimistic concurrency (revision plus `If-Match`). | Accepted for phases 1–3 |
 | ADR-006 | **Server-side sessions with cookies** (Spring Session JDBC) plus CSRF, instead of JWTs in browser storage. | Accepted |
 | ADR-007 | **Object storage port:** local filesystem in development, S3-compatible storage in production. **Local parity service (CR-A3-6, product owner 2026-11-22):** PGSTY Silo (`docker.io/pgsty/silo`, pinned). It is an independently maintained AGPL-3.0 fork of MinIO, not MinIO Community Edition, and is used for local development only. It is never bundled or distributed. The backend reaches storage only through the storage port, so the provider can change. | Accepted |
@@ -194,6 +194,7 @@ Cross-cutting choices:
 | ADR-022 | **Three distinct kinds of 3D**, each with its own task and element type: Type 1 `teaching-tools/solid` (2D vector drawing of a solid, hidden edges dashed); Type 2 `teaching-tools/model-3d` (interactive Three.js, lazy-loaded, hosted in an engine overlay); Type 3 simulations (tool-window widgets with documented models; results placed as ordinary elements). Agent 4 implements all three. Agent 2 provides only the plugin drawing and overlay hosts. | Accepted (product owner, 2026-11-22) |
 | ADR-023 | **Copilot placement and workflow:** the Copilot stays in the prototype's right-sidebar Copilot tab. The sidebar slot supports tab contributions (module-boundaries §3.2). Agent 6's panel fills that tab. Proposals always preview first, need explicit accept or reject, and apply as one undo step through the plugin API. When unavailable, the panel shows an honest unavailable state. | Accepted (product owner, 2026-11-22) |
 | ADR-024 | **Speech features** (dictation, live captions, voice commands) use the browser vendor's speech service. They ship behind the `speech` feature flag, **off by default**, until an audio-processing, retention and privacy assessment (AR-T11) is approved. | **Flag-gated: assessment pending** |
+| ADR-025 | **Every device size and input type (product owner, 2026-12-06).** The interface must work on laptops and desktops, tablets in both orientations, and interactive flat panels of any size (55" to 98", 1080p or 4K, OS scaling 100 to 200 %). Layout adapts to the CSS viewport, `pointer: coarse` and a user **UI size** setting. Physical panel size cannot be detected from the browser, so it is never guessed. Mouse, touch and pen go through Pointer Events: pen pressure, two-finger pan and pinch zoom, palm rejection while a pen is active, and no hover-only actions. Touch targets are at least 44 × 44 CSS px. On panels and touch layouts, primary actions stay within reach at the bottom (MPD §3.5). The canvas is resolution-independent: it resizes on `ResizeObserver`, follows DPR changes and caps its backing resolution on 4K panels to protect weak GPUs. Below 768 CSS px (phones), boards can be viewed, panned, zoomed and drawn on with the pen, while full editing panels collapse into sheets. Viewport and touch **emulation** in Playwright is the development check. It does not replace A1-T9 on real panels. | **Accepted** |
 
 ## 9. Canvas engine evaluation (ADR-004)
 
@@ -229,3 +230,43 @@ The reasons:
 4. The `Renderer` interface caps the cost of switching.
 
 **Spike gate (A2-T1).** Build the same benchmark board in PixiJS and Konva: 5,000 and 10,000 strokes, 20 PDF-page-sized textures, pan, zoom and ink. Record fps, ink latency, memory and bundle size on a mid-range laptop and on the lowest-spec target device available. If PixiJS does not beat Konva meaningfully (≥ 1.5× fps under load) or shows blocking issues such as text quality or input latency, switch to Konva and update this ADR. The spike results go in `docs/modules/canvas-engine/renderer-spike.md`.
+
+### 9.4 Spike result and hardware gate (recorded 2026-12-06)
+
+Source: `docs/modules/canvas-engine/renderer-spike.md` and `docs/modules/canvas-engine/reports/phase-1.md` on `agent-2/canvas` (`0f8c0e5`). The measurements are agent-reported. The Architect reviewed the method and figures, and ran the branch's typecheck, lint and tests (170/170 pass). The Architect did not re-run the benchmark.
+
+**Measured on D1** (Ryzen 7 6800H, integrated Radeon 680M, Chrome, 60 Hz; median of 3 runs; PixiJS figures use a render-group camera):
+
+| Scenario | PixiJS v8 | Konva | Outcome |
+|---|---|---|---|
+| Pan and zoom, 5,000 strokes | 59.6 fps (vsync cap), render CPU 0.17 ms | 14.4 fps, 31.9 ms | ≥ 4.1× (a lower bound) |
+| Pan and zoom, 10,000 strokes | 59.4 fps (cap), 0.21 ms | 7.0 fps, 63.9 ms | ≥ 8.5× (a lower bound) |
+| 20 PDF-page-sized textures | 58.6 fps | 59.1 fps | Parity |
+| Live ink, software-proxy latency p50 / p95 | 25.6 / 38.4 ms (whole stage redrawn per ink frame) | 9.2 / 16.3 ms (separate ink layer) | PixiJS worse in the spike's configuration |
+| Text at 400 % | Soft (glyph texture scaled) | Crisp | PixiJS needs a mitigation |
+| Bundle (gzip, lazy chunk) | 180.0 kB | 62.2 kB | Konva smaller |
+
+A plain (non-render-group) PixiJS container fell to 35.2 fps at 10,000 strokes, so the render group is required.
+
+**Recommendation recorded:** PixiJS v8 is the recommended renderer candidate. Konva remains the documented fallback. **ADR-004 stays Provisional** until the hardware gate below is met.
+
+**Binding conditions for A2-T2** (these become A2-T2 acceptance criteria):
+
+1. **Live ink on a dedicated layer.** The in-progress stroke renders on its own layer or canvas. Existing strokes are not redrawn on every ink frame. Software-proxy ink latency on D1 must be no worse than the Konva spike figure (p50 ≤ 9.2 ms, p95 ≤ 16.3 ms), measured with the spike method.
+2. **Zoom-aware text.** Text is re-rasterised for the current zoom level (resolution = zoom × DPR, with hysteresis), or uses MSDF or the DOM overlay. It must be visually crisp at 400 % in the same comparison as spike §3.5.
+3. **Hardware validation.** Live pen latency and overall performance must be validated on actual classroom-panel hardware before ADR-004 is confirmed.
+
+**Evidence still outstanding:**
+
+| Item | Status | What closes it |
+|---|---|---|
+| D2: an IFP-class or low-end device | **Not measured.** No device is available. | The spike rows from §3.3 and §3.4 run on the device, with three runs each and the hardware recorded. PixiJS must still meet the 1.5× rule or hold ≥ 55 fps at 5,000 strokes, with no WebGL driver blocker. |
+| Real pen latency | **Not measured** | A high-speed-camera measurement (pen tip to pixel) on panel hardware, for PixiJS with condition 1 applied |
+| Memory | **Invalid.** The heap was shared across iframe runs. | One fresh tab per run, on D1 and D2 |
+| PixiJS with conditions 1 and 2 applied | **Not measured** | The re-measured ink-latency and text rows |
+
+**Gate (product owner decision, 2026-12-06):** A2-T2 **proceeds without hardware**, on PixiJS, with conditions 1 and 2 as acceptance criteria and ADR-025 device support. Condition 3 and the D2 rows stay open. ADR-004 is not recorded as Accepted, and nothing is called production-ready, until they pass on real panel hardware (A1-T9). If D2 shows WebGL underperforming Canvas 2D on panel hardware, this ADR switches to Konva. The renderer-independent engine core keeps that switch confined to the renderer adapter and `RenderContext`.
+
+**A2-T2 review (2026-12-06, PR #4):**
+- **Ink-latency criterion restated as a paired comparison.** The absolute spike figure varies between sessions: Konva itself measured 8.9 / 16.4 ms in the A2-T2 session. The criterion is now: PixiJS production ink latency, p50 and p95, no worse than Konva's figures **measured in the same session** with the spike method. On that basis the first A2-T2 measurement (9.7 / 16.7 vs 8.9 / 16.4) **does not meet it**, and A2-T2 is not Done until it does. **Re-measured (cb10f34, live ink on a `desynchronized` Canvas 2D layer, agent-reported):** median of 6 paired runs 8.65 / 16.3 vs 8.7 / 16.4 ms. Five of six pairs met. Pair 4 missed (p95 19.2 ms, caused by one 167 ms main-thread stall outside the renderer, cause not identified). **The criterion is met on the median.** The unexplained stall is tracked as a follow-up: instrument long tasks with the Long Tasks API and identify the cause before A1-T4 merges. Still not measured: `pointerrawupdate` and predicted events, because the synthetic bench cannot exercise them; they need real-pen testing.
+- **Document size limit.** The 5 MiB per-document limit (schema LIMITS, `board_document.content_bytes`) stays for v1. At the spike's stroke density (about 1 kB per stroke) that allows about 5,000 strokes per board across all pages, which is the engine's target scale. Renderer stress at 10,000 strokes is measured by driving the renderer directly, not through `EngineCore`. Raising the limit, or a more compact point encoding, needs a `contract-change` backed by measured real-board sizes (risk R12).

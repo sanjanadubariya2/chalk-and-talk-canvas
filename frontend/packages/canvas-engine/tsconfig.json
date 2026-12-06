@@ -1,4 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src"]
+  "compilerOptions": {
+    "lib": ["ES2023"]
+  },
+  "include": ["src"],
+  "exclude": ["src/view", "src/core-boundary.test.ts"]
 }

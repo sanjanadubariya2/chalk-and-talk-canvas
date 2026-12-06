@@ -1,0 +1,60 @@
+import type { GeometryContext } from '../geometry/element-geometry';
+import type { Box } from '../math/geometry';
+import type { CanvasDocument, ElementId, PageId, TextElement } from '../model/types';
+import type { SelectionFrame } from '../selection/transform';
+import type { ChangeSet } from '../store/patches';
+import type { ToolPreview } from '../tools/tool';
+import type { Viewport } from '../viewport/viewport';
+import type { TextLayout } from './text-layout';
+
+/** CSS size of the view plus the backing resolution chosen by `backingResolution`. */
+export interface RenderSize {
+  width: number;
+  height: number;
+  /** Backing pixels per CSS pixel (DPR, possibly capped). */
+  resolution: number;
+  /** The real device pixel ratio, used for zoom-aware text. */
+  dpr: number;
+}
+
+/** Resolves a backend image asset id to a URL the browser can load (A1-T4 provides it). */
+export type AssetResolver = (assetId: string) => Promise<string | null>;
+
+export interface RendererOptions {
+  geometry: GeometryContext;
+  layoutText(el: TextElement): TextLayout;
+  /** Viewport culling through the engine's spatial index (engine-architecture §12). */
+  queryVisible(pageId: PageId, box: Box): ElementId[];
+  resolveAsset?: AssetResolver;
+}
+
+/** What `renderFrame` drew. The binding uses it for metrics; tests use it to check layering. */
+export interface FrameResult {
+  scene: boolean;
+  overlay: boolean;
+  /** The live-ink layer was redrawn (a 2D canvas separate from the WebGL overlay). */
+  ink: boolean;
+}
+
+/**
+ * Engine-owned renderer interface (ADR-004). The renderer only reads. All mutation goes
+ * through `EngineCommands`. Two layers:
+ *  - the scene (page background and committed elements), redrawn only when the document,
+ *    page or viewport changes, or text needs re-rasterising;
+ *  - the overlay (live ink, tool previews, selection chrome), redrawn on its own, so inking
+ *    never redraws the committed scene (ADR-004 condition 1).
+ */
+export interface Renderer {
+  mount(host: HTMLElement, size: RenderSize): Promise<void>;
+  resize(size: RenderSize): void;
+  /** Full sync on load, replace or page switch. */
+  setDocument(doc: CanvasDocument, pageId: PageId): void;
+  /** Incremental sync after a store change. */
+  applyChanges(doc: CanvasDocument, changes: ChangeSet): void;
+  setViewport(vp: Viewport): void;
+  setPreview(preview: ToolPreview | null): void;
+  setSelection(frame: SelectionFrame | null): void;
+  /** Draw whatever is dirty. Called from the binding's single rAF loop. */
+  renderFrame(): FrameResult;
+  destroy(): void;
+}

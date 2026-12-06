@@ -1,0 +1,122 @@
+[
+  {
+    "name": "first access opens a board, not the dashboard",
+    "ok": true,
+    "detail": "#board-b-mxbh9i1a-19"
+  },
+  {
+    "name": "a new blank board is opened",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "status says “Saved on this device”",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "reopening goes back to the same board",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "the drawing survived a reload",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Boards dashboard is one tap away",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Draw tray has Pen, Marker, Highlighter, Fading ink, Laser, Eraser, Fill",
+    "ok": true,
+    "detail": "Pen,Marker,Highlighter,Fading ink,Laser pointer,Eraser,Fill"
+  },
+  {
+    "name": "marker draws a broad stroke",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "two-colour pen offers a second colour",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "fading ink is shown but not saved",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "fading ink disappears after a few seconds",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "fill colours a tapped shape (one undoable change)",
+    "ok": true,
+    "detail": "fill attr check"
+  },
+  {
+    "name": "eraser has Small, Medium and Big",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "“Remove all drawing” removes only ink strokes",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "remove-all is undoable",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "replay runs with progress",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "replay ends and the page is whole again",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "print or save as PDF lays out every page on its own sheet",
+    "ok": true,
+    "detail": "3"
+  },
+  {
+    "name": "screen capture reports honestly when the browser cannot capture",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "accessibility switches apply",
+    "ok": true,
+    "detail": "true,true,true"
+  },
+  {
+    "name": "Helpers: palm eraser and snap to grid",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Telugu interface",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no horizontal scrolling",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no runtime errors",
+    "ok": true,
+    "detail": ""
+  }
+]

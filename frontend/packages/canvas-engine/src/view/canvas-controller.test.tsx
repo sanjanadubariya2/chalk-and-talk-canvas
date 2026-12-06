@@ -1,0 +1,341 @@
+import { act, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import type { StrokeElement } from '../model/types';
+import { docWith, makeEngine, PAGE_ID, rect, uid } from '../test-support/fixtures';
+import { PenTool } from '../tools/pen-tool';
+import { SelectTool } from '../tools/select-tool';
+import type { ToolPreview } from '../tools/tool';
+import { CanvasController, KEY_PAN_PX, type ControllerEnv } from './canvas-controller';
+import { CanvasView } from './CanvasView';
+import type { FrameResult, RenderSize, Renderer } from './renderer';
+
+class FakeRenderer implements Renderer {
+  mounted: RenderSize | null = null;
+  sizes: RenderSize[] = [];
+  previews: (ToolPreview | null)[] = [];
+  frames = 0;
+  changes = 0;
+  documents = 0;
+  selection: unknown = null;
+  destroyed = false;
+  viewport = { x: 0, y: 0, zoom: 1 };
+  mount = vi.fn(async (_host: HTMLElement, size: RenderSize) => {
+    this.mounted = size;
+  });
+  resize(size: RenderSize) {
+    this.sizes.push(size);
+  }
+  setDocument() {
+    this.documents++;
+  }
+  applyChanges() {
+    this.changes++;
+  }
+  setViewport(vp: { x: number; y: number; zoom: number }) {
+    this.viewport = vp;
+  }
+  setPreview(p: ToolPreview | null) {
+    this.previews.push(p);
+  }
+  setSelection(frame: unknown) {
+    this.selection = frame;
+  }
+  renderFrame(): FrameResult {
+    this.frames++;
+    return { scene: true, overlay: true, ink: false };
+  }
+  destroy() {
+    this.destroyed = true;
+  }
+}
+
+function fakeEnv(dpr = 1) {
+  const queue: ((t: number) => void)[] = [];
+  let resize: (() => void) | null = null;
+  let dprChange: (() => void) | null = null;
+  const state = { dpr, requests: 0 };
+  const env: ControllerEnv = {
+    requestFrame: (cb) => {
+      state.requests++;
+      queue.push(cb);
+      return queue.length;
+    },
+    cancelFrame: () => undefined,
+    devicePixelRatio: () => state.dpr,
+    watchDpr: (_d, onChange) => {
+      dprChange = onChange;
+      return () => (dprChange = null);
+    },
+    observeResize: (_el, onResize) => {
+      resize = onResize;
+      return () => (resize = null);
+    },
+  };
+  return {
+    env,
+    state,
+    flush: () => queue.splice(0).forEach((cb) => cb(0)),
+    pending: () => queue.length,
+    fireResize: () => resize?.(),
+    fireDpr: () => dprChange?.(),
+  };
+}
+
+function makeHost(width = 800, height = 600) {
+  const host = document.createElement('div');
+  const box = { width, height };
+  host.getBoundingClientRect = () =>
+    ({
+      left: 0,
+      top: 0,
+      x: 0,
+      y: 0,
+      right: box.width,
+      bottom: box.height,
+      ...box,
+      toJSON: () => box,
+    }) as DOMRect;
+  document.body.appendChild(host);
+  return { host, box };
+}
+
+const pointer = (
+  host: HTMLElement,
+  type: string,
+  x: number,
+  y: number,
+  init: Partial<PointerEventInit> = {},
+) =>
+  act(() => {
+    host.dispatchEvent(
+      new PointerEvent(type, {
+        clientX: x,
+        clientY: y,
+        pointerId: 1,
+        pointerType: 'pen',
+        pressure: 0.6,
+        buttons: type === 'pointerup' ? 0 : 1,
+        bubbles: true,
+        ...init,
+      }),
+    );
+  });
+
+async function setup(
+  opts: { dpr?: number; width?: number; height?: number; tool?: 'pen' | 'select' } = {},
+) {
+  const engine = makeEngine(
+    docWith(rect(uid('r'), { x: 400, y: 400, fill: { color: '#000000' } })),
+  );
+  const renderer = new FakeRenderer();
+  const env = fakeEnv(opts.dpr ?? 1);
+  const { host, box } = makeHost(opts.width, opts.height);
+  const controller = new CanvasController({
+    host,
+    engine,
+    pageId: PAGE_ID,
+    tool: opts.tool === 'select' ? new SelectTool() : new PenTool(),
+    renderer,
+    env: env.env,
+  });
+  await controller.start();
+  return { engine, renderer, env, host, box, controller };
+}
+
+describe('CanvasController', () => {
+  it('mounts at the measured size with a capped backing resolution (ADR-025)', async () => {
+    const { renderer } = await setup({ width: 3840, height: 2160, dpr: 1 });
+    expect(renderer.mounted).toEqual({ width: 3840, height: 2160, resolution: 0.625, dpr: 1 });
+  });
+
+  it('draws with the pen through Pointer Events, using pressure, as one undoable stroke', async () => {
+    const { engine, renderer, host, env } = await setup();
+    pointer(host, 'pointerdown', 10, 10, { pressure: 0.2 });
+    pointer(host, 'pointermove', 20, 15, { pressure: 0.9 });
+    pointer(host, 'pointermove', 30, 20, { pressure: 0.9 });
+    expect(renderer.previews.at(-1)?.kind).toBe('stroke');
+    pointer(host, 'pointerup', 30, 20);
+    const strokes = Object.values(engine.doc.elements).filter(
+      (e): e is StrokeElement => e.type === 'stroke',
+    );
+    expect(strokes).toHaveLength(1);
+    const pressures = strokes[0]?.points.filter((_, i) => i % 3 === 2) ?? [];
+    expect(pressures).toContain(0.9);
+    expect(pressures[0]).toBe(0.2);
+    env.flush();
+    engine.commands.undo();
+    expect(Object.values(engine.doc.elements).some((e) => e.type === 'stroke')).toBe(false);
+  });
+
+  it('coalesces many events into one frame and renders only when dirty', async () => {
+    const { renderer, host, env } = await setup();
+    env.flush();
+    const before = renderer.frames;
+    pointer(host, 'pointerdown', 10, 10);
+    for (let i = 0; i < 20; i++) pointer(host, 'pointermove', 10 + i, 10);
+    expect(env.pending()).toBe(1);
+    env.flush();
+    expect(renderer.frames).toBe(before + 1);
+    env.flush();
+    expect(renderer.frames).toBe(before + 1);
+  });
+
+  it('palm rejection: once a pen is used, a single touch pans instead of drawing', async () => {
+    const { engine, renderer, host, controller } = await setup();
+    pointer(host, 'pointerdown', 10, 10);
+    pointer(host, 'pointerup', 20, 10);
+    const count = Object.keys(engine.doc.elements).length;
+    const touch = { pointerType: 'touch', pointerId: 5, pressure: 0.5 };
+    pointer(host, 'pointerdown', 100, 100, touch);
+    pointer(host, 'pointermove', 150, 120, touch);
+    pointer(host, 'pointerup', 150, 120, touch);
+    expect(Object.keys(engine.doc.elements)).toHaveLength(count);
+    expect(controller.getViewport()).toEqual({ x: -50, y: -20, zoom: 1 });
+    expect(renderer.viewport).toEqual(controller.getViewport());
+  });
+
+  it('two-finger pinch zooms about the fingers', async () => {
+    const { host, controller } = await setup();
+    const a = { pointerType: 'touch', pointerId: 11, pressure: 0.5 };
+    const b = { pointerType: 'touch', pointerId: 12, pressure: 0.5 };
+    pointer(host, 'pointerdown', 100, 100, a);
+    pointer(host, 'pointerdown', 200, 100, b);
+    pointer(host, 'pointermove', 300, 100, b);
+    expect(controller.getViewport().zoom).toBeCloseTo(2);
+    pointer(host, 'pointerup', 300, 100, b);
+    pointer(host, 'pointerup', 100, 100, a);
+  });
+
+  it('follows ResizeObserver and DPR changes', async () => {
+    const { renderer, env, box } = await setup({ width: 800, height: 600, dpr: 1 });
+    box.width = 1000;
+    env.fireResize();
+    expect(renderer.sizes.at(-1)).toEqual({ width: 1000, height: 600, resolution: 1, dpr: 1 });
+    env.state.dpr = 2;
+    env.fireDpr();
+    expect(renderer.sizes.at(-1)).toEqual({ width: 1000, height: 600, resolution: 2, dpr: 2 });
+    env.fireResize(); // unchanged: no reallocation
+    expect(renderer.sizes).toHaveLength(2);
+  });
+
+  it('is keyboard-operable: zoom, pan, undo', async () => {
+    const { engine, host, controller } = await setup();
+    host.dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true }));
+    expect(controller.getViewport().zoom).toBeCloseTo(1.25);
+    host.dispatchEvent(new KeyboardEvent('keydown', { key: '0', bubbles: true }));
+    expect(controller.getViewport().zoom).toBeCloseTo(1);
+    const x = controller.getViewport().x;
+    host.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(controller.getViewport().x).toBeCloseTo(x + KEY_PAN_PX);
+    pointer(host, 'pointerdown', 10, 10);
+    pointer(host, 'pointerup', 30, 10);
+    expect(Object.values(engine.doc.elements).some((e) => e.type === 'stroke')).toBe(true);
+    host.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }));
+    expect(Object.values(engine.doc.elements).some((e) => e.type === 'stroke')).toBe(false);
+  });
+
+  it('wheel pans; ctrl+wheel (trackpad pinch) zooms', async () => {
+    const { host, controller } = await setup();
+    host.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true }));
+    expect(controller.getViewport().y).toBeCloseTo(100);
+    host.dispatchEvent(
+      new WheelEvent('wheel', {
+        deltaY: -50,
+        ctrlKey: true,
+        clientX: 0,
+        clientY: 0,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    expect(controller.getViewport().zoom).toBeGreaterThan(1);
+  });
+
+  it('shows the selection frame for the selected element and clears it', async () => {
+    const { engine, renderer } = await setup({ tool: 'select' });
+    engine.selection.set([uid('r')]);
+    expect(renderer.selection).toMatchObject({ box: { x: 400, y: 400, width: 100, height: 50 } });
+    engine.selection.clear();
+    expect(renderer.selection).toBeNull();
+  });
+
+  it('stops handling input and releases the renderer on destroy', async () => {
+    const { engine, renderer, host, controller } = await setup();
+    controller.destroy();
+    expect(renderer.destroyed).toBe(true);
+    pointer(host, 'pointerdown', 10, 10);
+    pointer(host, 'pointerup', 30, 10);
+    expect(Object.values(engine.doc.elements).some((e) => e.type === 'stroke')).toBe(false);
+  });
+});
+
+describe('<CanvasView>', () => {
+  const layoutText = () => ({ width: 10, height: 10, lineHeight: 10, lines: [] });
+
+  it('renders an accessible, focusable application region and mounts the renderer', async () => {
+    const engine = makeEngine();
+    const renderer = new FakeRenderer();
+    const env = fakeEnv();
+    const onController = vi.fn();
+    render(
+      <CanvasView
+        engine={engine}
+        pageId={PAGE_ID}
+        tool={new PenTool()}
+        layoutText={layoutText}
+        createRenderer={() => renderer}
+        env={env.env}
+        onController={onController}
+        aria-label="Lesson board"
+      />,
+    );
+    const region = screen.getByRole('application', { name: 'Lesson board' });
+    expect(region).toHaveAttribute('tabindex', '0');
+    await act(() => Promise.resolve());
+    expect(region).toHaveAttribute('data-status', 'ready');
+    expect(renderer.mount).toHaveBeenCalledOnce();
+    expect(onController).toHaveBeenCalledWith(expect.any(CanvasController));
+  });
+
+  it('switches tools without remounting and destroys the renderer on unmount', async () => {
+    const engine = makeEngine();
+    const renderer = new FakeRenderer();
+    const env = fakeEnv();
+    let controller: CanvasController | null = null;
+    const props = {
+      engine,
+      pageId: PAGE_ID,
+      layoutText,
+      createRenderer: () => renderer,
+      env: env.env,
+      onController: (c: CanvasController | null) => {
+        if (c) controller = c;
+      },
+    };
+    const select = new SelectTool();
+    const { rerender, unmount } = render(<CanvasView {...props} tool={new PenTool()} />);
+    await act(() => Promise.resolve());
+    rerender(<CanvasView {...props} tool={select} />);
+    expect(renderer.mount).toHaveBeenCalledOnce();
+    expect((controller as CanvasController | null)?.activeTool).toBe(select);
+    unmount();
+    expect(renderer.destroyed).toBe(true);
+  });
+
+  it('shows an explicit error when the renderer cannot start', async () => {
+    const engine = makeEngine();
+    const renderer = new FakeRenderer();
+    renderer.mount.mockRejectedValueOnce(new Error('no WebGL'));
+    render(
+      <CanvasView
+        engine={engine}
+        pageId={PAGE_ID}
+        tool={new PenTool()}
+        layoutText={layoutText}
+        createRenderer={() => renderer}
+        env={fakeEnv().env}
+      />,
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not start');
+  });
+});
