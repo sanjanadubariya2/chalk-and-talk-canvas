@@ -1,14 +1,14 @@
 # Canvas plugin API (A2-T3)
 
-Owner: Agent 2 · Status: **Proposed, awaiting Lead Architect approval.** Agents 4, 5 and 6 must not build on these types until this document is marked Approved. Inputs: module-boundaries §3.1 and §3.3, schema §1.5, §4.7 and §6, ADR-004, ADR-022, ADR-025, CR-A4-2, CR-A4-4, CR-A6-3, engine-architecture §13 (P1–P6).
+Owner: Agent 2 · Status: **Approved 2026-12-06** (Lead Architect, PR #26; recorded in module-boundaries §3.1), with two binding rules added on approval: untrusted content (§1.6, §6, §8) and bounded operations (§7). **The types are not exported yet.** They are exported by the first implementation PR (§12), and Agents 4, 5 and 6 start building on them only after that PR merges. Inputs: module-boundaries §3.1 and §3.3, schema §1.5, §4.7 and §6, ADR-004, ADR-022, ADR-025, CR-A4-2, CR-A4-4, CR-A6-3, engine-architecture §13 (P1–P6).
 
-The proposed types are checked in, **not exported**, so nothing can depend on them yet:
+The approved types are checked in, **not exported until the implementation PR**, so nothing can depend on them yet:
 
 - `frontend/packages/canvas-engine/src/plugins/plugin-api.ts`: the DOM-free half (data schema, element model, tools, snapping, element operations).
 - `frontend/packages/canvas-engine/src/view/plugins/plugin-api.ts`: the view half (plugin, registry, rendering, overlays).
 - `frontend/packages/canvas-engine/src/view/plugins/plugin-api.types.test.ts`: a sample plugin with one custom element and one tool, written against these types only.
 
-Section 11 lists the decisions the Architect is asked to make.
+Section 11 records the Architect's decisions.
 
 ## 1. Principles
 
@@ -17,6 +17,8 @@ Section 11 lists the decisions the Architect is asked to make.
 3. **No engine internals.** Plugins use public engine exports only. The sample plugin in the contract test shows this.
 4. **The document stays renderer-independent (schema §1.2).** Plugin state that matters persists in `CustomElement.data`; everything else is ephemeral.
 5. **Unknown is preserved.** An unregistered, invalid or newer-version custom element is kept unchanged and drawn as a labelled placeholder (schema §1.5).
+6. **Untrusted content (binding, Architect 2026-12-06).** `CustomElement.data`, document text (text elements, labels, page titles) and AI proposals are untrusted input (CLAUDE.md §4). None of it ever reaches `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, React's `dangerouslySetInnerHTML`, an `srcdoc`, or any other HTML sink. Text is shown through `RenderContext.text` or DOM `textContent` only. **No URL is taken from data:** a plugin gets a URL or bitmap for an asset only through `asset(assetId)` (§6, §8), which resolves through the shell's `resolveAsset`. Enforcement is in §12.
+7. **Bounded operations (binding, Architect 2026-12-06).** A batch can never reach another page or push the document past `LIMITS` (§7).
 
 ## 2. Where the types live
 
@@ -129,7 +131,7 @@ The ruler, protractor and compass are a `ToolDefinition`, an `OverlayDefinition`
 | `path(contours, { fill?, stroke?, closed? })`                                | Polylines and polygons. Several contours fill even-odd (holes).                                                                                                                                                   |
 | `rect(box, { fill?, stroke?, radius? })`, `ellipse(center, radii, …)`        | Common primitives.                                                                                                                                                                                                |
 | `stroke: { color, width, alpha?, screenWidth?, dash?, cap?, join? }`         | `dash` is a schema name (`solid`, `dashed`, `dotted`) **or an explicit `[on, off, …]` pattern in world units**, for the hidden edges of ADR-022 Type 1 solids. `screenWidth` keeps a hairline constant on screen. |
-| `text(value, at, { fontFamily, fontSize, color, align?, baseline?, bold? })` | One line, laid out with the engine's text layout so it matches text elements.                                                                                                                                     |
+| `text(value, at, { fontFamily, fontSize, color, align?, baseline?, bold? })` | One line, laid out with the engine's text layout so it matches text elements. `value` is plain text: markup is drawn literally, never parsed.                                                                     |
 | `bitmap(source, box, { smoothing? })`                                        | Draws an `ImageBitmap`, canvas, `OffscreenCanvas` or image. The engine uploads it; the plugin keeps ownership.                                                                                                    |
 | `asset(assetId)`                                                             | Loads an uploaded asset through the canvas's `resolveAsset` (A1-T4). Returns `loading`, `ready` (with a bitmap) or `missing` at once, and calls `render` again when the state changes.                            |
 | `placeholder(box, label)`                                                    | The labelled "not available" box that unknown types get.                                                                                                                                                          |
@@ -161,7 +163,10 @@ overlayHost.previewOperations(pageId, operations) → () => void
 **`applyOperations` (core, DOM-free):**
 
 - All operations run in **one transaction, one undo step**. If any operation fails, the whole batch throws `CommandError` and nothing changes.
-- **Inserts are re-keyed above the page's current top element**, in operation order, keeping their relative order. The incoming `index` values are ignored. Inserted groups keep their members contiguous (as `group` does since A2-T3). Inserted elements must be on `pageId`.
+- **Bounded (binding).** The whole batch throws `CommandError` and nothing changes when:
+  - any operation targets another page: an insert whose `element.pageId` is not `pageId`, an update or delete of an element on another page, or a patch that sets `pageId`; or
+  - the result would exceed `LIMITS`: elements per page, or the serialised document size.
+- **Inserts are re-keyed above the page's current top element**, in operation order, keeping their relative order. The incoming `index` values are ignored. Inserted groups keep their members contiguous (as `group` does since A2-T3).
 - **Update `patch` is a shallow merge.** `null` removes an optional field. `id`, `type` and `pageId` cannot change. The result must validate, including custom `data` (§4.2).
 - Delete is idempotent. Deleting a group deletes its members, and a group left empty is deleted.
 - **Canvas invariants are checked on the result, including invariant 2** (`groupId` must reference a group on the same page).
@@ -186,6 +191,7 @@ An overlay is mounted once per canvas while its plugin is registered. It decides
 
 - `engine`, `pageId()`, `viewport()`, `onViewportChange`, `worldToScreen`, `screenToWorld`, `activeToolId()` and `onToolChange`;
 - `previewOperations` (§7);
+- `asset(assetId): Promise<string | null>`, the URL of an uploaded asset through the canvas's `resolveAsset` (A1-T4), for overlays that load a file themselves, such as a glTF model. `null` means missing. This is the only way an overlay gets a URL for document content (§1.6).
 - `focusCanvas()`, to give keyboard focus back to the canvas, for example on Esc;
 - `createWorldLayer({ box, rotation?, interactive?, label?, sizing? })`, which returns a `WorldLayer` with an `element` the plugin fills, `update(...)`, `onScreenRect(...)` and `destroy()`.
 
@@ -201,6 +207,8 @@ An overlay is mounted once per canvas while its plugin is registered. It decides
 - An interactive layer receives its own pointer events, including pointer capture, and keyboard focus, and the canvas does not see them. It needs an accessible `label`.
 - Instruments make only their body interactive, so drawing next to an edge reaches the canvas, where the snap provider applies.
 - The canvas keeps its keyboard shortcuts only while it has focus. An overlay with focus handles its own keys and calls `focusCanvas()` on Esc.
+
+**Untrusted content in overlays (binding, §1.6).** Overlays and editors build DOM with `createElement` and `textContent`; they never assign markup from `data`, document text or a proposal. Attributes that load content (`src`, `href`, `srcset`, `poster`, `data`) take only URLs returned by `asset(assetId)`. In development builds the host watches each world layer and throws on a `<script>`, `<iframe>`, `<object>` or `<embed>`, an inline `on…` handler attribute, a `javascript:` URL, or a loading attribute whose URL did not come from `asset`.
 
 **Editors.**
 
@@ -230,12 +238,12 @@ An overlay is mounted once per canvas while its plugin is registered. It decides
 | (not in the sketch)                           | `version`, `migrate`, `resize`, `describe`, `openEditor`, `zoomDependent`, `snapProviders` | Schema §6 already names `migrate`; the rest comes from the consumer needs in §9                                          |
 | (not in the sketch)                           | `applyOperations`, `previewOperations`                                                     | CR-A6-3                                                                                                                  |
 
-## 11. Decisions requested from the Architect
+## 11. Decisions (Approved 2026-12-06, Lead Architect)
 
-| #   | Decision                              | Proposed                                                         |
+| #   | Decision                              | Approved                                                         |
 | --- | ------------------------------------- | ---------------------------------------------------------------- |
 | D1  | Type location                         | Engine-owned public interfaces (§2), like persistence §3.2a      |
-| D2  | The §3.1 differences (§10)            | Accept                                                           |
+| D2  | The §3.1 differences (§10)            | Accepted                                                         |
 | D3  | P1 bounds space                       | Unrotated local box in world units; overflow is not hit-testable |
 | D4  | P2 eraser                             | Does not erase custom elements in v1                             |
 | D5  | P3 validation timing                  | Non-fatal on load (placeholder, element kept); fatal on commands |
@@ -245,9 +253,29 @@ An overlay is mounted once per canvas while its plugin is registered. It decides
 | D9  | Shortcuts for plugin tools            | Shell command registry (CR-A1-7b); no engine shortcut API        |
 | D10 | Newer `customVersion` than the plugin | Treated as unknown: preserved, placeholder, `data` not editable  |
 
-## 12. Implementation after approval (A2-T3, follow-up PRs)
+Binding additions on approval: untrusted content (§1.6, §6, §8) and bounded operations (§7). The approval also covers `OverlayHost.asset` (§8), added with the untrusted-content rule so overlays have a sanctioned way to get an asset URL.
 
-1. The registry, custom element lifecycle (validation, migration, placeholders, re-index on registration) and `RenderContext` over the PixiJS renderer, with dashed patterns.
-2. `applyOperations` and the ghost layer (CR-A6-3).
-3. The overlay host (world layers, focus and input routing), then the text editor overlay on top of it, in-app clipboard and the remaining shortcuts.
-4. **Tests:** per-tool state machines (existing, extended); a runtime plugin contract test, in which the sample plugin from `plugin-api.types.test.ts` registers an element and a tool without engine internals, renders, validates, migrates, and has its mutations undone and redone; `applyOperations` (one undo step, re-keying, invariant 2, rejection leaves the document unchanged, selection); and Playwright draw, select, move and undo. The Playwright spec goes in `frontend/e2e/specs/canvas-engine/**` (CLAUDE.md §3 and CR-A5-5 allow an agent's own E2E specs there). It needs a board route that mounts `CanvasView` from Agent 1.
+## 12. Implementation (A2-T3, follow-up PRs)
+
+1. **Export and core PR:**
+   - the registry, the custom element lifecycle (validation, migration, placeholders, re-index on registration) and `RenderContext` over the PixiJS renderer, with dashed patterns;
+   - the types are exported here, and Agents 4, 5 and 6 start after it merges;
+   - the Playwright spec lands here as `test.fixme` (below).
+2. `applyOperations` (bounded, §7) and the ghost layer (CR-A6-3).
+3. The overlay host (world layers, `asset`, focus and input routing, the development content guard), then the text editor overlay on top of it, in-app clipboard and the remaining shortcuts.
+
+**Enforcing §1.6 (untrusted content):**
+
+- **Engine source scan.** A test, like `core-boundary.test.ts`, fails if `src/` (outside tests) uses `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `dangerouslySetInnerHTML` or `srcdoc`.
+- **Development guard in the overlay host.** A `MutationObserver` on world layers throws on the elements, attributes and URLs listed in §8. Tests cover each case, and check that `asset` URLs and plain `textContent` pass.
+- **Literal text.** A test checks that `RenderContext.text` and the text editor draw `<b>x</b>` as literal characters.
+- **Lint for the plugin packages.** I will ask Agent 1 (root ESLint owner) for a workspace `no-restricted-syntax` rule against the HTML sinks in `canvas-engine`, `teaching-tools`, `curriculum` and `ai-assistant`.
+
+**Enforcing §7 (bounded operations):** tests for an insert on another page, an update or delete of another page's element, a patch setting `pageId`, the per-page element limit and the document size limit. Each must throw `CommandError` and leave the document and history unchanged.
+
+**Other tests:**
+
+- the per-tool state machines (existing, extended);
+- a runtime plugin contract test: the sample plugin from `plugin-api.types.test.ts` registers an element and a tool without engine internals, renders, validates and migrates, and its mutations are undone and redone;
+- `applyOperations`: one undo step, re-keying, invariant 2, selection;
+- Playwright draw, select, move and undo, in `frontend/e2e/specs/canvas-engine/` (CLAUDE.md §3, CR-A5-5). It is written as `test.fixme` until Agent 1's A1-T4 board route mounts `CanvasView`, then enabled.

@@ -1,7 +1,9 @@
 /**
- * PROPOSED plugin API, view half (A2-T3). Not exported from `@cat/canvas-engine/view` until the
- * Lead Architect approves `docs/modules/canvas-engine/plugin-api.md`. Agents 4, 5 and 6 must not
- * build on these types before then.
+ * Plugin API, view half (A2-T3). Approved 2026-12-06 (`docs/modules/canvas-engine/plugin-api.md`).
+ * Not exported until the implementation PR; Agents 4, 5 and 6 build on it only after that merges.
+ *
+ * Untrusted content (§1.6): `data`, document text and AI proposals never reach an HTML sink. Text
+ * goes through `RenderContext.text` or `textContent`; asset URLs come only from `asset(assetId)`.
  *
  * No type here exposes PixiJS (P4): plugins draw through `RenderContext` and mount DOM or their
  * own WebGL canvas through `OverlayHost`, so ADR-004 can change the renderer without breaking them.
@@ -128,7 +130,7 @@ export interface RenderContext {
   ): void;
   rect(box: Box, style: PathStyle & { readonly radius?: number }): void;
   ellipse(center: Vec2, radii: Vec2, style: PathStyle): void;
-  /** One line of text laid out with the engine's text layout, so it matches text elements. */
+  /** One line of plain text (markup is drawn literally), laid out like text elements. */
   text(value: string, at: Vec2, style: TextStyle): void;
   /** Draws a bitmap stretched to `box`. */
   bitmap(source: BitmapSource, box: Box, options?: { readonly smoothing?: boolean }): void;
@@ -173,6 +175,12 @@ export interface OverlayHost {
   createWorldLayer(options: WorldLayerOptions): WorldLayer;
   /** Shows the operations as a translucent ghost over the page without changing the document. */
   previewOperations(pageId: PageId, operations: readonly ElementOperation[]): () => void;
+  /**
+   * URL of an uploaded asset through the canvas's `resolveAsset`; `null` when missing. The only
+   * way an overlay gets a URL for document content (§1.6). In development builds world layers
+   * reject loading attributes (`src`, `href`, …) whose URL did not come from here.
+   */
+  asset(assetId: string): Promise<string | null>;
   /** Gives keyboard focus back to the canvas, such as on Esc in an overlay. */
   focusCanvas(): void;
 }

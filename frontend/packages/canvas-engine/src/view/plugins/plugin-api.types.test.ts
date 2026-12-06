@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Compile-time check of the PROPOSED plugin API (plugin-api.md). A sample plugin with one custom
+ * Compile-time check of the approved, not yet exported plugin API (plugin-api.md). A sample plugin with one custom
  * element and one tool is written against the proposed types only, using public engine features
  * (`EngineCommands`, `indicesOnTop`). The runtime contract test (registration, rendering, undo)
  * follows in the implementation PR, after approval.
@@ -107,7 +107,7 @@ const plugin: CanvasPlugin = {
   ],
 };
 
-describe('proposed plugin API (types only)', () => {
+describe('plugin API (types only, not yet exported)', () => {
   it('a sample plugin with one element and one tool type-checks against public types', () => {
     expect(plugin.elementTypes?.map((d) => d.customType)).toEqual(['sample/dial']);
     expect(dial.dataSchema.safeParse({ value: 3, max: 10 }).success).toBe(true);

@@ -1,7 +1,6 @@
 /**
- * PROPOSED plugin API, core half (A2-T3). Not exported from the package entry until the Lead
- * Architect approves `docs/modules/canvas-engine/plugin-api.md`. Agents 4, 5 and 6 must not build
- * on these types before then. DOM-free: the renderer and overlay half is in
+ * Plugin API, core half (A2-T3). Approved 2026-12-06 (`docs/modules/canvas-engine/plugin-api.md`).
+ * Not exported until the implementation PR; Agents 4, 5 and 6 build on it only after that merges. DOM-free: the renderer and overlay half is in
  * `src/view/plugins/plugin-api.ts`.
  */
 import type { Box, Vec2 } from '../math/geometry';
@@ -102,6 +101,7 @@ export interface SnapInfo {
 /**
  * One operation of a batch. Same shape as Agent 6's `ProposalOperation`. An update `patch` is a
  * shallow merge; `null` removes an optional field; `id`, `type` and `pageId` cannot change.
+ * Untrusted input (plugin-api.md §1.6): operations may come from an AI proposal.
  */
 export type ElementOperation =
   | { readonly op: 'insert'; readonly element: Element }
@@ -129,7 +129,9 @@ export interface ApplyOperationsResult {
  * `applyOperations` runs every operation in **one** transaction (one undo step). Inserts are
  * re-keyed above the page's current top element, keeping their relative order; inserted groups
  * keep their members contiguous. Canvas invariants, including invariant 2, are checked on the
- * result, and a failing batch throws `CommandError` and changes nothing.
+ * result. Bounded (plugin-api.md §7): an operation on another page, a patch setting `pageId`, or a
+ * result beyond `LIMITS` (elements per page, document size) fails the batch. A failing batch
+ * throws `CommandError` and changes nothing.
  */
 export interface EngineOperationsApi {
   applyOperations(
