@@ -228,6 +228,8 @@ Not in A2-T2 (by scope): the plugin `RenderContext` and plugin overlay host (A2-
 
 ## 13. Plugin integration requirements (input to A2-T3; the API itself needs Architect approval)
 
+> **Superseded by `plugin-api.md` (A2-T3, approved 2026-12-06).** It answers P1–P6 below (its §11, D3–D8) and the CR-A6-3 requirements (its §7). This section is kept as the record of the inputs.
+
 > **Not finalised.** Nothing in this section is a cross-package interface. The draft `Tool`, `ToolContext` and `CustomGeometry` types are package-internal. Questions P1–P6 are documented for Architect review, and Agent 2 will not decide them independently. Approved requirements that the A2-T3 specification must satisfy: **CR-A6-3** (AI proposal ghost overlay; apply as one transaction with indices re-keyed above the page's top element; select the inserted elements; transactions enforce invariant 2). The current `EngineCommands.transaction` already rejects dangling `groupId` references and removes emptied groups.
 
 What the core already provides for plugins:
