@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stroke, testGeometry, uid } from '../test-support/fixtures';
 import type { ToolPreview } from '../tools/tool';
-import { InkLayer, inkTransform, type InkContext } from './ink-layer';
+import { INK_WARM_FRAMES, InkLayer, inkTransform, type InkContext } from './ink-layer';
 import { PixiRenderer } from './pixi-renderer';
 
 function fakeContext(desynchronized = true) {
@@ -63,26 +63,41 @@ describe('InkLayer (live ink on a low-latency 2D canvas)', () => {
     expect(calls).toEqual([]); // nothing drawn, nothing to clear
   });
 
-  it('shows a warm-up pixel after resize and keeps it until real ink replaces it', () => {
+  it('warms up for INK_WARM_FRAMES consecutive frames after resize, alternating the pixel', () => {
     const { ctx, calls } = fakeContext();
     const layer = new InkLayer(document.createElement('canvas'), ctx);
-    expect(layer.warmedUp).toBe(false);
+    expect(layer.warming).toBe(false);
     layer.resize({ width: 200, height: 100, resolution: 1, dpr: 1 });
-    expect(calls).toEqual(['T 1,0,0,1,0,0', 'R 0,0,1,1']);
-    expect(ctx.fillStyle).toBe('rgba(0, 0, 0, 0.004)');
+    // The first update happens in resize; the renderer drives the rest, one per frame.
+    expect(calls).toEqual(['T 1,0,0,1,0,0', 'clear', 'R 0,0,1,1']);
+    const styles = [ctx.fillStyle];
+    while (layer.warming) {
+      layer.warmStep();
+      styles.push(ctx.fillStyle);
+    }
+    expect(styles).toHaveLength(INK_WARM_FRAMES);
+    expect(new Set(styles)).toEqual(new Set(['rgba(0, 0, 0, 0.004)', 'rgba(0, 0, 0, 0.008)']));
+    expect(styles[0]).not.toBe(styles[1]); // the content changes every frame
     expect(layer.warmedUp).toBe(true);
 
-    // Clearing with no ink (preview ended, viewport change) keeps the pixel on screen.
+    // Clearing with no ink keeps the pixel; extra steps do nothing.
     calls.length = 0;
     layer.draw(null, { color: '#000000', opacity: 1 }, { x: 0, y: 0, zoom: 1 }, 1);
+    layer.warmStep();
     expect(calls).toEqual([]);
-    expect(layer.warmedUp).toBe(true);
+  });
 
-    // The first real ink clears it; a later resize shows it again.
+  it('ends the warm-up when real ink is drawn, and restarts it on resize', () => {
+    const { ctx } = fakeContext();
+    const layer = new InkLayer(document.createElement('canvas'), ctx);
+    layer.resize({ width: 200, height: 100, resolution: 1, dpr: 1 });
+    layer.warmStep();
+    expect(layer.warming).toBe(true);
     layer.draw([0, 0, 1, 0, 1, 1], { color: '#000000', opacity: 1 }, { x: 0, y: 0, zoom: 1 }, 1);
+    expect(layer.warming).toBe(false);
     expect(layer.warmedUp).toBe(false);
     layer.resize({ width: 300, height: 100, resolution: 1, dpr: 1 });
-    expect(layer.warmedUp).toBe(true);
+    expect(layer.warming).toBe(true);
   });
 
   it('reports whether the browser granted the desynchronized context', () => {

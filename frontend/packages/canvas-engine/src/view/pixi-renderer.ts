@@ -249,7 +249,7 @@ export class PixiRenderer implements Renderer {
   }
 
   renderFrame(): FrameResult {
-    const result = { scene: false, overlay: false, ink: false };
+    const result: FrameResult = { scene: false, overlay: false, ink: false };
     if (!this.mounted || this.destroyed) return result;
     if (this.sceneDirty) {
       this.drawScene();
@@ -272,6 +272,11 @@ export class PixiRenderer implements Renderer {
       }
       this.inkDirty = false;
       result.ink = true;
+    }
+    if (this.ink?.warming) {
+      this.ink.warmStep();
+      result.ink = true;
+      result.again = this.ink.warming;
     }
     return result;
   }
