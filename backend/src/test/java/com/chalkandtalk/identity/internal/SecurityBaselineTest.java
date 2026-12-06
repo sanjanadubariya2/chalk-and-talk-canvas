@@ -37,7 +37,8 @@ class SecurityBaselineTest {
             "/actuator/health",
             "/actuator/info",
             "/api/v1/system/capabilities",
-            "/api/v1/auth/csrf");
+            "/api/v1/auth/csrf",
+            "/api/v1/shared/**"); // view links, sharing section 4
     assertThat(SecurityConfiguration.PUBLIC_POST_PATHS)
         .containsExactlyInAnyOrder("/api/v1/auth/register", "/api/v1/auth/login");
   }

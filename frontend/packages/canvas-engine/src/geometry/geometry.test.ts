@@ -166,15 +166,33 @@ describe('hit testing', () => {
       data: {},
     };
     expect(hitTestElement(c, { x: 2, y: 2 }, 0, g)).toBe(true);
+    // Plugins get the point relative to the element's x, y (plugin-api.md §4.1).
+    const moved = { ...c, x: 200, y: 100 };
     const ctx: GeometryContext = {
       ...g,
-      customGeometry: (t) =>
-        t === 'test/circle'
-          ? { hitTest: (_el, p) => Math.hypot(p.x - 50, p.y - 50) <= 50 }
-          : undefined,
+      customElement: (el) =>
+        el.customType === 'test/circle'
+          ? { model: { hitTest: (_el, p) => Math.hypot(p.x - 50, p.y - 50) <= 50 }, element: el }
+          : null,
     };
-    expect(hitTestElement(c, { x: 2, y: 2 }, 0, ctx)).toBe(false);
-    expect(hitTestElement(c, { x: 50, y: 50 }, 0, ctx)).toBe(true);
+    expect(hitTestElement(moved, { x: 202, y: 102 }, 0, ctx)).toBe(false);
+    expect(hitTestElement(moved, { x: 250, y: 150 }, 0, ctx)).toBe(true);
+    // A throwing plugin falls back to the box instead of breaking hit-testing.
+    const throwing: GeometryContext = {
+      ...g,
+      customElement: (el) => ({
+        model: {
+          hitTest: () => {
+            throw new Error('plugin bug');
+          },
+          getBounds: () => {
+            throw new Error('plugin bug');
+          },
+        },
+        element: el,
+      }),
+    };
+    expect(hitTestElement(moved, { x: 202, y: 102 }, 0, throwing)).toBe(true);
   });
 
   it('picks the top-most element by fractional index and skips locked ones', () => {

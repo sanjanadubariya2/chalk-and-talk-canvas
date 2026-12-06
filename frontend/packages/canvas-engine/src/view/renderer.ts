@@ -1,10 +1,12 @@
 import type { GeometryContext } from '../geometry/element-geometry';
 import type { Box } from '../math/geometry';
-import type { CanvasDocument, ElementId, PageId, TextElement } from '../model/types';
+import type { CanvasDocument, CustomElement, ElementId, PageId, TextElement } from '../model/types';
+import type { CustomStatus } from '../plugins/custom-elements';
 import type { SelectionFrame } from '../selection/transform';
 import type { ChangeSet } from '../store/patches';
 import type { ToolPreview } from '../tools/tool';
 import type { Viewport } from '../viewport/viewport';
+import type { CustomElementDefinition } from './plugins/plugin-api';
 import type { TextLayout } from './text-layout';
 
 /** CSS size of the view plus the backing resolution chosen by `backingResolution`. */
@@ -17,7 +19,10 @@ export interface RenderSize {
   dpr: number;
 }
 
-/** Resolves a backend image asset id to a URL the browser can load (A1-T4 provides it). */
+/**
+ * Resolves a backend asset id to a URL the browser can load (A1-T4 provides it). The engine
+ * accepts only same-origin content-route URLs for that asset (`checkAssetUrl`).
+ */
 export type AssetResolver = (assetId: string) => Promise<string | null>;
 
 export interface RendererOptions {
@@ -26,6 +31,12 @@ export interface RendererOptions {
   /** Viewport culling through the engine's spatial index (engine-architecture §12). */
   queryVisible(pageId: PageId, box: Box): ElementId[];
   resolveAsset?: AssetResolver;
+  /** Plugin element definitions (`createPluginRegistry`, plugin-api.md §3). */
+  plugins?: { elementType(customType: string): CustomElementDefinition | undefined };
+  /** How the engine shows a custom element (`EngineCore.customStatus`). */
+  customStatus?: (el: CustomElement) => CustomStatus;
+  /** Page origin for the asset URL check (`checkAssetUrl`). Default `location.origin`. */
+  origin?: string;
 }
 
 /** What `renderFrame` drew. The binding uses it for metrics; tests use it to check layering. */
@@ -58,5 +69,9 @@ export interface Renderer {
   setSelection(frame: SelectionFrame | null): void;
   /** Draw whatever is dirty. Called from the binding's single rAF loop. */
   renderFrame(): FrameResult;
+  /** Called when async work (an asset load, a plugin's `invalidate`) needs another frame. */
+  setFrameRequester?(request: () => void): void;
+  /** Plugin registrations changed: redraw every custom element. */
+  refreshCustom?(): void;
   destroy(): void;
 }

@@ -8,6 +8,9 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import catBoundaries from './tooling/eslint/cat-boundaries.js';
 
+const HTML_SINK_HINT =
+  'Render text, DOM nodes or React elements instead; ask Agent 1 for a sanitised helper in @cat/ui if HTML is unavoidable.';
+
 // ADR-011: Radix is an implementation detail of @cat/ui. Shared by every no-restricted-imports
 // block below, because a later flat-config block replaces the rule's options rather than merging them.
 const RADIX_ONLY_IN_UI = {
@@ -91,6 +94,58 @@ export default tseslint.config(
                 'The canvas-engine core must not import the view layer (CR-A2-4). The view depends on the core, never the reverse.',
             },
           ],
+        },
+      ],
+    },
+  },
+  {
+    // CR-A2-6: feature packages render untrusted content (documents, AI output, plugin data), so
+    // they never write HTML strings into the DOM. Separate rules from the restricted-import blocks
+    // above, so those keep their options.
+    files: [
+      'packages/canvas-engine/src/**/*.{js,mjs,cjs,ts,tsx}',
+      'packages/teaching-tools/src/**/*.{js,mjs,cjs,ts,tsx}',
+      'packages/curriculum/src/**/*.{js,mjs,cjs,ts,tsx}',
+      'packages/ai-assistant/src/**/*.{js,mjs,cjs,ts,tsx}',
+    ],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        ...[
+          'innerHTML',
+          'outerHTML',
+          'insertAdjacentHTML',
+          'createContextualFragment',
+          'srcdoc',
+        ].map((property) => ({
+          property,
+          message: `${property} is an HTML sink (CR-A2-6). ${HTML_SINK_HINT}`,
+        })),
+        ...['write', 'writeln'].map((property) => ({
+          object: 'document',
+          property,
+          message: `document.${property} is an HTML sink (CR-A2-6). ${HTML_SINK_HINT}`,
+        })),
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message: `dangerouslySetInnerHTML is an HTML sink (CR-A2-6). ${HTML_SINK_HINT}`,
+        },
+        {
+          selector: 'JSXAttribute[name.name=/^srcdoc$/i]',
+          message: `srcDoc is an HTML sink (CR-A2-6). ${HTML_SINK_HINT}`,
+        },
+        {
+          selector:
+            "NewExpression[callee.name='DOMParser'], NewExpression[callee.property.name='DOMParser']",
+          message: `DOMParser parses HTML strings (CR-A2-6). ${HTML_SINK_HINT}`,
+        },
+        {
+          selector:
+            "CallExpression[callee.property.name='setAttribute'][arguments.0.value=/^srcdoc$/i]",
+          message: `srcdoc is an HTML sink (CR-A2-6). ${HTML_SINK_HINT}`,
         },
       ],
     },

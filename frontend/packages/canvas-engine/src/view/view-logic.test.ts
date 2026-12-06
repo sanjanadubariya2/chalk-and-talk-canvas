@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { line, stroke, text, uid } from '../test-support/fixtures';
 import { luminance, MAX_PATTERN_PRIMITIVES, patternColor, patternGeometry } from './background';
-import { dashPattern, dashPolyline } from './dash';
+import { dashPattern, dashPolyline, MAX_DASHES } from './dash';
 import { measureLabel } from './line-label';
 import { backingResolution, DEFAULT_MAX_BACKING_PIXELS, MIN_RESOLUTION } from './resolution';
 import { strokeOutline } from './stroke-outline';
@@ -95,6 +95,48 @@ describe('dashes', () => {
   it('handles degenerate input', () => {
     expect(dashPolyline([{ x: 0, y: 0 }], [4, 2])).toEqual([]);
     expect(dashPolyline([], [4, 2])).toEqual([]);
+  });
+
+  it('takes explicit [on, off, …] patterns (plugin RenderContext); odd lengths repeat as in SVG', () => {
+    const line = [
+      { x: 0, y: 0 },
+      { x: 30, y: 0 },
+    ];
+    const starts = (runs: { x: number }[][]) => runs.map((r) => [r[0]?.x, r.at(-1)?.x]);
+    expect(starts(dashPolyline(line, [5, 1, 2, 2]))).toEqual([
+      [0, 5],
+      [6, 8],
+      [10, 15],
+      [16, 18],
+      [20, 25],
+      [26, 28],
+    ]);
+    // [3] repeats to [3, 3].
+    expect(starts(dashPolyline(line, [3]))).toEqual([
+      [0, 3],
+      [6, 9],
+      [12, 15],
+      [18, 21],
+      [24, 27],
+    ]);
+    // A pattern that starts with a zero-length dash starts with the gap.
+    expect(starts(dashPolyline(line, [0, 10, 10, 0]))[0]).toEqual([10, 20]);
+  });
+
+  it('draws invalid or excessive patterns solid instead of failing (untrusted input)', () => {
+    const line = [
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+    ];
+    for (const bad of [[], [-1, 2], [Number.NaN, 2], [0, 0], [0, 5], [Infinity, 1]]) {
+      expect(dashPolyline(line, bad), String(bad)).toEqual([line]);
+    }
+    const long = [
+      { x: 0, y: 0 },
+      { x: 1e6, y: 0 },
+    ];
+    expect(dashPolyline(long, [0.01, 0.01])).toEqual([long]);
+    expect(dashPolyline(long, [100, 100]).length).toBeLessThanOrEqual(MAX_DASHES);
   });
 });
 

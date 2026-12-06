@@ -6,6 +6,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -78,6 +79,26 @@ class AssetStore {
         .param("ownerId", ownerId)
         .query(AssetStore::map)
         .optional();
+  }
+
+  /**
+   * The source owner's live assets among {@code ids}, with a share lock on each row (taken in ID
+   * order) held until the transaction ends. A concurrent delete waits; an already-deleted row is
+   * not returned.
+   */
+  List<AssetView> findOwnedForShare(Collection<UUID> ids, UUID ownerId) {
+    if (ids.isEmpty()) {
+      return List.of();
+    }
+    return jdbc.sql(
+            "SELECT "
+                + COLUMNS
+                + " FROM asset WHERE id IN (:ids) AND owner_id = :ownerId AND status <> 'DELETED'"
+                + " ORDER BY id FOR SHARE")
+        .param("ids", ids)
+        .param("ownerId", ownerId)
+        .query(AssetStore::map)
+        .list();
   }
 
   /** A transaction-scoped advisory lock on {@code storageKey}. Must run inside a transaction. */

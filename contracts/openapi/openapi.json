@@ -131,6 +131,59 @@
         "required" : [ "title" ],
         "type" : "object"
       },
+      "CreateShareLinkRequest" : {
+        "properties" : {
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "CreatedShareLinkResponse" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastAccessedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "revokedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "enum" : [ "ACTIVE", "EXPIRED", "REVOKED" ],
+            "type" : "string"
+          },
+          "url" : {
+            "description" : "<origin>/s/<token>. Returned once; it cannot be shown again.",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "DuplicateBoardRequest" : {
+        "properties" : {
+          "title" : {
+            "maxLength" : 200,
+            "minLength" : 1,
+            "pattern" : "(?s).*\\S.*",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Features" : {
         "properties" : {
           "ai" : {
@@ -207,6 +260,29 @@
         },
         "type" : "object"
       },
+      "PageResponseRevisionSummaryResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RevisionSummaryResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "RegisterRequest" : {
         "properties" : {
           "displayName" : {
@@ -229,11 +305,78 @@
         "required" : [ "displayName", "email", "password" ],
         "type" : "object"
       },
+      "RestoreRevisionResponse" : {
+        "properties" : {
+          "revision" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "RevisionSummaryResponse" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "revision" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "SaveDocumentResponse" : {
         "properties" : {
           "revision" : {
             "format" : "int64",
             "type" : "integer"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ShareLinkResponse" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastAccessedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "revokedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "enum" : [ "ACTIVE", "EXPIRED", "REVOKED" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SharedBoardResponse" : {
+        "properties" : {
+          "revision" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
           },
           "updatedAt" : {
             "format" : "date-time",
@@ -363,7 +506,7 @@
         "tags" : [ "Assets" ]
       },
       "get" : {
-        "operationId" : "get_2",
+        "operationId" : "get_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -775,6 +918,405 @@
         },
         "summary" : "Save the canvas document",
         "tags" : [ "Boards" ]
+      }
+    },
+    "/api/v1/boards/{id}/duplicate" : {
+      "post" : {
+        "description" : "Copies the current document into a new board at revision 1. Referenced assets get new asset rows that share the stored bytes. The title defaults to \"Copy of <title>\".",
+        "operationId" : "duplicate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DuplicateBoardRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BoardResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Duplicate a board",
+        "tags" : [ "Boards" ]
+      }
+    },
+    "/api/v1/boards/{id}/revisions" : {
+      "get" : {
+        "operationId" : "list_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "maximum" : 1000000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseRevisionSummaryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List the board's revision snapshots, newest first",
+        "tags" : [ "Boards" ]
+      }
+    },
+    "/api/v1/boards/{id}/revisions/{rev}" : {
+      "get" : {
+        "operationId" : "get_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "rev",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "description" : "CanvasDocument v1",
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "CanvasDocument v1"
+          }
+        },
+        "summary" : "Get the CanvasDocument of a snapshotted revision",
+        "tags" : [ "Boards" ]
+      }
+    },
+    "/api/v1/boards/{id}/revisions/{rev}/restore" : {
+      "post" : {
+        "description" : "Saves the snapshot as a new current revision (returned, also as the ETag). The document it replaces is snapshotted first.",
+        "operationId" : "restore",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "rev",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestoreRevisionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Restore a snapshotted revision",
+        "tags" : [ "Boards" ]
+      }
+    },
+    "/api/v1/boards/{id}/share-links" : {
+      "delete" : {
+        "operationId" : "revokeAll",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Revoked"
+          }
+        },
+        "summary" : "Revoke every active view link of the board",
+        "tags" : [ "Sharing" ]
+      },
+      "get" : {
+        "operationId" : "list_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ShareLinkResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List the board's view links, newest first (no tokens or URLs)",
+        "tags" : [ "Sharing" ]
+      },
+      "post" : {
+        "description" : "The url (with its token) is returned once and never again. At most 20 active links per board (409 reason SHARE_LINK_LIMIT). expiresAt, if set, must be in the future and at most 365 days ahead.",
+        "operationId" : "create_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateShareLinkRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedShareLinkResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Create a view link",
+        "tags" : [ "Sharing" ]
+      }
+    },
+    "/api/v1/boards/{id}/share-links/{linkId}" : {
+      "delete" : {
+        "operationId" : "revoke",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "linkId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Revoked"
+          }
+        },
+        "summary" : "Revoke a view link (a no-op if already revoked)",
+        "tags" : [ "Sharing" ]
+      }
+    },
+    "/api/v1/shared/{token}" : {
+      "get" : {
+        "operationId" : "view",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SharedBoardResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The shared board's title, revision and updatedAt (public)",
+        "tags" : [ "Sharing" ]
+      }
+    },
+    "/api/v1/shared/{token}/assets/{assetId}/content" : {
+      "get" : {
+        "description" : "Supports a single Range, If-Range and If-None-Match. Otherwise 404.",
+        "operationId" : "assetContent",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "assetId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/octet-stream" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "The content"
+          }
+        },
+        "summary" : "Stream an asset the shared board's current document references (public)",
+        "tags" : [ "Sharing" ]
+      }
+    },
+    "/api/v1/shared/{token}/copy" : {
+      "post" : {
+        "description" : "Authenticated and CSRF-protected. Title \"Copy of <title>\"; referenced assets get new rows owned by the caller that share the stored bytes. 10 copies per hour.",
+        "operationId" : "copy",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BoardResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Copy the shared board into the caller's boards",
+        "tags" : [ "Sharing" ]
+      }
+    },
+    "/api/v1/shared/{token}/document" : {
+      "get" : {
+        "operationId" : "document",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "description" : "CanvasDocument v1",
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "CanvasDocument v1 with ETag: \"<revision>\""
+          }
+        },
+        "summary" : "The shared board's current CanvasDocument, read-only (public)",
+        "tags" : [ "Sharing" ]
       }
     },
     "/api/v1/system/capabilities" : {

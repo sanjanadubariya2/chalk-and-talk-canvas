@@ -17,6 +17,8 @@ import type {
   StrokeElement,
   TextElement,
 } from '../model/types';
+import type { CustomElementModel } from '../plugins/plugin-api';
+import { guarded } from '../util/guarded';
 import { must } from '../util/must';
 
 /**
@@ -26,24 +28,20 @@ import { must } from '../util/must';
  */
 export type TextMeasurer = (el: TextElement) => { width: number; height: number };
 
-/**
- * Geometry a plugin contributes for its custom element type. This is the geometry subset of
- * `CustomElementDefinition` (module-boundaries §3.1). The plugin API itself is defined in A2-T3
- * and needs Architect approval; this internal shape is what the engine consumes.
- *
- * `getBounds` returns the element's UNROTATED local box in world coordinates, consistent with
- * `x/y/width/height`. Open question for the plugin API review: whether plugins may return
- * bounds larger than width/height, e.g. for labels that overflow.
- */
-export interface CustomGeometry {
-  getBounds?(el: CustomElement): Box;
-  /** `point` is in the element's unrotated local frame, in world units. */
-  hitTest?(el: CustomElement, point: Vec2, tolerance: number): boolean;
+/** A custom element the engine can hand to its plugin, with the plugin's geometry. */
+export interface ResolvedCustom {
+  model: Pick<CustomElementModel, 'getBounds' | 'hitTest'>;
+  /** The element as the plugin sees it: current `customVersion`, parsed `data`. */
+  element: CustomElement;
 }
 
 export interface GeometryContext {
   measureText: TextMeasurer;
-  customGeometry?: (customType: string) => CustomGeometry | undefined;
+  /**
+   * Plugin geometry for a custom element, or null when it is shown as a placeholder (unknown,
+   * newer or invalid; plugin-api.md §4). Supplied by `EngineCore`.
+   */
+  customElement?: (el: CustomElement) => ResolvedCustom | null;
 }
 
 /** Points stored flattened as [x,y,p,...] (stroke) or [x,y,...] (line), relative to (x,y). */
@@ -314,7 +312,8 @@ export function localBox(el: Element, ctx: GeometryContext): Box | null {
     case 'image':
       return { x: el.x, y: el.y, width: el.width, height: el.height };
     case 'custom': {
-      const custom = ctx.customGeometry?.(el.customType)?.getBounds?.(el);
+      const r = ctx.customElement?.(el);
+      const custom = r?.model.getBounds ? guarded(() => r.model.getBounds?.(r.element)) : undefined;
       return custom ?? { x: el.x, y: el.y, width: el.width, height: el.height };
     }
     case 'text': {

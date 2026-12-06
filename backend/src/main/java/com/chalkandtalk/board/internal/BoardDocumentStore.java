@@ -106,6 +106,50 @@ class BoardDocumentStore {
         .optional();
   }
 
+  /**
+   * Locks the owner's live board document until the transaction ends.
+   *
+   * @return its current revision, or empty if there is no such board
+   */
+  Optional<Long> lockCurrent(UUID boardId, UUID ownerId) {
+    return jdbc.sql(
+            "SELECT d.revision FROM board_document d WHERE d.board_id = :boardId AND "
+                + OWNED_LIVE_BOARD
+                + " FOR UPDATE OF d")
+        .param("boardId", boardId)
+        .param("ownerId", ownerId)
+        .query(Long.class)
+        .optional();
+  }
+
+  /**
+   * Replaces the content unconditionally and increments the revision. Callers hold {@link
+   * #lockCurrent} (restore).
+   */
+  SavedRevision overwrite(
+      UUID boardId, int schemaVersion, String content, int contentBytes, UUID userId, Instant now) {
+    return jdbc.sql(
+            """
+            UPDATE board_document d
+               SET content = CAST(:content AS jsonb),
+                   revision = d.revision + 1,
+                   schema_version = :schemaVersion,
+                   content_bytes = :contentBytes,
+                   updated_at = :now,
+                   updated_by = :userId
+             WHERE d.board_id = :boardId
+            RETURNING d.revision, d.updated_at
+            """)
+        .param("content", content)
+        .param("schemaVersion", schemaVersion)
+        .param("contentBytes", contentBytes)
+        .param("now", utc(now))
+        .param("userId", userId)
+        .param("boardId", boardId)
+        .query((rs, row) -> new SavedRevision(rs.getLong("revision"), instant(rs, "updated_at")))
+        .single();
+  }
+
   /** The current revision of the owner's live board, if it exists. */
   Optional<Long> currentRevision(UUID boardId, UUID ownerId) {
     return jdbc.sql(

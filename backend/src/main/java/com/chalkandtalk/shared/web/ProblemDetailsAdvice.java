@@ -4,6 +4,7 @@ import com.chalkandtalk.shared.api.ApiException;
 import com.chalkandtalk.shared.api.ErrorCode;
 import com.chalkandtalk.shared.api.ProblemTypes;
 import com.chalkandtalk.shared.api.RequestIds;
+import com.chalkandtalk.shared.api.RequestPaths;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.util.List;
@@ -84,7 +85,10 @@ public class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
       DataIntegrityViolationException ex, HttpServletRequest request) {
     // Constraint details can reveal schema or other users' data, so they are only logged.
     log.warn(
-        "Data integrity violation for {} {}", request.getMethod(), request.getRequestURI(), ex);
+        "Data integrity violation for {} {}",
+        request.getMethod(),
+        RequestPaths.redact(request.getRequestURI()),
+        ex);
     ProblemDetail body =
         ProblemDetail.forStatusAndDetail(
             HttpStatus.CONFLICT, "The request conflicts with the current state of the data.");
@@ -137,7 +141,11 @@ public class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
 
   @ExceptionHandler(Exception.class)
   ResponseEntity<Object> handleUnexpected(Exception ex, HttpServletRequest request) {
-    log.error("Unhandled exception for {} {}", request.getMethod(), request.getRequestURI(), ex);
+    log.error(
+        "Unhandled exception for {} {}",
+        request.getMethod(),
+        RequestPaths.redact(request.getRequestURI()),
+        ex);
     ProblemDetail body =
         ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, GENERIC_500_DETAIL);
     return respond(body, ErrorCode.INTERNAL_ERROR, request);
@@ -192,9 +200,13 @@ public class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
   private static ResponseEntity<Object> respond(
       ProblemDetail body, @Nullable ErrorCode code, HttpServletRequest request) {
     enrich(body, code, request);
-    return ResponseEntity.status(body.getStatus())
-        .contentType(MediaType.APPLICATION_PROBLEM_JSON)
-        .body(body);
+    ResponseEntity.BodyBuilder response = ResponseEntity.status(body.getStatus());
+    // CC-2: a 429 carries Retry-After alongside the retryAfterSeconds member.
+    if (body.getProperties() != null
+        && body.getProperties().get("retryAfterSeconds") instanceof Number seconds) {
+      response.header(HttpHeaders.RETRY_AFTER, String.valueOf(seconds.longValue()));
+    }
+    return response.contentType(MediaType.APPLICATION_PROBLEM_JSON).body(body);
   }
 
   private static void enrich(
@@ -205,7 +217,8 @@ public class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
       problem.setProperty(ProblemTypes.CODE, code.name());
     }
     if (problem.getInstance() == null) {
-      problem.setInstance(URI.create(request.getRequestURI()));
+      // Share-link tokens are secrets: never echoed (sharing section 7).
+      problem.setInstance(URI.create(RequestPaths.redact(request.getRequestURI())));
     }
     String requestId = RequestIds.current();
     if (requestId != null) {
