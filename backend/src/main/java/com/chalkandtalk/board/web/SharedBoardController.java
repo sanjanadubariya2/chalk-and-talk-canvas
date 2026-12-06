@@ -1,10 +1,11 @@
 package com.chalkandtalk.board.web;
 
 import com.chalkandtalk.asset.api.AssetContentStreamer;
+import com.chalkandtalk.board.api.BoardResponse;
+import com.chalkandtalk.board.internal.BoardResponses;
 import com.chalkandtalk.board.internal.BoardService.DocumentSnapshot;
 import com.chalkandtalk.board.internal.BoardView;
 import com.chalkandtalk.board.internal.ShareLinkService;
-import com.chalkandtalk.board.web.BoardDtos.BoardResponse;
 import com.chalkandtalk.board.web.ShareDtos.SharedBoardResponse;
 import com.chalkandtalk.identity.api.CurrentUser;
 import com.chalkandtalk.shared.api.ApiException;
@@ -113,6 +114,6 @@ class SharedBoardController {
   ResponseEntity<BoardResponse> copy(@PathVariable String token) {
     BoardView copy = shareLinks.copy(token, currentUser.requireId());
     return ResponseEntity.created(URI.create("/api/v1/boards/" + copy.id()))
-        .body(BoardResponse.of(copy));
+        .body(BoardResponses.of(copy));
   }
 }
