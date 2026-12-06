@@ -17,6 +17,9 @@ export default tseslint.config(
       'e2e/test-results/**',
       'e2e/playwright-report/**',
       'e2e/blob-report/**',
+      // Throwaway renderer benchmarks (A2-T1 spike, CR-A2-3): not product code, never shipped.
+      // Matches .prettierignore.
+      'packages/*/spike/**',
     ],
   },
   {
@@ -35,6 +38,8 @@ export default tseslint.config(
     plugins: { 'cat-boundaries': catBoundaries },
     rules: {
       'cat-boundaries/imports': 'error',
+      // A1-T12: the design prototype under docs/ is a reference only, never imported.
+      'cat-boundaries/no-prototype': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
     },
   },
