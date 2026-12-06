@@ -50,7 +50,7 @@ export const BUILT_IN_HANDWRITING_FONTS: readonly HandwritingFont[] = Object.fre
     fallback: "'Comic Sans MS', 'Chalkboard SE', cursive",
     package: '@fontsource/playpen-sans',
     weight: 400,
-    scripts: Object.freeze(['Latn', 'Cyrl', 'Grek', 'Hebr', 'Thai']),
+    scripts: Object.freeze(['Latn', 'Cyrl', 'Grek']),
     description: 'Unjoined print handwriting',
   }),
   Object.freeze({

@@ -57,6 +57,19 @@ describe('built-in handwriting fonts (ADR-016)', () => {
     }
   });
 
+  it('declares only scripts that the bundled subsets cover', () => {
+    const subset: Record<string, string> = { Latn: 'latin', Cyrl: 'cyrillic', Grek: 'greek' };
+    for (const font of BUILT_IN_HANDWRITING_FONTS) {
+      const fontCss = readFileSync(require.resolve(`${font.package}/${font.weight}.css`), 'utf8');
+      for (const script of font.scripts) {
+        expect(subset[script], `no subset mapping for ${script}`).toBeDefined();
+        expect(fontCss, `${font.id} ${script}`).toContain(
+          `-${subset[script] ?? ''}-${font.weight}-`,
+        );
+      }
+    }
+  });
+
   it('builds a CSS font stack with fallbacks', () => {
     expect(handwritingFontStack(handwritingRegistry.resolve('cursive'))).toBe(
       "'Playwrite GB J', 'Segoe Script', 'Apple Chancery', cursive",
