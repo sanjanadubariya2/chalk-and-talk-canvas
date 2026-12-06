@@ -27,16 +27,18 @@ Nothing in this package has a UI yet, and `TOOL_CATALOGUE` marks every tool `ava
 - `docs/modules/teaching-tools/workspace-integration.md`: steps after A1-T1 merges
 - `docs/modules/teaching-tools/catalogue.md`: tool catalogue (draft, awaiting Architect review)
 
-## Commands (package-local, until A1-T1 adds the workspace)
+## Commands
+
+The package uses the canonical workspace toolchain (CR-A4-1); there is no package-local config or lockfile. Run the commands in CLAUDE.md §7 from `frontend/`:
 
 ```sh
-cd frontend/packages/teaching-tools
-npm install --no-package-lock   # temporary; the workspace will use pnpm
-npx vitest run                  # unit tests
-npx tsc --noEmit -p tsconfig.json
+corepack pnpm install
+corepack pnpm lint
+corepack pnpm typecheck                              # or: corepack pnpm --filter @cat/teaching-tools typecheck
+corepack pnpm test                                   # or: corepack pnpm exec vitest run packages/teaching-tools
 ```
 
-`package-lock.json` and `node_modules/` are git-ignored in this package so they cannot conflict with the pnpm workspace lockfile.
+`tsconfig.json` adds only `types: ["node"]` to the base, for the no-`eval` source scan in `evaluator.test.ts`. `src/test-support/` holds test-only helpers and is not exported.
 
 ## Conventions
 

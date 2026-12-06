@@ -1,6 +1,8 @@
 # Workspace integration checklist: @cat/teaching-tools (after A1-T1 merges)
 
-Owner: Agent 4. Tracks CR-001. Agent 4 does not modify Agent 1's workspace files. Steps marked **(A1)** are requests to Agent 1; everything else is inside `frontend/packages/teaching-tools/**`.
+Owner: Agent 4. Tracks CR-001 (now CR-A4-1).
+
+> **Status (Phase 1): done.** The package is on the canonical workspace: pnpm 11.28.10, TypeScript 6.0.3, Vitest 4.1.12, Vite 8.3.5, the shared ESLint flat config and Prettier. `vitest.config.ts`, the package `.gitignore` and the package-local devDependencies are gone; `tsconfig.json` extends the base and adds only `types: ["node"]`. Evidence: `reports/phase-1.md`. The table and steps below are kept as the record of the plan. Agent 4 does not modify Agent 1's workspace files. Steps marked **(A1)** are requests to Agent 1; everything else is inside `frontend/packages/teaching-tools/**`.
 
 ## Current standalone state
 
