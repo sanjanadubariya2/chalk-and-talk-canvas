@@ -227,6 +227,12 @@ export async function runA2T2(params: URLSearchParams, out: HTMLElement, stage: 
     onFrame: (r) => frames.push({ ...r, t: performance.now(), ms: lastRenderMs }),
   });
   await controller.start();
+  if (params.get('inklayer') === '0') {
+    // Diagnostic A/B only: drop the 2D desynchronized ink layer, so live ink uses the WebGL overlay.
+    const r = renderer as unknown as { ink: { canvas: HTMLCanvasElement } | null };
+    r.ink?.canvas.remove();
+    r.ink = null;
+  }
   // Spike-only profiling hook.
   (window as unknown as { __A2T2__: unknown }).__A2T2__ = { renderer, controller, engine, cameraAt };
   const flush = () => {
@@ -288,6 +294,7 @@ export async function runA2T2(params: URLSearchParams, out: HTMLElement, stage: 
     const inkDelayMs = Number(params.get('inkdelay') ?? 0);
     for (const t0 = performance.now(); performance.now() - t0 < inkDelayMs; ) await nextFrame();
     result.inkDelayMs = inkDelayMs;
+    const diag = params.get('diag') === '1' ? startInkDiagnostics(engine, renderer) : null;
     const rect = host.getBoundingClientRect();
     const stamps: number[] = [];
     const latencies: number[] = [];
@@ -317,7 +324,11 @@ export async function runA2T2(params: URLSearchParams, out: HTMLElement, stage: 
     };
     let i = 0;
     fire('pointerdown', 0, 1);
+    let lastTick = performance.now();
     const timer = setInterval(() => {
+      const tick = performance.now();
+      diag?.timerTick(lastTick, tick);
+      lastTick = tick;
       i++;
       // A new stroke every 400 samples, like the spike's bounded live stroke.
       if (i % 400 === 0) {
@@ -332,6 +343,7 @@ export async function runA2T2(params: URLSearchParams, out: HTMLElement, stage: 
     let lastT = await nextFrame();
     while (performance.now() - start < seconds * 1000) {
       const now = await nextFrame();
+      diag?.frame();
       deltas.push(now - lastT);
       lastT = now;
       for (; seen < frames.length; seen++) {
@@ -345,6 +357,7 @@ export async function runA2T2(params: URLSearchParams, out: HTMLElement, stage: 
           while (k < stamps.length && req(stamps[k]) <= f.t) k++;
           for (const ts of stamps.splice(0, k)) {
             latencies.push(f.t - ts);
+            diag?.latency(ts, f.t, f.scene);
             if (!f.scene) latenciesNoCommitFrame.push(f.t - ts);
           }
         }
@@ -371,6 +384,7 @@ export async function runA2T2(params: URLSearchParams, out: HTMLElement, stage: 
       },
       strokesCommitted: Object.keys(engine.doc.elements).length - strokeCount,
       inkLayer: renderer.inkLayerInfo(),
+      ...(diag ? { diagnostics: diag.finish(start) } : {}),
       note: 'Software proxy (synthetic pen events → after renderFrame in the consuming frame). Excludes compositor, display and digitiser latency.',
     };
   } else if (scenario === 'demo') {
@@ -391,6 +405,134 @@ export async function runA2T2(params: URLSearchParams, out: HTMLElement, stage: 
   (window as unknown as { __BENCH__: unknown }).__BENCH__ = result;
   out.textContent = JSON.stringify(result, null, 2);
   console.log('[bench]', JSON.stringify(result));
+}
+
+/**
+ * Stall diagnostics for the ink run (`&diag=1`; A2-T2 re-review follow-up). Records, with times
+ * relative to the start of inking:
+ *  - long tasks (`longtask`) and long animation frames (`long-animation-frame`, with script
+ *    attribution where Chrome provides it);
+ *  - every stroke commit, split into engine work (command, validation, store) and the renderer's
+ *    `applyChanges`, which runs inside the command through the store subscription;
+ *  - drops of `usedJSHeapSize` between frames, as a coarse GC signal (the value is quantised);
+ *  - gaps in the 4 ms input timer (main thread busy, events not generated);
+ *  - every event→frame latency over 50 ms, with the overlapping records above.
+ * Off by default: the criterion runs do not pay for it.
+ */
+function startInkDiagnostics(engine: EngineCore, renderer: PixiRenderer) {
+  // The mark anchors the relative times below in a Chrome trace (spike/scripts/trace-ink.mjs).
+  const t0 = performance.mark('a2t2:diag-start').startTime;
+  const rel = (t: number) => round(t - t0);
+  const longTasks: { start: number; ms: number; name: string }[] = [];
+  const loafs: {
+    start: number;
+    ms: number;
+    blockingMs: number;
+    /** From frame start to the rendering phase (rAF callbacks, then style, layout, paint). */
+    toRenderMs: number | null;
+    /** Style and layout, then everything after it until the frame ended (paint, commit, wait). */
+    styleLayoutToEndMs: number | null;
+    scripts: string[];
+  }[] = [];
+  const observers: PerformanceObserver[] = [];
+  const observe = (type: string, cb: (e: PerformanceEntry) => void) => {
+    if (!PerformanceObserver.supportedEntryTypes.includes(type)) return false;
+    const o = new PerformanceObserver((list) => list.getEntries().forEach(cb));
+    o.observe({ type, buffered: false });
+    observers.push(o);
+    return true;
+  };
+  const hasLongTask = observe('longtask', (e) =>
+    longTasks.push({ start: rel(e.startTime), ms: round(e.duration), name: e.name }),
+  );
+  const hasLoaf = observe('long-animation-frame', (e) => {
+    const f = e as PerformanceEntry & {
+      blockingDuration?: number;
+      renderStart?: number;
+      styleAndLayoutStart?: number;
+      scripts?: { invoker?: string; sourceFunctionName?: string; duration: number }[];
+    };
+    loafs.push({
+      start: rel(e.startTime),
+      ms: round(e.duration),
+      blockingMs: round(f.blockingDuration ?? 0),
+      toRenderMs: f.renderStart ? round(f.renderStart - e.startTime) : null,
+      styleLayoutToEndMs: f.styleAndLayoutStart ? round(e.startTime + e.duration - f.styleAndLayoutStart) : null,
+      scripts: (f.scripts ?? [])
+        .filter((x) => x.duration >= 5)
+        .map((x) => `${x.invoker ?? '?'}${x.sourceFunctionName ? ` ${x.sourceFunctionName}` : ''} ${round(x.duration)}ms`),
+    });
+  });
+
+  const commits: { start: number; totalMs: number; engineMs: number; applyChangesMs: number }[] = [];
+  let applyMs = 0;
+  const applyChanges = renderer.applyChanges.bind(renderer);
+  renderer.applyChanges = (doc, changes) => {
+    const c0 = performance.now();
+    applyChanges(doc, changes);
+    applyMs += performance.now() - c0;
+  };
+  const insert = engine.commands.insertElements.bind(engine.commands);
+  engine.commands.insertElements = ((...args: Parameters<typeof insert>) => {
+    applyMs = 0;
+    const c0 = performance.now();
+    const r = insert(...args);
+    const total = performance.now() - c0;
+    commits.push({ start: rel(c0), totalMs: round(total), engineMs: round(total - applyMs), applyChangesMs: round(applyMs) });
+    return r;
+  }) as typeof insert;
+
+  const heapDrops: { at: number; mb: number }[] = [];
+  let lastHeap = heapMB();
+  const timerGaps: { start: number; ms: number }[] = [];
+  const stalls: { event: number; frame: number; ms: number; commitFrame: boolean }[] = [];
+
+  return {
+    frame() {
+      const h = heapMB();
+      if (h !== null && lastHeap !== null && h < lastHeap - 1) {
+        heapDrops.push({ at: rel(performance.now()), mb: round(lastHeap - h) });
+      }
+      lastHeap = h;
+    },
+    timerTick(prev: number, now: number) {
+      if (now - prev > 30) timerGaps.push({ start: rel(prev), ms: round(now - prev) });
+    },
+    latency(event: number, frame: number, commitFrame: boolean) {
+      if (frame - event > 50) stalls.push({ event: rel(event), frame: rel(frame), ms: round(frame - event), commitFrame });
+    },
+    finish(inkStart: number) {
+      for (const o of observers) o.disconnect();
+      // Merge stalls that share a frame, and attach whatever overlaps them.
+      const byFrame = new Map<number, (typeof stalls)[number]>();
+      for (const s of stalls) {
+        const cur = byFrame.get(s.frame);
+        if (!cur || s.ms > cur.ms) byFrame.set(s.frame, s);
+      }
+      const overlaps = (a0: number, a1: number, b0: number, b1: number) => a0 <= b1 && b0 <= a1;
+      const stallDetail = [...byFrame.values()].map((s) => ({
+        ...s,
+        longTasks: longTasks.filter((l) => overlaps(l.start, l.start + l.ms, s.event, s.frame)),
+        longFrames: loafs.filter((l) => overlaps(l.start, l.start + l.ms, s.event, s.frame)),
+        commits: commits.filter((c) => overlaps(c.start, c.start + c.totalMs, s.event, s.frame)),
+        heapDrops: heapDrops.filter((h) => h.at >= s.event && h.at <= s.frame + 20),
+        timerGaps: timerGaps.filter((g) => overlaps(g.start, g.start + g.ms, s.event, s.frame)),
+      }));
+      return {
+        note: 'DIAGNOSTIC (&diag=1). Times in ms from diagnostics start; inking starts at inkStartAt.',
+        inkStartAt: rel(inkStart),
+        supported: { longtask: hasLongTask, longAnimationFrame: hasLoaf },
+        commits,
+        firstCommit: commits[0] ?? null,
+        laterCommitsTotalMs: { p50: pct(commits.slice(1).map((c) => c.totalMs), 50), max: pct(commits.slice(1).map((c) => c.totalMs), 100) },
+        longTasks,
+        longAnimationFrames: loafs.filter((l) => l.ms >= 50),
+        heapDrops,
+        timerGaps,
+        stallsOver50ms: stallDetail,
+      };
+    },
+  };
 }
 
 /**

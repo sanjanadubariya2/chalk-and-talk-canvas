@@ -52,17 +52,18 @@ Product scope: `../architecture/master-product-definition.md`. Task details: the
 | A1-T10 | External-service launchers with ADR-021 labels; command registry (no speech) | A1-T6 | 3 | Blocked |
 | A1-T11 | Improve visibility UI (prompt, preview, confirm, cancel) | A2-T5, A1-T2 | 3 | Blocked |
 | A1-T13 | Speech features (dictation, captions, voice commands) behind the `speech` flag, off by default | A1-T10; enabling needs AR-T11 approved | 4 | Blocked |
+| A1-T17 | **Device layout support (ADR-025):** a responsive shell for laptops, tablets (both orientations), panels at 1080p and 4K, and phones (reduced layout); `pointer: coarse` handling; a UI size setting; 44 px touch targets; no hover-only actions; and a Playwright viewport and touch-emulation matrix in CI (1366×768, 1920×1080, 2560×1440, 3840×2160, 1920×1080 at DPR 2, 1024×768 and 768×1024 touch, 390×844 touch). Emulation results are labelled as emulation. | A1-T5, A1-T6 | 3 | Blocked (Phase 2) |
 | A1-T9 | **Real interactive flat-panel validation** | A1-T6, A1-T4, A2-T2; **physical IFP hardware** | 3 to 5 | **Outstanding: hardware** |
 
 ### Agent 2: canvas engine
 
 | ID | Title | Depends on | Phase | Status |
 |---|---|---|---|---|
-| A2-T1 | Renderer spike, PixiJS vs Konva, including a low-end or IFP-class device | A1-T1 | 1 | In progress (bundle sizes measured; one preliminary run) |
+| A2-T1 | Renderer spike, PixiJS vs Konva, including a low-end or IFP-class device | A1-T1 | 1 | **D1 done** (2026-12-06; PixiJS recommended, see system-architecture §9.4). D2, memory and real-pen latency outstanding: no hardware. |
 | A2-core | Merge the renderer-independent core (CR-A2-1) | A1-T1, AR-T2 types | 1 | In review (committed `f99480a`) |
-| A2-T2 | Renderer behind the `Renderer` interface, `<CanvasView>`, React binding | ADR-004 decided | 2 | Blocked |
+| A2-T2 | Renderer behind the `Renderer` interface, `<CanvasView>`, React binding. Acceptance includes: the ADR-004 conditions (a dedicated live-ink layer, latency ≤ the Konva spike figure; zoom-aware text, crisp at 400 %); **ADR-025 input and resolution** (mouse, touch and pen via Pointer Events, pen pressure, two-finger pan and pinch zoom, palm rejection, `ResizeObserver` resize, DPR changes, a capped backing resolution on 4K); and spike rows re-measured at 1920×1080 and 3840×2160 | A2-core merged; ADR-004 recommendation (§9.4) | 2 | **Ready** (product owner approved start without hardware, 2026-12-06) |
 | A2-T4 | Persistence adapter interface, autosave, save-status model, `412` handling, IndexedDB recovery, migrations on load | A2-core, A3-T3 | 2 | Blocked |
-| A2-T3 | Core tools and plugin API: `RenderContext` drawing (dashed lines), world-space DOM/WebGL overlay host, CR-A6-3 requirements | A2-T2 | 3 | Blocked |
+| A2-T3 | Core tools and plugin API: `RenderContext` drawing (dashed lines), world-space DOM/WebGL overlay host, CR-A6-3 requirements. Also: touch-sized selection handles (ADR-025, 44 px hit area), the text-editor overlay, and `group` re-keying members contiguously at the top-most member's position, so no non-member paints between members (CR-A2-5 follow-up) | A2-T2 | 3 | Blocked |
 | A2-T5 | Background change and Improve visibility command (plan, preview overlay, one transaction) | A2-T2, A1-T2 mapping data | 3 | Blocked |
 | A2-T6 | Text rendering for `cursive` and `handwritingStyle`, plus the new core shape kinds | A2-T2, AR-T2 | 3 | Blocked |
 
@@ -116,6 +117,8 @@ Product scope: `../architecture/master-product-definition.md`. Task details: the
 | A6-T4 | End-to-end integration and E2E against the test-profile stub | A3-T7, A6-T3 | 4 | Blocked |
 
 ## Implementation sequence
+
+**Authorisation (product owner, 2026-12-06): Phases 2 to 5 are approved** ("finish all the phases"). Each phase still starts only when its entry condition is on `main`, and every merge still needs CI and Architect verification. Open decisions stay open and gate only the tasks that depend on them: ADR-009 provider selection and credentials (A3-T7, A6-T3, A6-T4), D1 scope of the 2026-12-06 additions, D2 interface languages and reviewers (A1-T15), AR-T11 speech privacy assessment (A1-T13 stays flag-off), and physical IFP hardware (A1-T9).
 
 Phases start when their entry condition is on `main`. Inside a phase, tasks without mutual dependencies run in parallel.
 

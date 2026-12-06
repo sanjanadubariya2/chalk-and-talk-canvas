@@ -37,7 +37,7 @@ Read before starting any work:
 | **Agent 5: Curriculum and documents** | `frontend/packages/curriculum/**` |
 | **Agent 6: AI frontend and AI contracts** | `frontend/packages/ai-assistant/**`, `docs/api-contracts/ai/**` (proposals only; they become binding after architect approval) |
 
-Each agent may also write `docs/modules/<own-area>/**` for its own module notes.
+Each agent may also write `docs/modules/<own-area>/**` for its own module notes, and its own E2E specs in `frontend/e2e/specs/<own-area>/**` (CR-A5-5). Agent 1 keeps the E2E harness, config, fixtures and `@cat/e2e` dependencies.
 
 **Rules:**
 1. Do not modify files outside your ownership. If you need a change elsewhere, write a change request in your PR description or in `docs/agent-tasks/change-requests.md` and name the owner. The Lead Architect approves cross-boundary edits.

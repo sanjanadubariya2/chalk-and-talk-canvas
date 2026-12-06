@@ -253,6 +253,55 @@ Fresh process per run, three runs per row, agent-reported on D1. Native rAF was 
 
 The renderer holds 60 Hz with 10,000 strokes at both sizes, with no frame over 33 ms and about 0.6 ms of render CPU per frame. These runs are capped by the 60 Hz panel, so unlike §6.3 they do not show fill-rate headroom above 60 fps. Setup (about 1.4–1.6 s) is building all elements once. The JS heap is about 185 MB without the engine. None of this changes the v1 5 MiB limit.
 
+### 6.9 Stall instrumentation (A2-T2 re-review follow-up, 2026-12-06)
+
+> **Agent-reported, D1, diagnostic only.** `&diag=1` on the ink bench records long tasks (`longtask`), long animation frames (`long-animation-frame`, with script attribution and render timing), every stroke commit split into engine work and the renderer's `applyChanges`, drops in `usedJSHeapSize` between frames (a coarse GC signal), gaps in the 4 ms input timer, and every event→frame latency over 50 ms with the records that overlap it. `&inklayer=0` (bench only) removes the 2D ink layer so live ink uses the WebGL overlay, for an A/B. None of this is on in the §6.2 criterion runs.
+
+Nine fresh-process runs. One was discarded because rAF ran at 1 Hz (throttled window). Runs 2–4 also took a screenshot right after navigation; the others did not.
+
+| Run | Ink layer | p50 / p95 / max ms | First commit ms (engine + `applyChanges`) | Later commits ms | Stalls > 50 ms                                    |
+| --- | --------- | ------------------ | ----------------------------------------- | ---------------- | ------------------------------------------------- |
+| 2   | 2D        | 8.6 / 16.2 / 37.3  | 7.4 (6.7 + 0.7)                           | 3.1–5.9          | none                                              |
+| 3   | 2D        | 8.5 / 16.2 / 31.9  | 8.2 (7.5 + 0.7)                           | 3.7–5.2          | none                                              |
+| 4   | 2D        | 8.8 / 16.7 / 313.6 | 6.7 (6.0 + 0.7)                           | 3.8–6.0          | **one, 313.6 ms**, 1.0 s into inking              |
+| 5   | 2D        | 8.2 / 16.1 / 31.7  | 6.7 (6.0 + 0.7)                           | 2.9–4.4          | none                                              |
+| 6   | 2D        | 8.3 / 16.0 / 30.2  | 6.6 (5.9 + 0.7)                           | 3.6–4.3          | none during ink; **one 323 ms frame just before** |
+| 7   | WebGL     | 9.4 / 16.4 / 35.7  | 7.9                                       | 3.6–5.2          | none                                              |
+| 8   | 2D        | 8.3 / 16.3 / 39.3  | 5.9                                       | 3.1–6.2          | none                                              |
+| 9   | WebGL     | 9.3 / 16.4 / 28.9  | 4.8                                       | 3.3–4.7          | none                                              |
+
+**What the stall is.** Both stalls have the same signature: one long animation frame (316.7 ms and 323 ms) with **0 ms blocking time and no script attribution**, where rendering started about 320 ms after the frame began. There was no long task, no stroke commit and no heap drop in the window, and the 4 ms input timer kept firing on time, so the page's main thread was idle. The delay is in Chrome's frame production outside the page's JavaScript (compositor, GPU process or display scheduling). This run cannot tell which one.
+
+**What it is not.** It is not GC: minor collections free about 24 MB every 2.3 s during inking in every run (about 10 MB/s allocated during inking; the allocation source was not profiled) and never coincide with a stall. It is not the commit path: commits never overlap a stall.
+
+**Not established.** The cause inside the browser. It happened in 2 of 8 valid runs, one of them before inking started. The ink-layer A/B (2 WebGL runs, no stall) is too small to rule the 2D desynchronized layer in or out. Runs 2–4 took a screenshot through the browser extension right after navigation, which may itself delay frames; the stall in run 4 is in one of those runs, but run 6's frame is not. A Chrome performance trace with the GPU and compositor tracks on a stalling run is the next step. It needs DevTools tracing, which this bench cannot drive. Real-panel and real-pen testing (ADR-004 condition 3) stays open.
+
+**Cold first commit.** With this instrumentation the first stroke commit takes 4.8–8.2 ms (about 6–7.5 ms engine work, 0.7 ms `applyChanges`), against 2.9–6.2 ms for later commits. The cost is in the engine (validation and patching code running for the first time), not the renderer. The earlier figure of about 24 ms came from a single in-page profile and is not reproduced here. The one-time setup frame before inking (about 600 ms: module evaluation, then building 5,000 elements in the first rAF) is load cost, not a commit.
+
+The 2D ink layer is about 1 ms better at p50 than the WebGL overlay in this sample (8.2–8.8 against 9.3–9.4 ms), consistent with §6.2.
+
+### 6.10 Chrome traces of the ink bench (Architect follow-up to §6.9, 2026-12-06)
+
+> **Agent-reported, D1, diagnostic only.** `spike/scripts/trace-ink.mjs` drives the ink bench (`&diag=1`) with Playwright. Each run launches its own headed Chrome (installed Chrome, one browser per run, no extension and no screenshots) and records a browser-wide CDP trace of every process. Categories: `devtools.timeline`, `disabled-by-default-devtools.timeline`, `disabled-by-default-devtools.timeline.frame`, `gpu`, `viz`, `cc`, `toplevel`, `blink.user_timing` and `v8`. A `performance.mark('a2t2:diag-start')` maps the page's stall times onto trace time. For each event→frame stall over 50 ms and each long animation frame of 100 ms or more, the script reports per-thread busy time (the union of top-level tasks), the events that overlap the window, and every event of 20 ms or more. Traces are 50–60 MB per run and are not committed (`spike/traces/`, gitignored).
+>
+> **Confounds.** Playwright starts each Chrome with an empty profile, so the GPU shader disk cache is cold on every run, and tracing adds overhead. Cold-start costs are therefore likely larger here than for a user with a warm cache. The trace is in the same process as the measurement, so latency figures in this section are not criterion figures (§6.2).
+
+Nine traced runs, all at native 60 Hz: five default (2D desynchronized ink layer) and four with `&inklayer=0` (live ink on the WebGL overlay).
+
+| Runs                  | p50 / p95 ms (range) | `DCompSurfaceImageBacking::Create` on the GPU main thread                                   | First-commit shader link (`GetProgramiv`) stall > 50 ms | Stall in the first 10 ms of inking |
+| --------------------- | -------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------- |
+| 2D ink layer (5)      | 8.5–9.6 / 16.1–19.9  | **3 of 5**: 57, 93 and 163 ms, causing stalls of 54, 107 and 195 ms, 0.09–0.3 s into inking | 2 of 5 (77 and 86 ms stalls; 29 ms link)                | 1 of 5                             |
+| WebGL overlay ink (4) | 9.8–10.5 / 16.6–17.1 | **0 of 4**                                                                                  | **4 of 4** (78–92 ms stalls; 20–43 ms link)             | 4 of 4 (56–87 ms)                  |
+
+**What the traces show.**
+
+1. **The idle-main-thread stall is the GPU process's main thread creating a DirectComposition surface.** `DCompSurfaceImageBacking::Create` blocks `CrGpuMain` for 57–163 ms. Every other frame waits behind it, while the renderer main thread is idle. That is the §6.9 signature: a long animation frame with no blocking script and a late render start. It appears only with the 2D desynchronized ink layer, which Chrome on Windows presents through a DirectComposition surface, and never in the four WebGL-overlay runs. It happens once, early in inking. The §6.2 pair-4 stall (166.8 ms) and the §6.9 run-4 stall (313.6 ms) were not traced, so it is likely, but not proven, that they are the same event.
+2. **Our code: the first stroke commit links a shader synchronously.** In the first scene redraw after a commit, PixiJS calls `GLES2Implementation::GetProgramiv` (20–43 ms), which waits for the GPU to link a program. The frame runs 60–90 ms. This is most of the "cold first commit" cost (§6.9 measured the command at about 7 ms). It occurred in all four WebGL-overlay runs, where the link at the commit took 36–43 ms; why it is more frequent there was not investigated.
+3. **Start of inking:** 25–40 ms of WebGL command-buffer flushes on `CrGpuMain` (cold GPU after loading 5,000 strokes) delay the first frames by 55–87 ms.
+4. **Not seen:** GC and the commit command itself never cause a stall over 50 ms in the traces.
+
+**Possible mitigations (not implemented; for the Architect).** (a) Warm up the ink canvas at mount, for example by drawing and clearing one transparent pixel during setup, so the DirectComposition surface is created during load rather than at the first stroke. (b) Pre-compile the scene's shaders at mount (draw one hidden committed-style element and one opacity-cached element once), so the first commit does not link a program. Both are renderer-internal and need a measurement before and after. The WebGL-overlay fallback avoids (1) but is about 1 ms worse at p50 (§6.9) and pays more in (2).
+
 ### 6.11 Load-time warm-up for the ink surface and WebGL pipelines (A2-T2 fix, 2026-12-06)
 
 > **Agent-reported, D1, Windows 11, installed Chrome.** The Architect approved two renderer-internal mitigations for the stalls found in the traces (§6.9 and §6.10 are in PR #5): (a) warm up the desynchronized ink canvas during load, and (b) pre-compile the scene's pipelines during load. Traces use `spike:trace` from PR #5 under the same conditions as §6.10. Each run uses a fresh headed Chrome with an **empty profile, so the GPU shader cache is cold, which is a confound**, and no extension. The "before" build is PR #5 (= #4 + diagnostics). The "after" build is this fix merged locally with #5. Both carry the same bench change (`&inkdelay`, below), so only the renderer differs.
@@ -300,3 +349,5 @@ Met in 2 of 3 pairs and on the median. Pair 1 missed on p95 with a 129.7 ms stal
 1. Program links at the first commit: **gone** (0 of 16 after runs, against 16 of 16 before). Root DComp surface creation during inking: **gone when there is idle time before the first stroke** (0 of 8 at 500 ms), and **still present when inking starts about two frames after the first paint** (8 of 8 at 0 ms). Board open grows by a median of 40–54 ms.
 2. Paired latency: met in 2 of 3 pairs and on the median; pair 1 missed (above).
 3. The 2D desynchronized layer stays the default, and the WebGL overlay stays the fallback.
+
+**Architect decision (2026-12-06, PR #12 review).** The 500 ms idle condition is accepted as the realistic case: the document fetch, the shell and human reaction time all come before a first stroke. The `inkdelay=0` result is recorded as a **known residual**, not a failure. The first stroke's rendering is not to be delayed to hide the switch. Ink latency is accepted on the median (8.4 / 16.2 against Konva's 8.8 / 16.3). Follow-ups, in a later small PR: start the warm-up at `<CanvasView>` mount so it overlaps the document fetch, and add a dev-only long-animation-frame logger behind a debug flag, to catch the untraced 129.7 ms stall and the 69 ms WebGL flush during A1-T4 manual testing.

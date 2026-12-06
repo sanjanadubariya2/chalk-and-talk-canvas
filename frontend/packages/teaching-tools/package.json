@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "description": "Teaching tools for Chalk-and-Talk Canvas: calculators, measuring instruments, number line, timers. Owner: Agent 4.",
   "exports": {
     ".": "./src/index.ts"
   },

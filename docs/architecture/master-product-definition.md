@@ -80,6 +80,8 @@ Graphite and Chalkboard share the dark shades, so switching between those two ke
 ### 3.5 Interactive flat-panel layout
 The prototype's flat-panel layout is kept. **Real-device validation is outstanding** (A1-T9). Development continues without hardware, but the product is **not production-ready** until A1-T9 passes on real panels (§7).
 
+**Every device size (ADR-025, 2026-12-06).** Panels come in many sizes and resolutions, so the interface adapts to the screen and to touch or pen input, not to a fixed panel model. A **UI size** setting lets a teacher enlarge controls on a big panel. Laptops, tablets and panels of any size are supported. Phones get a reduced layout for viewing and drawing.
+
 ## 4. Capabilities
 
 ### 4.1 Boards, saving and recovery (Planned; ADR-005, ADR-020)

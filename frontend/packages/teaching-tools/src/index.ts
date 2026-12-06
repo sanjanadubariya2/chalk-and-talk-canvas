@@ -1,1 +1,24 @@
-export {};
+/**
+ * @cat/teaching-tools — public entry point. Import only from here.
+ *
+ * Current scope: pure, DOM-free engines (calculators, geometry instruments,
+ * number line, timers) and headless keyboard/pointer controllers. UI widgets
+ * arrive with A1-T2 (@cat/ui); canvas placement with A2-T3 (plugin API).
+ */
+export * from './calculator';
+export * from './catalogue';
+export * from './geometry';
+export * from './interaction/instrument-pose';
+export * from './number-line/number-line';
+export * from './timer/timer';
+export {
+  formatNumber,
+  roundSignificant,
+  roundTo,
+  DEFAULT_SIGNIFICANT_DIGITS,
+} from './shared/number-format';
+export type { Result } from './shared/result';
+// Types only. The generic implementations stay package-private (ADR-012). These
+// type exports switch to the @cat/canvas-engine types when A2-T3 is approved.
+export type { Line } from './transitional/engine-geometry';
+export type { Vec2 } from './transitional/vec2';
