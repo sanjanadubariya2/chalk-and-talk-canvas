@@ -1,6 +1,12 @@
 import { Icons } from '@cat/ui';
 
-export function FormAlert({ message, tone = 'danger' }: { message: string; tone?: 'danger' | 'info' }) {
+export function FormAlert({
+  message,
+  tone = 'danger',
+}: {
+  message: string;
+  tone?: 'danger' | 'info';
+}) {
   return (
     <p
       role={tone === 'danger' ? 'alert' : 'status'}

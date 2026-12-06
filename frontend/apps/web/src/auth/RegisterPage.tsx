@@ -8,30 +8,8 @@ import { describeAuthError } from './auth-errors';
 import { AuthLayout } from './AuthLayout';
 import { FormAlert } from './FormAlert';
 import { safeReturnTo } from './return-to';
+import { validateRegistration, type RegistrationField as Fields } from './validate-registration';
 import { setSignedIn, useCurrentUser } from './session';
-
-type Fields = 'displayName' | 'email' | 'password';
-
-/** Client-side checks mirror the API contract §3; the server validates again. */
-export function validateRegistration(values: Record<Fields, string>): Partial<Record<Fields, string>> {
-  const errors: Partial<Record<Fields, string>> = {};
-  const name = values.displayName.trim();
-  if (!name) errors.displayName = 'Enter your name.';
-  else if (name.length > AUTH_LIMITS.displayNameMax) {
-    errors.displayName = `Use at most ${AUTH_LIMITS.displayNameMax} characters.`;
-  }
-  const email = values.email.trim();
-  if (!email) errors.email = 'Enter your email address.';
-  else if (email.length > AUTH_LIMITS.emailMax || !/^[^\s@]+@[^\s@]+$/.test(email)) {
-    errors.email = 'Enter a valid email address.';
-  }
-  if (values.password.length < AUTH_LIMITS.passwordMin) {
-    errors.password = `Use at least ${AUTH_LIMITS.passwordMin} characters.`;
-  } else if (values.password.length > AUTH_LIMITS.passwordMax) {
-    errors.password = `Use at most ${AUTH_LIMITS.passwordMax} characters.`;
-  }
-  return errors;
-}
 
 export function RegisterPage() {
   const client = useApiClient();

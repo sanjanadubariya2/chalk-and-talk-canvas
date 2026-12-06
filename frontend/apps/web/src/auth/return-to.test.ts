@@ -11,7 +11,7 @@ describe('safeReturnTo', () => {
     [''],
     ['https://evil.example/boards'],
     ['//evil.example/boards'],
-    ['/\evil.example'],
+    ['/\\evil.example'],
     ['javascript:alert(1)'],
     ['boards'],
     ['/login'],

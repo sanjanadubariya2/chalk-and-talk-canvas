@@ -6,10 +6,10 @@ export function AuthLayout({ title, children }: { title: string; children: React
   return (
     <main className="grid min-h-dvh place-items-center bg-bg px-4 py-8 text-text">
       <div className="w-full max-w-sm">
-        <p className="mb-6 flex items-center justify-center gap-2 font-heading text-lg font-bold">
+        <div className="mb-6 flex items-center justify-center gap-2 font-heading text-lg font-bold">
           <Icons.Presentation aria-hidden className="size-icon text-primary" />
           Chalk-and-Talk Canvas
-        </p>
+        </div>
         <section
           aria-labelledby="auth-title"
           className="rounded-xl border border-border bg-surface p-5 shadow-md md:p-6"

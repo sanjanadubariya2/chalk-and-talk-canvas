@@ -26,7 +26,11 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     <div role="alert" className="mx-auto grid max-w-md justify-items-start gap-3 px-4 py-10">
       <h1 className="font-heading text-2xl font-bold">Can’t check your session</h1>
       <p className="text-text-muted">{describeSessionError(error)}</p>
-      <Button loading={isFetching} onClick={() => void refetch()} className="pointer-coarse:min-h-11">
+      <Button
+        loading={isFetching}
+        onClick={() => void refetch()}
+        className="pointer-coarse:min-h-11"
+      >
         Try again
       </Button>
     </div>

@@ -1,7 +1,7 @@
 import { ApiError } from '@cat/api-client';
 import { describe, expect, it } from 'vitest';
 import { describeAuthError } from './auth-errors';
-import { validateRegistration } from './RegisterPage';
+import { validateRegistration } from './validate-registration';
 
 const error = (status: number, code: ApiError['code'], problem = {}) =>
   new ApiError({ status, code, method: 'POST', path: '/auth/login', problem });
@@ -28,7 +28,9 @@ describe('describeAuthError', () => {
     expect(describeAuthError(limited, 'sign-in').message).toBe(
       'Too many sign-in attempts. Try again in 5 minutes.',
     );
-    expect(describeAuthError(error(429, 'RATE_LIMITED'), 'sign-in').message).toMatch(/wait a while/);
+    expect(describeAuthError(error(429, 'RATE_LIMITED'), 'sign-in').message).toMatch(
+      /wait a while/,
+    );
   });
 
   it('shows real network and server failures', () => {
@@ -49,10 +51,18 @@ describe('validateRegistration (API contract §3)', () => {
   });
 
   it('enforces name, email and password limits', () => {
-    expect(validateRegistration({ ...ok, displayName: '   ' }).displayName).toBe('Enter your name.');
-    expect(validateRegistration({ ...ok, displayName: 'a'.repeat(101) }).displayName).toMatch(/100/);
+    expect(validateRegistration({ ...ok, displayName: '   ' }).displayName).toBe(
+      'Enter your name.',
+    );
+    expect(validateRegistration({ ...ok, displayName: 'a'.repeat(101) }).displayName).toMatch(
+      /100/,
+    );
     expect(validateRegistration({ ...ok, email: 'nope' }).email).toMatch(/valid/);
-    expect(validateRegistration({ ...ok, password: 'x'.repeat(11) }).password).toMatch(/at least 12/);
-    expect(validateRegistration({ ...ok, password: 'x'.repeat(129) }).password).toMatch(/at most 128/);
+    expect(validateRegistration({ ...ok, password: 'x'.repeat(11) }).password).toMatch(
+      /at least 12/,
+    );
+    expect(validateRegistration({ ...ok, password: 'x'.repeat(129) }).password).toMatch(
+      /at most 128/,
+    );
   });
 });

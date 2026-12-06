@@ -6,7 +6,7 @@ export const DEFAULT_AFTER_SIGN_IN = '/boards';
  * send the teacher to another site (open redirect), and the auth pages never return to themselves.
  */
 export function safeReturnTo(value: string | null | undefined): string {
-  if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\')) {
+  if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) {
     return DEFAULT_AFTER_SIGN_IN;
   }
   let url: URL;
@@ -15,7 +15,8 @@ export function safeReturnTo(value: string | null | undefined): string {
   } catch {
     return DEFAULT_AFTER_SIGN_IN;
   }
-  if (url.origin !== 'http://app.invalid' || AUTH_PAGES.has(url.pathname)) return DEFAULT_AFTER_SIGN_IN;
+  if (url.origin !== 'http://app.invalid' || AUTH_PAGES.has(url.pathname))
+    return DEFAULT_AFTER_SIGN_IN;
   return `${url.pathname}${url.search}${url.hash}`;
 }
 

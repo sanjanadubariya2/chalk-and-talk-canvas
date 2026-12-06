@@ -24,7 +24,10 @@ export function describeAuthError(error: unknown, action: 'sign-in' | 'register'
     case 'RATE_LIMITED':
       return { message: rateLimited(error.retryAfterSeconds, action), fields };
     case 'NETWORK_ERROR':
-      return { message: 'The server could not be reached. Check the connection and try again.', fields };
+      return {
+        message: 'The server could not be reached. Check the connection and try again.',
+        fields,
+      };
     case 'CSRF_INVALID':
     case 'CSRF_UNAVAILABLE':
       return { message: 'The security check failed. Reload the page and try again.', fields };

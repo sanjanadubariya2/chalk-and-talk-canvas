@@ -22,3 +22,16 @@ export async function stubCapabilities(page: Page, outcome: 'ok' | 'unavailable'
         }),
   );
 }
+
+/** Test fixture: a signed-in teacher, for specs about the shell rather than about signing in. */
+export const SIGNED_IN_USER = {
+  id: '0193a1b2-0000-7000-8000-000000000001',
+  email: 'teacher@example.test',
+  displayName: 'Ms Rivera',
+  role: 'TEACHER',
+  createdAt: '2026-12-06T09:00:00Z',
+};
+
+export async function stubSignedIn(page: Page) {
+  await page.route('**/api/v1/auth/me', (route) => route.fulfill({ json: SIGNED_IN_USER }));
+}
