@@ -249,13 +249,25 @@ export class EngineCommands {
         'grouped elements must be ungrouped, non-group elements on one page',
       );
     }
+    // Members become contiguous at the top-most member's paint position, keeping their relative
+    // order, so no non-member paints between them (CR-A2-5 follow-up). The group element takes
+    // the key just below them.
     const ordered = pageElementsInOrder(this.doc.elements, pageId);
+    const memberIds = new Set(els.map((m) => m.id));
     const topIdx = Math.max(...els.map((m) => ordered.indexOf(m)));
-    const below = ordered[topIdx - 1]?.index ?? null;
-    const [index] = generateNKeysBetween(below, must(ordered[topIdx]).index, 1);
+    const below = ordered.slice(0, topIdx).findLast((e) => !memberIds.has(e.id))?.index ?? null;
+    const above = ordered[topIdx + 1]?.index ?? null;
+    const sortedMembers = ordered.filter((e) => memberIds.has(e.id));
+    const [index, ...memberKeys] = generateNKeysBetween(below, above, sortedMembers.length + 1);
+    const rekey = new Map(sortedMembers.map((m, i) => [m.id, must(memberKeys[i])]));
     const groupId = this.newId();
     this.transaction(
       () => {
+        // Re-key first: the only keys between `below` and `above` are members', so moving all
+        // members at once frees them for the new keys (including the group's).
+        this.updateElements(
+          els.map((m) => ({ id: m.id, changes: { index: must(rekey.get(m.id)) } })),
+        );
         this.insertElements([
           {
             id: groupId,

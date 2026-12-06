@@ -27,6 +27,13 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  servlet:
+    multipart:
+      # Uploads are spooled to disk from the first byte (never held in memory) and checked per kind
+      # after sniffing (chalkandtalk.limits). These container caps sit just above the largest limit.
+      file-size-threshold: 0B
+      max-file-size: 50MB
+      max-request-size: 51MB
   threads:
     virtual:
       enabled: true
@@ -72,6 +79,30 @@ chalkandtalk:
     max-document-bytes: 5242880
     max-image-bytes: 20971520
     max-pdf-bytes: 52428800
+    max-model-bytes: 52428800
+    # API contract section 5: width x height from the image header.
+    max-image-pixels: 50000000
+  assets:
+    # PDF page counting is abandoned (and the upload rejected with 415) after this long.
+    pdf-parse-timeout: 15s
+    # Removes stored objects left behind when a post-commit delete failed. Spring cron
+    # (second minute hour day month weekday); "-" disables it.
+    orphan-sweep-cron: ${ASSET_ORPHAN_SWEEP_CRON:0 17 3 * * *}
+    storage:
+      # filesystem (development default) or s3 (S3-compatible, e.g. AWS S3 or PGSTY Silo). ADR-007.
+      type: ${STORAGE_TYPE:filesystem}
+      filesystem:
+        root: ${STORAGE_FILESYSTEM_ROOT:${user.home}/.chalkandtalk/assets}
+      s3:
+        # Empty for AWS S3; set for Silo, e.g. http://localhost:9000.
+        endpoint: ${STORAGE_S3_ENDPOINT:}
+        region: ${STORAGE_S3_REGION:us-east-1}
+        bucket: ${STORAGE_S3_BUCKET:}
+        path-style-access: ${STORAGE_S3_PATH_STYLE:false}
+        # Empty means the AWS default credentials chain (environment, profile, instance role).
+        access-key-id: ${STORAGE_S3_ACCESS_KEY_ID:}
+        secret-access-key: ${STORAGE_S3_SECRET_ACCESS_KEY:}
+        create-bucket-if-missing: ${STORAGE_S3_CREATE_BUCKET:false}
   auth:
     # API contract section 3: 10 failed logins per 15 minutes per email and per IP.
     login-max-failures: 10

@@ -43,6 +43,57 @@ describe('selection frame and handles', () => {
     expect(hitTestHandles(frame, pos.rotate, 4, 20)).toBe('rotate');
     expect(hitTestHandles(frame, { x: 50, y: 50 }, 4, 20)).toBeNull();
   });
+
+  describe('44 × 44 px touch targets (ADR-025)', () => {
+    const frame = { box: { x: 0, y: 0, width: 200, height: 200 }, rotation: 0 };
+
+    it('a target is a square of side 2 × halfSize centred on the handle', () => {
+      expect(hitTestHandles(frame, { x: 200 + 21.9, y: 200 + 21.9 }, 22, 44)).toBe('se');
+      expect(hitTestHandles(frame, { x: 200 + 22.1, y: 200 }, 22, 44)).toBeNull();
+      expect(hitTestHandles(frame, { x: 200 - 21.9, y: 200 - 21.9 }, 22, 44)).toBe('se');
+      expect(hitTestHandles(frame, { x: 100 + 21, y: -21 }, 22, 44)).toBe('n');
+    });
+
+    it('scales with zoom: the caller passes 22 / zoom world units', () => {
+      const zoom = 4;
+      expect(hitTestHandles(frame, { x: 205, y: 205 }, 22 / zoom, 44 / zoom)).toBe('se');
+      expect(hitTestHandles(frame, { x: 206, y: 200 }, 22 / zoom, 44 / zoom)).toBeNull();
+    });
+
+    it('the top-edge and rotate targets do not overlap at the default offset', () => {
+      expect(hitTestHandles(frame, { x: 100, y: -21 }, 22, 44)).toBe('n');
+      expect(hitTestHandles(frame, { x: 100, y: -23 }, 22, 44)).toBe('rotate');
+      expect(hitTestHandles(frame, { x: 100, y: -66 }, 22, 44)).toBe('rotate');
+      expect(hitTestHandles(frame, { x: 100, y: -67 }, 22, 44)).toBeNull();
+    });
+
+    it('targets follow the frame rotation', () => {
+      const rotated = { ...frame, rotation: Math.PI / 4 };
+      const se = handlePositions(rotated, 44).se;
+      const c = boxCenter(rotated.box);
+      // 20 units further out along the frame's own x axis: inside the square target.
+      const outward = rotateAbout({ x: 220, y: 200 }, c, rotated.rotation);
+      expect(se.x).toBeCloseTo(rotateAbout({ x: 200, y: 200 }, c, rotated.rotation).x);
+      expect(hitTestHandles(rotated, outward, 22, 44)).toBe('se');
+    });
+
+    it('overlapping targets resolve to the nearest handle', () => {
+      const small = { box: { x: 0, y: 0, width: 30, height: 30 }, rotation: 0 };
+      expect(hitTestHandles(small, { x: 31, y: -2 }, 22, 44)).toBe('ne');
+      expect(hitTestHandles(small, { x: 15, y: -3 }, 22, 44)).toBe('n');
+      expect(hitTestHandles(small, { x: 33, y: 16 }, 22, 44)).toBe('e');
+    });
+
+    it('the middle of a small selection stays a move target', () => {
+      const small = { box: { x: 0, y: 0, width: 30, height: 30 }, rotation: 0 };
+      expect(hitTestHandles(small, { x: 15, y: 15 }, 22, 44)).toBeNull();
+      // Inside, a target reaches inward a quarter of the side (7.5), not 22.
+      expect(hitTestHandles(small, { x: 7, y: 7 }, 22, 44)).toBe('nw');
+      expect(hitTestHandles(small, { x: 11, y: 11 }, 22, 44)).toBeNull();
+      // On a large selection the full 22 reaches inward.
+      expect(hitTestHandles(frame, { x: 21, y: 21 }, 22, 44)).toBe('nw');
+    });
+  });
 });
 
 describe('resize', () => {

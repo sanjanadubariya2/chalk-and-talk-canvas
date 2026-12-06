@@ -58,7 +58,15 @@ credentials, so the app refuses to start without them.
 | `SESSION_COOKIE_SECURE` | `true` | `Secure` flag on the `SESSION` cookie. Use `false` only for plain-HTTP localhost. |
 | `SESSION_TIMEOUT` | `12h` | Session idle timeout |
 | `SERVER_PORT` | `8080` | HTTP port |
-| `OBJECT_STORAGE_ROOT_USER` / `OBJECT_STORAGE_ROOT_PASSWORD` | none (required by compose) | Local Silo credentials (compose only until A3-T4) |
+| `OBJECT_STORAGE_ROOT_USER` / `OBJECT_STORAGE_ROOT_PASSWORD` | none (required by compose) | Local Silo root credentials (compose) |
+| `STORAGE_TYPE` | `filesystem` | Asset storage adapter (ADR-007): `filesystem` or `s3` |
+| `STORAGE_FILESYSTEM_ROOT` | `~/.chalkandtalk/assets` | Object directory for `filesystem` |
+| `STORAGE_S3_ENDPOINT` | empty (AWS) | S3-compatible endpoint, e.g. `http://localhost:9000` for Silo |
+| `STORAGE_S3_REGION` / `STORAGE_S3_BUCKET` | `us-east-1` / none (required for `s3`) | Region and bucket |
+| `STORAGE_S3_PATH_STYLE` | `false` | Path-style addressing (`true` for Silo) |
+| `STORAGE_S3_ACCESS_KEY_ID` / `STORAGE_S3_SECRET_ACCESS_KEY` | empty | Static keys; empty uses the AWS default credentials chain |
+| `STORAGE_S3_CREATE_BUCKET` | `false` | Create the bucket at startup if missing (local Silo convenience) |
+| `ASSET_ORPHAN_SWEEP_CRON` | `0 17 3 * * *` | When the orphaned-object sweeper runs (Spring cron; `-` disables) |
 
 The JVM runs in UTC (`ChalkAndTalkApplication.main`). This also avoids PostgreSQL rejecting legacy
 host time-zone names such as `Asia/Calcutta`.
@@ -70,6 +78,7 @@ host time-zone names such as `Asia/Calcutta`.
 | System | `GET /api/v1/system/capabilities` *(public)*, `GET /actuator/health` *(public)*, `GET /actuator/info` *(public)* | All features `false` until implemented |
 | Auth (identity) | `GET /auth/csrf`, `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | Argon2id hashing (`{argon2}` delegating format), Spring Session JDBC, session-ID and CSRF-token rotation on login, login rate limit |
 | Boards | `GET/POST /boards`, `GET/PATCH/DELETE /boards/{id}` | Owner-only (404 otherwise), soft delete, `BoardDeleted` event, `q` search |
+| Assets | `POST /assets`, `GET /assets/{id}`, `GET /assets/{id}/content`, `DELETE /assets/{id}` | Owner-only (404 otherwise). See "Assets" below |
 | Canvas document | `GET/PUT /boards/{id}/document` | `ETag`/`If-Match`, atomic compare-and-swap (`412` with `currentRevision`), `428`, `413` above 5 MB, `422` for an unsupported `schemaVersion`, full JSON Schema validation plus the invariants (see below) |
 
 All paths are under `/api/v1`. Errors are RFC 9457 `application/problem+json` with `code` and
@@ -88,7 +97,9 @@ verifies this in `ModularityTest`.
 - `identity`: `app_user`, sessions, security filter chain, `CurrentUser` (api)
 - `board`: `board`, `board_document`, `BoardDeleted` and `BoardDocumentQuery` (api)
 - `system`: capabilities
-- `asset`, `curriculum`, `ai`: empty shells for later tasks (A3-T4, A3-T5, A3-T7)
+- `asset`: `asset` table, upload validation, the `ObjectStorage` port and its adapters (no `api` yet;
+  sharing adds one in A3-T9)
+- `curriculum`, `ai`: empty shells for later tasks (A3-T5, A3-T7)
 
 Pages are not a table. Per ADR-005 they live inside the `jsonb` canvas document, which the
 backend validates on save but does not model element by element.
@@ -119,11 +130,61 @@ Every `PUT /boards/{id}/document` body goes through `CanvasDocumentValidator`:
 (`""` is the whole document), for example `/elements/<id>/fill/color`. `custom.data` is opaque.
 Evaluation stops early on hostile input, and the validator's error lists are bounded.
 
+## Assets (A3-T4)
+
+`POST /api/v1/assets` takes `multipart/form-data` with a `file` part. Tomcat spools the part to disk
+from the first byte; the service then works from a temporary file and never holds the whole file in
+memory:
+
+1. **Type from magic bytes only.** The client `Content-Type` and file extension are ignored. PNG,
+   JPEG, GIF, WebP, PDF (`%PDF-`) and GLB (glTF 2.0 header whose length equals the file size, first
+   chunk JSON) are accepted; everything else, including SVG and HTML, is `415`.
+2. **Per-kind size limit** after sniffing: 20 MiB for images, 50 MiB for PDFs and models (`413`).
+   Images are also capped at 50 megapixels (width x height from the header, `413`).
+   The servlet caps (`max-file-size: 50MB`) reject anything larger before the controller runs.
+3. **Bounded metadata.** Image width and height come from the header only (no pixel decoding; the
+   JPEG segment walk is capped). PDF pages are counted with Apache PDFBox 3.0.8 reading from disk,
+   with a temp-file stream cache and a 15 s timeout (`chalkandtalk.assets.pdf-parse-timeout`).
+   Password-protected, unparseable and zero-page PDFs are `415`.
+4. **sha256**, then `ObjectStorage.put("assets/<id>", file)`, then a `READY` row. If the insert
+   fails, the object is deleted. `original_filename` is sanitised (last path segment, NFC, control
+   and bidi characters removed, `<>:"/\|?*;` replaced, at most 255 characters).
+
+`GET /assets/{id}/content` streams from storage with `Content-Type`, `Content-Length`,
+`Cache-Control: private, max-age=31536000, immutable`, `X-Content-Type-Options: nosniff`,
+`ETag: "<sha256>"`, `Accept-Ranges: bytes` and `Content-Disposition: inline` with the sanitised name.
+A single `Range` gives `206` with `Content-Range` (S3 reads use a ranged GET); an unsatisfiable one
+gives `416` with `Content-Range: bytes */<size>`; several ranges are ignored (`200`). `If-Range`
+and `If-None-Match` (`304`) are honoured.
+
+`DELETE /assets/{id}` marks the row `DELETED` under a row lock and a transaction-scoped advisory
+lock on its `storage_key`. The stored object is deleted after commit only if no row with another
+status still references the key (keys are deliberately not unique: Copy board, A3-T9, must take
+the same lock when it adds a reference). Deleted assets are `404` everywhere.
+
+**Orphan sweeper.** If the post-commit object delete fails, `OrphanObjectSweeper` (daily at 03:17,
+`ASSET_ORPHAN_SWEEP_CRON`, `-` disables) removes it later. It pages through the stored `assets/`
+keys and removes an object only when at least one row references it and none is live, re-checking
+under the same advisory lock as delete. Keys with no row are left alone (an upload in progress
+stores its object first). It is idempotent and safe to run on several instances.
+
+**Storage port (ADR-007).** `ObjectStorage` has two adapters: `FilesystemObjectStorage` (default;
+atomic write-then-move, keys cannot escape the root) and `S3ObjectStorage` (AWS SDK v2 2.60.0,
+synchronous client, path-style for Silo). The same contract tests run against both, the S3 one
+against PGSTY Silo in Testcontainers (`SiloContainer`, image pinned as in compose).
+
+**CSRF.** The token is read from the `X-XSRF-TOKEN` header only. The `_csrf` form parameter is no
+longer accepted, so a multipart body is never parsed before the request is authenticated.
+
 ## Known gaps (see `docs/agent-tasks/change-requests.md`)
 
 - Canvas documents: `image.assetId` and `custom.data` asset IDs are not checked against the asset
-  table (assets arrive in A3-T4). Registered `customType` data schemas are not validated (opaque by
+  table. Registered `customType` data schemas are not validated (opaque by
   contract).
+- Assets: a PDFBox parse that times out is interrupted but cannot be force-stopped. An object whose
+  upload crashed between storing it and inserting its row has no row, so the sweeper keeps it. `PENDING`
+  and `FAILED` are never written: processing is synchronous. `capabilities.features.pdfImport`
+  stays `false` until the PDF import feature (A5-T3) ships.
 - The login rate limit is in memory: it is per instance and resets on restart. Behind a reverse
   proxy, enable `server.forward-headers-strategy` so it sees client IPs.
 - A disabled account keeps an existing session until it expires. `GET /auth/me` ends it.

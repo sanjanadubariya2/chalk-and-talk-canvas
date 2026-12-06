@@ -3,7 +3,8 @@ import type { CanvasDocument } from '../model/types';
 /**
  * Persistence contract between the engine and the shell (A2-T4, ADR-005, ADR-020).
  *
- * STATUS: proposed by Agent 2, pending Lead Architect approval as a cross-package interface.
+ * STATUS: Approved 2026-12-06 (Lead Architect, PR #14) as an engine-owned public interface
+ * (module-boundaries §3.2a). Changes go through the Architect like any contract.
  * The shell (A1-T4) implements `PersistenceAdapter` over `GET/PUT /boards/{id}/document`
  * (API contract §4). The engine never calls HTTP itself.
  */
