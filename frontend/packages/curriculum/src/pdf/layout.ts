@@ -3,6 +3,7 @@
  * A5-T3 to turn into `curriculum/pdf-page` elements. Nothing is inserted into
  * the canvas here.
  */
+import type { Vec2 } from '@cat/contracts';
 
 export interface PageSize {
   pageNumber: number;
@@ -20,7 +21,8 @@ export interface PagePlacement {
 }
 
 export interface LayoutOptions {
-  origin?: { x: number; y: number };
+  /** The top-left corner of the layout, in world units. */
+  origin?: Vec2;
   /** `vertical`: a single column. `horizontal`: a single row. `grid`: rows of `columns` pages. */
   arrangement?: 'vertical' | 'horizontal' | 'grid';
   columns?: number;
@@ -40,7 +42,7 @@ export interface LayoutResult {
 }
 
 export function layoutPages(pages: readonly PageSize[], options: LayoutOptions = {}): LayoutResult {
-  const origin = options.origin ?? { x: 0, y: 0 };
+  const origin: Vec2 = options.origin ?? { x: 0, y: 0 };
   const arrangement = options.arrangement ?? 'vertical';
   const gap = Math.max(0, options.gap ?? 24);
   const columns =

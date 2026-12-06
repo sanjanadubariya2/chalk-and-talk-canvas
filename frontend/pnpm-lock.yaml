@@ -151,6 +151,9 @@ importers:
 
   packages/curriculum:
     dependencies:
+      '@cat/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       pdfjs-dist:
         specifier: 6.5.438
         version: 6.5.438
