@@ -37,7 +37,9 @@ public class AssetService {
 
   private static final Logger log = LoggerFactory.getLogger(AssetService.class);
 
-  private static final String KEY_PREFIX = "assets/";
+  /** Every asset object key starts with this. */
+  static final String KEY_PREFIX = "assets/";
+
   private static final int HASH_BUFFER_BYTES = 64 * 1024;
 
   private final AssetStore store;
@@ -92,6 +94,19 @@ public class AssetService {
         ImageDimensions.Size dimensions =
             ImageDimensions.read(file, type)
                 .orElseThrow(() -> unsupported("The image header could not be read."));
+        long pixels = (long) dimensions.width() * dimensions.height();
+        if (pixels > limits.maxImagePixels()) {
+          // Header dimensions only: the image is never decoded, but clients will decode it.
+          throw new ApiException(
+              ErrorCode.PAYLOAD_TOO_LARGE,
+              "The image is "
+                  + dimensions.width()
+                  + " x "
+                  + dimensions.height()
+                  + " pixels; the limit is "
+                  + limits.maxImagePixels()
+                  + " pixels.");
+        }
         width = dimensions.width();
         height = dimensions.height();
       }

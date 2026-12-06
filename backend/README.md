@@ -66,6 +66,7 @@ credentials, so the app refuses to start without them.
 | `STORAGE_S3_PATH_STYLE` | `false` | Path-style addressing (`true` for Silo) |
 | `STORAGE_S3_ACCESS_KEY_ID` / `STORAGE_S3_SECRET_ACCESS_KEY` | empty | Static keys; empty uses the AWS default credentials chain |
 | `STORAGE_S3_CREATE_BUCKET` | `false` | Create the bucket at startup if missing (local Silo convenience) |
+| `ASSET_ORPHAN_SWEEP_CRON` | `0 17 3 * * *` | When the orphaned-object sweeper runs (Spring cron; `-` disables) |
 
 The JVM runs in UTC (`ChalkAndTalkApplication.main`). This also avoids PostgreSQL rejecting legacy
 host time-zone names such as `Asia/Calcutta`.
@@ -139,6 +140,7 @@ memory:
    JPEG, GIF, WebP, PDF (`%PDF-`) and GLB (glTF 2.0 header whose length equals the file size, first
    chunk JSON) are accepted; everything else, including SVG and HTML, is `415`.
 2. **Per-kind size limit** after sniffing: 20 MiB for images, 50 MiB for PDFs and models (`413`).
+   Images are also capped at 50 megapixels (width x height from the header, `413`).
    The servlet caps (`max-file-size: 50MB`) reject anything larger before the controller runs.
 3. **Bounded metadata.** Image width and height come from the header only (no pixel decoding; the
    JPEG segment walk is capped). PDF pages are counted with Apache PDFBox 3.0.8 reading from disk,
@@ -160,6 +162,12 @@ lock on its `storage_key`. The stored object is deleted after commit only if no 
 status still references the key (keys are deliberately not unique: Copy board, A3-T9, must take
 the same lock when it adds a reference). Deleted assets are `404` everywhere.
 
+**Orphan sweeper.** If the post-commit object delete fails, `OrphanObjectSweeper` (daily at 03:17,
+`ASSET_ORPHAN_SWEEP_CRON`, `-` disables) removes it later. It pages through the stored `assets/`
+keys and removes an object only when at least one row references it and none is live, re-checking
+under the same advisory lock as delete. Keys with no row are left alone (an upload in progress
+stores its object first). It is idempotent and safe to run on several instances.
+
 **Storage port (ADR-007).** `ObjectStorage` has two adapters: `FilesystemObjectStorage` (default;
 atomic write-then-move, keys cannot escape the root) and `S3ObjectStorage` (AWS SDK v2 2.60.0,
 synchronous client, path-style for Silo). The same contract tests run against both, the S3 one
@@ -173,9 +181,8 @@ longer accepted, so a multipart body is never parsed before the request is authe
 - Canvas documents: `image.assetId` and `custom.data` asset IDs are not checked against the asset
   table. Registered `customType` data schemas are not validated (opaque by
   contract).
-- Assets: no pixel-count cap (header dimensions are stored, never decoded; the contract sets no
-  cap). A PDFBox parse that times out is interrupted but cannot be force-stopped. If deleting a
-  stored object after commit fails, it is logged and left as an orphan (no sweeper yet). `PENDING`
+- Assets: a PDFBox parse that times out is interrupted but cannot be force-stopped. An object whose
+  upload crashed between storing it and inserting its row has no row, so the sweeper keeps it. `PENDING`
   and `FAILED` are never written: processing is synchronous. `capabilities.features.pdfImport`
   stays `false` until the PDF import feature (A5-T3) ships.
 - The login rate limit is in memory: it is per instance and resets on restart. Behind a reverse

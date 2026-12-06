@@ -3,6 +3,7 @@ package com.chalkandtalk.asset.internal.storage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.regex.Pattern;
 
 /**
@@ -32,6 +33,12 @@ public interface ObjectStorage {
    * @throws ObjectNotFoundException if there is no object under {@code key}
    */
   InputStream open(String key, long offset, long length) throws IOException;
+
+  /**
+   * Up to {@code limit} keys that start with {@code prefix} and sort after {@code startAfter}
+   * ({@code null} for the first page), in ascending order. Used by maintenance jobs, not requests.
+   */
+  List<String> list(String prefix, String startAfter, int limit) throws IOException;
 
   /** Whether an object exists under {@code key}. */
   boolean exists(String key) throws IOException;
