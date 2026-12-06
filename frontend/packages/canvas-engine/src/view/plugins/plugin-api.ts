@@ -142,6 +142,11 @@ export interface RenderContext {
    * state at once and calls `render` again when it changes. Cached per canvas.
    */
   asset(assetId: string): AssetState;
+  /**
+   * URL of an uploaded asset for plugins that load the file themselves (a PDF for pdf.js). Only
+   * same-origin `resolveAsset` URLs for this asset id pass (`checkAssetUrl`); otherwise `null`.
+   */
+  assetUrl(assetId: string): Promise<string | null>;
   /** Ask for another `render` call on the next frame, such as after async rasterising. */
   invalidate(): void;
 }

@@ -20,6 +20,7 @@ import {
   worldBounds,
   type GeometryContext,
 } from './element-geometry';
+import { guarded } from '../util/guarded';
 import { must } from '../util/must';
 
 /**
@@ -45,8 +46,15 @@ export function hitTestElement(
     case 'shape':
       return hitTestShape(el, local, tolerance);
     case 'custom': {
-      const geo = ctx.customGeometry?.(el.customType);
-      if (geo?.hitTest) return geo.hitTest(el, local, tolerance);
+      // Plugins get the point relative to the element's x, y, rotation removed: the frame they
+      // draw in (plugin-api.md §4.1).
+      const r = ctx.customElement?.(el);
+      if (r?.model.hitTest) {
+        const hit = guarded(() =>
+          r.model.hitTest?.(r.element, { x: local.x - el.x, y: local.y - el.y }, tolerance),
+        );
+        if (hit !== undefined) return hit;
+      }
       const b = localBox(el, ctx);
       return b !== null && boxContainsPoint(expandBox(b, tolerance), local);
     }

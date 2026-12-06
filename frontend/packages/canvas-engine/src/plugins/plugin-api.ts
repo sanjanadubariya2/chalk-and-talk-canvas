@@ -140,3 +140,14 @@ export interface EngineOperationsApi {
     options?: ApplyOperationsOptions,
   ): ApplyOperationsResult;
 }
+
+// ---------------------------------------------------------------------------------------------
+// What the core needs from the plugin registry (implemented by `createPluginRegistry`)
+// ---------------------------------------------------------------------------------------------
+
+export interface PluginCatalog {
+  elementModel(customType: string): CustomElementModel | undefined;
+  snapProviders(): readonly SnapProvider[];
+  /** Fires after any registration change. */
+  subscribe(listener: () => void): () => void;
+}

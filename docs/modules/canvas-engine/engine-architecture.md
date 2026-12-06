@@ -235,7 +235,7 @@ Not in A2-T2 (by scope): the plugin `RenderContext` and plugin overlay host (A2-
 What the core already provides for plugins:
 
 1. **Mutation:** `EngineCommands` only. Changes are validated, undoable and visible to autosave.
-2. **Custom geometry:** `CustomGeometry { getBounds?, hitTest? }`, looked up by `customType` through `GeometryContext.customGeometry`. This is the geometry half of `CustomElementDefinition`.
+2. **Custom geometry:** `CustomGeometry { getBounds?, hitTest? }`, looked up by `customType` through `GeometryContext.customGeometry` (replaced in A2-T3 by the plugin registry and `GeometryContext.customElement`). This is the geometry half of `CustomElementDefinition`.
 3. **Tools:** the `Tool` and `ToolContext` contract (§8). Plugin tools (such as the ruler or protractor, A4-T2) receive the same normalised, routed events.
 4. **Overlays:** `ToolPreview` is internal. Plugin overlays (module-boundaries §3.1 `OverlayDefinition`) need a world→screen transform subscription, which `worldToScreen` plus a viewport subscription provides.
 
