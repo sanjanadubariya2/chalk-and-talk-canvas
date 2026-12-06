@@ -14,7 +14,7 @@ import type { Element, ShapeElement } from '../model/types';
 import {
   linePoints,
   localBox,
-  shapeOutline,
+  shapeContours,
   strokePoints,
   toLocalFrame,
   worldBounds,
@@ -64,8 +64,9 @@ function hitTestShape(el: ShapeElement, local: Vec2, tolerance: number): boolean
   // shape is hit only near its outline, so ink drawn inside a box stays selectable.
   const interiorHits = el.fill !== null || el.label !== undefined || el.stroke === null;
   if (interiorHits && insideShape(el, local)) return true;
-  const outline = shapeOutline(el);
-  return distToPolyline(local, outline, true) <= strokeHalf + tolerance;
+  return shapeContours(el).some(
+    (contour) => distToPolyline(local, contour, true) <= strokeHalf + tolerance,
+  );
 }
 
 function insideShape(el: ShapeElement, local: Vec2): boolean {
@@ -77,7 +78,8 @@ function insideShape(el: ShapeElement, local: Vec2): boolean {
     const ny = (local.y - (el.y + ry)) / ry;
     return nx * nx + ny * ny <= 1;
   }
-  return pointInPolygon(local, shapeOutline(el));
+  // Even-odd over every contour, so the hole of a `ring` is not inside.
+  return shapeContours(el).filter((contour) => pointInPolygon(local, contour)).length % 2 === 1;
 }
 
 export type MarqueeMode = 'contain' | 'intersect';

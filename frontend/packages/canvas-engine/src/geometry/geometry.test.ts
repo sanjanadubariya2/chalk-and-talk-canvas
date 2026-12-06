@@ -2,7 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import { line, rect, stroke, testGeometry, text, uid } from '../test-support/fixtures';
 import type { CustomElement, ShapeElement } from '../model/types';
-import { localBox, shapeOutline, worldBounds, type GeometryContext } from './element-geometry';
+import {
+  localBox,
+  shapeContours,
+  shapeOutline,
+  worldBounds,
+  type GeometryContext,
+} from './element-geometry';
 import {
   eraserSegmentHitsStroke,
   hitTestElement,
@@ -204,5 +210,92 @@ describe('hit testing', () => {
     expect(eraserSegmentHitsStroke(rect(uid('r')), { x: 0, y: 0 }, { x: 10, y: 0 }, 5, g)).toBe(
       false,
     );
+  });
+});
+
+describe('shape kinds (CR-A1-5a/5c outlines)', () => {
+  const box = { x: 100, y: 200, width: 120, height: 80 };
+  const filled = (shape: ShapeElement['shape'], extra: Partial<ShapeElement> = {}) =>
+    rect(uid('k'), { ...box, shape, fill: { color: '#FF0000' }, stroke: null, ...extra });
+  const area = (pts: { x: number; y: number }[]) =>
+    Math.abs(
+      pts.reduce((a, p, i) => {
+        const q = must(pts[(i + 1) % pts.length]);
+        return a + p.x * q.y - q.x * p.y;
+      }, 0) / 2,
+    );
+
+  const KINDS: ShapeElement['shape'][] = [
+    'rounded-rectangle',
+    'right-triangle',
+    'parallelogram',
+    'trapezium',
+    'kite',
+    'semicircle',
+    'sector',
+    'ring',
+    'heart',
+    'cross',
+    'block-arrow',
+    'cloud',
+    'speech-bubble',
+    'sticky-note',
+  ];
+
+  it.each(KINDS)('%s has its own outline inside the box, with real area', (shape) => {
+    const contours = shapeContours(filled(shape));
+    const outer = must(contours[0]);
+    const rectangle = shapeContours(filled('rectangle'))[0];
+    expect(outer).not.toEqual(rectangle);
+    expect(area(outer)).toBeGreaterThan(0.15 * box.width * box.height);
+    for (const p of contours.flat()) {
+      expect(p.x).toBeGreaterThanOrEqual(box.x - 1e-9);
+      expect(p.x).toBeLessThanOrEqual(box.x + box.width + 1e-9);
+      expect(p.y).toBeGreaterThanOrEqual(box.y - 1e-9);
+      expect(p.y).toBeLessThanOrEqual(box.y + box.height + 1e-9);
+    }
+  });
+
+  it('hit-testing follows the real outline, not the box', () => {
+    const corner = { x: box.x + 1, y: box.y + 1 }; // inside the box, outside most outlines
+    const hit = (shape: ShapeElement['shape'], p: { x: number; y: number }, extra = {}) =>
+      hitTestElement(filled(shape, extra), p, 0, g);
+    for (const shape of ['heart', 'cross', 'kite', 'cloud', 'semicircle', 'trapezium'] as const)
+      expect(hit(shape, corner)).toBe(false);
+    expect(hit('rounded-rectangle', corner)).toBe(false);
+    expect(hit('rounded-rectangle', corner, { cornerRadius: 0 })).toBe(true);
+    expect(hit('cross', { x: 160, y: 240 })).toBe(true);
+    expect(hit('right-triangle', { x: 105, y: 275 })).toBe(true);
+    expect(hit('right-triangle', { x: 215, y: 205 })).toBe(false);
+  });
+
+  it('a ring has a hole: its centre is not part of the shape', () => {
+    const centre = { x: 160, y: 240 };
+    expect(shapeContours(filled('ring'))).toHaveLength(2);
+    expect(hitTestElement(filled('ring'), centre, 0, g)).toBe(false);
+    expect(hitTestElement(filled('ring'), { x: 105, y: 240 }, 0, g)).toBe(true);
+    expect(hitTestElement(filled('ring', { innerRatio: 0.1 }), { x: 140, y: 240 }, 0, g)).toBe(
+      true,
+    );
+  });
+
+  it('a sector sweeps clockwise from 12 o’clock by `sweep`', () => {
+    const quarter = filled('sector'); // default π/2: the top-right quarter
+    expect(hitTestElement(quarter, { x: 180, y: 220 }, 0, g)).toBe(true);
+    expect(hitTestElement(quarter, { x: 140, y: 260 }, 0, g)).toBe(false);
+    const half = filled('sector', { sweep: Math.PI });
+    expect(hitTestElement(half, { x: 180, y: 260 }, 0, g)).toBe(true);
+    expect(hitTestElement(half, { x: 140, y: 260 }, 0, g)).toBe(false);
+  });
+
+  it('an unfilled outline shape is hit near every contour (the ring’s inner edge too)', () => {
+    const ring = rect(uid('r'), { ...box, shape: 'ring', fill: null });
+    // Inner contour: radius 0.5 × (60, 40) around (160, 240) → (190, 240) on the right.
+    expect(hitTestElement(ring, { x: 190, y: 240 }, 1, g)).toBe(true);
+    expect(hitTestElement(ring, { x: 175, y: 240 }, 1, g)).toBe(false);
+  });
+
+  it('shapeOutline is the outer contour', () => {
+    expect(shapeOutline(filled('ring'))).toEqual(shapeContours(filled('ring'))[0]);
   });
 });

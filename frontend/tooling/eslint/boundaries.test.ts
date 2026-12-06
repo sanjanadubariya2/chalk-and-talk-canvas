@@ -174,6 +174,92 @@ describe('Radix stays inside @cat/ui (ADR-011)', () => {
   });
 });
 
+describe('the canvas-engine core stays renderer-independent (CR-A2-4)', () => {
+  async function restricted(relativePath: string, code: string): Promise<string[]> {
+    const [result] = await eslint.lintText(code, {
+      filePath: path.join(workspaceRoot, relativePath),
+      warnIgnored: true,
+    });
+    if (!result) throw new Error('ESLint returned no result');
+    expect(
+      result.messages.filter((m) => m.fatal),
+      'fixture must parse',
+    ).toEqual([]);
+    return result.messages
+      .filter((m) => m.ruleId === 'no-restricted-imports' && m.severity === 2)
+      .map((m) => m.message);
+  }
+
+  const renderers = [
+    "import { useState } from 'react';",
+    "import { jsx } from 'react/jsx-runtime';",
+    "import { createRoot } from 'react-dom/client';",
+    "import { Application } from 'pixi.js';",
+    "import Konva from 'konva';",
+    "export { Container } from 'pixi.js';",
+  ].join('\n');
+
+  it.each([
+    'packages/canvas-engine/src/fixture.ts',
+    'packages/canvas-engine/src/store/deep/fixture.ts',
+  ])('rejects React, PixiJS and Konva in %s', async (file) => {
+    const errors = await restricted(file, renderers);
+    expect(errors).toHaveLength(6);
+    for (const message of errors) expect(message).toMatch(/renderer-independent \(CR-A2-4\)/);
+  });
+
+  it('rejects relative imports of the view layer from the core', async () => {
+    const errors = await restricted(
+      'packages/canvas-engine/src/store/fixture.ts',
+      [
+        "import { a } from '../view/canvas-controller';",
+        "import { b } from '../view';",
+        "import { c } from './view/x';",
+        "import { d } from '../../src/view/pixi-renderer';",
+      ].join('\n'),
+    );
+    expect(errors).toHaveLength(4);
+    for (const message of errors) expect(message).toMatch(/must not import the view layer/);
+  });
+
+  it('allows core imports whose names only contain "view" or "react"', async () => {
+    const errors = await restricted(
+      'packages/canvas-engine/src/store/fixture.ts',
+      [
+        "import { a } from '../viewport/viewport';",
+        "import { b } from './preview';",
+        "import { c } from '@cat/contracts';",
+        "import { d } from 'reactive-thing';",
+      ].join('\n'),
+    );
+    expect(errors).toEqual([]);
+  });
+
+  it('keeps the Radix restriction in the core', async () => {
+    const errors = await restricted(
+      'packages/canvas-engine/src/fixture.ts',
+      "import { Dialog } from 'radix-ui';",
+    );
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(/only used inside @cat\/ui/);
+  });
+
+  it('allows React and PixiJS in src/view/, where Radix is still forbidden', async () => {
+    const file = 'packages/canvas-engine/src/view/fixture.tsx';
+    expect(await restricted(file, renderers)).toEqual([]);
+    expect(await restricted(file, "import { Dialog } from 'radix-ui';")).toHaveLength(1);
+  });
+
+  it('does not restrict React in other packages', async () => {
+    expect(
+      await restricted(
+        'packages/teaching-tools/src/fixture.tsx',
+        "import { useState } from 'react';",
+      ),
+    ).toEqual([]);
+  });
+});
+
 describe('the design prototype is a reference only (A1-T12)', () => {
   const PROTOTYPE_RULE = 'cat-boundaries/no-prototype';
 

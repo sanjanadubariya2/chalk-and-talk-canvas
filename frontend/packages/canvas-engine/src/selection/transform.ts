@@ -81,19 +81,46 @@ export function handlePositions(frame: SelectionFrame, rotateOffset: number): Re
   return out;
 }
 
-/** Which handle (if any) is under `p`. Rotate wins over resize when they overlap. */
+/**
+ * Which handle (if any) is under `p`. Each handle's target is a square of side `2 * halfSize`
+ * (world units) aligned with the frame; at `halfSize = 22 / zoom` that is the 44 × 44 CSS px touch
+ * target of ADR-025. Where targets overlap, the nearest handle wins (rotate on a tie). Inside the
+ * frame a target reaches inward at most a quarter of the frame's side, so the middle of a small
+ * selection stays a move target.
+ */
 export function hitTestHandles(
   frame: SelectionFrame,
   p: Vec2,
-  radius: number,
+  halfSize: number,
   rotateOffset: number,
 ): Handle | null {
-  const pos = handlePositions(frame, rotateOffset);
-  if (Math.hypot(p.x - pos.rotate.x, p.y - pos.rotate.y) <= radius) return 'rotate';
-  for (const h of RESIZE_HANDLES) {
-    if (Math.hypot(p.x - pos[h].x, p.y - pos[h].y) <= radius) return h;
+  const { x, y, width, height } = frame.box;
+  const c = boxCenter(frame.box);
+  const q = rotateAbout(p, c, -frame.rotation);
+  const inside = q.x > x && q.x < x + width && q.y > y && q.y < y + height;
+  const reachX = inside ? Math.min(halfSize, width / 4) : halfSize;
+  const reachY = inside ? Math.min(halfSize, height / 4) : halfSize;
+
+  const candidates: [Handle, Vec2][] = [
+    ['rotate', { x: c.x, y: y - rotateOffset }],
+    ...RESIZE_HANDLES.map((h): [Handle, Vec2] => {
+      const u = HANDLE_UNIT[h];
+      return [h, { x: x + u.x * width, y: y + u.y * height }];
+    }),
+  ];
+  let best: Handle | null = null;
+  let bestDistance = Infinity;
+  for (const [h, pos] of candidates) {
+    const dx = Math.abs(q.x - pos.x);
+    const dy = Math.abs(q.y - pos.y);
+    if (dx > reachX || dy > reachY) continue;
+    const d = Math.hypot(dx, dy);
+    if (d < bestDistance) {
+      best = h;
+      bestDistance = d;
+    }
   }
-  return null;
+  return best;
 }
 
 export interface ResizeOptions {

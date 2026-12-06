@@ -166,8 +166,18 @@ export class PixiRenderer implements Renderer {
   }
 
   resize(size: RenderSize): void {
+    const prev = this.size;
     this.size = size;
     if (!this.mounted) return;
+    // Unchanged (for example the hand-over of a renderer warmed up while the board loaded):
+    // nothing to do, and the ink surface keeps its warm-up.
+    if (
+      prev.width === size.width &&
+      prev.height === size.height &&
+      prev.resolution === size.resolution &&
+      prev.dpr === size.dpr
+    )
+      return;
     this.scene.renderer.resize(size.width, size.height, size.resolution);
     this.overlay.renderer.resize(size.width, size.height, size.resolution);
     this.ink?.resize(size);
@@ -631,7 +641,7 @@ export class PixiRenderer implements Renderer {
     this.overlayScreen.poly(flat, true).stroke({ width: 1.5, color: SELECTION_COLOR });
 
     const handles = handlePositions(frame, SELECT_UI.rotateHandleOffsetPx / vp.zoom);
-    const r = SELECT_UI.handleRadiusPx * 0.75;
+    const r = SELECT_UI.handleDrawPx;
     for (const h of RESIZE_HANDLES) {
       const q = worldToScreen(vp, handles[h]);
       this.overlayScreen
