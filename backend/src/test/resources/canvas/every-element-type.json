@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "boardId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e01",
+  "pageOrder": ["0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02", "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e03"],
+  "pages": {
+    "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02": {
+      "id": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02",
+      "title": "Fractions",
+      "background": { "color": "#1F3B2D", "pattern": "grid", "patternSpacing": 32, "patternColor": "#2E5240" }
+    },
+    "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e03": {
+      "id": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e03",
+      "title": "",
+      "background": { "color": "#FFFFFF", "pattern": "none" }
+    }
+  },
+  "elements": {
+    "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e10": {
+      "id": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e10", "type": "group",
+      "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02", "index": "a0",
+      "x": 0, "y": 0, "rotation": 0, "opacity": 0.5, "locked": false
+    },
+    "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e11": {
+      "id": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e11", "type": "stroke",
+      "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02", "index": "a1", "groupId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e10",
+      "x": 120, "y": 80, "rotation": 0.7853981633974483, "opacity": 1, "locked": false,
+      "tool": "highlighter", "points": [0, 0, 0.5, 4.2, 1.1, 0.55, 9.8, 3.0, 1],
+      "color": "#FFFFFF", "size": 4, "smoothing": 0.5, "isComplete": true
+    },
+    "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e12": {
+      "id": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e12", "type": "shape",
+      "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02", "index": "a2", "groupId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e10",
+      "x": 10, "y": 10, "rotation": 0, "opacity": 1, "locked": true,
+      "shape": "polygon", "sides": 6, "width": 100, "height": 100,
+      "stroke": { "color": "#1F2937", "width": 2, "dash": "solid" }, "fill": null
+    },
+    "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e13": {
+      "id": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e13", "type": "shape",
+      "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02", "index": "a3",
+      "x": 200, "y": 10, "rotation": 0, "opacity": 1, "locked": false,
+      "shape": "sticky-note", "cornerRadius": 8, "width": 200, "height": 200,
+      "stroke": null, "fill": { "color": "#FFE58A" },
+      "label": { "paragraphs": [ { "runs": [ { "text": "Remember: ", "bold": true }, { "text": "show your working", "italic": true, "underline": true } ] } ] }
+    },
+    "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e14": {
+      "id": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e14", "type": "shape",
+      "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02", "index": "a4",
+      "x": 420, "y": 10, "rotation": 0, "opacity": 1, "locked": false,
+      "shape": "sector", "sweep": 1.0471975511965976, "width": 120, "height": 120,
+      "stroke": null, "fill": { "color": "#93C5FD" }
+    },
+    "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e15": {
+      "id": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e15", "type": "shape",
+      "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02", "index": "a5",
+      "x": 560, "y": 10, "rotation": 0, "opacity": 1, "locked": false,
+      "shape": "ring", "innerRatio": 0.6, "width": 120, "height": 120,
+      "stroke": { "color": "#111827", "width": 1.5, "dash": "dotted" }, "fill": { "color": "#93C5FD" }
+    },
+    "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e16": {
+      "id": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e16", "type": "shape",
+      "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02", "index": "a6",
+      "x": 700, "y": 10, "rotation": 0, "opacity": 1, "locked": false,
+      "shape": "rounded-rectangle", "cornerRadius": 0, "width": 80, "height": 40,
+      "stroke": { "color": "#111827", "width": 1, "dash": "dashed" }, "fill": null
+    },
+    "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e17": {
+      "id": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e17", "type": "line",
+      "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02", "index": "a7",
+      "x": 0, "y": 300, "rotation": 0, "opacity": 1, "locked": false,
+      "points": [0, 0, 189, 0, 189, 40], "curve": "smooth",
+      "stroke": { "color": "#111827", "width": 2, "dash": "solid" },
+      "startArrow": "dot", "endArrow": "arrow", "measure": { "unit": "cm", "decimals": 1 }
+    },
+    "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e18": {
+      "id": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e18", "type": "text",
+      "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02", "index": "a8",
+      "x": 0, "y": 400, "rotation": 0, "opacity": 1, "locked": false,
+      "text": { "paragraphs": [ { "runs": [ { "text": "Halves and quarters" } ] }, { "runs": [] } ] },
+      "width": null, "fontFamily": "cursive", "handwritingStyle": "playwrite-gb-j",
+      "fontSize": 32, "color": "#111827", "align": "center"
+    },
+    "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e19": {
+      "id": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e19", "type": "image",
+      "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e02", "index": "a9",
+      "x": 0, "y": 500, "rotation": 0, "opacity": 1, "locked": false,
+      "assetId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e20", "width": 640, "height": 480,
+      "crop": { "x": 10, "y": 10, "width": 300, "height": 200 }
+    },
+    "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e1a": {
+      "id": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e1a", "type": "custom",
+      "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e03", "index": "a0",
+      "x": 0, "y": 0, "rotation": 0, "opacity": 1, "locked": false,
+      "customType": "curriculum/pdf-page", "customVersion": 1, "width": 595, "height": 842,
+      "data": { "assetId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e21", "pageNumber": 3, "anything": [null, "x", { "nested": true }] }
+    },
+    "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e1b": {
+      "id": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e1b", "type": "text",
+      "pageId": "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e03", "index": "a1",
+      "x": 0, "y": 0, "rotation": -1.5, "opacity": 0, "locked": false,
+      "text": { "paragraphs": [] }, "width": 240, "fontFamily": "sans",
+      "fontSize": 8, "color": "#000000", "align": "left"
+    }
+  },
+  "meta": { "createdAt": "2026-11-21T10:00:00Z", "updatedAt": "2026-12-06T07:28:43.123456+01:00" }
+}

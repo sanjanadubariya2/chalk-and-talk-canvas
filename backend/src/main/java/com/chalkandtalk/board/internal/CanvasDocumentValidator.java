@@ -1,5 +1,7 @@
 package com.chalkandtalk.board.internal;
 
+import static com.chalkandtalk.board.internal.DocumentViolation.pointer;
+
 import com.chalkandtalk.shared.api.ApiException;
 import com.chalkandtalk.shared.api.CanvasSchema;
 import com.chalkandtalk.shared.api.ErrorCode;
@@ -7,6 +9,7 @@ import com.chalkandtalk.shared.api.ProblemTypes;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -20,12 +23,23 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Server-side validation of a canvas document on save (canvas schema section 5, task A3-T3).
+ * Server-side validation of a canvas document on save (canvas schema section 5, tasks A3-T3 and
+ * A3-T3b). In order:
  *
- * <p>Checks the envelope ({@code schemaVersion}, {@code boardId}, {@code pages}, {@code pageOrder},
- * {@code elements}), the page and element-per-page limits and invariants 1 to 3. Element bodies are
- * otherwise opaque. <strong>Gap:</strong> full structural validation against {@code
- * contracts/canvas/canvas-document.schema.json} is added once that schema exists (A2-T2/AR-T2).
+ * <ol>
+ *   <li>Strict JSON parsing (duplicate keys and trailing content are rejected).
+ *   <li>{@code schemaVersion}: a whole number other than {@link CanvasSchema#CURRENT_VERSION} is
+ *       {@code 422}, so the client knows to migrate. Every other failure is {@code 400}.
+ *   <li>The canonical JSON Schema, {@code contracts/canvas/canvas-document.schema.json} ({@link
+ *       CanvasJsonSchema}).
+ *   <li>The rules the JSON Schema cannot express, once the structure is valid: {@code boardId}
+ *       equals the board being saved, invariants 1 to 4, the per-page element limit, stroke and
+ *       line point tuples and shape parameters.
+ * </ol>
+ *
+ * <p>The 5 MiB limit is enforced before parsing, by the controller ({@code 413}). {@code
+ * custom.data} stays opaque. At most {@value #MAX_REPORTED_ERRORS} violations are reported, each
+ * with a JSON Pointer {@code field}.
  */
 @Component
 class CanvasDocumentValidator {
@@ -38,6 +52,8 @@ class CanvasDocumentValidator {
           .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
           .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
           .build();
+
+  private final CanvasJsonSchema schema = CanvasJsonSchema.shared();
 
   /**
    * Parses the request body. Duplicate keys are rejected because they would make invariants 1 and 3
@@ -54,185 +70,234 @@ class CanvasDocumentValidator {
   /**
    * Validates a parsed document for the board {@code boardId}.
    *
-   * @throws ApiException {@code 422} if {@code schemaVersion} is not the current version, or {@code
-   *     VALIDATION_FAILED} listing the violations
+   * @throws ApiException {@code 422 VALIDATION_FAILED} if {@code schemaVersion} is an unsupported
+   *     version, or {@code 400 VALIDATION_FAILED} listing the violations
    */
   void validate(JsonNode document, UUID boardId) {
-    Violations violations = new Violations();
     if (document == null || !document.isObject()) {
-      violations.add("document", "must be a JSON object");
-      violations.throwIfAny();
-      return;
+      throw invalid(List.of(new DocumentViolation("", "must be a JSON object")));
     }
-    checkSchemaVersion(document.get("schemaVersion"), violations);
-    violations.throwIfAny();
+    checkSchemaVersion(document.get("schemaVersion"));
 
-    JsonNode boardIdNode = document.get("boardId");
-    if (boardIdNode == null || !boardIdNode.isString()) {
-      violations.add("boardId", "must be a string");
-    } else if (!boardIdNode.stringValue().equalsIgnoreCase(boardId.toString())) {
-      violations.add("boardId", "must equal the ID of the board being saved");
+    List<DocumentViolation> structural = schema.validate(document, MAX_REPORTED_ERRORS);
+    if (!structural.isEmpty()) {
+      throw invalid(structural);
     }
-
-    Set<String> pageIds = checkPages(document.get("pages"), violations);
-    checkPageOrder(document.get("pageOrder"), pageIds, violations);
-    checkElements(document.get("elements"), pageIds, violations);
-    violations.throwIfAny();
+    Violations violations = new Violations();
+    checkInvariants(document, boardId, violations);
+    if (!violations.list.isEmpty()) {
+      throw invalid(violations.list);
+    }
   }
 
-  private static void checkSchemaVersion(JsonNode node, Violations violations) {
-    if (node == null || !node.isIntegralNumber()) {
-      violations.add("schemaVersion", "must be an integer");
+  /**
+   * {@code 422} only for a whole number that is not the current version. A missing, non-numeric or
+   * fractional {@code schemaVersion} is left to the JSON Schema ({@code 400}).
+   */
+  private static void checkSchemaVersion(JsonNode node) {
+    if (node == null || !node.isNumber()) {
       return;
     }
-    if (!node.isInt() || node.intValue() != CanvasSchema.CURRENT_VERSION) {
-      throw new ApiException(
-          ErrorCode.VALIDATION_FAILED,
-          HttpStatus.UNPROCESSABLE_CONTENT,
+    double value = node.doubleValue();
+    boolean whole = Double.isFinite(value) && value == Math.rint(value);
+    if (whole && value != CanvasSchema.CURRENT_VERSION) {
+      String message =
           "schemaVersion "
               + node.asString()
               + " is not supported. The server accepts only schemaVersion "
               + CanvasSchema.CURRENT_VERSION
-              + ".",
-          Map.of("supportedSchemaVersion", CanvasSchema.CURRENT_VERSION));
+              + ".";
+      throw new ApiException(
+          ErrorCode.VALIDATION_FAILED,
+          HttpStatus.UNPROCESSABLE_CONTENT,
+          message,
+          Map.of(
+              "supportedSchemaVersion",
+              CanvasSchema.CURRENT_VERSION,
+              ProblemTypes.ERRORS,
+              List.of(
+                  new DocumentViolation("/schemaVersion", "is not supported; migrate the document")
+                      .toProblemEntry())));
     }
   }
 
-  /** Returns the page IDs (keys of {@code pages}); empty if {@code pages} is invalid. */
-  private static Set<String> checkPages(JsonNode pages, Violations violations) {
-    if (pages == null || !pages.isObject()) {
-      violations.add("pages", "must be an object");
-      return Set.of();
+  /**
+   * Rules outside the JSON Schema (canvas schema section 5), mirroring {@code
+   * canvasInvariantIssues()} and the {@code .check()} rules of the Zod schemas in
+   * {@code @cat/contracts}. The document is already structurally valid, so every member read here
+   * exists with the right type.
+   */
+  private static void checkInvariants(JsonNode doc, UUID boardId, Violations violations) {
+    if (!doc.get("boardId").stringValue().equalsIgnoreCase(boardId.toString())) {
+      violations.add("/boardId", "must equal the ID of the board being saved");
     }
-    if (pages.size() > CanvasSchema.MAX_PAGES) {
-      violations.add("pages", "must contain at most " + CanvasSchema.MAX_PAGES + " pages");
+
+    // 1. pageOrder has no duplicates and lists exactly the keys of pages; page keys equal page ids.
+    JsonNode pages = doc.get("pages");
+    Set<String> pageIds = new HashSet<>(pages.propertyNames());
+    JsonNode order = doc.get("pageOrder");
+    Set<String> listed = new HashSet<>();
+    for (int i = 0; i < order.size(); i++) {
+      String id = order.get(i).stringValue();
+      if (!listed.add(id)) {
+        violations.add(pointer("/pageOrder", i), "duplicates page " + id);
+      } else if (!pageIds.contains(id)) {
+        violations.add(pointer("/pageOrder", i), "page " + id + " is not in pages");
+      }
     }
     for (Map.Entry<String, JsonNode> page : pages.properties()) {
-      if (!page.getValue().isObject()) {
-        violations.add("pages." + page.getKey(), "must be an object");
+      String at = pointer("/pages", page.getKey());
+      if (!listed.contains(page.getKey())) {
+        violations.add("/pageOrder", "must list page " + page.getKey());
+      }
+      if (!page.getValue().get("id").stringValue().equals(page.getKey())) {
+        violations.add(pointer(at, "id"), "must equal its key in pages");
       }
     }
-    return new HashSet<>(pages.propertyNames());
-  }
 
-  /** Invariant 1: non-empty, no duplicates, exactly the keys of {@code pages}. */
-  private static void checkPageOrder(JsonNode order, Set<String> pageIds, Violations violations) {
-    if (order == null || !order.isArray()) {
-      violations.add("pageOrder", "must be an array");
-      return;
-    }
-    if (order.isEmpty()) {
-      violations.add("pageOrder", "must contain at least one page");
-      return;
-    }
-    Set<String> seen = new HashSet<>();
-    for (int i = 0; i < order.size(); i++) {
-      JsonNode id = order.get(i);
-      String field = "pageOrder[" + i + "]";
-      if (!id.isString()) {
-        violations.add(field, "must be a string");
-      } else if (!seen.add(id.stringValue())) {
-        violations.add(field, "duplicates page " + id.stringValue());
-      } else if (!pageIds.contains(id.stringValue())) {
-        violations.add(field, "references page " + id.stringValue() + ", which is not in pages");
-      }
-    }
-    for (String pageId : pageIds) {
-      if (!seen.contains(pageId)) {
-        violations.add("pageOrder", "must list page " + pageId);
-      }
-    }
-  }
-
-  /** Invariants 2 and 3, plus the per-page element limit. */
-  private static void checkElements(JsonNode elements, Set<String> pageIds, Violations violations) {
-    if (elements == null || !elements.isObject()) {
-      violations.add("elements", "must be an object");
-      return;
-    }
-    Map<String, Integer> perPage = new HashMap<>();
+    JsonNode elements = doc.get("elements");
+    Map<String, Integer> perPage = new LinkedHashMap<>();
+    Map<String, Set<String>> indexesByPage = new HashMap<>();
     for (Map.Entry<String, JsonNode> entry : elements.properties()) {
-      String key = entry.getKey();
-      JsonNode element = entry.getValue();
-      String field = "elements." + key;
-      if (!element.isObject()) {
-        violations.add(field, "must be an object");
-        continue;
-      }
-      JsonNode id = element.get("id");
-      if (id == null || !id.isString() || !id.stringValue().equals(key)) {
-        violations.add(field + ".id", "must equal its key in elements");
-      }
-      JsonNode type = element.get("type");
-      if (type == null || !type.isString() || type.stringValue().isEmpty()) {
-        violations.add(field + ".type", "must be a non-empty string");
-      }
-      JsonNode pageId = element.get("pageId");
-      if (pageId == null || !pageId.isString() || !pageIds.contains(pageId.stringValue())) {
-        violations.add(field + ".pageId", "must reference a page in pages");
-      } else {
-        perPage.merge(pageId.stringValue(), 1, Integer::sum);
-      }
-      checkGroup(element, field, elements, violations);
       if (violations.isFull()) {
         return;
       }
+      String key = entry.getKey();
+      JsonNode element = entry.getValue();
+      String at = pointer("/elements", key);
+      String pageId = element.get("pageId").stringValue();
+
+      // 3. Every key equals the element's id.
+      if (!element.get("id").stringValue().equals(key)) {
+        violations.add(pointer(at, "id"), "must equal its key in elements");
+      }
+      // 2. pageId exists; groupId references a group element on the same page; no nesting.
+      if (!pageIds.contains(pageId)) {
+        violations.add(pointer(at, "pageId"), "page " + pageId + " does not exist");
+      }
+      checkGroup(element, at, elements, violations);
+      // 4. index is unique within a page.
+      String index = element.get("index").stringValue();
+      if (!indexesByPage.computeIfAbsent(pageId, p -> new HashSet<>()).add(index)) {
+        violations.add(pointer(at, "index"), "index " + index + " is already used on this page");
+      }
+      perPage.merge(pageId, 1, Integer::sum);
+
+      switch (element.get("type").stringValue()) {
+        case "stroke" -> checkStrokePoints(element.get("points"), at, violations);
+        case "line" -> checkLinePoints(element.get("points"), at, violations);
+        case "shape" -> checkShapeParameters(element, at, violations);
+        default -> {
+          // text, image, group and custom have no rules beyond the schema.
+        }
+      }
     }
+
+    // 6. At most 10,000 elements per page.
     perPage.forEach((pageId, count) -> {
       if (count > CanvasSchema.MAX_ELEMENTS_PER_PAGE) {
         violations.add(
-            "elements",
-            "page "
-                + pageId
-                + " has more than "
+            pointer("/pages", pageId),
+            "has "
+                + count
+                + " elements; at most "
                 + CanvasSchema.MAX_ELEMENTS_PER_PAGE
-                + " elements");
+                + " are allowed");
       }
     });
   }
 
-  /** Invariant 2: a {@code groupId} references a {@code group} element on the same page. */
   private static void checkGroup(
-      JsonNode element, String field, JsonNode elements, Violations violations) {
+      JsonNode element, String at, JsonNode elements, Violations violations) {
     JsonNode groupId = element.get("groupId");
-    if (groupId == null || groupId.isNull()) {
+    if (groupId == null) {
       return;
     }
-    JsonNode group = groupId.isString() ? elements.get(groupId.stringValue()) : null;
-    boolean valid =
-        group != null
-            && group.isObject()
-            && "group".equals(group.path("type").stringValue(null))
-            && group.path("pageId").equals(element.path("pageId"));
-    if (!valid) {
-      violations.add(field + ".groupId", "must reference a group element on the same page");
+    JsonNode group = elements.get(groupId.stringValue());
+    if (group == null || !"group".equals(group.get("type").stringValue())) {
+      violations.add(pointer(at, "groupId"), groupId.stringValue() + " is not a group element");
+    } else if (!group.get("pageId").equals(element.get("pageId"))) {
+      violations.add(pointer(at, "groupId"), "the group is on another page");
+    } else if ("group".equals(element.get("type").stringValue())) {
+      violations.add(pointer(at, "groupId"), "groups do not nest in v1");
     }
   }
 
-  /** Collects up to {@link #MAX_REPORTED_ERRORS} field violations. */
+  /** Flattened {@code [x, y, pressure]} triples with pressure 0..1. */
+  private static void checkStrokePoints(JsonNode points, String at, Violations violations) {
+    if (points.size() % 3 != 0) {
+      violations.add(pointer(at, "points"), "must be [x, y, pressure] triples");
+      return;
+    }
+    for (int i = 2; i < points.size(); i += 3) {
+      double pressure = points.get(i).doubleValue();
+      if (!(pressure >= 0 && pressure <= 1)) {
+        violations.add(pointer(pointer(at, "points"), i), "pressure must be 0..1");
+        return;
+      }
+    }
+  }
+
+  /** Flattened {@code [x, y]} pairs. */
+  private static void checkLinePoints(JsonNode points, String at, Violations violations) {
+    if (points.size() % 2 != 0) {
+      violations.add(pointer(at, "points"), "must be [x, y] pairs");
+    }
+  }
+
+  /** Shape parameters apply only to their own kinds; a polygon needs {@code sides}. */
+  private static void checkShapeParameters(JsonNode shape, String at, Violations violations) {
+    String kind = shape.get("shape").stringValue();
+    if ("polygon".equals(kind) && !shape.has("sides")) {
+      violations.add(pointer(at, "sides"), "polygon shapes need sides (3..12)");
+    }
+    onlyFor(shape, kind, "sides", List.of("polygon"), at, violations);
+    onlyFor(shape, kind, "sweep", List.of("sector"), at, violations);
+    onlyFor(shape, kind, "innerRatio", List.of("ring"), at, violations);
+    onlyFor(
+        shape, kind, "cornerRadius", List.of("rounded-rectangle", "sticky-note"), at, violations);
+  }
+
+  private static void onlyFor(
+      JsonNode shape,
+      String kind,
+      String parameter,
+      List<String> kinds,
+      String at,
+      Violations violations) {
+    if (shape.has(parameter) && !kinds.contains(kind)) {
+      violations.add(
+          pointer(at, parameter), parameter + " applies only to " + String.join(" and ", kinds));
+    }
+  }
+
+  private static ApiException invalid(List<DocumentViolation> violations) {
+    DocumentViolation first = violations.getFirst();
+    String where = first.field().isEmpty() ? "the document" : first.field();
+    return new ApiException(
+        ErrorCode.VALIDATION_FAILED,
+        "The document is invalid: " + where + " " + first.message() + ".",
+        Map.of(
+            ProblemTypes.ERRORS,
+            violations.stream()
+                .limit(MAX_REPORTED_ERRORS)
+                .map(DocumentViolation::toProblemEntry)
+                .toList()));
+  }
+
+  /** Collects up to {@link #MAX_REPORTED_ERRORS} violations. */
   private static final class Violations {
 
-    private final List<Map<String, String>> errors = new ArrayList<>();
+    private final List<DocumentViolation> list = new ArrayList<>();
 
     void add(String field, String message) {
       if (!isFull()) {
-        errors.add(Map.of("field", field, "message", message));
+        list.add(new DocumentViolation(field, message));
       }
     }
 
     boolean isFull() {
-      return errors.size() >= MAX_REPORTED_ERRORS;
-    }
-
-    void throwIfAny() {
-      if (errors.isEmpty()) {
-        return;
-      }
-      Map<String, String> first = errors.getFirst();
-      throw new ApiException(
-          ErrorCode.VALIDATION_FAILED,
-          "The document is invalid: " + first.get("field") + " " + first.get("message") + ".",
-          Map.of(ProblemTypes.ERRORS, List.copyOf(errors)));
+      return list.size() >= MAX_REPORTED_ERRORS;
     }
   }
 }

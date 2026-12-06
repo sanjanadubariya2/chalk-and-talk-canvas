@@ -160,7 +160,7 @@ class BoardDocumentTest {
     save("\"1\"", orphan)
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-        .andExpect(jsonPath("$.errors[0].field").value("elements." + elementId + ".pageId"));
+        .andExpect(jsonPath("$.errors[0].field").value("/elements/" + elementId + "/pageId"));
 
     mvc.perform(alice.apply(get("/api/v1/boards/" + boardId)))
         .andExpect(jsonPath("$.revision").value(1));
@@ -170,7 +170,7 @@ class BoardDocumentTest {
   void documentForAnotherBoardIdIs400() throws Exception {
     save("\"1\"", minimalDocument(UUID.randomUUID().toString(), pageId))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.errors[0].field").value("boardId"));
+        .andExpect(jsonPath("$.errors[0].field").value("/boardId"));
   }
 
   @Test

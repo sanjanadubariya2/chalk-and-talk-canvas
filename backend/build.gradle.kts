@@ -16,6 +16,9 @@ val springdocVersion = "3.2.1"
 val googleJavaFormatVersion = "2.0.0"
 // Not managed by the Spring Boot BOM. Required by Spring Security's Argon2PasswordEncoder.
 val bouncyCastleVersion = "1.82"
+// JSON Schema 2020-12 validator for canvas documents (A3-T3b). Apache-2.0. The 3.x line is built on
+// Jackson 3 (tools.jackson), the same Jackson as Spring Boot 4; not managed by the Spring Boot BOM.
+val jsonSchemaValidatorVersion = "3.0.9"
 
 java {
     toolchain {
@@ -39,6 +42,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
     implementation("org.springframework.boot:spring-boot-starter-session-jdbc")
     implementation("org.bouncycastle:bcprov-jdk18on:$bouncyCastleVersion")
+    implementation("com.networknt:json-schema-validator:$jsonSchemaValidatorVersion")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-database-postgresql")
     implementation("org.springframework.modulith:spring-modulith-starter-core")
@@ -53,6 +57,17 @@ dependencies {
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.testcontainers:testcontainers-postgresql")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+// The canonical canvas JSON Schema (AR-T2) is copied onto the classpath at build time, never forked.
+// CanvasSchemaCopyTest fails if the classpath copy differs from the file in contracts/.
+val canvasSchemaFile = rootProject.layout.projectDirectory.file("../contracts/canvas/canvas-document.schema.json")
+val canvasSchemaDoc = rootProject.layout.projectDirectory.file("../docs/architecture/canvas-document-schema.md")
+
+tasks.processResources {
+    from(canvasSchemaFile) {
+        into("contracts/canvas")
+    }
 }
 
 springBoot {
@@ -70,6 +85,11 @@ val openApiExportTag = "openapi-export"
 // Tests run in UTC like the application (see ChalkAndTalkApplication.main).
 tasks.withType<Test>().configureEach {
     jvmArgs("-Duser.timezone=UTC")
+    // Contract inputs read by tests: the schema (copy check) and the schema doc (canonical example).
+    inputs.file(canvasSchemaFile).withPropertyName("canvasSchemaFile").withPathSensitivity(PathSensitivity.NONE)
+    inputs.file(canvasSchemaDoc).withPropertyName("canvasSchemaDoc").withPathSensitivity(PathSensitivity.NONE)
+    systemProperty("canvasSchema.contractFile", canvasSchemaFile.asFile.absolutePath)
+    systemProperty("canvasSchema.docFile", canvasSchemaDoc.asFile.absolutePath)
 }
 
 tasks.test {
