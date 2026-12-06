@@ -7,7 +7,8 @@
     ".": "./src/index.ts",
     "./tailwind.css": "./src/tailwind.css",
     "./fonts.css": "./src/fonts.css",
-    "./handwriting-fonts.css": "./src/handwriting-fonts.css"
+    "./handwriting-fonts.css": "./src/handwriting-fonts.css",
+    "./testing": "./src/testing/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
@@ -23,6 +24,7 @@
   "devDependencies": {
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "axe-core": "4.14.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
