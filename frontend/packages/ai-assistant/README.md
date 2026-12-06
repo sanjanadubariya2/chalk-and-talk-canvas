@@ -1,7 +1,92 @@
 # @cat/ai-assistant
 
-**Owner:** Agent 6 (AI frontend and AI contracts)
+**Owner:** Agent 6 (AI frontend and AI contracts) · **Status:** A6-T0 done, A6-T2 started early (panel not mounted)
 
-Skeleton created by Agent 1 in A1-T1 (frontend workspace scaffold) so the workspace builds. It contains no implementation. The owner replaces this README and implements the package; see `docs/architecture/module-boundaries.md` for what this package may import.
+> **Draft protocol.** Every type and schema in `src/protocol/` mirrors
+> `docs/api-contracts/ai/ai-contract-proposal.md` **revision 4** (DTOs, events and fixtures unchanged since revision 3), which is a proposal awaiting
+> Architect approval. After approval, the shared parts move to `@cat/contracts` through a
+> `contract-change` PR. Canvas element schemas and types already come from `@cat/contracts`
+> (AR-T2, CR-A6-4); the package keeps no copy of them.
 
-Public entry point: `src/index.ts` (deep imports such as `@cat/ai-assistant/src/...` are forbidden by lint).
+The assistant never talks to an AI provider. It talks only to our backend's `/api/v1/ai/**`
+contract. Which provider and model answer is a server setting (ADR-009, `AiProvider` port,
+Agent 3). No API keys exist anywhere in the frontend.
+
+## What it contains
+
+| Area                     | Files                                                    | Purpose                                                                                                                                                                                                                               |
+| ------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Protocol (draft)         | `src/protocol/schemas.ts`, `canvas-view.ts`, `errors.ts` | Zod schemas and types for requests (strict), responses, SSE events, `CanvasProposal`, problem details; one error model with fixed user-facing messages. `canvas-view.ts` derives patch rules from the `@cat/contracts` canvas schemas |
+| Streaming                | `src/sse/sse-parser.ts`, `stream-decoder.ts`             | Incremental WHATWG SSE parser, then AI-level ordering and validation (§5)                                                                                                                                                             |
+| Validation               | `src/validation/`                                        | Pre-send request validation (same rules as the server's `400`); proposal validation in two stages (§7.5)                                                                                                                              |
+| Preview                  | `src/proposal/proposal-review.ts`                        | Preview-before-insert: operation descriptions, "board changed" warning, partial accept, re-validated apply plan, `ProposalCanvasPort`                                                                                                 |
+| Client                   | `src/client/`                                            | `AiAssistantClient` interface; `createHttpAiClient` over an injected `AiHttpTransport`                                                                                                                                                |
+| Demo (test fixture only) | `src/test-support/demo/`                                 | `createDemoAiClient`: **replays contract fixtures, not AI**. Always `mode: 'demo'`. Used only by tests; not exported from the package (CR-A6-2(b))                                                                                    |
+| State                    | `src/state/`                                             | Pure panel reducer (disabled, idle, sending, streaming, done, cancelled, error) and the session controller (flush before send, abort on cancel)                                                                                       |
+| UI                       | `src/ui/`                                                | `AssistantPanel`, `ProposalPreviewCard`, `SafeMarkdown`                                                                                                                                                                               |
+
+## Use cases (contract intents)
+
+| Quick action                                        | Intent               | Canvas proposal                                                    |
+| --------------------------------------------------- | -------------------- | ------------------------------------------------------------------ |
+| Explain                                             | `EXPLAIN`            | none                                                               |
+| Summarise (selection, pasted text or page)          | `SUMMARIZE`          | none                                                               |
+| Lesson notes                                        | `LESSON_NOTES`       | none                                                               |
+| Worksheet (1–20 questions, answer key in text only) | `WORKSHEET`          | one, questions only                                                |
+| Questions (1–10)                                    | `PRACTICE_QUESTIONS` | one, questions only                                                |
+| Worked example                                      | `WORKED_EXAMPLE`     | one                                                                |
+| Mind map                                            | `MIND_MAP`           | one (ellipse, labelled rectangles, lines)                          |
+| Table                                               | `TABLE`              | one (grid of labelled rectangles) and a Markdown table in the text |
+| Free typing                                         | `GENERAL`            | at most one                                                        |
+
+## Safety rules the code enforces
+
+- **AI canvas changes are previewed before insertion.** A proposal is validated when it arrives
+  and again when the user presses "Place on board". Only a `ProposalCanvasPort` can apply it, as
+  one transaction and one undo step. Without a port (today) the card shows the preview list only
+  and says placing is not available yet.
+- **AI text is untrusted.** `SafeMarkdown` builds React elements and never uses
+  `dangerouslySetInnerHTML`. Raw HTML is shown as text, only absolute `http(s)` links are kept,
+  and images never load.
+- **Honest states.** With `capabilities.features.ai === false` and a live client, the panel only
+  says "AI assistant is not configured on this server." The panel enables **only** when
+  `features.ai` is `true`, so a demo client can never turn it on by itself. Where the demo is used
+  (tests only), it shows a permanent banner, labels every reply "Demo recording, not AI",
+  and says when it has no recording instead of inventing one.
+- **Deleting conversations (CC-4).** `deleteConversation` is in the client, the session and the
+  panel (inline two-step confirmation). It is exempt from the feature gate on the server, and so is
+  `listConversations` (summaries only, revision 4, CR-A6-6). The panel does not yet offer a
+  "manage conversations while AI is off" view; that is A6-T2 work.
+- **Live AI stays off** in shared environments until Agent 3's backend is implemented and tested
+  and disconnect/cancellation is verified behind the production proxy (contract §2.2).
+- **Errors** always show fixed messages from contract §5.6, §10.1 and §10.2. Server detail and
+  provider text are never shown.
+
+## Integration points still owned by other agents
+
+| Needed                                                                                                     | Owner                                           | Until then                                   |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------- |
+| `AiHttpTransport` implementation with streaming (`/api/v1` prefix, cookie, `X-XSRF-TOKEN`, raw `Response`) | Agent 1, `@cat/api-client` (CR-A6-1)            | No live client yet (tests use fakes)         |
+| `board.sidebar.right` slot registration (A1-T4). No demo flag: rejected in CR-A6-2(b)                      | Agent 1, shell (CR-A6-2(a))                     | `AssistantPanel` is exported but not mounted |
+| `ProposalCanvasPort` through the engine plugin API (ghost overlay, transaction, index re-keying)           | Agent 2 (A2-T3), then Agent 6 (A6-T3) (CR-A6-3) | Preview list only                            |
+| The `/api/v1/ai/**` backend                                                                                | Agent 3 (A3-T7), after contract approval        | No live AI                                   |
+| Conversation list (server data) through TanStack Query hooks                                               | Agent 6, after A1-T3                            | Not shown                                    |
+
+## Design (product owner, 2026-11-22)
+
+The Copilot is a tab in the collapsible right sidebar, beside Properties and Tools, and must not dominate the canvas. Build only from `@cat/ui` primitives (`Panel`, `Button`, `IconButton`, `Field`/`TextArea`, `EmptyState`, `Spinner`) and token colours. Proposal cards use `accent`/`accent-subtle`. The not-configured state is `<EmptyState tone="unavailable">`. **Not applied yet:** `@cat/ui` is not on `main` (A1-T2), so the panel currently uses unstyled semantic HTML with accessible roles and names.
+
+## Commands
+
+The package uses the canonical workspace toolchain from A1-T1 (pnpm 11.28.10, TypeScript 6.0.3,
+Vitest 4.1.12, the shared ESLint flat config and Prettier). It has no lockfile, Vitest config or
+compiler overrides of its own. Run `corepack pnpm lint`, `typecheck` and `test` from `frontend/`.
+To regenerate the demo recordings after changing contract fixtures:
+
+```sh
+node scripts/generate-demo-recordings.mjs && pnpm exec prettier --write src/test-support/demo/recordings.generated.ts
+```
+
+`src/test-support/demo/demo.test.ts` fails if the recordings drift from the contract.
+
+Public entry point: `src/index.ts`. Deep imports are forbidden by lint.
