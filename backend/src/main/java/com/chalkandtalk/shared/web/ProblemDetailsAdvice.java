@@ -30,6 +30,7 @@ import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
@@ -97,6 +98,16 @@ public class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
         validationProblem(List.of(error(ex.getName(), "has an invalid value"))),
         ErrorCode.VALIDATION_FAILED,
         request);
+  }
+
+  @ExceptionHandler(MultipartException.class)
+  ResponseEntity<Object> handleMultipart(MultipartException ex, HttpServletRequest request) {
+    // A malformed multipart body. Oversized uploads (MaxUploadSizeExceededException, a subclass)
+    // are mapped to 413 by the base class, whose handler matches more closely.
+    ProblemDetail body =
+        ProblemDetail.forStatusAndDetail(
+            HttpStatus.BAD_REQUEST, "The multipart request body could not be read.");
+    return respond(body, ErrorCode.VALIDATION_FAILED, request);
   }
 
   @ExceptionHandler(AuthenticationException.class)

@@ -19,6 +19,10 @@ val bouncyCastleVersion = "1.82"
 // JSON Schema 2020-12 validator for canvas documents (A3-T3b). Apache-2.0. The 3.x line is built on
 // Jackson 3 (tools.jackson), the same Jackson as Spring Boot 4; not managed by the Spring Boot BOM.
 val jsonSchemaValidatorVersion = "3.0.9"
+// Asset storage port, S3 adapter (A3-T4, ADR-007). Apache-2.0. Not managed by the Spring Boot BOM.
+val awsSdkVersion = "2.60.0"
+// PDF page count on upload (A3-T4). Apache-2.0.
+val pdfboxVersion = "3.0.8"
 
 java {
     toolchain {
@@ -43,6 +47,12 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-session-jdbc")
     implementation("org.bouncycastle:bcprov-jdk18on:$bouncyCastleVersion")
     implementation("com.networknt:json-schema-validator:$jsonSchemaValidatorVersion")
+    implementation(platform("software.amazon.awssdk:bom:$awsSdkVersion"))
+    implementation("software.amazon.awssdk:s3") {
+        // Only the synchronous client is used (default Apache HTTP client); no Netty.
+        exclude(group = "software.amazon.awssdk", module = "netty-nio-client")
+    }
+    implementation("org.apache.pdfbox:pdfbox:$pdfboxVersion")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-database-postgresql")
     implementation("org.springframework.modulith:spring-modulith-starter-core")
