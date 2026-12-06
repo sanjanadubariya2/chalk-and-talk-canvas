@@ -211,7 +211,7 @@ Teaching instruments such as the ruler, protractor and compass are **tools and o
    - A page holds at most **10,000** elements.
    - A board holds at most **100** pages.
 
-The backend enforces the structural JSON Schema (types, required fields and limits) and invariants 1–3. It treats `custom.data` as opaque.
+The backend (A3-T3b) validates every save against `contracts/canvas/canvas-document.schema.json`, copied onto its classpath at build time and checked by a test, and enforces every invariant in §5, the per-page limit, and the point-tuple and shape-parameter rules in code. It treats `custom.data` as opaque. Asset references are checked with A3-T4.
 
 **Where each rule is checked:**
 - The Zod schemas check structure, all limits except the per-page element count, colours (invariant 5), stroke `[x, y, pressure]` triples with pressure 0..1, line `[x, y]` pairs, and the shape-parameter rules.

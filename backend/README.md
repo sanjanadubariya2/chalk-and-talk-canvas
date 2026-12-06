@@ -70,7 +70,7 @@ host time-zone names such as `Asia/Calcutta`.
 | System | `GET /api/v1/system/capabilities` *(public)*, `GET /actuator/health` *(public)*, `GET /actuator/info` *(public)* | All features `false` until implemented |
 | Auth (identity) | `GET /auth/csrf`, `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | Argon2id hashing (`{argon2}` delegating format), Spring Session JDBC, session-ID and CSRF-token rotation on login, login rate limit |
 | Boards | `GET/POST /boards`, `GET/PATCH/DELETE /boards/{id}` | Owner-only (404 otherwise), soft delete, `BoardDeleted` event, `q` search |
-| Canvas document | `GET/PUT /boards/{id}/document` | `ETag`/`If-Match`, atomic compare-and-swap (`412` with `currentRevision`), `428`, `413` above 5 MB, `422` for an unsupported `schemaVersion`, validation of the envelope and invariants 1–3 |
+| Canvas document | `GET/PUT /boards/{id}/document` | `ETag`/`If-Match`, atomic compare-and-swap (`412` with `currentRevision`), `428`, `413` above 5 MB, `422` for an unsupported `schemaVersion`, full JSON Schema validation plus the invariants (see below) |
 
 All paths are under `/api/v1`. Errors are RFC 9457 `application/problem+json` with `code` and
 `requestId`. Every response carries `X-Request-Id`. Logs are JSON (Logstash format).
@@ -93,11 +93,37 @@ verifies this in `ModularityTest`.
 Pages are not a table. Per ADR-005 they live inside the `jsonb` canvas document, which the
 backend validates on save but does not model element by element.
 
+## Canvas document validation (A3-T3b)
+
+Every `PUT /boards/{id}/document` body goes through `CanvasDocumentValidator`:
+
+1. The controller rejects bodies above 5 MiB with `413` before buffering them.
+2. Strict parsing: duplicate keys and trailing content are `400`.
+3. A whole-number `schemaVersion` other than 1 is `422 VALIDATION_FAILED` with
+   `supportedSchemaVersion`. Every other failure is `400 VALIDATION_FAILED`.
+4. The canonical JSON Schema, `contracts/canvas/canvas-document.schema.json`, validated with
+   [networknt json-schema-validator](https://github.com/networknt/json-schema-validator)
+   (Apache-2.0, pinned in `build.gradle.kts`). `processResources` copies the contract file onto the
+   classpath at `contracts/canvas/`; it is never forked, and `CanvasSchemaCopyTest` fails if the copy
+   differs. Element errors are reported against the branch that matches the element's `type`, not
+   all seven `oneOf` branches.
+5. The rules the schema cannot express (canvas schema §5): `boardId` equals the board, invariant 1
+   (`pageOrder` lists exactly the pages; page keys equal page IDs), invariant 2 (`pageId` exists;
+   `groupId` references a `group` on the same page; groups do not nest), invariant 3 (element keys
+   equal IDs), invariant 4 (unique `index` per page), at most 10,000 elements per page, stroke
+   `[x, y, pressure]` triples with pressure 0..1, line `[x, y]` pairs and the shape-parameter rules
+   (`sides` for and only for `polygon`, `sweep` for `sector`, `innerRatio` for `ring`,
+   `cornerRadius` for `rounded-rectangle` and `sticky-note`). They run once the structure is valid.
+
+`errors[]` holds at most 20 entries. Each `field` is an RFC 6901 JSON Pointer into the document
+(`""` is the whole document), for example `/elements/<id>/fill/color`. `custom.data` is opaque.
+Evaluation stops early on hostile input, and the validator's error lists are bounded.
+
 ## Known gaps (see `docs/agent-tasks/change-requests.md`)
 
-- Full JSON Schema validation of canvas documents is pending, because
-  `contracts/canvas/canvas-document.schema.json` does not exist yet (A2-T2/AR-T2). Until then the
-  envelope, the limits and invariants 1–3 are enforced.
+- Canvas documents: `image.assetId` and `custom.data` asset IDs are not checked against the asset
+  table (assets arrive in A3-T4). Registered `customType` data schemas are not validated (opaque by
+  contract).
 - The login rate limit is in memory: it is per instance and resets on restart. Behind a reverse
   proxy, enable `server.forward-headers-strategy` so it sees client IPs.
 - A disabled account keeps an existing session until it expires. `GET /auth/me` ends it.
