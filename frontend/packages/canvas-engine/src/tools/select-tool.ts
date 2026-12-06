@@ -22,8 +22,12 @@ import { must } from '../util/must';
 /** Screen-pixel constants for the selection UI. The renderer draws handles with the same values. */
 export const SELECT_UI = {
   dragThresholdPx: 3,
-  handleRadiusPx: 8,
-  rotateHandleOffsetPx: 28,
+  /** Half the side of a handle's hit target: 44 × 44 CSS px touch targets (ADR-025). */
+  handleHitPx: 22,
+  /** Half the side of a handle as drawn. The target is larger than what is drawn. */
+  handleDrawPx: 6,
+  /** Rotate handle distance above the top edge; clears the top-edge handle's target. */
+  rotateHandleOffsetPx: 44,
   doubleClickMs: 400,
   nudge: 1,
   nudgeShift: 10,
@@ -82,7 +86,7 @@ export class SelectTool implements Tool {
       const handle = hitTestHandles(
         frame,
         e.world,
-        SELECT_UI.handleRadiusPx / zoom,
+        SELECT_UI.handleHitPx / zoom,
         SELECT_UI.rotateHandleOffsetPx / zoom,
       );
       if (handle === 'rotate') {
