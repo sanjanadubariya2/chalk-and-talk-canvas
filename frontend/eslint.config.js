@@ -8,6 +8,14 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import catBoundaries from './tooling/eslint/cat-boundaries.js';
 
+// ADR-011: Radix is an implementation detail of @cat/ui. Shared by every no-restricted-imports
+// block below, because a later flat-config block replaces the rule's options rather than merging them.
+const RADIX_ONLY_IN_UI = {
+  regex: '^(radix-ui|@radix-ui/.+)(/.*)?$',
+  message:
+    'Radix is only used inside @cat/ui (ADR-011). Import the component from @cat/ui, or request it from Agent 1.',
+};
+
 export default tseslint.config(
   {
     ignores: [
@@ -56,14 +64,29 @@ export default tseslint.config(
     files: ['**/*.{js,mjs,cjs,ts,tsx}'],
     ignores: ['packages/ui/**'],
     rules: {
+      'no-restricted-imports': ['error', { patterns: [RADIX_ONLY_IN_UI] }],
+    },
+  },
+  {
+    // CR-A2-4: the canvas-engine core (src/ outside src/view/) stays renderer-independent:
+    // no React, no PixiJS or Konva, and no import of the view layer (A2-T2, engine-architecture §1).
+    files: ['packages/canvas-engine/src/**/*.{js,mjs,cjs,ts,tsx}'],
+    ignores: ['packages/canvas-engine/src/view/**'],
+    rules: {
       'no-restricted-imports': [
         'error',
         {
           patterns: [
+            RADIX_ONLY_IN_UI,
             {
-              regex: '^(radix-ui|@radix-ui/.+)(/.*)?$',
+              regex: '^(react|react-dom|pixi\\.js|konva)(/.*)?$',
               message:
-                'Radix is only used inside @cat/ui (ADR-011). Import the component from @cat/ui, or request it from Agent 1.',
+                'The canvas-engine core is renderer-independent (CR-A2-4): React, PixiJS and Konva belong in src/view/.',
+            },
+            {
+              regex: '^\\.{1,2}/(.+/)?view(/.*)?$',
+              message:
+                'The canvas-engine core must not import the view layer (CR-A2-4). The view depends on the core, never the reverse.',
             },
           ],
         },
