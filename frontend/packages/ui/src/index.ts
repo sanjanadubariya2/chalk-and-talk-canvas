@@ -1,6 +1,7 @@
 /**
  * @cat/ui public API. Feature packages import UI only from here; they never import Radix directly (ADR-011).
- * Styles: '@cat/ui/tailwind.css' (preset, tokens, themes) and '@cat/ui/fonts.css' (self-hosted fonts).
+ * Styles: '@cat/ui/tailwind.css' (preset, tokens, themes) and '@cat/ui/fonts.css' (self-hosted UI fonts).
+ * Board text: '@cat/ui/handwriting-fonts.css' (bundled handwriting fonts, ADR-016).
  */
 export { cn } from './cn';
 export { contrastRatio, relativeLuminance } from './contrast';
@@ -33,6 +34,19 @@ export {
   type InkSlotId,
   type SurfaceRef,
 } from './ink';
+export {
+  BUILT_IN_HANDWRITING_FONTS,
+  DEFAULT_HANDWRITING,
+  HANDWRITING_STYLES,
+  createHandwritingRegistry,
+  handwritingFontStack,
+  handwritingRegistry,
+  type HandwritingDefaults,
+  type HandwritingFont,
+  type HandwritingRegistry,
+  type HandwritingRegistryConfig,
+  type HandwritingStyle,
+} from './handwriting';
 
 export { ThemeProvider, type ThemeProviderProps } from './theme/ThemeProvider';
 export { useTheme, type ThemeContextValue } from './theme/ThemeContext';

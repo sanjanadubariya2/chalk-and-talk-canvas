@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { BUILT_IN_HANDWRITING_FONTS } from '../handwriting';
 import { UI_TYPEFACES } from '../typefaces';
 
 // ADR-015: Atkinson Hyperlegible Next and Bricolage Grotesque, self-hosted, only the defined weights.
@@ -16,8 +17,14 @@ const tokensCss = readFileSync(path.join(srcDir, 'styles', 'tokens.css'), 'utf8'
 
 const imports = [...fontsCss.matchAll(/^@import\s+'([^']+)';/gm)].map((m) => m[1] ?? '');
 
-/** Package names allowed to provide fonts anywhere in the workspace. */
-const ALLOWED_FONT_PACKAGES = new Set<string>(Object.values(UI_TYPEFACES).map((t) => t.package));
+/**
+ * Package names allowed to provide fonts anywhere in the workspace: the two UI typefaces and the
+ * bundled board handwriting fonts (ADR-016), which are content fonts, not UI typefaces.
+ */
+const ALLOWED_FONT_PACKAGES = new Set<string>([
+  ...Object.values(UI_TYPEFACES).map((t) => t.package),
+  ...BUILT_IN_HANDWRITING_FONTS.map((f) => f.package),
+]);
 
 describe('UI typefaces (ADR-015)', () => {
   it('fonts.css loads exactly the weights the design system defines', () => {
