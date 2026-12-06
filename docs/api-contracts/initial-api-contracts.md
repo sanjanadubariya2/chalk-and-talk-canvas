@@ -105,7 +105,7 @@ type Board = BoardSummary & { pageCount: number };
 The `PUT` returns these errors:
 - `412 REVISION_MISMATCH` if the revision is stale. The body includes `currentRevision`. The client must not overwrite blindly. In phase 1 it shows "This board was changed elsewhere", with options to reload or save as a copy.
 - `428` if `If-Match` is missing.
-- `400 VALIDATION_FAILED` if the document fails schema validation or the invariants.
+- `400 VALIDATION_FAILED` if the document fails schema validation or the invariants. Each entry in `errors` has `field` as a **JSON Pointer** into the submitted document (for example `/elements/abc/points/3`) and a human-readable `message`, which is not part of the contract. At most **20** errors are returned (A3-T3b).
 - `413 PAYLOAD_TOO_LARGE` if the document exceeds 5 MB.
 - `422` if the `schemaVersion` is not the current one.
 
