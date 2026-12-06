@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { AiAssistantClient } from '../client/types';
-import { createDemoAiClient } from '../demo/demo-client';
+import { createDemoAiClient } from '../test-support/demo/demo-client';
 import type { ProposalCanvasPort } from '../proposal/proposal-review';
 import type { AiStreamItem } from '../sse/stream-decoder';
 import { BOARD_ID, PAGE_ID, TEXT_ID, baseDocument, fixtureJson } from '../test-support/fixtures';

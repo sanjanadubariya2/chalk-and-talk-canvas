@@ -1,31 +1,32 @@
 /**
- * DEMO MODE CLIENT. NOT AI.
+ * TEST FIXTURE: DEMO MODE CLIENT. NOT AI.
  *
  * Replays recorded fixtures from the AI contract (generated into `recordings.generated.ts`)
- * through the real SSE parser and stream decoder, so the panel, validation and preview flow
- * can be developed and demonstrated without a configured AI server.
+ * through the real SSE parser and stream decoder, so tests can drive the panel, validation and
+ * preview flow without an AI server. It is not exported from the package (CR-A6-2(b)); no
+ * application code can import it.
  *
  * Honesty rules (CLAUDE.md §4 "No fake functionality"):
  * - `mode` is always `'demo'`; the panel shows a permanent demo banner and labels every reply.
  * - Every reply text starts with a "Demo recording" notice.
  * - Replies never depend on what the user typed. For intents without a recording, the reply
  *   says so instead of inventing content.
- * - The shell enables demo mode only through an explicit developer flag (owned by Agent 1).
+ * - A demo client never enables the panel by itself; `features.ai` must be `true`.
  */
-import type { AiAssistantClient } from '../client/types';
-import { AiClientError, clientFailure } from '../protocol/errors';
+import type { AiAssistantClient } from '../../client/types';
+import { AiClientError, clientFailure } from '../../protocol/errors';
 import {
   CanvasProposalSchema,
   type AiConversation,
   type AiIntent,
   type CanvasProposal,
-} from '../protocol/schemas';
-import { SseParser } from '../sse/sse-parser';
-import { AiStreamDecoder, type AiStreamItem } from '../sse/stream-decoder';
+} from '../../protocol/schemas';
+import { SseParser } from '../../sse/sse-parser';
+import { AiStreamDecoder, type AiStreamItem } from '../../sse/stream-decoder';
 import {
   validateCreateConversationRequest,
   validatePostMessageRequest,
-} from '../validation/request-validation';
+} from '../../validation/request-validation';
 import {
   RECORDED_DONE_EVENT,
   RECORDED_PROPOSALS,

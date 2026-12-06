@@ -1,6 +1,6 @@
 // Public entry point of @cat/ai-assistant. Protocol types are DRAFTS of the unapproved AI
 // contract proposal (docs/api-contracts/ai/ai-contract-proposal.md, revision 4).
-// The demo client is not exported here (CR-A6-2(b)); see `@cat/ai-assistant/demo-fixtures`.
+// The demo client is a test fixture (src/test-support/demo) and is not exported (CR-A6-2(b)).
 // Canvas types come from @cat/contracts (CR-A6-4).
 
 export * from './protocol/schemas';

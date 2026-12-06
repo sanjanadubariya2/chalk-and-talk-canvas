@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { PostAiMessageRequest } from '../protocol/schemas';
-import type { AiStreamItem } from '../sse/stream-decoder';
-import { fixtureJson, fixtureText } from '../test-support/fixtures';
+import type { PostAiMessageRequest } from '../../protocol/schemas';
+import type { AiStreamItem } from '../../sse/stream-decoder';
+import { fixtureJson, fixtureText } from '../fixtures';
 import {
   RECORDED_DONE_EVENT,
   RECORDED_PROPOSALS,
