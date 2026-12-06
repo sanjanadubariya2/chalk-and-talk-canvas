@@ -1,2 +1,6 @@
-# Generated contract files are compared byte for byte (snapshot and freshness checks); keep LF on every OS.
-contracts/**/*.json text eol=lf
+# Check out text files with LF on every OS, so Prettier (endOfLine: lf), Spotless and the
+# byte-for-byte contract checks behave the same on Windows as in CI.
+* text=auto eol=lf
+# Windows scripts keep CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
