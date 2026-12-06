@@ -54,3 +54,15 @@ export * from './annotations/repository';
 // Document import interface
 export * from './import/fileType';
 export * from './import/importer';
+export * from './import/imageDimensions';
+
+// Canvas inserts for imported documents (A5-T2). The shell applies the batch (A1-T4).
+export {
+  buildInsertBatch,
+  DocumentImportError,
+  type DocumentImportErrorCode,
+  type ElementDraft,
+  type InsertOperation,
+  type InsertTarget,
+} from './canvas/insertBatch';
+export * from './canvas/imageImport';
