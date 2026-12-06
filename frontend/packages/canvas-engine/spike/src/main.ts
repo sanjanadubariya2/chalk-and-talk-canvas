@@ -1,6 +1,15 @@
 // THROWAWAY spike code (A2-T1). URL: ?renderer=pixi|konva[&renderGroup=0]&scenario=strokes5k|strokes10k|textures20|ink5k|text&seconds=10&zoom=1
 import { KonvaBench, PixiBench, glInfo, type BenchRenderer } from './renderers';
-import { SAMPLE_TEXT, WORLD, cameraAt, freehandOutline, makeStrokes, makeTextures, req } from './scene';
+import {
+  SAMPLE_TEXT,
+  WORLD,
+  cameraAt,
+  createPacer,
+  freehandOutline,
+  makeStrokes,
+  makeTextures,
+  req,
+} from './scene';
 
 const params = new URLSearchParams(location.search);
 const rendererName = params.get('renderer');
@@ -25,7 +34,8 @@ const heapMB = () => {
   const m = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
   return m ? round(m.usedJSHeapSize / 1048576) : null;
 };
-const nextFrame = () => new Promise<number>((r) => requestAnimationFrame(r));
+const pace = createPacer(Number(params.get('hz') ?? 0));
+const nextFrame = () => new Promise<number>((r) => pace(r));
 
 async function measureRefresh(): Promise<number> {
   const ts: number[] = [];
@@ -186,7 +196,74 @@ async function inkTest(r: BenchRenderer, view: { width: number; height: number }
   };
 }
 
-run().catch((err) => {
+const fail = (err: unknown) => {
+  out.textContent = `ERROR: ${String((err as Error)?.stack ?? err)}`;
+  window.__BENCH__ = { error: String(err) };
+};
+if (params.get('driver') === 'fresh') {
+  driveFreshTabs();
+} else if (params.get('bench') === 'a2t2') {
+  // A2-T2 re-measurement with the production view (see a2t2.ts).
+  void import('./a2t2').then((m) => m.runA2T2(params, out, stage)).catch(fail);
+} else run().catch((err) => {
   out.textContent = `ERROR: ${String(err?.stack ?? err)}`;
   window.__BENCH__ = { error: String(err) };
 });
+
+const appendResult = (mode: string) => {
+  const results = JSON.parse(localStorage.getItem('benchResults') ?? '[]') as unknown[];
+  results.push({ query: location.search, result: window.__BENCH__, visibility: document.visibilityState, mode });
+  localStorage.setItem('benchResults', JSON.stringify(results));
+};
+
+// Fresh-tab driver (`?driver=fresh`): each click on "Open next run" opens the next query in
+// 'benchFreshQueue' in a new top-level tab with `noopener` (a new browsing context group, normally
+// a new renderer process). The tab records its result and closes itself. A click is needed because
+// popup blockers allow one `window.open` per user gesture. Used for the memory figures: same-tab
+// navigation does not reset the heap.
+function driveFreshTabs() {
+  const queue = JSON.parse(localStorage.getItem('benchFreshQueue') ?? '[]') as string[];
+  let i = 0;
+  const button = document.createElement('button');
+  button.textContent = 'Open next run';
+  button.style.cssText = 'position:fixed;left:16px;top:16px;font-size:24px;padding:12px 24px;z-index:10';
+  const status = () => {
+    out.textContent = `fresh-tab driver: ${i} of ${queue.length} opened`;
+  };
+  button.addEventListener('click', () => {
+    const q = queue[i];
+    if (!q) return;
+    i++;
+    status();
+    window.open(`/?${q}&fresh=1`, '_blank', 'noopener');
+  });
+  document.body.appendChild(button);
+  status();
+}
+if (params.get('fresh') === '1') {
+  void (async () => {
+    while (!window.__BENCH__) await new Promise((r) => setTimeout(r, 250));
+    appendResult('fresh-tab');
+    window.close();
+  })();
+}
+
+// Run queue: localStorage 'benchQueue' = JSON array of query strings. Each run is a full page
+// navigation in the same tab (a fresh document, but the renderer-process heap carries over, so
+// use the fresh-tab driver above for memory). Results go to 'benchResults'.
+const queueRaw = localStorage.getItem('benchQueue');
+if (queueRaw) {
+  const waitForResult = async () => {
+    while (!window.__BENCH__) await new Promise((r) => setTimeout(r, 250));
+    appendResult('same-tab');
+    const queue = JSON.parse(queueRaw) as string[];
+    const next = queue.shift();
+    if (next) {
+      localStorage.setItem('benchQueue', JSON.stringify(queue));
+      setTimeout(() => location.assign(`/?${next}`), 1500);
+    } else {
+      localStorage.removeItem('benchQueue');
+    }
+  };
+  void waitForResult();
+}

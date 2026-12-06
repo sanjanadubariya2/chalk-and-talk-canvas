@@ -105,3 +105,31 @@ export function req<T>(value: T | null | undefined, what = 'value'): T {
   if (value === undefined || value === null) throw new Error(`spike: missing ${what}`);
   return value;
 }
+
+/**
+ * Frame pacing for comparable runs across displays (`&hz=60`). One rAF loop releases queued
+ * callbacks at most `hz` times per second. `hz` = 0 means the native display rate. Runs with
+ * pacing are EMULATED frame rates and are labelled as such.
+ */
+export function createPacer(hz: number): (cb: (t: number) => void) => void {
+  const queue: ((t: number) => void)[] = [];
+  let last = -Infinity;
+  let running = false;
+  const period = hz > 0 ? 1000 / hz : 0;
+  const tick = (t: number) => {
+    if (t - last >= period - 1) {
+      last = t;
+      const due = queue.splice(0);
+      for (const cb of due) cb(t);
+    }
+    if (queue.length > 0) requestAnimationFrame(tick);
+    else running = false;
+  };
+  return (cb) => {
+    queue.push(cb);
+    if (!running) {
+      running = true;
+      requestAnimationFrame(tick);
+    }
+  };
+}
