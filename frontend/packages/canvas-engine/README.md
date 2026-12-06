@@ -2,7 +2,7 @@
 
 Owner: Agent 2. The canvas engine for Chalk-and-Talk Canvas: a renderer-independent core plus a PixiJS view layer.
 
-> **Status (A2-T2, 2026-12-06).** The core and the view layer (renderer, controller, `<CanvasView>`) are implemented. **ADR-004 is still Provisional:** real-panel validation (D2, real-pen latency, A1-T9) is outstanding, so **nothing here is production-ready**. Document types come from `@cat/contracts`. Persistence (A2-T4) is implemented; its adapter, error and state types are **Approved 2026-12-06** (`docs/modules/canvas-engine/persistence.md`). Design: `docs/modules/canvas-engine/engine-architecture.md`. Measurements: `docs/modules/canvas-engine/renderer-spike.md`.
+> **Status (A2-T2, 2026-12-06).** The core and the view layer (renderer, controller, `<CanvasView>`) are implemented. **ADR-004 is still Provisional:** real-panel validation (D2, real-pen latency, A1-T9) is outstanding, so **nothing here is production-ready**. Document types come from `@cat/contracts`. The plugin API is **proposed** in `docs/modules/canvas-engine/plugin-api.md` and not exported until approved. Persistence (A2-T4) is implemented; its adapter, error and state types are **Approved 2026-12-06** (`docs/modules/canvas-engine/persistence.md`). Design: `docs/modules/canvas-engine/engine-architecture.md`. Measurements: `docs/modules/canvas-engine/renderer-spike.md`.
 
 ## Entry points
 
