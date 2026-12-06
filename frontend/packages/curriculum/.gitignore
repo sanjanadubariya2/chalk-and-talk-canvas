@@ -1,5 +1,0 @@
-# Standalone installs made before the A1-T1 pnpm workspace exists.
-# The workspace-root pnpm-lock.yaml is the only lockfile that should be committed.
-node_modules/
-package-lock.json
-pnpm-lock.yaml
