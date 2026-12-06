@@ -11,7 +11,10 @@ const pagesOf = (...sizes: { width: number; height: number }[]): PageSize[] =>
 
 describe('layoutPages', () => {
   it('stacks pages vertically with a gap, from the origin', () => {
-    const { placements, bounds } = layoutPages(pagesOf(A4, A4, A4), { origin: { x: 100, y: 50 }, gap: 10 });
+    const { placements, bounds } = layoutPages(pagesOf(A4, A4, A4), {
+      origin: { x: 100, y: 50 },
+      gap: 10,
+    });
     expect(placements.map((p) => [p.x, p.y])).toEqual([
       [100, 50],
       [100, 50 + 842 + 10],
@@ -21,7 +24,10 @@ describe('layoutPages', () => {
   });
 
   it('lays out horizontally', () => {
-    const { placements, bounds } = layoutPages(pagesOf(A4, A4), { arrangement: 'horizontal', gap: 20 });
+    const { placements, bounds } = layoutPages(pagesOf(A4, A4), {
+      arrangement: 'horizontal',
+      gap: 20,
+    });
     expect(placements.map((p) => [p.x, p.y])).toEqual([
       [0, 0],
       [615, 0],
@@ -30,7 +36,11 @@ describe('layoutPages', () => {
   });
 
   it('lays out a grid and centres narrower pages in their column', () => {
-    const { placements, bounds } = layoutPages(pagesOf(A4, landscape, A4), { arrangement: 'grid', columns: 2, gap: 0 });
+    const { placements, bounds } = layoutPages(pagesOf(A4, landscape, A4), {
+      arrangement: 'grid',
+      columns: 2,
+      gap: 0,
+    });
     // Column 0 is A4 wide (595); column 1 is landscape wide (842). Row 0 is 842 tall.
     expect(placements[0]).toMatchObject({ x: 0, y: 0 });
     expect(placements[1]).toMatchObject({ x: 595, y: 0, width: 842, height: 595 });
@@ -41,7 +51,7 @@ describe('layoutPages', () => {
     expect(defined(mixed.placements[1]).x).toBeCloseTo((842 - 595) / 2);
   });
 
-  it('scales to a target width, keeping each page\'s aspect ratio', () => {
+  it("scales to a target width, keeping each page's aspect ratio", () => {
     const { placements } = layoutPages(pagesOf(A4, landscape), { targetWidth: 1000, gap: 0 });
     expect(defined(placements[0]).width).toBe(1000);
     expect(defined(placements[0]).height).toBeCloseTo((842 / 595) * 1000);

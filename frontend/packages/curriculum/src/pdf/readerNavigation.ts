@@ -38,7 +38,8 @@ export type ReaderAction =
   | { type: 'resize'; page: Size; viewport: Size };
 
 export function createReaderState(pageCount: number, initialPage = 1): ReaderState {
-  if (!Number.isInteger(pageCount) || pageCount < 1) throw new RangeError('pageCount must be a positive integer');
+  if (!Number.isInteger(pageCount) || pageCount < 1)
+    throw new RangeError('pageCount must be a positive integer');
   return { pageCount, page: clampPage(initialPage, pageCount), zoomMode: 'custom', scale: 1 };
 }
 
@@ -53,7 +54,12 @@ export function clampScale(scale: number): number {
 }
 
 /** The scale that fits a page into a viewport, with `padding` CSS pixels on each side. */
-export function fitScale(mode: 'fit-width' | 'fit-page', page: Size, viewport: Size, padding = 16): number {
+export function fitScale(
+  mode: 'fit-width' | 'fit-page',
+  page: Size,
+  viewport: Size,
+  padding = 16,
+): number {
   if (!(page.width > 0 && page.height > 0)) return 1;
   const w = Math.max(1, viewport.width - padding * 2);
   const h = Math.max(1, viewport.height - padding * 2);
@@ -87,7 +93,11 @@ export function readerReducer(state: ReaderState, action: ReaderAction): ReaderS
       return { ...state, zoomMode: 'custom', scale: clampScale(action.scale) };
     case 'fit-width':
     case 'fit-page':
-      return { ...state, zoomMode: action.type, scale: fitScale(action.type, action.page, action.viewport) };
+      return {
+        ...state,
+        zoomMode: action.type,
+        scale: fitScale(action.type, action.page, action.viewport),
+      };
     case 'resize':
       return state.zoomMode === 'custom'
         ? state

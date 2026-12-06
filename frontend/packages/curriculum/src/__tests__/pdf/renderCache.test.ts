@@ -17,7 +17,7 @@ describe('RenderCache', () => {
 
   it('never exceeds its budget under a random workload', () => {
     let seed = 42;
-    const rand = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+    const rand = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
     const live = new Set<string>();
     const cache = new RenderCache<number>({ budgetBytes: 1000, onEvict: (k) => live.delete(k) });
     for (let i = 0; i < 5000; i++) {
@@ -48,7 +48,10 @@ describe('RenderCache', () => {
 
   it('releases the old value when a key is replaced', () => {
     const evicted: string[] = [];
-    const cache = new RenderCache<string>({ budgetBytes: 100, onEvict: (_k, v) => evicted.push(v) });
+    const cache = new RenderCache<string>({
+      budgetBytes: 100,
+      onEvict: (_k, v) => evicted.push(v),
+    });
     cache.set('a', 'old', 30);
     cache.set('a', 'new', 50);
     expect(evicted).toEqual(['old']);

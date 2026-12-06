@@ -60,7 +60,11 @@ export interface RenderOptions<C> {
 export interface PdfDocumentHandle {
   readonly info: PdfDocumentInfo;
   getPageSize(pageNumber: number): Promise<PdfPageSize>;
-  renderPage<C>(pageNumber: number, scale: number, options: RenderOptions<C>): Promise<RenderedPage<C>>;
+  renderPage<C>(
+    pageNumber: number,
+    scale: number,
+    options: RenderOptions<C>,
+  ): Promise<RenderedPage<C>>;
   destroy(): Promise<void>;
 }
 
@@ -80,7 +84,11 @@ export class PdfLoadError extends Error {
 export const DEFAULT_MAX_PIXELS = 4096 * 4096;
 
 /** Caps a scale so that the rendered bitmap stays within `maxPixels`. */
-export function capScaleForPixels(size: { width: number; height: number }, scale: number, maxPixels: number): number {
+export function capScaleForPixels(
+  size: { width: number; height: number },
+  scale: number,
+  maxPixels: number,
+): number {
   const pixels = size.width * scale * size.height * scale;
   if (pixels <= maxPixels) return scale;
   return scale * Math.sqrt(maxPixels / pixels);
@@ -112,7 +120,9 @@ export function createPdfLoader(pdfjs: PdfJsModule): PdfLoader {
       } catch (err) {
         const name = (err as { name?: string } | null)?.name;
         if (name === 'PasswordException') {
-          throw new PdfLoadError('This PDF is password-protected', 'password-required', { cause: err });
+          throw new PdfLoadError('This PDF is password-protected', 'password-required', {
+            cause: err,
+          });
         }
         if (name === 'InvalidPDFException') {
           throw new PdfLoadError('This file is not a valid PDF', 'invalid-pdf', { cause: err });
@@ -149,7 +159,11 @@ export function createPdfLoader(pdfjs: PdfJsModule): PdfLoader {
           options.signal?.throwIfAborted();
           const page = await getPage(n);
           const base = page.getViewport({ scale: 1 });
-          const scale = capScaleForPixels(base, requestedScale, options.maxPixels ?? DEFAULT_MAX_PIXELS);
+          const scale = capScaleForPixels(
+            base,
+            requestedScale,
+            options.maxPixels ?? DEFAULT_MAX_PIXELS,
+          );
           const viewport = page.getViewport({ scale });
           const width = Math.max(1, Math.floor(viewport.width));
           const height = Math.max(1, Math.floor(viewport.height));
@@ -178,7 +192,10 @@ export function createPdfLoader(pdfjs: PdfJsModule): PdfLoader {
 }
 
 /** Browser surface factory backed by OffscreenCanvas. */
-export function offscreenSurfaceFactory(width: number, height: number): RenderSurface<OffscreenCanvas> {
+export function offscreenSurfaceFactory(
+  width: number,
+  height: number,
+): RenderSurface<OffscreenCanvas> {
   const canvas = new OffscreenCanvas(width, height);
   const context = canvas.getContext('2d');
   if (!context) throw new Error('2D canvas context is not available');

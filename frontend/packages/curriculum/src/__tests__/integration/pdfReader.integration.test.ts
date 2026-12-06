@@ -37,13 +37,22 @@ const surface: SurfaceFactory<Canvas> = (w, h) => {
 };
 
 /** A numbered page marker: page N has a black bar N*4 points wide, so renders can be told apart. */
-async function generatePdf(pageCount: number, size: [number, number] = [595, 842]): Promise<Uint8Array> {
+async function generatePdf(
+  pageCount: number,
+  size: [number, number] = [595, 842],
+): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   for (let i = 1; i <= pageCount; i++) {
     const landscape = i % 10 === 0;
     const page = doc.addPage(landscape ? [size[1], size[0]] : size);
-    page.drawRectangle({ x: 0, y: page.getHeight() - 40, width: Math.min(i * 4, page.getWidth()), height: 40, color: rgb(0, 0, 0) });
+    page.drawRectangle({
+      x: 0,
+      y: page.getHeight() - 40,
+      width: Math.min(i * 4, page.getWidth()),
+      height: 40,
+      color: rgb(0, 0, 0),
+    });
     page.drawText(`Generated page ${i}`, { x: 40, y: 40, size: 18, font });
   }
   return doc.save();
@@ -76,7 +85,9 @@ describe('loading', () => {
 
   it('loads from an ArrayBuffer as well as a Uint8Array', async () => {
     const bytes = await generatePdf(2);
-    const doc = await loader.load(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
+    const doc = await loader.load(
+      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
+    );
     try {
       expect(doc.info.pageCount).toBe(2);
     } finally {
@@ -100,7 +111,12 @@ describe('selection → layout → render', () => {
     expect(selection.pages).toEqual([1, 2, 3, 10, 29, 30]);
 
     const sizes = await Promise.all(selection.pages.map((p) => doc.getPageSize(p)));
-    const { placements } = layoutPages(sizes, { arrangement: 'grid', columns: 3, targetWidth: 600, gap: 20 });
+    const { placements } = layoutPages(sizes, {
+      arrangement: 'grid',
+      columns: 3,
+      targetWidth: 600,
+      gap: 20,
+    });
     expect(placements.map((p) => p.pageNumber)).toEqual(selection.pages);
     // Page 10 is landscape, so at the same width it is shorter.
     const p10 = defined(placements.find((p) => p.pageNumber === 10));
@@ -158,12 +174,16 @@ describe('reader navigation drives rendering', () => {
 
 describe('errors', () => {
   it('rejects non-PDF and empty input with PdfLoadError', async () => {
-    await expect(loader.load(new TextEncoder().encode('plain text, not a PDF'))).rejects.toBeInstanceOf(PdfLoadError);
+    await expect(
+      loader.load(new TextEncoder().encode('plain text, not a PDF')),
+    ).rejects.toBeInstanceOf(PdfLoadError);
     await expect(loader.load(new Uint8Array())).rejects.toBeInstanceOf(PdfLoadError);
   });
 
   it('rejects a PDF header with no body', async () => {
-    await expect(loader.load(new TextEncoder().encode('%PDF-1.7\n%%EOF\n'))).rejects.toBeInstanceOf(PdfLoadError);
+    await expect(loader.load(new TextEncoder().encode('%PDF-1.7\n%%EOF\n'))).rejects.toBeInstanceOf(
+      PdfLoadError,
+    );
   });
 
   it('rejects out-of-range pages and invalid scales without breaking the document', async () => {

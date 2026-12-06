@@ -115,7 +115,12 @@ function searchIndex(entry: CatalogueEntry): SearchIndexEntry {
   if (!idx) {
     const titleWords = tokenise(`${entry.title} ${entry.subtitle ?? ''}`);
     const otherWords = tokenise(
-      [entry.publisher, entry.edition.label, entry.regional?.IN?.bookCode ?? '', ...chapterTitles(entry.chapters)].join(' '),
+      [
+        entry.publisher,
+        entry.edition.label,
+        entry.regional?.IN?.bookCode ?? '',
+        ...chapterTitles(entry.chapters),
+      ].join(' '),
     );
     idx = { titleWords, otherWords, isbn: entry.isbn ? canonicalIsbn(entry.isbn) : null };
     indexCache.set(entry, idx);
@@ -145,13 +150,21 @@ export function scoreText(entry: CatalogueEntry, text: string | undefined): numb
   return score;
 }
 
-function matchesFacet(entry: CatalogueEntry, facet: Facet, selected: readonly string[] | undefined): boolean {
+function matchesFacet(
+  entry: CatalogueEntry,
+  facet: Facet,
+  selected: readonly string[] | undefined,
+): boolean {
   if (!selected || selected.length === 0) return true;
   const values = facetValues(entry, facet);
   return values.some((v) => selected.includes(v));
 }
 
-function matchesFacetsExcept(entry: CatalogueEntry, selection: FacetSelection, except: Facet | null): boolean {
+function matchesFacetsExcept(
+  entry: CatalogueEntry,
+  selection: FacetSelection,
+  except: Facet | null,
+): boolean {
   for (const f of FACETS) {
     if (f === except) continue;
     if (!matchesFacet(entry, f, selection[f])) return false;
@@ -177,7 +190,10 @@ export function sortEntries(
   scores: ReadonlyMap<CatalogueEntry, number>,
   options: QueryOptions = {},
 ): CatalogueEntry[] {
-  const titleCollator = new Intl.Collator(options.locale ?? 'en', { numeric: true, sensitivity: 'base' });
+  const titleCollator = new Intl.Collator(options.locale ?? 'en', {
+    numeric: true,
+    sensitivity: 'base',
+  });
   const byTitle = (a: CatalogueEntry, b: CatalogueEntry) =>
     titleCollator.compare(a.title, b.title) || naturalCollator.compare(a.id, b.id);
   const byLevel = (a: CatalogueEntry, b: CatalogueEntry) => {
@@ -193,9 +209,13 @@ export function sortEntries(
     case 'level':
       return sorted.sort((a, b) => byLevel(a, b) || byTitle(a, b));
     case 'edition-newest':
-      return sorted.sort((a, b) => (b.edition.year ?? -Infinity) - (a.edition.year ?? -Infinity) || byTitle(a, b));
+      return sorted.sort(
+        (a, b) => (b.edition.year ?? -Infinity) - (a.edition.year ?? -Infinity) || byTitle(a, b),
+      );
     case 'relevance':
-      return sorted.sort((a, b) => (scores.get(b) ?? 0) - (scores.get(a) ?? 0) || byLevel(a, b) || byTitle(a, b));
+      return sorted.sort(
+        (a, b) => (scores.get(b) ?? 0) - (scores.get(a) ?? 0) || byLevel(a, b) || byTitle(a, b),
+      );
   }
 }
 
@@ -238,7 +258,11 @@ export function queryCatalogue(
 }
 
 /** Returns a new selection with `value` toggled in `facet`. */
-export function toggleFacetValue(selection: FacetSelection, facet: Facet, value: string): FacetSelection {
+export function toggleFacetValue(
+  selection: FacetSelection,
+  facet: Facet,
+  value: string,
+): FacetSelection {
   const current = selection[facet] ?? [];
   const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
   const out: FacetSelection = {};

@@ -36,9 +36,12 @@ export const chapterSchema: z.ZodType<Chapter> = z.lazy(() =>
       endPage: z.number().int().min(1).optional(),
       sections: z.array(chapterSchema).optional(),
     })
-    .refine((c) => c.startPage === undefined || c.endPage === undefined || c.startPage <= c.endPage, {
-      message: 'startPage must be <= endPage',
-    }),
+    .refine(
+      (c) => c.startPage === undefined || c.endPage === undefined || c.startPage <= c.endPage,
+      {
+        message: 'startPage must be <= endPage',
+      },
+    ),
 );
 
 export const provenanceSchema = z.discriminatedUnion('kind', [
@@ -70,7 +73,13 @@ export const accessSchema = z.discriminatedUnion('kind', [
 ]);
 export type Access = z.infer<typeof accessSchema>;
 
-export const resourceKindSchema = z.enum(['textbook', 'workbook', 'teacher-guide', 'supplementary', 'other']);
+export const resourceKindSchema = z.enum([
+  'textbook',
+  'workbook',
+  'teacher-guide',
+  'supplementary',
+  'other',
+]);
 export type ResourceKind = z.infer<typeof resourceKindSchema>;
 
 export const catalogueEntrySchema = z.object({

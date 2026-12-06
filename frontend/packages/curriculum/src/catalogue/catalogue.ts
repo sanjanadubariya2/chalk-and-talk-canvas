@@ -60,7 +60,8 @@ function checkEntry(
 
   if (provenance.kind === 'sample') {
     if (!allowSampleEntries) problems.push('sample entries are not allowed in this catalogue');
-    if (access.kind !== 'none') problems.push('sample entries must not link to or attach real content');
+    if (access.kind !== 'none')
+      problems.push('sample entries must not link to or attach real content');
   } else {
     const source = sources.get(provenance.sourceId);
     if (!source) {
@@ -72,11 +73,16 @@ function checkEntry(
       if (!source.countryCodes.includes(entry.countryCode)) {
         problems.push(`source "${source.id}" does not cover country ${entry.countryCode}`);
       }
-      if (access.kind === 'official-link' && !isUrlOnOfficialDomain(access.url, source.officialDomains)) {
+      if (
+        access.kind === 'official-link' &&
+        !isUrlOnOfficialDomain(access.url, source.officialDomains)
+      ) {
         problems.push(`link ${access.url} is not on an official domain of source "${source.id}"`);
       }
       if (access.kind === 'licensed-asset' && !source.licence.permitsRedistribution) {
-        problems.push(`source "${source.id}" does not permit redistribution, so only official links are allowed`);
+        problems.push(
+          `source "${source.id}" does not permit redistribution, so only official links are allowed`,
+        );
       }
     }
   }
@@ -89,7 +95,8 @@ function checkEntry(
         problems.push(`board "${b}" belongs to ${board.countryCode}, not ${entry.countryCode}`);
       }
     }
-    for (const l of entry.levelIds) if (!registry.levels.has(l)) problems.push(`unknown level "${l}"`);
+    for (const l of entry.levelIds)
+      if (!registry.levels.has(l)) problems.push(`unknown level "${l}"`);
     if (registry.subjects.size > 0 && !registry.subjects.has(entry.subjectId)) {
       problems.push(`unknown subject "${entry.subjectId}"`);
     }
@@ -117,7 +124,10 @@ export function createCatalogue(input: CreateCatalogueInput): Catalogue {
   for (const raw of input.sources) {
     const r = catalogueSourceSchema.safeParse(raw);
     if (!r.success) {
-      rejected.push({ id: undefined, problems: r.error.issues.map((i) => `source: ${i.path.join('.')} ${i.message}`) });
+      rejected.push({
+        id: undefined,
+        problems: r.error.issues.map((i) => `source: ${i.path.join('.')} ${i.message}`),
+      });
     } else if (sources.has(r.data.id)) {
       rejected.push({ id: r.data.id, problems: [`duplicate source "${r.data.id}"`] });
     } else {
@@ -130,8 +140,12 @@ export function createCatalogue(input: CreateCatalogueInput): Catalogue {
   for (const raw of input.entries) {
     const parsed = catalogueEntrySchema.safeParse(raw);
     if (!parsed.success) {
-      const id = typeof raw === 'object' && raw !== null && 'id' in raw ? String(raw.id) : undefined;
-      rejected.push({ id, problems: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) });
+      const id =
+        typeof raw === 'object' && raw !== null && 'id' in raw ? String(raw.id) : undefined;
+      rejected.push({
+        id,
+        problems: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`),
+      });
       continue;
     }
     const entry = parsed.data;
@@ -164,7 +178,10 @@ export type CatalogueStatus =
 
 /** What a catalogue view should show. The UI must render `message` as-is for honest empty states. */
 export function catalogueStatus(catalogue: Catalogue): CatalogueStatus {
-  if (catalogue.sources.size === 0 && catalogue.entries.every((e) => e.provenance.kind === 'sample')) {
+  if (
+    catalogue.sources.size === 0 &&
+    catalogue.entries.every((e) => e.provenance.kind === 'sample')
+  ) {
     if (catalogue.entries.length === 0) {
       return { state: 'no-source-configured', message: 'No catalogue source configured' };
     }

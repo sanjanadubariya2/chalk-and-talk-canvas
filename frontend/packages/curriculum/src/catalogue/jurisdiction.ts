@@ -98,7 +98,9 @@ export class RegistryError extends Error {
 }
 
 function idOf(raw: unknown): string {
-  return typeof raw === 'object' && raw !== null && 'id' in raw ? String(raw.id) : JSON.stringify(raw);
+  return typeof raw === 'object' && raw !== null && 'id' in raw
+    ? String(raw.id)
+    : JSON.stringify(raw);
 }
 
 /**

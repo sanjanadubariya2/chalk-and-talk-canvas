@@ -29,7 +29,8 @@ export class InMemoryAnnotationRepository implements AnnotationRepository {
     const key = documentKey(set.document);
     for (const a of set.items) {
       annotationSchema.parse(a);
-      if (documentKey(a.document) !== key) throw new Error(`annotation ${a.id} belongs to another document`);
+      if (documentKey(a.document) !== key)
+        throw new Error(`annotation ${a.id} belongs to another document`);
     }
     this.store.set(key, { document: set.document, items: [...set.items] });
   }

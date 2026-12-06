@@ -12,7 +12,8 @@ import {
   type ReaderState,
 } from '../../index';
 
-const run = (state: ReaderState, ...actions: ReaderAction[]) => actions.reduce(readerReducer, state);
+const run = (state: ReaderState, ...actions: ReaderAction[]) =>
+  actions.reduce(readerReducer, state);
 const A4 = { width: 595, height: 842 };
 
 describe('reader page navigation', () => {

@@ -58,7 +58,8 @@ export class RenderCache<V> {
    * is larger than the whole budget.
    */
   set(key: string, value: V, bytes: number): boolean {
-    if (!(Number.isFinite(bytes) && bytes >= 0)) throw new RangeError('bytes must be a non-negative number');
+    if (!(Number.isFinite(bytes) && bytes >= 0))
+      throw new RangeError('bytes must be a non-negative number');
     this.delete(key);
     if (bytes > this.budgetBytes) {
       this.onEvict?.(key, value);

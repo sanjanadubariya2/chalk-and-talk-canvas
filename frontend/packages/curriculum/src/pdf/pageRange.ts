@@ -17,7 +17,8 @@ export function parsePageRange(input: string, pageCount: number): PageRangeResul
   }
   const trimmed = input.trim();
   if (trimmed === '') return { ok: false, error: 'Enter pages, for example 1-3, 5', partIndex: 0 };
-  if (/^all$/i.test(trimmed)) return { ok: true, pages: Array.from({ length: pageCount }, (_, i) => i + 1) };
+  if (/^all$/i.test(trimmed))
+    return { ok: true, pages: Array.from({ length: pageCount }, (_, i) => i + 1) };
 
   const selected = new Set<number>();
   const parts = trimmed.split(',');
@@ -40,7 +41,9 @@ export function parsePageRange(input: string, pageCount: number): PageRangeResul
 
 /** Formats pages compactly: [1,2,3,5,7,8] → "1-3, 5, 7-8". */
 export function formatPageRange(pages: readonly number[]): string {
-  const sorted = [...new Set(pages)].filter((p) => Number.isInteger(p) && p >= 1).sort((a, b) => a - b);
+  const sorted = [...new Set(pages)]
+    .filter((p) => Number.isInteger(p) && p >= 1)
+    .sort((a, b) => a - b);
   const parts: string[] = [];
   let i = 0;
   while (i < sorted.length) {

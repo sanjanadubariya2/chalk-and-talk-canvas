@@ -81,7 +81,11 @@ export function libraryPathToFacets(path: LibraryPath): FacetSelection {
   return facets;
 }
 
-function labelFor(level: LibraryLevel, value: string, registry: JurisdictionRegistry | undefined): string {
+function labelFor(
+  level: LibraryLevel,
+  value: string,
+  registry: JurisdictionRegistry | undefined,
+): string {
   switch (level) {
     case 'country':
       return registry?.countries.get(value)?.name ?? value;
@@ -98,7 +102,10 @@ function labelFor(level: LibraryLevel, value: string, registry: JurisdictionRegi
   }
 }
 
-export function libraryBreadcrumbs(path: LibraryPath, registry?: JurisdictionRegistry): Breadcrumb[] {
+export function libraryBreadcrumbs(
+  path: LibraryPath,
+  registry?: JurisdictionRegistry,
+): Breadcrumb[] {
   const p = normaliseLibraryPath(path);
   const crumbs: Breadcrumb[] = [{ label: 'Library', path: {} }];
   const levels: LibraryLevel[] = ['country', 'board', 'level', 'subject'];
@@ -125,7 +132,11 @@ export function libraryView(
   const breadcrumbs = libraryBreadcrumbs(p, registry);
 
   if (depth === ORDER.length) {
-    const books = queryCatalogue(inPath, { sort: 'title' }, registry ? { levelOrder: registry.levelOrder } : {}).items;
+    const books = queryCatalogue(
+      inPath,
+      { sort: 'title' },
+      registry ? { levelOrder: registry.levelOrder } : {},
+    ).items;
     return { childLevel: 'book', children: [], books, breadcrumbs };
   }
 
@@ -137,7 +148,9 @@ export function libraryView(
   const counts = new Map<string, number>();
   for (const e of inPath) {
     const values =
-      childKey === 'boardId' ? entryBoards(e) : facetValues(e, childLevel === 'country' ? 'country' : childLevel);
+      childKey === 'boardId'
+        ? entryBoards(e)
+        : facetValues(e, childLevel === 'country' ? 'country' : childLevel);
     for (const v of new Set(values)) counts.set(v, (counts.get(v) ?? 0) + 1);
   }
 
@@ -150,7 +163,8 @@ export function libraryView(
   }));
   children.sort((a, b) => {
     if (childLevel === 'level' && registry) {
-      const d = (registry.levelOrder(a.value) ?? Infinity) - (registry.levelOrder(b.value) ?? Infinity);
+      const d =
+        (registry.levelOrder(a.value) ?? Infinity) - (registry.levelOrder(b.value) ?? Infinity);
       if (d !== 0 && Number.isFinite(d)) return d;
     }
     if (a.value === UNASSIGNED_BOARD) return 1;

@@ -29,9 +29,26 @@ export const fixtureRegistry = createJurisdictionRegistry({
     { code: 'XA', name: 'Exampleland (fictional)' },
   ],
   boards: [
-    { id: 'in/fixture-board-a', countryCode: 'IN', name: 'Fixture Board A (fictional)', shortName: 'FBA', kind: 'national' },
-    { id: 'in/fixture-board-b', countryCode: 'IN', name: 'Fixture Board B (fictional)', kind: 'state', region: 'Fixture State' },
-    { id: 'xa/fixture-board', countryCode: 'XA', name: 'Fixture Exampleland Board (fictional)', kind: 'national' },
+    {
+      id: 'in/fixture-board-a',
+      countryCode: 'IN',
+      name: 'Fixture Board A (fictional)',
+      shortName: 'FBA',
+      kind: 'national',
+    },
+    {
+      id: 'in/fixture-board-b',
+      countryCode: 'IN',
+      name: 'Fixture Board B (fictional)',
+      kind: 'state',
+      region: 'Fixture State',
+    },
+    {
+      id: 'xa/fixture-board',
+      countryCode: 'XA',
+      name: 'Fixture Exampleland Board (fictional)',
+      kind: 'national',
+    },
   ],
   levelSystems: [
     INDIA_LEVEL_SYSTEM,
@@ -84,12 +101,19 @@ export const algebra6En: CatalogueEntry = {
       title: 'Fixture Fractions',
       startPage: 15,
       endPage: 28,
-      sections: [{ id: 'ch-2-1', number: '2.1', title: 'Halves of Examples', startPage: 15, endPage: 20 }],
+      sections: [
+        { id: 'ch-2-1', number: '2.1', title: 'Halves of Examples', startPage: 15, endPage: 20 },
+      ],
     },
     { id: 'ch-3', number: '3', title: 'Fixture Equations', startPage: 29 },
   ],
   regional: {
-    IN: { authorityKind: 'national-council', academicSession: '2024-25', reprintYear: 2024, bookCode: 'FX-0601' },
+    IN: {
+      authorityKind: 'national-council',
+      academicSession: '2024-25',
+      reprintYear: 2024,
+      bookCode: 'FX-0601',
+    },
   },
   provenance: sample,
   access: none,
@@ -102,7 +126,9 @@ export const algebra6Hi: CatalogueEntry = {
   subtitle: 'परीक्षण पुस्तक',
   languages: ['hi'],
   isbn: '978-0-00-000001-9',
-  regional: { IN: { authorityKind: 'national-council', academicSession: '2024-25', bookCode: 'FX-0602' } },
+  regional: {
+    IN: { authorityKind: 'national-council', academicSession: '2024-25', bookCode: 'FX-0602' },
+  },
 };
 
 export const science7En: CatalogueEntry = {
@@ -195,7 +221,11 @@ export function verifiedFixture(overrides: Partial<CatalogueEntry> = {}): Catalo
     ...science7En,
     id: 'fx/verified-example',
     title: 'Example Verified Fixture',
-    provenance: { kind: 'verified', sourceId: fixtureSource.id, retrievedAt: '2026-11-21T00:00:00Z' },
+    provenance: {
+      kind: 'verified',
+      sourceId: fixtureSource.id,
+      retrievedAt: '2026-11-21T00:00:00Z',
+    },
     access: { kind: 'official-link', url: 'https://books.example.org/fixture' },
     ...overrides,
   };

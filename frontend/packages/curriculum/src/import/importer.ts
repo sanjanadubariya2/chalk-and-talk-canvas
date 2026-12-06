@@ -10,7 +10,12 @@
  *
  * Inserting into the canvas is out of scope until the plugin API (A2-T3) is approved.
  */
-import { checkImportCandidate, SNIFF_BYTES, type DetectedType, type ImportLimits } from './fileType';
+import {
+  checkImportCandidate,
+  SNIFF_BYTES,
+  type DetectedType,
+  type ImportLimits,
+} from './fileType';
 
 /** The subset of the contract `Asset` (API contracts §5) that import needs. Draft, package-local. */
 export interface ImportedAsset {
@@ -36,7 +41,11 @@ export class UploadError extends Error {
 }
 
 export interface AssetUploader {
-  upload(file: Blob, filename: string, options: { onProgress?: (fraction: number) => void; signal?: AbortSignal }): Promise<ImportedAsset>;
+  upload(
+    file: Blob,
+    filename: string,
+    options: { onProgress?: (fraction: number) => void; signal?: AbortSignal },
+  ): Promise<ImportedAsset>;
 }
 
 export type ImportOrigin = 'picker' | 'drop' | 'paste';
@@ -62,7 +71,11 @@ export interface ImportDeps {
 }
 
 /** A name for pasted images, which have no filename. */
-export function fallbackFilename(origin: ImportOrigin, detected: DetectedType, now = new Date()): string {
+export function fallbackFilename(
+  origin: ImportOrigin,
+  detected: DetectedType,
+  now = new Date(),
+): string {
   const subtype = detected.mimeType.split('/')[1] ?? 'bin';
   const ext = subtype.replace('jpeg', 'jpg');
   const stamp = now.toISOString().replace(/[:.]/g, '-').slice(0, 19);
@@ -105,7 +118,8 @@ export async function importFile(
   emit({ type: 'uploading', filename, progress: 0 });
   try {
     const asset = await deps.uploader.upload(file, filename, {
-      onProgress: (p) => emit({ type: 'uploading', filename, progress: Math.min(1, Math.max(0, p)) }),
+      onProgress: (p) =>
+        emit({ type: 'uploading', filename, progress: Math.min(1, Math.max(0, p)) }),
       ...(deps.signal ? { signal: deps.signal } : {}),
     });
     emit({ type: 'uploaded', filename, asset });

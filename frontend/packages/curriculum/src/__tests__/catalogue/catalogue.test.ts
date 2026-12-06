@@ -37,7 +37,8 @@ describe('shipped catalogue', () => {
 
 describe('catalogue entry schema', () => {
   it('accepts every fixture', () => {
-    for (const e of ALL_FIXTURE_ENTRIES) expect(catalogueEntrySchema.safeParse(e).success).toBe(true);
+    for (const e of ALL_FIXTURE_ENTRIES)
+      expect(catalogueEntrySchema.safeParse(e).success).toBe(true);
   });
 
   it('rejects an invalid ISBN, an empty level list, a bad language tag and reversed chapter pages', () => {
@@ -56,24 +57,38 @@ describe('createCatalogue integrity rules', () => {
   it('rejects sample entries unless explicitly allowed', () => {
     const strict = createCatalogue({ entries: [algebra6En], sources: [] });
     expect(strict.entries).toHaveLength(0);
-    expect(strict.rejected[0]?.problems).toContain('sample entries are not allowed in this catalogue');
+    expect(strict.rejected[0]?.problems).toContain(
+      'sample entries are not allowed in this catalogue',
+    );
 
-    const relaxed = createCatalogue({ entries: [algebra6En], sources: [], allowSampleEntries: true });
+    const relaxed = createCatalogue({
+      entries: [algebra6En],
+      sources: [],
+      allowSampleEntries: true,
+    });
     expect(relaxed.entries).toHaveLength(1);
     expect(catalogueStatus(relaxed)).toEqual({ state: 'ready', entryCount: 1, sampleOnly: true });
   });
 
   it('does not let a sample entry link to real content', () => {
     const c = createCatalogue({
-      entries: [{ ...algebra6En, access: { kind: 'official-link', url: 'https://example.org/book' } }],
+      entries: [
+        { ...algebra6En, access: { kind: 'official-link', url: 'https://example.org/book' } },
+      ],
       sources: [fixtureSource],
       allowSampleEntries: true,
     });
-    expect(c.rejected[0]?.problems).toContain('sample entries must not link to or attach real content');
+    expect(c.rejected[0]?.problems).toContain(
+      'sample entries must not link to or attach real content',
+    );
   });
 
   it('accepts a verified entry from a registered source with an official-domain link', () => {
-    const c = createCatalogue({ entries: [verifiedFixture()], sources: [fixtureSource], registry: fixtureRegistry });
+    const c = createCatalogue({
+      entries: [verifiedFixture()],
+      sources: [fixtureSource],
+      registry: fixtureRegistry,
+    });
     expect(c.rejected).toEqual([]);
     expect(c.getEntry('fx/verified-example')?.title).toBe('Example Verified Fixture');
     expect(catalogueStatus(c)).toEqual({ state: 'ready', entryCount: 1, sampleOnly: false });
@@ -82,9 +97,22 @@ describe('createCatalogue integrity rules', () => {
   it('rejects verified entries from unknown sources, off-domain links and redistribution without a licence', () => {
     const c = createCatalogue({
       entries: [
-        verifiedFixture({ id: 'fx/a', provenance: { kind: 'verified', sourceId: 'fx/unknown', retrievedAt: '2026-11-21T00:00:00Z' } }),
-        verifiedFixture({ id: 'fx/b', access: { kind: 'official-link', url: 'https://example.org.attacker.test/x' } }),
-        verifiedFixture({ id: 'fx/c', access: { kind: 'licensed-asset', assetId: '0193a0b0-0000-7000-8000-000000000000' } }),
+        verifiedFixture({
+          id: 'fx/a',
+          provenance: {
+            kind: 'verified',
+            sourceId: 'fx/unknown',
+            retrievedAt: '2026-11-21T00:00:00Z',
+          },
+        }),
+        verifiedFixture({
+          id: 'fx/b',
+          access: { kind: 'official-link', url: 'https://example.org.attacker.test/x' },
+        }),
+        verifiedFixture({
+          id: 'fx/c',
+          access: { kind: 'licensed-asset', assetId: '0193a0b0-0000-7000-8000-000000000000' },
+        }),
         verifiedFixture({ id: 'fx/d', countryCode: 'XA', boardIds: [], levelIds: ['xa:grade-1'] }),
       ],
       sources: [fixtureSource],
@@ -122,8 +150,19 @@ describe('createCatalogue integrity rules', () => {
       entries: [
         algebra6En,
         algebra6En,
-        { ...algebra6En, id: 'fx/dup-ch', chapters: [{ id: 'a', title: 'A' }, { id: 'a', title: 'A again' }] },
-        { ...algebra6En, id: 'fx/long', chapters: [{ id: 'a', title: 'A', startPage: 30, endPage: 99 }] },
+        {
+          ...algebra6En,
+          id: 'fx/dup-ch',
+          chapters: [
+            { id: 'a', title: 'A' },
+            { id: 'a', title: 'A again' },
+          ],
+        },
+        {
+          ...algebra6En,
+          id: 'fx/long',
+          chapters: [{ id: 'a', title: 'A', startPage: 30, endPage: 99 }],
+        },
       ],
       sources: [],
       allowSampleEntries: true,

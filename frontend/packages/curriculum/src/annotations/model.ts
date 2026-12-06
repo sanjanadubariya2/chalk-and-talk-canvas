@@ -78,6 +78,10 @@ export const bookmarkSchema = z.object({
 });
 export type Bookmark = z.infer<typeof bookmarkSchema>;
 
-export const annotationSchema = z.discriminatedUnion('kind', [highlightSchema, noteSchema, bookmarkSchema]);
+export const annotationSchema = z.discriminatedUnion('kind', [
+  highlightSchema,
+  noteSchema,
+  bookmarkSchema,
+]);
 export type Annotation = z.infer<typeof annotationSchema>;
 export type AnnotationKind = Annotation['kind'];

@@ -48,7 +48,12 @@ describe('highlights', () => {
       },
       env,
     );
-    expect(annotation).toMatchObject({ id: 'a1', kind: 'highlight', page: 2, quote: 'fixture words' });
+    expect(annotation).toMatchObject({
+      id: 'a1',
+      kind: 'highlight',
+      page: 2,
+      quote: 'fixture words',
+    });
     expect(annotation.rects).toHaveLength(2);
     expect(defined(annotation.rects[0]).x).toBeCloseTo(0.1);
     expect(defined(annotation.rects[0]).width).toBeCloseTo(0.2);
@@ -57,13 +62,27 @@ describe('highlights', () => {
 
   it('rejects highlights with no usable area', () => {
     expect(() =>
-      addHighlight(emptyAnnotationSet(doc), { page: 1, colour: 'blue', rects: [{ x: 0.5, y: 0.5, width: 0, height: 0.1 }] }, testEnv()),
+      addHighlight(
+        emptyAnnotationSet(doc),
+        { page: 1, colour: 'blue', rects: [{ x: 0.5, y: 0.5, width: 0, height: 0.1 }] },
+        testEnv(),
+      ),
     ).toThrow(AnnotationValidationError);
   });
 
   it('clamps rects into the page and normalises negative sizes', () => {
-    expect(clampRect({ x: 0.9, y: -0.1, width: 0.3, height: 0.2 })).toEqual({ x: 0.9, y: 0, width: expect.closeTo(0.1), height: expect.closeTo(0.1) });
-    expect(clampRect({ x: 0.5, y: 0.5, width: -0.2, height: -0.1 })).toEqual({ x: expect.closeTo(0.3), y: expect.closeTo(0.4), width: expect.closeTo(0.2), height: expect.closeTo(0.1) });
+    expect(clampRect({ x: 0.9, y: -0.1, width: 0.3, height: 0.2 })).toEqual({
+      x: 0.9,
+      y: 0,
+      width: expect.closeTo(0.1),
+      height: expect.closeTo(0.1),
+    });
+    expect(clampRect({ x: 0.5, y: 0.5, width: -0.2, height: -0.1 })).toEqual({
+      x: expect.closeTo(0.3),
+      y: expect.closeTo(0.4),
+      width: expect.closeTo(0.2),
+      height: expect.closeTo(0.1),
+    });
     expect(clampRect({ x: 2, y: 2, width: 1, height: 1 })).toBeNull();
   });
 
@@ -78,11 +97,25 @@ describe('highlights', () => {
 
   it('updates colour and comment, and can clear the comment', () => {
     const env = testEnv();
-    const { set, annotation } = addHighlight(emptyAnnotationSet(doc), { page: 1, colour: 'yellow', rects: [{ x: 0, y: 0, width: 0.1, height: 0.1 }] }, env);
-    const withComment = updateAnnotation(set, annotation.id, { kind: 'highlight', colour: 'pink', comment: ' remember ' }, env);
+    const { set, annotation } = addHighlight(
+      emptyAnnotationSet(doc),
+      { page: 1, colour: 'yellow', rects: [{ x: 0, y: 0, width: 0.1, height: 0.1 }] },
+      env,
+    );
+    const withComment = updateAnnotation(
+      set,
+      annotation.id,
+      { kind: 'highlight', colour: 'pink', comment: ' remember ' },
+      env,
+    );
     expect(withComment.items[0]).toMatchObject({ colour: 'pink', comment: 'remember' });
     expect(defined(withComment.items[0]).updatedAt > annotation.updatedAt).toBe(true);
-    const cleared = updateAnnotation(withComment, annotation.id, { kind: 'highlight', comment: null }, env);
+    const cleared = updateAnnotation(
+      withComment,
+      annotation.id,
+      { kind: 'highlight', comment: null },
+      env,
+    );
     expect(cleared.items[0]).not.toHaveProperty('comment');
   });
 });
@@ -90,7 +123,11 @@ describe('highlights', () => {
 describe('notes', () => {
   it('adds, edits and removes a note', () => {
     const env = testEnv();
-    const { set, annotation } = addNote(emptyAnnotationSet(doc), { page: 3, anchor: { x: 0.5, y: 0.5 }, body: ' Ask about this ' }, env);
+    const { set, annotation } = addNote(
+      emptyAnnotationSet(doc),
+      { page: 3, anchor: { x: 0.5, y: 0.5 }, body: ' Ask about this ' },
+      env,
+    );
     expect(annotation.body).toBe('Ask about this');
     const edited = updateAnnotation(set, annotation.id, { kind: 'note', body: 'Changed' }, env);
     expect(edited.items[0]).toMatchObject({ body: 'Changed' });
@@ -100,16 +137,34 @@ describe('notes', () => {
 
   it('rejects empty notes, anchors off the page, and kind changes', () => {
     const env = testEnv();
-    expect(() => addNote(emptyAnnotationSet(doc), { page: 1, anchor: { x: 0, y: 0 }, body: '   ' }, env)).toThrow(AnnotationValidationError);
-    expect(() => addNote(emptyAnnotationSet(doc), { page: 1, anchor: { x: 1.5, y: 0 }, body: 'x' }, env)).toThrow(AnnotationValidationError);
-    expect(() => addNote(emptyAnnotationSet(doc), { page: 0, anchor: { x: 0, y: 0 }, body: 'x' }, env)).toThrow(AnnotationValidationError);
-    const { set, annotation } = addNote(emptyAnnotationSet(doc), { page: 1, anchor: { x: 0, y: 0 }, body: 'x' }, env);
-    expect(() => updateAnnotation(set, annotation.id, { kind: 'bookmark', label: 'y' }, env)).toThrow(/cannot change note/);
-    expect(() => updateAnnotation(set, 'missing', { kind: 'note', body: 'y' }, env)).toThrow(/unknown annotation/);
+    expect(() =>
+      addNote(emptyAnnotationSet(doc), { page: 1, anchor: { x: 0, y: 0 }, body: '   ' }, env),
+    ).toThrow(AnnotationValidationError);
+    expect(() =>
+      addNote(emptyAnnotationSet(doc), { page: 1, anchor: { x: 1.5, y: 0 }, body: 'x' }, env),
+    ).toThrow(AnnotationValidationError);
+    expect(() =>
+      addNote(emptyAnnotationSet(doc), { page: 0, anchor: { x: 0, y: 0 }, body: 'x' }, env),
+    ).toThrow(AnnotationValidationError);
+    const { set, annotation } = addNote(
+      emptyAnnotationSet(doc),
+      { page: 1, anchor: { x: 0, y: 0 }, body: 'x' },
+      env,
+    );
+    expect(() =>
+      updateAnnotation(set, annotation.id, { kind: 'bookmark', label: 'y' }, env),
+    ).toThrow(/cannot change note/);
+    expect(() => updateAnnotation(set, 'missing', { kind: 'note', body: 'y' }, env)).toThrow(
+      /unknown annotation/,
+    );
   });
 
   it('keeps markup-like text as plain text, unchanged', () => {
-    const { annotation } = addNote(emptyAnnotationSet(doc), { page: 1, anchor: { x: 0, y: 0 }, body: '<img src=x onerror=alert(1)>' }, testEnv());
+    const { annotation } = addNote(
+      emptyAnnotationSet(doc),
+      { page: 1, anchor: { x: 0, y: 0 }, body: '<img src=x onerror=alert(1)>' },
+      testEnv(),
+    );
     expect(annotation.body).toBe('<img src=x onerror=alert(1)>');
   });
 });
@@ -150,7 +205,11 @@ describe('page queries', () => {
     let set = emptyAnnotationSet(doc);
     set = addBookmark(set, { page: 1 }, env).set;
     set = addNote(set, { page: 1, anchor: { x: 0, y: 0 }, body: 'n' }, env).set;
-    set = addHighlight(set, { page: 2, colour: 'green', rects: [{ x: 0, y: 0, width: 0.1, height: 0.1 }] }, env).set;
+    set = addHighlight(
+      set,
+      { page: 2, colour: 'green', rects: [{ x: 0, y: 0, width: 0.1, height: 0.1 }] },
+      env,
+    ).set;
     expect(annotationsOnPage(set, 1).map((a) => a.kind)).toEqual(['bookmark', 'note']);
     expect(annotationCountsByPage(set).get(1)).toEqual({ highlight: 0, note: 1, bookmark: 1 });
     expect(annotationCountsByPage(set).get(2)).toEqual({ highlight: 1, note: 0, bookmark: 0 });
@@ -172,6 +231,8 @@ describe('InMemoryAnnotationRepository', () => {
     const repo = new InMemoryAnnotationRepository();
     const other: DocumentRef = { kind: 'catalogue-entry', entryId: 'fx/x' };
     const { annotation } = addBookmark(emptyAnnotationSet(other), { page: 1 }, testEnv());
-    await expect(repo.save({ document: doc, items: [annotation] })).rejects.toThrow(/another document/);
+    await expect(repo.save({ document: doc, items: [annotation] })).rejects.toThrow(
+      /another document/,
+    );
   });
 });

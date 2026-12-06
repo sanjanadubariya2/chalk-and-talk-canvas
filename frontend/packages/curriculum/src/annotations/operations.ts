@@ -46,7 +46,10 @@ export function emptyAnnotationSet(document: DocumentRef): AnnotationSet {
 
 function validate<A extends Annotation>(a: A): A {
   const r = annotationSchema.safeParse(a);
-  if (!r.success) throw new AnnotationValidationError(r.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
+  if (!r.success)
+    throw new AnnotationValidationError(
+      r.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`),
+    );
   return r.data as A;
 }
 
@@ -55,7 +58,10 @@ function stamp(env: AnnotationEnv) {
   return { createdAt: t, updatedAt: t };
 }
 
-function add<A extends Annotation>(set: AnnotationSet, a: A): { set: AnnotationSet; annotation: A } {
+function add<A extends Annotation>(
+  set: AnnotationSet,
+  a: A,
+): { set: AnnotationSet; annotation: A } {
   const annotation = validate(a);
   return { set: { ...set, items: [...set.items, annotation] }, annotation };
 }
@@ -75,7 +81,10 @@ export function clampRect(r: NormalisedRect): NormalisedRect | null {
  * half the shorter height) and touch or overlap horizontally within
  * `gapTolerance`. This turns per-glyph selection boxes into one box per line run.
  */
-export function mergeLineRects(rects: readonly NormalisedRect[], gapTolerance = 0.005): NormalisedRect[] {
+export function mergeLineRects(
+  rects: readonly NormalisedRect[],
+  gapTolerance = 0.005,
+): NormalisedRect[] {
   const sorted = rects
     .map(clampRect)
     .filter((r): r is NormalisedRect => r !== null)
@@ -103,7 +112,12 @@ export function mergeLineRects(rects: readonly NormalisedRect[], gapTolerance = 
 
 export function addHighlight(
   set: AnnotationSet,
-  input: { page: number; rects: readonly NormalisedRect[]; colour: HighlightColour; quote?: string },
+  input: {
+    page: number;
+    rects: readonly NormalisedRect[];
+    colour: HighlightColour;
+    quote?: string;
+  },
   env: AnnotationEnv = defaultAnnotationEnv,
 ) {
   const rects = mergeLineRects(input.rects);
@@ -169,18 +183,25 @@ export function updateAnnotation(
   const index = set.items.findIndex((a) => a.id === id);
   const current = set.items[index];
   if (!current) throw new AnnotationValidationError([`unknown annotation ${id}`]);
-  if (current.kind !== patch.kind) throw new AnnotationValidationError([`cannot change ${current.kind} into ${patch.kind}`]);
+  if (current.kind !== patch.kind)
+    throw new AnnotationValidationError([`cannot change ${current.kind} into ${patch.kind}`]);
 
   let next: Annotation;
   const updatedAt = env.now().toISOString();
   if (current.kind === 'highlight' && patch.kind === 'highlight') {
-    const comment = patch.comment === undefined ? current.comment : (patch.comment?.trim() || undefined);
+    const comment =
+      patch.comment === undefined ? current.comment : patch.comment?.trim() || undefined;
     const highlight = { ...current, colour: patch.colour ?? current.colour, updatedAt };
     if (comment) highlight.comment = comment;
     else delete highlight.comment;
     next = highlight;
   } else if (current.kind === 'note' && patch.kind === 'note') {
-    next = { ...current, body: patch.body?.trim() ?? current.body, anchor: patch.anchor ?? current.anchor, updatedAt };
+    next = {
+      ...current,
+      body: patch.body?.trim() ?? current.body,
+      anchor: patch.anchor ?? current.anchor,
+      updatedAt,
+    };
   } else if (current.kind === 'bookmark' && patch.kind === 'bookmark') {
     next = { ...current, label: patch.label?.trim() || current.label, updatedAt };
   } else {
@@ -236,7 +257,9 @@ export function previousBookmarkPage(set: AnnotationSet, page: number): number |
 }
 
 /** Per-page counts, e.g. for markers in a page thumbnail strip. */
-export function annotationCountsByPage(set: AnnotationSet): Map<number, Record<Annotation['kind'], number>> {
+export function annotationCountsByPage(
+  set: AnnotationSet,
+): Map<number, Record<Annotation['kind'], number>> {
   const out = new Map<number, Record<Annotation['kind'], number>>();
   for (const a of set.items) {
     const c = out.get(a.page) ?? { highlight: 0, note: 0, bookmark: 0 };

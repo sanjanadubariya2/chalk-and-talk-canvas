@@ -24,24 +24,24 @@ This package holds the curriculum library and textbook catalogue model, faceted 
 
 ## Modules
 
-| Path | What it does |
-|---|---|
-| `src/catalogue/jurisdiction.ts` | Countries (ISO 3166-1), education boards, level systems, subjects, plus a validated registry. Works for any country. |
-| `src/catalogue/india.ts` | India **structure** profile: Class 1–12 with NEP 2020 stages, medium, academic session (`2024-25`), reprint year, book code, parts and authority kind. It contains no records. |
-| `src/catalogue/schema.ts` | Zod schema for catalogue entries (title, publisher, edition, ISBN, subject, levels, languages, boards, framework, chapters, provenance, access) |
-| `src/catalogue/sources.ts` | The `CatalogueSource` schema, the empty `CONFIGURED_SOURCES`, and the official-domain check |
-| `src/catalogue/catalogue.ts` | `createCatalogue` integrity rules, `catalogueStatus` |
-| `src/catalogue/isbn.ts` | ISBN-10 and ISBN-13 validation and canonicalisation |
-| `src/catalogue/filter.ts` | `queryCatalogue`: facets (country, board, level, subject, language, edition, framework, kind, provenance), text search, sorting and disjunctive facet counts |
-| `src/catalogue/library.ts` | Library navigation, country → board → class → subject → books, with breadcrumbs. Browsing a path equals filtering by its facets. |
-| `src/catalogue/book.ts` | Chapter tree: flattening, breadcrumb trail, previous and next chapter, page ranges, chapter at a page |
-| `src/pdf/loader.ts` | pdf.js loader (an injected module, so it runs in the browser Worker or in Node), metadata, page sizes, single-page rasterising with a pixel cap and abort support |
-| `src/pdf/pageRange.ts` | `"1-3, 5"`, `"8-"`, `"all"` parsing and formatting |
-| `src/pdf/layout.ts` | Lays out selected pages as board positions (vertical, horizontal or grid). Used by A5-T3. |
-| `src/pdf/renderCache.ts` | Byte-budgeted LRU cache with `onEvict` for releasing bitmaps, plus scale quantisation |
-| `src/pdf/readerNavigation.ts` | Reader reducer: page navigation, zoom steps, fit-width and fit-page |
-| `src/annotations/*` | Highlight, note and bookmark schemas (normalised page coordinates), immutable operations, the repository port |
-| `src/import/*` | Magic-byte detection (PDF, PNG, JPEG, WebP, GIF; no SVG), size limits from capabilities, and the import pipeline with progress, cancellation and the server's problem messages |
+| Path                            | What it does                                                                                                                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/catalogue/jurisdiction.ts` | Countries (ISO 3166-1), education boards, level systems, subjects, plus a validated registry. Works for any country.                                                           |
+| `src/catalogue/india.ts`        | India **structure** profile: Class 1–12 with NEP 2020 stages, medium, academic session (`2024-25`), reprint year, book code, parts and authority kind. It contains no records. |
+| `src/catalogue/schema.ts`       | Zod schema for catalogue entries (title, publisher, edition, ISBN, subject, levels, languages, boards, framework, chapters, provenance, access)                                |
+| `src/catalogue/sources.ts`      | The `CatalogueSource` schema, the empty `CONFIGURED_SOURCES`, and the official-domain check                                                                                    |
+| `src/catalogue/catalogue.ts`    | `createCatalogue` integrity rules, `catalogueStatus`                                                                                                                           |
+| `src/catalogue/isbn.ts`         | ISBN-10 and ISBN-13 validation and canonicalisation                                                                                                                            |
+| `src/catalogue/filter.ts`       | `queryCatalogue`: facets (country, board, level, subject, language, edition, framework, kind, provenance), text search, sorting and disjunctive facet counts                   |
+| `src/catalogue/library.ts`      | Library navigation, country → board → class → subject → books, with breadcrumbs. Browsing a path equals filtering by its facets.                                               |
+| `src/catalogue/book.ts`         | Chapter tree: flattening, breadcrumb trail, previous and next chapter, page ranges, chapter at a page                                                                          |
+| `src/pdf/loader.ts`             | pdf.js loader (an injected module, so it runs in the browser Worker or in Node), metadata, page sizes, single-page rasterising with a pixel cap and abort support              |
+| `src/pdf/pageRange.ts`          | `"1-3, 5"`, `"8-"`, `"all"` parsing and formatting                                                                                                                             |
+| `src/pdf/layout.ts`             | Lays out selected pages as board positions (vertical, horizontal or grid). Used by A5-T3.                                                                                      |
+| `src/pdf/renderCache.ts`        | Byte-budgeted LRU cache with `onEvict` for releasing bitmaps, plus scale quantisation                                                                                          |
+| `src/pdf/readerNavigation.ts`   | Reader reducer: page navigation, zoom steps, fit-width and fit-page                                                                                                            |
+| `src/annotations/*`             | Highlight, note and bookmark schemas (normalised page coordinates), immutable operations, the repository port                                                                  |
+| `src/import/*`                  | Magic-byte detection (PDF, PNG, JPEG, WebP, GIF; no SVG), size limits from capabilities, and the import pipeline with progress, cancellation and the server's problem messages |
 
 ## Commands (temporary, package-local)
 

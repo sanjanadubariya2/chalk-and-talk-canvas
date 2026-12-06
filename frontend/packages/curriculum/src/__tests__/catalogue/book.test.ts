@@ -34,11 +34,20 @@ describe('chapter navigation', () => {
   });
 
   it('finds previous and next chapters at the same depth, crossing chapter boundaries for sections', () => {
-    expect(adjacentChapters(algebra6En, 'ch-2')).toMatchObject({ previous: { id: 'ch-1' }, next: { id: 'ch-3' } });
+    expect(adjacentChapters(algebra6En, 'ch-2')).toMatchObject({
+      previous: { id: 'ch-1' },
+      next: { id: 'ch-3' },
+    });
     expect(adjacentChapters(algebra6En, 'front').previous).toBeUndefined();
     expect(adjacentChapters(algebra6En, 'ch-3').next).toBeUndefined();
-    expect(adjacentChapters(algebra6En, 'ch-1-2')).toMatchObject({ previous: { id: 'ch-1-1' }, next: { id: 'ch-2-1' } });
-    expect(adjacentChapters(algebra6En, 'missing')).toEqual({ previous: undefined, next: undefined });
+    expect(adjacentChapters(algebra6En, 'ch-1-2')).toMatchObject({
+      previous: { id: 'ch-1-1' },
+      next: { id: 'ch-2-1' },
+    });
+    expect(adjacentChapters(algebra6En, 'missing')).toEqual({
+      previous: undefined,
+      next: undefined,
+    });
   });
 
   it('infers missing end pages from the next chapter or the page count', () => {

@@ -55,7 +55,7 @@ describe('PDF loader (pdf.js)', () => {
     }
   });
 
-  it('does not detach the caller\'s buffer', async () => {
+  it("does not detach the caller's buffer", async () => {
     const doc = await loader.load(bytes);
     await doc.destroy();
     expect(bytes.byteLength).toBeGreaterThan(0);
@@ -72,7 +72,11 @@ describe('PDF loader (pdf.js)', () => {
       expect([topLeft[0], topLeft[1], topLeft[2]]).toEqual([0, 0, 0]);
       expect(topLeft[3]).toBe(255);
       // The blank area is not painted black: it is white or transparent, depending on the pdf.js background.
-      const isOpaqueBlack = bottomRight[0] === 0 && bottomRight[1] === 0 && bottomRight[2] === 0 && bottomRight[3] === 255;
+      const isOpaqueBlack =
+        bottomRight[0] === 0 &&
+        bottomRight[1] === 0 &&
+        bottomRight[2] === 0 &&
+        bottomRight[3] === 255;
       expect(isOpaqueBlack).toBe(false);
     } finally {
       await doc.destroy();
@@ -96,7 +100,9 @@ describe('PDF loader (pdf.js)', () => {
     try {
       const ac = new AbortController();
       ac.abort();
-      await expect(doc.renderPage(1, 1, { createSurface: nodeSurface, signal: ac.signal })).rejects.toThrow();
+      await expect(
+        doc.renderPage(1, 1, { createSurface: nodeSurface, signal: ac.signal }),
+      ).rejects.toThrow();
     } finally {
       await doc.destroy();
     }

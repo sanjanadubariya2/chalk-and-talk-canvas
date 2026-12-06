@@ -44,16 +44,24 @@ export function layoutPages(pages: readonly PageSize[], options: LayoutOptions =
   const arrangement = options.arrangement ?? 'vertical';
   const gap = Math.max(0, options.gap ?? 24);
   const columns =
-    arrangement === 'vertical' ? 1 : arrangement === 'horizontal' ? Math.max(1, pages.length) : Math.max(1, Math.floor(options.columns ?? 2));
+    arrangement === 'vertical'
+      ? 1
+      : arrangement === 'horizontal'
+        ? Math.max(1, pages.length)
+        : Math.max(1, Math.floor(options.columns ?? 2));
 
   for (const p of pages) {
-    if (!(p.width > 0 && p.height > 0)) throw new RangeError(`Page ${p.pageNumber} has an invalid size`);
+    if (!(p.width > 0 && p.height > 0))
+      throw new RangeError(`Page ${p.pageNumber} has an invalid size`);
   }
-  if (options.targetWidth !== undefined && !(options.targetWidth > 0)) throw new RangeError('targetWidth must be > 0');
-  if (options.scale !== undefined && !(options.scale > 0)) throw new RangeError('scale must be > 0');
+  if (options.targetWidth !== undefined && !(options.targetWidth > 0))
+    throw new RangeError('targetWidth must be > 0');
+  if (options.scale !== undefined && !(options.scale > 0))
+    throw new RangeError('scale must be > 0');
 
   const sized = pages.map((p) => {
-    const s = options.targetWidth !== undefined ? options.targetWidth / p.width : (options.scale ?? 1);
+    const s =
+      options.targetWidth !== undefined ? options.targetWidth / p.width : (options.scale ?? 1);
     return { pageNumber: p.pageNumber, width: p.width * s, height: p.height * s };
   });
 

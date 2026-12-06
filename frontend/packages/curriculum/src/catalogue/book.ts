@@ -70,7 +70,10 @@ export function adjacentChapters(entry: CatalogueEntry, chapterId: string): Adja
  * next chapter at the same or a shallower depth, or from `pageCount`.
  * Returns undefined when `startPage` is unknown.
  */
-export function chapterPageRange(entry: CatalogueEntry, chapterId: string): { start: number; end: number } | undefined {
+export function chapterPageRange(
+  entry: CatalogueEntry,
+  chapterId: string,
+): { start: number; end: number } | undefined {
   const flat = flattenChapters(entry.chapters);
   const index = flat.findIndex((f) => f.chapter.id === chapterId);
   const current = flat[index];
@@ -81,7 +84,8 @@ export function chapterPageRange(entry: CatalogueEntry, chapterId: string): { st
   const followingStart = flat
     .slice(index + 1)
     .find((f) => f.depth <= depth && f.chapter.startPage !== undefined)?.chapter.startPage;
-  const end = followingStart !== undefined ? followingStart - 1 : (entry.pageCount ?? chapter.startPage);
+  const end =
+    followingStart !== undefined ? followingStart - 1 : (entry.pageCount ?? chapter.startPage);
   return { start: chapter.startPage, end: Math.max(chapter.startPage, end) };
 }
 
