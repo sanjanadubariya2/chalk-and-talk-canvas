@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Pen, Trash2 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
@@ -185,6 +185,28 @@ describe('Dialog', () => {
     await userEvent.click(trigger);
     const dialog = screen.getByRole('dialog', { name: 'Delete this board?' });
     expect(dialog).toHaveAccessibleDescription('All pages are removed.');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it('focuses initialFocusRef when it opens and still returns focus to the trigger', async () => {
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      const input = useRef<HTMLInputElement>(null);
+      return (
+        <>
+          <Button onClick={() => setOpen(true)}>Find</Button>
+          <Dialog open={open} onOpenChange={setOpen} title="Find" initialFocusRef={input}>
+            <Input ref={input} aria-label="Search" />
+          </Dialog>
+        </>
+      );
+    }
+    render(<Harness />);
+    const trigger = screen.getByRole('button', { name: 'Find' });
+    await userEvent.click(trigger);
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Search' })).toHaveFocus());
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await waitFor(() => expect(trigger).toHaveFocus());
