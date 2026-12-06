@@ -129,7 +129,14 @@ type Asset = { id: string; kind: 'IMAGE' | 'PDF' | 'MODEL_3D'; mimeType: string;
 | `GET /assets/{id}/content` | supports `Range` | streams the bytes with `Content-Type`, `Cache-Control: private, max-age=31536000, immutable`, `X-Content-Type-Options: nosniff` and `ETag` |
 | `DELETE /assets/{id}` | — | `204`. The asset is marked `DELETED`. Boards that reference it render a "missing asset" placeholder. |
 
-`POST /assets` returns `415 UNSUPPORTED_MEDIA_TYPE` or `413 PAYLOAD_TOO_LARGE` on failure. `contentUrl` is always `/api/v1/assets/{id}/content`, a same-origin URL that sends the session cookie.
+`POST /assets` returns `415 UNSUPPORTED_MEDIA_TYPE` or `413 PAYLOAD_TOO_LARGE` on failure.
+
+`GET /assets/{id}/content`, details confirmed with A3-T4 (2026-12-06):
+- `Content-Disposition: inline; filename*=UTF-8''<sanitised name>` and `Accept-Ranges: bytes`.
+- A single byte range returns `206` with `Content-Range`. An unsatisfiable range returns `416` with `Content-Range: bytes */<size>` and **no body** (no problem code). Multi-range requests are answered with the full `200`.
+- `If-None-Match` with the current `ETag` returns `304`. `If-Range` is honoured.
+- A missing, deleted or foreign asset returns `404 NOT_FOUND`, never `403`, so asset existence is not disclosed.
+- Images are limited to **50 megapixels** (width × height, read from the header). Larger images get `413 PAYLOAD_TOO_LARGE`. `contentUrl` is always `/api/v1/assets/{id}/content`, a same-origin URL that sends the session cookie.
 
 ## 6. Shared response examples
 
