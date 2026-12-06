@@ -1,5 +1,6 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { layoutPages, type PageSize } from '../../src/index';
+import { layoutPages, type PageSize } from '../../index';
 
 const A4 = { width: 595, height: 842 };
 const landscape = { width: 842, height: 595 };

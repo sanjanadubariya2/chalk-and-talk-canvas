@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Document import pipeline tests with a fake uploader. The fake lives only in
  * this test file. The package ships no uploader implementation.
@@ -13,7 +14,7 @@ import {
   type AssetUploader,
   type ImportEvent,
   type ImportedAsset,
-} from '../../src/index';
+} from '../../index';
 
 const MB = 1024 * 1024;
 const limits = { maxPdfBytes: 50 * MB, maxImageBytes: 20 * MB };

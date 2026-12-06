@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
   libraryBreadcrumbs,
@@ -6,7 +7,7 @@ import {
   normaliseLibraryPath,
   queryCatalogue,
   UNASSIGNED_BOARD,
-} from '../../src/index';
+} from '../../index';
 import {
   algebra6En,
   algebra6Hi,

@@ -19,7 +19,7 @@ import {
   INDIA_LEVEL_SYSTEM,
   type CatalogueEntry,
   type CatalogueSource,
-} from '../../src/index';
+} from '../../index';
 
 export const FIXTURE_NOTE = 'Test fixture: fictional book';
 

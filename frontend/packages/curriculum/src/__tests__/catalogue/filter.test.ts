@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
   FACETS,
@@ -8,7 +9,7 @@ import {
   type CatalogueEntry,
   type Facet,
   type FacetSelection,
-} from '../../src/index';
+} from '../../index';
 import {
   algebra6En,
   algebra6Hi,

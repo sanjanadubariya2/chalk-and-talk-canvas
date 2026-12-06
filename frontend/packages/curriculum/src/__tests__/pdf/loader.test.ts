@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Loader test against a PDF generated in the test with pdf-lib. No real textbook is used.
  * Runs pdf.js's legacy build in Node with @napi-rs/canvas as the drawing surface.
@@ -6,7 +7,7 @@ import { createCanvas, type Canvas } from '@napi-rs/canvas';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { capScaleForPixels, createPdfLoader, PdfLoadError, type SurfaceFactory } from '../../src/index';
+import { capScaleForPixels, createPdfLoader, PdfLoadError, type SurfaceFactory } from '../../index';
 
 type PdfJs = Parameters<typeof createPdfLoader>[0];
 

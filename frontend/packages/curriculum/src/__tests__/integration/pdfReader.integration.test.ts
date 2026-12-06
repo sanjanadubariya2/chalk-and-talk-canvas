@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * PDF reader integration tests (Node).
  *
@@ -24,7 +25,7 @@ import {
   type PdfDocumentHandle,
   type ReaderState,
   type SurfaceFactory,
-} from '../../src/index';
+} from '../../index';
 
 type PdfJs = Parameters<typeof createPdfLoader>[0];
 const loader = createPdfLoader(pdfjs as unknown as PdfJs);

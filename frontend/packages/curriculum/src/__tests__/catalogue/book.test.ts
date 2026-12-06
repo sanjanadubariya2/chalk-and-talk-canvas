@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
   adjacentChapters,
@@ -7,7 +8,7 @@ import {
   chapterTrail,
   findChapter,
   flattenChapters,
-} from '../../src/index';
+} from '../../index';
 import { algebra6En, history9Workbook } from '../__fixtures__/catalogue.fixture';
 
 describe('chapter navigation', () => {

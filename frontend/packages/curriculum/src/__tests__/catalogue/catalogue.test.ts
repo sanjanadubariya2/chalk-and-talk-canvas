@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
   catalogueEntrySchema,
@@ -7,7 +8,7 @@ import {
   EMPTY_CATALOGUE,
   isSampleEntry,
   isUrlOnOfficialDomain,
-} from '../../src/index';
+} from '../../index';
 import {
   algebra6En,
   ALL_FIXTURE_ENTRIES,

@@ -1,5 +1,6 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { formatPageRange, parsePageRange } from '../../src/index';
+import { formatPageRange, parsePageRange } from '../../index';
 
 const pages = (input: string, count = 10) => {
   const r = parsePageRange(input, count);

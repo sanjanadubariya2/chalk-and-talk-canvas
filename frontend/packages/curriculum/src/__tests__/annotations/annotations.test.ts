@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
   addBookmark,
@@ -19,7 +20,7 @@ import {
   updateAnnotation,
   type AnnotationEnv,
   type DocumentRef,
-} from '../../src/index';
+} from '../../index';
 
 function testEnv(): AnnotationEnv {
   let n = 0;

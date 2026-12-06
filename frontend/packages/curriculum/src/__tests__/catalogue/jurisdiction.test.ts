@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
   academicSessionSchema,
@@ -7,7 +8,7 @@ import {
   indiaTextbookDetailsSchema,
   INDIA_LEVEL_SYSTEM,
   RegistryError,
-} from '../../src/index';
+} from '../../index';
 import { fixtureRegistry } from '../__fixtures__/catalogue.fixture';
 
 describe('jurisdiction registry', () => {

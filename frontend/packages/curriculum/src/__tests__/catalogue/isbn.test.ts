@@ -1,5 +1,6 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { canonicalIsbn, isbn10To13, isValidIsbn, isValidIsbn10, isValidIsbn13, normaliseIsbn } from '../../src/index';
+import { canonicalIsbn, isbn10To13, isValidIsbn, isValidIsbn10, isValidIsbn13, normaliseIsbn } from '../../index';
 
 // Checksum examples only (0-306-40615-2 is the widely published textbook example of ISBN maths).
 // They are not catalogue data.

@@ -1,5 +1,6 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { bitmapBytes, quantiseRenderScale, RenderCache, renderCacheKey } from '../../src/index';
+import { bitmapBytes, quantiseRenderScale, RenderCache, renderCacheKey } from '../../index';
 
 describe('RenderCache', () => {
   it('evicts least recently used entries to stay within budget', () => {

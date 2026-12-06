@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
   canGoNext,
@@ -9,7 +10,7 @@ import {
   readerReducer,
   type ReaderAction,
   type ReaderState,
-} from '../../src/index';
+} from '../../index';
 
 const run = (state: ReaderState, ...actions: ReaderAction[]) => actions.reduce(readerReducer, state);
 const A4 = { width: 595, height: 842 };
