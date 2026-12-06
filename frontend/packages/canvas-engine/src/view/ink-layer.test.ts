@@ -16,6 +16,7 @@ function fakeContext(desynchronized = true) {
     lineTo: (x: number, y: number) => calls.push(`L ${String(x)},${String(y)}`),
     closePath: () => calls.push('close'),
     fill: () => calls.push('fill'),
+    fillRect: (...args: unknown[]) => calls.push(`R ${args.join(',')}`),
     getContextAttributes: () => ({ desynchronized }) as CanvasRenderingContext2DSettings,
   } as InkContext;
   return { ctx, calls };
@@ -32,6 +33,7 @@ describe('InkLayer (live ink on a low-latency 2D canvas)', () => {
     layer.resize({ width: 200, height: 100, resolution: 1.5, dpr: 1.5 });
     expect(layer.canvas.width).toBe(300);
     expect(layer.canvas.style.width).toBe('200px');
+    calls.length = 0;
 
     layer.draw(
       [0, 0, 10, 0, 10, 10],
@@ -40,6 +42,8 @@ describe('InkLayer (live ink on a low-latency 2D canvas)', () => {
       1.5,
     );
     expect(calls).toEqual([
+      'T 1,0,0,1,0,0',
+      'clear', // the warm-up pixel
       'T 1.5,0,0,1.5,0,0',
       'begin',
       'M 0,0',
@@ -57,6 +61,28 @@ describe('InkLayer (live ink on a low-latency 2D canvas)', () => {
     calls.length = 0;
     layer.draw(null, { color: '#000000', opacity: 1 }, { x: 0, y: 0, zoom: 1 }, 1.5);
     expect(calls).toEqual([]); // nothing drawn, nothing to clear
+  });
+
+  it('shows a warm-up pixel after resize and keeps it until real ink replaces it', () => {
+    const { ctx, calls } = fakeContext();
+    const layer = new InkLayer(document.createElement('canvas'), ctx);
+    expect(layer.warmedUp).toBe(false);
+    layer.resize({ width: 200, height: 100, resolution: 1, dpr: 1 });
+    expect(calls).toEqual(['T 1,0,0,1,0,0', 'R 0,0,1,1']);
+    expect(ctx.fillStyle).toBe('rgba(0, 0, 0, 0.004)');
+    expect(layer.warmedUp).toBe(true);
+
+    // Clearing with no ink (preview ended, viewport change) keeps the pixel on screen.
+    calls.length = 0;
+    layer.draw(null, { color: '#000000', opacity: 1 }, { x: 0, y: 0, zoom: 1 }, 1);
+    expect(calls).toEqual([]);
+    expect(layer.warmedUp).toBe(true);
+
+    // The first real ink clears it; a later resize shows it again.
+    layer.draw([0, 0, 1, 0, 1, 1], { color: '#000000', opacity: 1 }, { x: 0, y: 0, zoom: 1 }, 1);
+    expect(layer.warmedUp).toBe(false);
+    layer.resize({ width: 300, height: 100, resolution: 1, dpr: 1 });
+    expect(layer.warmedUp).toBe(true);
   });
 
   it('reports whether the browser granted the desynchronized context', () => {

@@ -252,6 +252,7 @@ export async function runA2T2(params: URLSearchParams, out: HTMLElement, stage: 
     strokes: strokeCount,
     setupMs,
     dataGenerationMs: round(genMs),
+    warmUp: { ...renderer.warmUpInfo(), pipelinesMs: round(renderer.warmUpInfo().pipelinesMs) },
   };
 
   if (manual) {

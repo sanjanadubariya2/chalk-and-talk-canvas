@@ -11,6 +11,7 @@ export type InkContext = Pick<
   | 'lineTo'
   | 'closePath'
   | 'fill'
+  | 'fillRect'
   | 'globalAlpha'
   | 'fillStyle'
 > & { getContextAttributes?: () => CanvasRenderingContext2DSettings };
@@ -30,11 +31,20 @@ export function inkTransform(
  * waiting for the WebGL compositor, where supported. Only the stroke being drawn lives here.
  * Canvas 2D fills one path with the non-zero rule, so a self-overlapping outline (a
  * highlighter's end cap) is not blended twice. Committed strokes are drawn by the scene.
+ *
+ * Warm-up (A2-T2 fix, renderer-spike §6.10): the browser creates the canvas's presentation surface
+ * the first time it has content to show. On Windows that is a DirectComposition surface, and
+ * creating it blocked the GPU process for 57–163 ms at the first stroke. After every resize the
+ * layer therefore shows one pixel at alpha 1/255 in the top-left corner (imperceptible), so the
+ * surface is created while the board loads. The first real ink draw clears it.
  */
 export class InkLayer {
   private width = 1;
   private height = 1;
+  /** Real ink is on the canvas. */
   private drawn = false;
+  /** Only the warm-up pixel is on the canvas. */
+  private warm = false;
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -61,6 +71,21 @@ export class InkLayer {
     this.canvas.style.width = `${String(size.width)}px`;
     this.canvas.style.height = `${String(size.height)}px`;
     this.drawn = false; // resizing clears the canvas
+    this.warmUp();
+  }
+
+  /** Whether the warm-up pixel is currently shown (test and benchmark hook). */
+  get warmedUp(): boolean {
+    return this.warm;
+  }
+
+  private warmUp(): void {
+    const ctx = this.ctx;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.004)'; // 1/255: one step above transparent
+    ctx.fillRect(0, 0, 1, 1);
+    this.warm = true;
   }
 
   /** Clears the previous ink and draws `outline` (flat world-space polygon), if any. */
@@ -71,12 +96,15 @@ export class InkLayer {
     resolution: number,
   ): void {
     const ctx = this.ctx;
-    if (this.drawn) {
+    const hasInk = outline !== null && outline.length >= 6;
+    // The warm-up pixel stays until real ink replaces it, so it is presented at least once.
+    if (this.drawn || (this.warm && hasInk)) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, this.width, this.height);
       this.drawn = false;
+      this.warm = false;
     }
-    if (!outline || outline.length < 6) return;
+    if (!hasInk) return;
     ctx.setTransform(...inkTransform(vp, resolution));
     ctx.globalAlpha = style.opacity;
     ctx.fillStyle = style.color;
