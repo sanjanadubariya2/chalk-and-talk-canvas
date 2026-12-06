@@ -1,0 +1,152 @@
+[
+  {
+    "name": "3D cube drawn by dragging",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "pentagon placed by tapping",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "shape search finds Cylinder",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "resize handle changes the size",
+    "ok": true,
+    "detail": "7.1 cm"
+  },
+  {
+    "name": "rotate handle sets an angle",
+    "ok": true,
+    "detail": "66.7°"
+  },
+  {
+    "name": "measure tool creates a labelled dimension line",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "laser pointer is never saved",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "sticky note created with text",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "calculator: 2 + 3 × 4 = 14 (precedence)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "calculator result placed on the board",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "scientific: 2sin(30)+√16 = 5 in degrees",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "number line placed as editable elements",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "compass draws an arc as an ink stroke",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "duplicate page adds a page",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "undo removes the duplicated page",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "split screen: drawing on the right canvas saves to that page",
+    "ok": true,
+    "detail": "14 -> 15"
+  },
+  {
+    "name": "find on board finds text on another page",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "find jumps to that page",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "image from device placed on the page",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "board file saves and opens again as a new board",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "share tab states that no link is created",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Hindi interface labels the dock",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "offline badge appears",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "offline: YouTube says it needs the internet",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Copilot shows a suggestion for this page",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Copilot proposal is added only after \"Add to board\"",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "flat panel: dock buttons are at least 56 px tall",
+    "ok": true,
+    "detail": "63 px"
+  },
+  {
+    "name": "tablet: no horizontal scrolling",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "phone: no horizontal scrolling",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no runtime errors in any scenario",
+    "ok": true,
+    "detail": ""
+  }
+]

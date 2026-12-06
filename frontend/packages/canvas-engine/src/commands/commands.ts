@@ -1,0 +1,571 @@
+import { generateNKeysBetween } from 'fractional-indexing';
+import { History, type HistoryOptions } from '../history/history';
+import { createPage } from '../model/factories';
+import type { IdGenerator } from '../model/ids';
+import {
+  LIMITS,
+  type CanvasDocument,
+  type Element,
+  type ElementId,
+  type Page,
+  type PageId,
+} from '../model/types';
+import { validateElement, validatePage, type ValidationIssue } from '../model/validate';
+import { pageElementsInOrder, reorderIndices, type ReorderOp } from '../ordering/fractional-order';
+import type { DocumentStore } from '../store/document-store';
+import { applyPatches, type ChangeSet, type Patch } from '../store/patches';
+import { must } from '../util/must';
+
+/** Distributive "changes" type: any subset of one element variant's fields except id/type. */
+export type ElementChanges = {
+  [K in Element['type']]: Partial<Omit<Extract<Element, { type: K }>, 'id' | 'type'>>;
+}[Element['type']];
+
+/** Optional fields that can be removed with `unset`. */
+export type UnsettableField = 'groupId' | 'label' | 'sides';
+
+export interface ElementUpdate {
+  id: ElementId;
+  changes: ElementChanges;
+  unset?: UnsettableField[];
+}
+
+export interface CommandOptions {
+  /** Shown in undo/redo UI ("Undo move"). */
+  label?: string;
+  /**
+   * Consecutive commands with the same key merge into one undo step (see History). Tools use
+   * one key per gesture, e.g. `move:<gestureId>`.
+   */
+  coalesceKey?: string;
+}
+
+export class CommandError extends Error {
+  constructor(
+    readonly code: 'invalid' | 'not-found' | 'conflict' | 'limit',
+    message: string,
+    readonly issues: ValidationIssue[] = [],
+  ) {
+    super(
+      issues.length
+        ? `${message}\n${issues.map((i) => `  ${i.path}: ${i.message}`).join('\n')}`
+        : message,
+    );
+    this.name = 'CommandError';
+  }
+}
+
+export interface LiveEdit {
+  update(updates: readonly ElementUpdate[]): void;
+  commit(): void;
+  cancel(): void;
+}
+
+interface TxFrame {
+  forward: Patch[];
+  inverse: Patch[][];
+  label: string | undefined;
+  coalesceKey: string | undefined;
+}
+
+/**
+ * `EngineCommands` (agent-2 task A2-T2). It is the only way to mutate the document. Tools,
+ * plugins and AI proposals all go through it, so every change is validated, undoable and
+ * visible to autosave.
+ */
+export class EngineCommands {
+  readonly history: History;
+  private tx: TxFrame | null = null;
+  private live: LiveEdit | null = null;
+
+  constructor(
+    readonly store: DocumentStore,
+    private readonly newId: IdGenerator,
+    historyOptions: HistoryOptions = {},
+  ) {
+    this.history = new History(historyOptions);
+  }
+
+  get doc(): CanvasDocument {
+    return this.store.getState();
+  }
+
+  // ---------------------------------------------------------------- elements
+
+  insertElements(elements: readonly Element[], opts: CommandOptions = {}): void {
+    const doc = this.doc;
+    const seen = new Set<ElementId>();
+    for (const el of elements) {
+      if (doc.elements[el.id] || seen.has(el.id)) {
+        throw new CommandError('conflict', `element "${el.id}" already exists`);
+      }
+      seen.add(el.id);
+    }
+    this.run(
+      elements.map((el) => ({ kind: 'element', id: el.id, value: el })),
+      { label: 'Insert', ...opts },
+    );
+  }
+
+  updateElements(updates: readonly ElementUpdate[], opts: CommandOptions = {}): void {
+    this.run(this.updatePatches(updates), { label: 'Edit', ...opts });
+  }
+
+  /**
+   * Start a live edit for continuous gestures (drag-move, resize, rotate, slider scrubbing).
+   * Each `update` applies to the store immediately (validated, rendered), but history gets a
+   * single entry on `commit()`: original values → final values. `cancel()` restores the
+   * originals exactly and records nothing. Only one live edit or transaction runs at a time.
+   */
+  beginLiveEdit(opts: CommandOptions = {}): LiveEdit {
+    if (this.tx || this.live)
+      throw new CommandError('invalid', 'another transaction or live edit is in progress');
+    const originals = new Map<ElementId, Element | undefined>();
+    let done = false;
+    const finish = () => {
+      done = true;
+      this.live = null;
+    };
+    const live: LiveEdit = {
+      update: (updates) => {
+        if (done) throw new CommandError('invalid', 'live edit already finished');
+        const patches = this.updatePatches(updates);
+        const result = applyPatches(this.doc, patches);
+        const issues = checkInvariants(result.doc, result.changes);
+        if (issues.length > 0)
+          throw new CommandError('invalid', 'command would make the document invalid', issues);
+        for (const p of patches) {
+          if (p.kind === 'element' && !originals.has(p.id))
+            originals.set(p.id, this.doc.elements[p.id]);
+        }
+        this.store.apply(patches);
+      },
+      commit: () => {
+        if (done) return;
+        finish();
+        const forward: Patch[] = [];
+        const inverse: Patch[] = [];
+        for (const [id, original] of originals) {
+          const current = this.doc.elements[id];
+          if (current === original) continue;
+          forward.push({ kind: 'element', id, value: current });
+          inverse.push({ kind: 'element', id, value: original });
+        }
+        this.history.push({
+          label: opts.label ?? 'Edit',
+          forward,
+          inverse,
+          coalesceKey: opts.coalesceKey,
+        });
+        this.history.seal();
+      },
+      cancel: () => {
+        if (done) return;
+        finish();
+        this.store.apply(
+          [...originals].map(([id, value]) => ({ kind: 'element' as const, id, value })),
+        );
+      },
+    };
+    this.live = live;
+    return live;
+  }
+
+  private updatePatches(updates: readonly ElementUpdate[]): Patch[] {
+    const doc = this.doc;
+    const patches: Patch[] = [];
+    for (const u of updates) {
+      const prev = doc.elements[u.id];
+      if (!prev) throw new CommandError('not-found', `element "${u.id}" does not exist`);
+      const changes = u.changes as Record<string, unknown>;
+      if ('id' in changes || 'type' in changes) {
+        throw new CommandError('invalid', 'updateElements cannot change id or type');
+      }
+      const next = { ...prev, ...changes } as Record<string, unknown>;
+      for (const f of u.unset ?? []) Reflect.deleteProperty(next, f);
+      patches.push({ kind: 'element', id: u.id, value: next as unknown as Element });
+    }
+    return patches;
+  }
+
+  /**
+   * Delete elements. Deleting a group deletes its members. A group left with no members is
+   * deleted too. Missing ids are ignored, so deleting is idempotent.
+   */
+  deleteElements(ids: readonly ElementId[], opts: CommandOptions = {}): void {
+    const doc = this.doc;
+    const toDelete = new Set<ElementId>();
+    for (const id of ids) {
+      const el = doc.elements[id];
+      if (!el) continue;
+      toDelete.add(id);
+      if (el.type === 'group') {
+        for (const m of Object.values(doc.elements)) if (m.groupId === id) toDelete.add(m.id);
+      }
+    }
+    const affectedGroups = new Set<ElementId>();
+    for (const id of toDelete) {
+      const g = doc.elements[id]?.groupId;
+      if (g && !toDelete.has(g)) affectedGroups.add(g);
+    }
+    for (const g of affectedGroups) {
+      const remaining = Object.values(doc.elements).some(
+        (m) => m.groupId === g && !toDelete.has(m.id),
+      );
+      if (!remaining) toDelete.add(g);
+    }
+    this.run(
+      [...toDelete].map((id) => ({ kind: 'element', id, value: undefined })),
+      { label: 'Delete', ...opts },
+    );
+  }
+
+  /** Z-order change within one page (fractional index; nothing else is renumbered). */
+  reorder(ids: readonly ElementId[], op: ReorderOp, opts: CommandOptions = {}): void {
+    const first = ids.map((id) => this.doc.elements[id]).find((e) => e !== undefined);
+    if (!first) return;
+    const changed = reorderIndices(this.doc.elements, first.pageId, ids, op);
+    this.updateElements(
+      [...changed].map(([id, index]) => ({ id, changes: { index } })),
+      { label: 'Reorder', ...opts },
+    );
+  }
+
+  /**
+   * Group elements (all on one page, none already grouped, no groups). Returns the group id.
+   * The group takes the index just below its top-most member. Groups have no paint of their
+   * own; the index only gives the group a unique slot.
+   */
+  group(ids: readonly ElementId[], opts: CommandOptions = {}): ElementId {
+    const members = ids.map((id) => this.doc.elements[id]);
+    if (members.length < 2 || members.some((m) => !m)) {
+      throw new CommandError('invalid', 'grouping needs at least two existing elements');
+    }
+    const els = members as Element[];
+    const pageId = must(els[0]).pageId;
+    if (els.some((m) => m.pageId !== pageId || m.type === 'group' || m.groupId !== undefined)) {
+      throw new CommandError(
+        'invalid',
+        'grouped elements must be ungrouped, non-group elements on one page',
+      );
+    }
+    const ordered = pageElementsInOrder(this.doc.elements, pageId);
+    const topIdx = Math.max(...els.map((m) => ordered.indexOf(m)));
+    const below = ordered[topIdx - 1]?.index ?? null;
+    const [index] = generateNKeysBetween(below, must(ordered[topIdx]).index, 1);
+    const groupId = this.newId();
+    this.transaction(
+      () => {
+        this.insertElements([
+          {
+            id: groupId,
+            type: 'group',
+            pageId,
+            index: must(index),
+            x: 0,
+            y: 0,
+            rotation: 0,
+            opacity: 1,
+            locked: false,
+          },
+        ]);
+        this.updateElements(els.map((m) => ({ id: m.id, changes: { groupId } })));
+      },
+      { label: 'Group', ...opts },
+    );
+    return groupId;
+  }
+
+  ungroup(groupId: ElementId, opts: CommandOptions = {}): void {
+    const g = this.doc.elements[groupId];
+    if (!g || g.type !== 'group')
+      throw new CommandError('not-found', `group "${groupId}" does not exist`);
+    const members = Object.values(this.doc.elements).filter((m) => m.groupId === groupId);
+    this.transaction(
+      () => {
+        this.updateElements(members.map((m) => ({ id: m.id, changes: {}, unset: ['groupId'] })));
+        this.run([{ kind: 'element', id: groupId, value: undefined }], {});
+      },
+      { label: 'Ungroup', ...opts },
+    );
+  }
+
+  // ---------------------------------------------------------------- pages
+
+  addPage(
+    init: { title?: string; background?: Page['background'] } = {},
+    position?: number,
+    opts: CommandOptions = {},
+  ): PageId {
+    const doc = this.doc;
+    if (doc.pageOrder.length >= LIMITS.maxPages) {
+      throw new CommandError('limit', `a board holds at most ${LIMITS.maxPages} pages`);
+    }
+    const page = createPage(this.newId(), init);
+    const order = [...doc.pageOrder];
+    order.splice(position ?? order.length, 0, page.id);
+    this.run(
+      [
+        { kind: 'page', id: page.id, value: page },
+        { kind: 'pageOrder', value: order },
+      ],
+      { label: 'Add page', ...opts },
+    );
+    return page.id;
+  }
+
+  updatePage(id: PageId, changes: Partial<Omit<Page, 'id'>>, opts: CommandOptions = {}): void {
+    const prev = this.doc.pages[id];
+    if (!prev) throw new CommandError('not-found', `page "${id}" does not exist`);
+    this.run([{ kind: 'page', id, value: { ...prev, ...changes, id } }], {
+      label: 'Edit page',
+      ...opts,
+    });
+  }
+
+  /** Deletes a page and every element on it. The last page cannot be deleted. */
+  deletePage(id: PageId, opts: CommandOptions = {}): void {
+    const doc = this.doc;
+    if (!doc.pages[id]) throw new CommandError('not-found', `page "${id}" does not exist`);
+    if (doc.pageOrder.length <= 1)
+      throw new CommandError('invalid', 'a board must keep at least one page');
+    const patches: Patch[] = Object.values(doc.elements)
+      .filter((e) => e.pageId === id)
+      .map((e) => ({ kind: 'element', id: e.id, value: undefined }));
+    patches.push({ kind: 'pageOrder', value: doc.pageOrder.filter((p) => p !== id) });
+    patches.push({ kind: 'page', id, value: undefined });
+    this.run(patches, { label: 'Delete page', ...opts });
+  }
+
+  /** `order` must be a permutation of the current page ids. */
+  reorderPages(order: readonly PageId[], opts: CommandOptions = {}): void {
+    const current = this.doc.pageOrder;
+    const same =
+      order.length === current.length &&
+      new Set(order).size === order.length &&
+      order.every((p) => p in this.doc.pages);
+    if (!same)
+      throw new CommandError(
+        'invalid',
+        'reorderPages needs a permutation of the existing page ids',
+      );
+    this.run([{ kind: 'pageOrder', value: [...order] }], { label: 'Reorder pages', ...opts });
+  }
+
+  /** Copy a page and its elements (new ids, group links remapped) directly after it. */
+  duplicatePage(id: PageId, opts: CommandOptions = {}): PageId {
+    const doc = this.doc;
+    const src = doc.pages[id];
+    if (!src) throw new CommandError('not-found', `page "${id}" does not exist`);
+    let newPageId = '';
+    this.transaction(
+      () => {
+        newPageId = this.addPage(
+          {
+            title: src.title ? `${src.title} (copy)`.slice(0, LIMITS.maxPageTitle) : '',
+            background: src.background,
+          },
+          doc.pageOrder.indexOf(id) + 1,
+        );
+        const sourceEls = Object.values(doc.elements).filter((e) => e.pageId === id);
+        const idMap = new Map(sourceEls.map((e) => [e.id, this.newId()]));
+        this.insertElements(
+          sourceEls.map((e) => {
+            const copy = structuredCloneJson(e);
+            copy.id = must(idMap.get(e.id));
+            copy.pageId = newPageId;
+            if (e.groupId) copy.groupId = must(idMap.get(e.groupId));
+            return copy;
+          }),
+        );
+      },
+      { label: 'Duplicate page', ...opts },
+    );
+    return newPageId;
+  }
+
+  // ---------------------------------------------------------------- transactions & history
+
+  /**
+   * Run `fn` as one atomic, undoable step. Commands inside see each other's effects. If `fn`
+   * throws, every change it made is rolled back and the error is rethrown. Listeners are
+   * notified once, at the end.
+   */
+  transaction<T>(fn: () => T, opts: CommandOptions = {}): T {
+    if (this.tx) return fn(); // nested: join the outer transaction
+    if (this.live)
+      throw new CommandError('invalid', 'cannot start a transaction during a live edit');
+    const frame: TxFrame = {
+      forward: [],
+      inverse: [],
+      label: opts.label,
+      coalesceKey: opts.coalesceKey,
+    };
+    this.tx = frame;
+    this.store.beginBatch();
+    try {
+      const result = fn();
+      this.tx = null;
+      this.history.push({
+        label: frame.label ?? 'Edit',
+        forward: frame.forward,
+        inverse: frame.inverse.reverse().flat(),
+        coalesceKey: frame.coalesceKey,
+      });
+      return result;
+    } catch (err) {
+      this.tx = null;
+      for (const inv of frame.inverse.reverse()) this.store.apply(inv);
+      throw err;
+    } finally {
+      this.store.endBatch();
+    }
+  }
+
+  undo(): boolean {
+    if (this.tx || this.live)
+      throw new CommandError('invalid', 'cannot undo during a transaction or live edit');
+    const e = this.history.takeUndo();
+    if (!e) return false;
+    this.store.apply(e.inverse);
+    return true;
+  }
+
+  redo(): boolean {
+    if (this.tx || this.live)
+      throw new CommandError('invalid', 'cannot redo during a transaction or live edit');
+    const e = this.history.takeRedo();
+    if (!e) return false;
+    this.store.apply(e.forward);
+    return true;
+  }
+
+  // ---------------------------------------------------------------- internals
+
+  private run(patches: Patch[], opts: CommandOptions): void {
+    if (patches.length === 0) return;
+    if (this.live) throw new CommandError('invalid', 'commit or cancel the live edit first');
+    const base = this.doc;
+    const result = applyPatches(base, patches);
+    const issues = checkInvariants(result.doc, result.changes);
+    if (issues.length > 0)
+      throw new CommandError('invalid', 'command would make the document invalid', issues);
+    const inverse = this.store.commit(result, base);
+    if (this.tx) {
+      this.tx.forward.push(...patches);
+      this.tx.inverse.push(inverse);
+    } else {
+      this.history.push({
+        label: opts.label ?? 'Edit',
+        forward: patches,
+        inverse,
+        coalesceKey: opts.coalesceKey,
+      });
+    }
+  }
+}
+
+/**
+ * Invariant checks limited to what `changes` touched (schema §5). Full-document validation
+ * runs on load (`validateDocument`); this keeps per-command cost proportional to the change
+ * plus one scan of each affected page.
+ */
+export function checkInvariants(doc: CanvasDocument, changes: ChangeSet): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  const affectedPages = new Set<PageId>();
+  const groupsToCheck = new Set<ElementId>();
+
+  for (const id of changes.elements) {
+    const el = doc.elements[id];
+    if (!el) continue;
+    const base = `/elements/${id}`;
+    if (el.id !== id)
+      issues.push({ path: `${base}/id`, message: 'element id does not match its key' });
+    for (const i of validateElement(el)) issues.push({ path: base + i.path, message: i.message });
+    if (!doc.pages[el.pageId])
+      issues.push({ path: `${base}/pageId`, message: `unknown page "${el.pageId}"` });
+    affectedPages.add(el.pageId);
+    if (el.groupId !== undefined) {
+      const g = doc.elements[el.groupId];
+      if (!g || g.type !== 'group')
+        issues.push({ path: `${base}/groupId`, message: `"${el.groupId}" is not a group` });
+      else if (g.pageId !== el.pageId)
+        issues.push({ path: `${base}/groupId`, message: 'group is on a different page' });
+      if (el.type === 'group')
+        issues.push({ path: `${base}/groupId`, message: 'groups do not nest in v1' });
+    }
+    if (el.type === 'group') groupsToCheck.add(el.id);
+  }
+  for (const pid of changes.pages) {
+    const page = doc.pages[pid];
+    if (page)
+      for (const i of validatePage(page))
+        issues.push({ path: `/pages/${pid}${i.path}`, message: i.message });
+  }
+  if (changes.pageOrder || changes.pages.size > 0) {
+    const order = doc.pageOrder;
+    const keys = Object.keys(doc.pages);
+    if (order.length === 0)
+      issues.push({ path: '/pageOrder', message: 'a board must keep at least one page' });
+    if (
+      new Set(order).size !== order.length ||
+      order.length !== keys.length ||
+      !order.every((p) => p in doc.pages)
+    ) {
+      issues.push({ path: '/pageOrder', message: 'pageOrder must list exactly the page ids' });
+    }
+    if (keys.length > LIMITS.maxPages)
+      issues.push({ path: '/pages', message: `at most ${LIMITS.maxPages} pages` });
+  }
+  if (affectedPages.size > 0 || groupsToCheck.size > 0) {
+    // A duplicate index is reported only when it involves a changed element, so only indices
+    // held by changed elements need tracking. Looking them up per page avoids building a key for
+    // every element of the page (this scan runs on every command; engine-architecture §14).
+    const changedIndices = new Map<PageId, Set<string>>();
+    for (const id of changes.elements) {
+      const el = doc.elements[id];
+      if (!el) continue;
+      let set = changedIndices.get(el.pageId);
+      if (!set) changedIndices.set(el.pageId, (set = new Set()));
+      set.add(el.index);
+    }
+    const indexOwners = new Map<string, ElementId>();
+    const counts = new Map<PageId, number>();
+    for (const el of Object.values(doc.elements)) {
+      if (
+        groupsToCheck.has(el.groupId ?? '') &&
+        must(doc.elements[must(el.groupId)]).pageId !== el.pageId
+      ) {
+        issues.push({
+          path: `/elements/${el.id}/groupId`,
+          message: 'group is on a different page',
+        });
+      }
+      if (!affectedPages.has(el.pageId)) continue;
+      counts.set(el.pageId, (counts.get(el.pageId) ?? 0) + 1);
+      if (!changedIndices.get(el.pageId)?.has(el.index)) continue;
+      const key = `${el.pageId}\u0000${el.index}`;
+      const owner = indexOwners.get(key);
+      if (owner !== undefined && (changes.elements.has(el.id) || changes.elements.has(owner))) {
+        issues.push({
+          path: `/elements/${el.id}/index`,
+          message: `index "${el.index}" is already used by "${owner}"`,
+        });
+      }
+      indexOwners.set(key, el.id);
+    }
+    for (const [pid, n] of counts) {
+      if (n > LIMITS.maxElementsPerPage) {
+        issues.push({
+          path: `/pages/${pid}`,
+          message: `a page holds at most ${LIMITS.maxElementsPerPage} elements`,
+        });
+      }
+    }
+  }
+  return issues;
+}
+
+function structuredCloneJson<T>(v: T): T {
+  return JSON.parse(JSON.stringify(v)) as T;
+}

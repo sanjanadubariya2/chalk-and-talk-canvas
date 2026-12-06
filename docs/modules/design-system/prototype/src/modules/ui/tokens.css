@@ -1,0 +1,142 @@
+/*
+ * Chalk-and-Talk Canvas design tokens, direction "Slate".
+ * This file is the source of truth for A1-T2. It moves into @cat/ui unchanged,
+ * and the Tailwind preset (tailwind.config.ts) maps utilities onto these variables.
+ *
+ * Layout concept: the board is the page. Chrome sits in quiet, floating "trays"
+ * at the edges, so the lesson content always owns the centre of the screen.
+ *
+ * App appearance: light (default), dark, or auto (follows the device).
+ *   - App-level choice:   <html data-cat-theme="light|dark">
+ *   - No choice (system): follows prefers-color-scheme, and the host's data-theme when embedded.
+ * Density: <html data-density="compact|comfortable|panel"> sets target sizes and type scale.
+ */
+
+:root {
+  /* ---------- Color: light (Paper) ---------- */
+  --c-bg: #f3f5f3;            /* app ground, a cool paper grey biased toward slate */
+  --c-surface: #ffffff;       /* cards, trays, panels */
+  --c-surface-2: #eaeeeb;     /* insets, hover fills, wells */
+  --c-surface-3: #dde3df;     /* pressed fills, selected rows */
+  --c-ink: #17201e;           /* primary text (15.9:1 on surface) */
+  --c-ink-2: #4b5855;         /* secondary text (7.3:1 on surface) */
+  --c-ink-3: #5c6865;         /* tertiary/meta text (AA on surface, bg and surface-2) */
+  --c-line: #d3dad6;          /* hairlines, dividers */
+  --c-line-strong: #808d89;   /* input borders, control outlines (>= 3:1 non-text) */
+  --c-primary: #1d5c50;       /* slate green: primary actions, active tool (7.5:1 vs white) */
+  --c-primary-hover: #164a40;
+  --c-primary-soft: #dcebe6;  /* selected tool fill, primary-tinted backgrounds */
+  --c-on-primary: #ffffff;
+  --c-chalk: #e2b23a;         /* chalk yellow: highlight, AI ghost layer, attention dots (decorative, never text on light) */
+  --c-chalk-soft: #fbf1d3;
+  --c-focus: #1d5c50;         /* focus ring, paired with a 2px surface-coloured gap */
+  --c-canvas: #ffffff;        /* default board page colour */
+  --c-canvas-pattern: #dfe5e2;
+
+  /* Semantic (separate from the accent) */
+  --c-success: #23704a;  --c-success-soft: #dcefe3;
+  --c-warning: #8a5300;  --c-warning-soft: #f8ead2;
+  --c-danger: #b0281f;   --c-danger-soft: #f8dfdc;
+  --c-info: #275ba3;     --c-info-soft: #dde7f6;
+
+  /* Overlay and elevation */
+  --c-scrim: rgba(14, 22, 20, 0.42);
+  --shadow-sm: 0 1px 2px rgba(18, 32, 28, 0.08), 0 1px 1px rgba(18, 32, 28, 0.04);
+  --shadow-md: 0 4px 14px rgba(18, 32, 28, 0.10), 0 1px 3px rgba(18, 32, 28, 0.08);
+  --shadow-lg: 0 18px 48px rgba(18, 32, 28, 0.18), 0 3px 10px rgba(18, 32, 28, 0.10);
+
+  /* Ink palette for the canvas (pen colours). Independent of the theme, except "default ink". */
+  --ink-default: #17201e;
+  --ink-red: #d2463c;  --ink-blue: #2f6fd6;  --ink-green: #2e9e5b;
+  --ink-yellow: #e9b72e; --ink-purple: #8256d0; --ink-orange: #e07b28;
+
+  /* ---------- Type ---------- */
+  --font-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  --font-ui: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --ui-scale: 1;               /* density multiplier */
+  --text-xs: calc(0.75rem * var(--ui-scale));   /* 12 */
+  --text-sm: calc(0.875rem * var(--ui-scale));  /* 14 */
+  --text-md: calc(1rem * var(--ui-scale));      /* 16 */
+  --text-lg: calc(1.125rem * var(--ui-scale));  /* 18 */
+  --text-xl: calc(1.375rem * var(--ui-scale));  /* 22 */
+  --text-2xl: calc(1.75rem * var(--ui-scale));  /* 28 */
+  --text-3xl: calc(2.25rem * var(--ui-scale));  /* 36 */
+  --text-4xl: calc(3rem * var(--ui-scale));     /* 48 */
+
+  /* ---------- Space (4 px base) ---------- */
+  --space-0: 0; --space-0_5: 2px; --space-1: 4px; --space-2: 8px; --space-3: 12px;
+  --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+  --space-12: 48px; --space-16: 64px;
+
+  /* ---------- Radius ---------- */
+  --radius-xs: 4px;   /* chips inside controls, swatches */
+  --radius-sm: 6px;   /* inputs, small buttons */
+  --radius-md: 10px;  /* buttons, menu items, tool buttons */
+  --radius-lg: 14px;  /* trays, cards, popovers */
+  --radius-xl: 20px;  /* dialogs, sheets */
+  --radius-pill: 999px;
+
+  /* ---------- Targets (density) ---------- */
+  --target: 36px;       /* minimum interactive size */
+  --tool: 40px;         /* tool tray button */
+  --icon: 20px;
+
+  /* ---------- Motion ---------- */
+  --dur-fast: 120ms; --dur-base: 200ms; --dur-slow: 320ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* ---------- Layers ---------- */
+  --z-canvas: 0; --z-overlay: 10; --z-tray: 20; --z-panel: 30; --z-popover: 40; --z-dialog: 50; --z-toast: 60;
+
+  color-scheme: light;
+}
+
+/* ---------- Dark (Graphite) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-cat-theme]) {
+    --c-bg: #101614; --c-surface: #182120; --c-surface-2: #212c2a; --c-surface-3: #2b3735;
+    --c-ink: #e6ecea; --c-ink-2: #b3c0bc; --c-ink-3: #93a19d;
+    --c-line: #2c3836; --c-line-strong: #6a7a76;
+    --c-primary: #74c4b0; --c-primary-hover: #8fd3c1; --c-primary-soft: #1d3a34; --c-on-primary: #0b1d19;
+    --c-chalk: #f0c75a; --c-chalk-soft: #3a3220; --c-focus: #8fd3c1;
+    --c-canvas: #1b2422; --c-canvas-pattern: #2a3533;
+    --c-success: #6fcf97; --c-success-soft: #173326; --c-warning: #f0b45a; --c-warning-soft: #3a2b14;
+    --c-danger: #ff8a80; --c-danger-soft: #3d1c1a; --c-info: #8db4ef; --c-info-soft: #1a2a42;
+    --c-scrim: rgba(0, 0, 0, 0.6);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 22px 56px rgba(0, 0, 0, 0.6), 0 3px 10px rgba(0, 0, 0, 0.4);
+    --ink-default: #e6ecea;
+    color-scheme: dark;
+  }
+}
+:root[data-cat-theme='dark'],
+:root[data-theme='dark']:not([data-cat-theme]) {
+  --c-bg: #101614; --c-surface: #182120; --c-surface-2: #212c2a; --c-surface-3: #2b3735;
+  --c-ink: #e6ecea; --c-ink-2: #b3c0bc; --c-ink-3: #93a19d;
+  --c-line: #2c3836; --c-line-strong: #6a7a76;
+  --c-primary: #74c4b0; --c-primary-hover: #8fd3c1; --c-primary-soft: #1d3a34; --c-on-primary: #0b1d19;
+  --c-chalk: #f0c75a; --c-chalk-soft: #3a3220; --c-focus: #8fd3c1;
+  --c-canvas: #1b2422; --c-canvas-pattern: #2a3533;
+  --c-success: #6fcf97; --c-success-soft: #173326; --c-warning: #f0b45a; --c-warning-soft: #3a2b14;
+  --c-danger: #ff8a80; --c-danger-soft: #3d1c1a; --c-info: #8db4ef; --c-info-soft: #1a2a42;
+  --c-scrim: rgba(0, 0, 0, 0.6);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 22px 56px rgba(0, 0, 0, 0.6), 0 3px 10px rgba(0, 0, 0, 0.4);
+  --ink-default: #e6ecea;
+  color-scheme: dark;
+}
+
+/* Chalkboard is not an app theme. It is a page surface (Paper, Graphite, Chalkboard), defined in
+ * src/modules/canvas-engine/surfaces.ts and independent of light or dark app appearance. */
+
+/* ---------- Density ---------- */
+:root[data-density='compact'] { --ui-scale: 1; --target: 36px; --tool: 40px; --icon: 20px; }
+:root[data-density='comfortable'] { --ui-scale: 1.06; --target: 44px; --tool: 48px; --icon: 22px; }
+:root[data-density='panel'] { --ui-scale: 1.25; --target: 56px; --tool: 60px; --icon: 26px; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms; }
+}

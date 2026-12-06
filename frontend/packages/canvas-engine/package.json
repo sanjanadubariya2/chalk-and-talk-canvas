@@ -4,9 +4,35 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./view": "./src/view/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.view.json && tsc -p tsconfig.node-tests.json",
+    "spike:build": "vite build spike",
+    "spike:preview": "vite preview spike --port 4789 --strictPort --host 127.0.0.1",
+    "spike:bundle-size": "node spike/scripts/bundle-size.mjs",
+    "spike:trace": "node spike/scripts/trace-ink.mjs"
+  },
+  "dependencies": {
+    "@cat/contracts": "workspace:*",
+    "fractional-indexing": "3.2.0",
+    "perfect-freehand": "1.2.3",
+    "pixi.js": "8.23.0",
+    "rbush": "4.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "@types/rbush": "4.0.0",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "konva": "10.10.0",
+    "playwright-core": "1.64.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   }
 }
