@@ -174,6 +174,8 @@ interface GroupElement extends ElementBase { type: 'group'; }
 
 A group has no geometry of its own. Its bounds are the union of its members, which are the elements whose `groupId` equals the group's ID. Groups do not nest in v1.
 
+**Group opacity (CR-A2-5, approved 2026-12-06).** A group's `opacity` applies to its members. The members are rendered as one composited layer, then drawn at the group's opacity, so overlapping members blend once. A member's effective opacity is therefore its own opacity inside the layer, times the group's. A group with `opacity: 1` renders exactly as before. This changes no validation rule or stored field. How the group's own `x`, `y` and `rotation` relate to its members is not changed by this CR.
+
 ### 4.7 `custom`: plugin-owned elements
 
 ```ts

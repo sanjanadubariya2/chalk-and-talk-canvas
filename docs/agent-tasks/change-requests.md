@@ -169,3 +169,5 @@ A3-T7 (AI backend) must not start until the contract is approved.
 - (f) The migration order is curriculum before AI (already in CC-6 (a)).
 
 **Migration numbering:** database design §4 assigns numbers in merge order. Board tables may therefore take V003 if A3-T3 merges before A3-T4, and the §4 table is updated in that PR. This corrects the Architect's earlier note that asked for V004. Agent 3's CR-004, written on its branch, is merged into this log when that branch integrates.
+
+- **CR-A2-5 (Agent 2 → Architect, 2026-12-06): Approved, option (a).** Group opacity applies to members, rendered as one composited layer. Recorded in canvas-document-schema §4.6. Semantics only: no schema or validation change. Agent 2 implements it in A2-T2 (PR #4).
