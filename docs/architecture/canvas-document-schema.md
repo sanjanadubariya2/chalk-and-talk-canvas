@@ -192,7 +192,7 @@ Registered `customType` values form part of the contract. Each one is listed her
 
 | customType | Owner | Data (summary) | Status |
 |---|---|---|---|
-| `curriculum/pdf-page` | Agent 5 | `{ assetId, pageNumber }` | Approved for A5-T3 |
+| `curriculum/pdf-page` | Agent 5 | `{ assetId, pageNumber, pageSize: { width, height } }` (page size in PDF points, used for layout before the page is rasterised; CR-A5-7) | Approved for A5-T3 |
 | `teaching-tools/function-graph` | Agent 4 | `{ expressions: {expr, color}[], xRange, yRange, showGrid }` | Proposed |
 | `teaching-tools/model-3d` | Agent 4 | `{ assetId \| builtinModelId, cameraState }` | Proposed |
 | `teaching-tools/math` | Agent 4 | `{ latex, fontSize, color }` | Proposed |
