@@ -1,6 +1,6 @@
 # Canvas Document Schema: v1
 
-Status: **Approved contract (v1)** · Owner: Lead Architect · Implementations: `@cat/contracts` (TS and Zod), `contracts/canvas/canvas-document.schema.json` (JSON Schema, used by the backend)
+Status: **Approved contract (v1)**, amended in AR-T2 (2026-12-06, see §8) · Owner: Lead Architect · Implementations: `@cat/contracts` (Zod schemas in `src/canvas/schema.ts`, the single source; TS types are inferred from them), `contracts/canvas/canvas-document.schema.json` (JSON Schema 2020-12, **generated** from the Zod schemas and used by the backend; a test fails if the committed file is stale)
 
 The canvas document is the persisted content of one board. The engine, the backend, the plugins and the AI proposals all depend on this format. Changes require a `contract-change` PR and a migration.
 
@@ -19,7 +19,7 @@ The canvas document is the persisted content of one board. The engine, the backe
 - An element's `x` and `y` are the top-left of its unrotated local box in world space.
 - `rotation` is in radians, clockwise, about the centre of the element's local bounding box.
 - Stroke and line points are stored **relative to the element's (x, y)**.
-- Numbers are rounded to 2 decimal places on serialisation.
+- Numbers are rounded to 2 decimal places on serialisation, **except `rotation`**, which is stored at full precision so repeated rotations do not drift (CR-A2-2).
 
 ## 3. Top-level structure
 
@@ -48,6 +48,8 @@ interface PageBackground {
 ```
 
 IDs are UUID strings generated on the client, with v7 preferred. The backend does not reassign them.
+
+**Default first page (CR-A3-5).** A new board has one page with `title: ""` and the Paper background `{ "color": "#FFFFFF", "pattern": "none" }` (`DEFAULT_PAGE_BACKGROUND` in `@cat/contracts`). Canvas surfaces (Paper, Graphite, Chalkboard; ADR-017) are stored as ordinary `background.color` values.
 
 ## 4. Elements
 
@@ -90,14 +92,28 @@ A stroke has at most 5,000 points. The engine splits longer strokes. The eraser 
 ```ts
 interface ShapeElement extends ElementBase {
   type: 'shape';
-  shape: 'rectangle' | 'ellipse' | 'triangle' | 'diamond' | 'star' | 'polygon';
+  shape: ShapeKind;
   width: number; height: number;          // > 0
-  sides?: number;                         // polygon only, 3..12
+  sides?: number;                         // polygon only (required there), 3..12
+  cornerRadius?: number;                  // rounded-rectangle and sticky-note only; world units >= 0; default 12% of the shorter side
+  sweep?: number;                         // sector only; radians, (0, 2π]; default π/2
+  innerRatio?: number;                    // ring only; inner radius / outer radius, 0.05..0.95; default 0.5
   stroke: { color: string; width: number; dash: 'solid' | 'dashed' | 'dotted' } | null;
   fill: { color: string } | null;
   label?: RichText;                       // optional centred label
 }
+
+type ShapeKind =
+  | 'rectangle' | 'ellipse' | 'triangle' | 'diamond' | 'star' | 'polygon'          // original v1 set
+  | 'rounded-rectangle' | 'right-triangle' | 'parallelogram' | 'trapezium' | 'kite' // CR-A1-5a
+  | 'semicircle' | 'sector' | 'ring' | 'heart' | 'cross' | 'block-arrow' | 'cloud' | 'speech-bubble'
+  | 'sticky-note';                                                                  // CR-A1-5c
 ```
+
+- A parameter on a shape kind it does not apply to is invalid.
+- Square, circle, rhombus and isosceles triangle are `rectangle`, `ellipse`, `diamond` and `triangle` with suitable dimensions. They have no kinds of their own.
+- A reader that does not recognise a kind renders it as `rectangle`, keeping the stroke, fill and label (CR-A1-5a).
+- **Sticky notes (CR-A1-5c, decided in AR-T2)** are a labelled shape, `shape: 'sticky-note'`, with a fill and a `label`. They are not a separate element type. A reader that does not recognise the kind still shows a filled rectangle with its text, so nothing is lost.
 
 ### 4.3 `line`: lines and arrows
 
@@ -109,10 +125,13 @@ interface LineElement extends ElementBase {
   stroke: { color: string; width: number; dash: 'solid' | 'dashed' | 'dotted' };
   startArrow: 'none' | 'arrow' | 'triangle' | 'dot';
   endArrow:   'none' | 'arrow' | 'triangle' | 'dot';
+  measure?: { unit: 'cm' | 'mm' | 'in'; decimals?: 0 | 1 | 2 };  // measured line (CR-A1-5d); decimals default 1
 }
 ```
 
 Binding arrows to shapes is deferred to v2.
+
+**Measured lines (CR-A1-5d, decided in AR-T2).** A line with `measure` is labelled with its length in the given unit. The label is derived from the geometry when rendering and is never stored, so it cannot go stale. 1 world unit = 1 CSS px = 1/96 in (`WORLD_UNITS_PER_CM` = 96 / 2.54).
 
 ### 4.4 `text`
 
@@ -121,7 +140,8 @@ interface TextElement extends ElementBase {
   type: 'text';
   text: RichText;
   width: number | null;                   // null means auto-width
-  fontFamily: 'sans' | 'serif' | 'mono' | 'handwriting';
+  fontFamily: 'sans' | 'serif' | 'mono' | 'handwriting' | 'cursive';  // handwriting = print, cursive = joined (CR-A1-4)
+  handwritingStyle?: string;              // handwriting font registry id (ADR-016), 1..64 chars
   fontSize: number;                       // 8..400
   color: string;
   align: 'left' | 'center' | 'right';
@@ -130,6 +150,8 @@ interface TextElement extends ElementBase {
 // v1 rich text: plain paragraphs with simple marks. HTML is never stored.
 type RichText = { paragraphs: { runs: { text: string; bold?: boolean; italic?: boolean; underline?: boolean }[] }[] };
 ```
+
+`handwritingStyle` names an entry in the handwriting font registry in `@cat/ui` (ADR-016). The registry and its defaults are configuration, not contract. An unknown id falls back to the default for the style, and an unknown `fontFamily` falls back to `handwriting`. No migration is needed.
 
 Math (LaTeX) text is a candidate custom element for Agent 4 (`teaching-tools/math`). It is not part of core text.
 
@@ -189,6 +211,12 @@ Teaching instruments such as the ruler, protractor and compass are **tools and o
 
 The backend enforces the structural JSON Schema (types, required fields and limits) and invariants 1–3. It treats `custom.data` as opaque.
 
+**Where each rule is checked:**
+- The Zod schemas check structure, all limits except the per-page element count, colours (invariant 5), stroke `[x, y, pressure]` triples with pressure 0..1, line `[x, y]` pairs, and the shape-parameter rules.
+- `canvasInvariantIssues()` checks invariants 1–4 and the per-page limit. `parseCanvasDocument()` runs the schemas and then the invariants.
+- The generated JSON Schema cannot express the point-tuple rules, the shape-parameter rules, invariants 1–4 or the per-page limit. The backend checks those in code.
+- `$defs/Element` validates a single element (CR-A6-4).
+
 ## 6. Versioning and migration
 
 - Migrations live in `@cat/contracts/src/canvas/migrations/`. Agent 2 implements them through PRs that the Architect approves.
@@ -222,3 +250,15 @@ The backend enforces the structural JSON Schema (types, required fields and limi
   "meta": { "createdAt": "2026-11-21T10:00:00Z", "updatedAt": "2026-11-21T10:05:00Z" }
 }
 ```
+
+## 8. Change log
+
+| Date | Change | Source | Compatibility |
+|---|---|---|---|
+| 2026-12-06 | Machine-readable contract: Zod schemas and inferred types in `@cat/contracts`, generated `contracts/canvas/canvas-document.schema.json` with `$defs/Element` | AR-T2, CR-A2-2a, CR-A6-4 | — |
+| 2026-12-06 | `rotation` exempt from 2 dp rounding | CR-A2-2b | Compatible |
+| 2026-12-06 | Default first page recorded (Paper, `#FFFFFF`, `none`) | CR-A3-5 | Compatible (already what the backend writes) |
+| 2026-12-06 | `fontFamily: 'cursive'` and optional `handwritingStyle` | CR-A1-4, ADR-016 | Additive; `schemaVersion` stays 1, no migration |
+| 2026-12-06 | 14 shape kinds (including `sticky-note`) and the optional `cornerRadius`, `sweep`, `innerRatio` | CR-A1-5a, CR-A1-5c | Additive; unknown kinds render as `rectangle` |
+| 2026-12-06 | Optional `LineElement.measure` | CR-A1-5d | Additive |
+| 2026-12-06 | `Vec2` type in `@cat/contracts` | CR-A4-2 | — |

@@ -1,0 +1,2 @@
+# Generated contract files are compared byte for byte (snapshot and freshness checks); keep LF on every OS.
+contracts/**/*.json text eol=lf
