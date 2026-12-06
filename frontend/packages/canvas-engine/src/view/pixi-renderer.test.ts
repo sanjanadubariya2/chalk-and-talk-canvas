@@ -1,6 +1,6 @@
 import type { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import type { CanvasDocument, ElementId, StrokeElement } from '../model/types';
+import type { CanvasDocument, Element, ElementId, StrokeElement } from '../model/types';
 import { indexBetween } from '../ordering/fractional-order';
 import { docWith, PAGE_ID, stroke, testGeometry, uid } from '../test-support/fixtures';
 import { PixiRenderer } from './pixi-renderer';
@@ -116,5 +116,99 @@ describe('PixiRenderer scene graph (chunked render groups)', () => {
     );
     expect(paintOrder()).toEqual(keep.map((s) => s.id));
     expect(internals.chunks).toHaveLength(1);
+  });
+});
+
+describe('PixiRenderer group opacity (schema §4.6, CR-A2-5)', () => {
+  interface GroupInternals extends Internals {
+    groupLayers: Map<ElementId, { layer: Container; cacheRes: number | null }>;
+    orderDirty: boolean;
+  }
+
+  function groupSetup(groupOpacity: number) {
+    const [a, b, c, d] = ['a', 'b', 'c', 'd'].map((n) => stroke(uid(`g-${n}`))) as [
+      StrokeElement,
+      StrokeElement,
+      StrokeElement,
+      StrokeElement,
+    ];
+    const group: Element = {
+      id: uid('grp'),
+      type: 'group',
+      pageId: PAGE_ID,
+      index: `${b.index}V`, // below the top-most member, as EngineCommands.group places it
+      x: 0,
+      y: 0,
+      rotation: 0,
+      opacity: groupOpacity,
+      locked: false,
+    };
+    const members = [
+      { ...a, groupId: group.id },
+      { ...c, groupId: group.id },
+    ];
+    const renderer = new PixiRenderer({
+      geometry: testGeometry,
+      layoutText: () => ({ width: 0, height: 0, lineHeight: 0, lines: [] }),
+      queryVisible: () => [],
+    });
+    const internals = renderer as unknown as GroupInternals;
+    let doc = docWith(members[0] as Element, b, members[1] as Element, d, group);
+    renderer.setDocument(doc, PAGE_ID);
+    internals.ensureOrder();
+    const nodeOf = (id: ElementId) => internals.entries.get(id)?.node;
+    const update = (el: Element) => {
+      doc = { ...doc, elements: { ...doc.elements, [el.id]: el } };
+      renderer.applyChanges(doc, {
+        elements: new Set([el.id]),
+        pages: new Set(),
+        pageOrder: false,
+      });
+      internals.ensureOrder();
+    };
+    return { a, b, c, d, group, internals, nodeOf, update };
+  }
+
+  it('draws a translucent group as one layer at its top-most member, at the group opacity', () => {
+    const { a, b, c, d, group, internals, nodeOf } = groupSetup(0.5);
+    const layer = internals.groupLayers.get(group.id)?.layer;
+    expect(layer).toBeDefined();
+    expect(layer?.alpha).toBe(0.5);
+    // Members inside the layer keep their own paint order; the layer takes c's slot.
+    expect(layer?.children).toEqual([nodeOf(a.id), nodeOf(c.id)]);
+    expect(internals.chunks[0]?.children).toEqual([nodeOf(b.id), layer, nodeOf(d.id)]);
+    // Members keep their own opacity inside the layer.
+    expect(nodeOf(a.id)?.alpha).toBe(1);
+  });
+
+  it('renders a group at opacity 1 exactly as before: no layer, plain paint order', () => {
+    const { a, b, c, d, internals, nodeOf } = groupSetup(1);
+    expect(internals.groupLayers.size).toBe(0);
+    expect(internals.chunks[0]?.children).toEqual([a, b, c, d].map((e) => nodeOf(e.id)));
+  });
+
+  it('rebuilds the layer when the group opacity, a member, or membership changes', () => {
+    const { a, b, c, d, group, internals, nodeOf, update } = groupSetup(0.5);
+    update({ ...group, opacity: 0.25 });
+    expect(internals.groupLayers.get(group.id)?.layer.alpha).toBe(0.25);
+
+    // A member restyled in place stays in the (rebuilt) layer.
+    update({ ...a, groupId: group.id, color: '#FF0000' });
+    expect(internals.groupLayers.get(group.id)?.layer.children).toEqual([
+      nodeOf(a.id),
+      nodeOf(c.id),
+    ]);
+
+    // A new member added on top is not fast-appended outside the layer.
+    const e = stroke(uid('g-e'), { groupId: group.id, index: `${d.index}z` });
+    update(e);
+    const layer = internals.groupLayers.get(group.id)?.layer;
+    expect(layer?.children).toEqual([nodeOf(a.id), nodeOf(c.id), nodeOf(e.id)]);
+    expect(internals.chunks[0]?.children).toEqual([nodeOf(b.id), nodeOf(d.id), layer]);
+
+    // Back to opacity 1: the layer goes away and members return to plain paint order.
+    update({ ...group, opacity: 1 });
+    expect(internals.groupLayers.size).toBe(0);
+    expect(internals.chunks[0]?.children).toEqual([a, b, c, d, e].map((x) => nodeOf(x.id)));
   });
 });

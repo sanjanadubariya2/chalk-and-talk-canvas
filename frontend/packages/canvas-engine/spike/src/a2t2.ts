@@ -43,7 +43,7 @@ const heapMB = () => {
 function makeDemoDocument(): CanvasDocument {
   const newId = createUuidV7Generator();
   const pageId = newId();
-  const keys = generateNKeysBetween(null, null, 16);
+  const keys = generateNKeysBetween(null, null, 20);
   let k = 0;
   const base = () => ({ id: newId(), pageId, index: req(keys[k++]), rotation: 0, opacity: 1, locked: false });
   const ink = { color: '#1E1E1E', width: 3, dash: 'solid' as const };
@@ -63,6 +63,14 @@ function makeDemoDocument(): CanvasDocument {
     { ...base(), type: 'stroke', x: 560, y: 440, tool: 'pen', points: [0, 0, 0.2, 40, 30, 0.5, 80, 10, 0.9, 120, 60, 0.6, 180, 20, 0.3], color: '#C0392B', size: 8, smoothing: 0.5, isComplete: true },
     { ...base(), type: 'stroke', x: 560, y: 520, tool: 'highlighter', points: [0, 0, 0.5, 200, 0, 0.5], color: '#FFD400', size: 24, smoothing: 0.5, isComplete: true, opacity: 0.4 },
   ];
+  // Group opacity (CR-A2-5): two overlapping filled shapes in a group at 0.5. Composited once, the
+  // overlap shows only the top (blue) shape at 50 %, not a red-blue mix.
+  const group = { ...base(), type: 'group' as const, x: 0, y: 0, opacity: 0.5 };
+  els.push(
+    { ...base(), type: 'shape', shape: 'rectangle', x: 820, y: 420, width: 120, height: 80, stroke: ink, fill: { color: '#DC2626' }, groupId: group.id },
+    { ...base(), type: 'shape', shape: 'rectangle', x: 880, y: 460, width: 120, height: 80, stroke: ink, fill: { color: '#2563EB' }, groupId: group.id },
+    group,
+  );
   const now = new Date().toISOString();
   return {
     schemaVersion: 1,

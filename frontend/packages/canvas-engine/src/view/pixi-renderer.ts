@@ -76,6 +76,15 @@ export class PixiRenderer implements Renderer {
   private previewNode: Container | null = null;
 
   private readonly entries = new Map<ElementId, Entry>();
+  /**
+   * One composited layer per group with opacity below 1 (schema §4.6, CR-A2-5): its members are
+   * drawn into the layer, which is cached as one texture and drawn at the group's opacity, so
+   * overlapping members blend once. Rebuilt by the ordering pass.
+   */
+  private readonly groupLayers = new Map<
+    ElementId,
+    { layer: Container; cacheRes: number | null }
+  >();
   private readonly textures = new Map<string, Texture | null>();
   private readonly pendingAssets = new Set<string>();
   private doc: CanvasDocument | null = null;
@@ -165,6 +174,7 @@ export class PixiRenderer implements Renderer {
   setDocument(doc: CanvasDocument, pageId: PageId): void {
     for (const e of this.entries.values()) e.node.destroy({ children: true });
     this.entries.clear();
+    this.clearGroupLayers();
     for (const chunk of this.chunks.splice(0)) chunk.destroy();
     this.doc = doc;
     this.pageId = pageId;
@@ -181,6 +191,7 @@ export class PixiRenderer implements Renderer {
       const next = doc.elements[id];
       const prev = this.entries.get(id);
       if (!next || next.pageId !== this.pageId) {
+        if (this.groupLayers.has(id)) this.orderDirty = true;
         if (prev) {
           prev.node.destroy({ children: true });
           this.entries.delete(id);
@@ -191,6 +202,15 @@ export class PixiRenderer implements Renderer {
       if (prev?.el === next) continue;
       // New elements are placed by `upsert` (appended on top, or an ordering pass).
       if (prev && prev.el.index !== next.index) this.orderDirty = true;
+      // Group opacity, membership or a translucent group's content changed: rebuild its layer.
+      if (
+        next.type === 'group' ||
+        this.groupLayers.has(id) ||
+        (prev && prev.el.groupId !== next.groupId) ||
+        (next.groupId !== undefined && this.groupLayers.has(next.groupId))
+      ) {
+        this.orderDirty = true;
+      }
       this.upsert(next);
     }
     this.invalidateInView();
@@ -256,6 +276,7 @@ export class PixiRenderer implements Renderer {
     this.destroyed = true;
     for (const e of this.entries.values()) e.node.destroy({ children: true });
     this.entries.clear();
+    this.clearGroupLayers();
     this.ink?.canvas.remove();
     this.ink = null;
     if (this.mounted) {
@@ -305,7 +326,12 @@ export class PixiRenderer implements Renderer {
     if (prev && parent) {
       // Replace in place: same chunk, same paint position, only that chunk is rebuilt.
       parent.addChildAt(built.node, parent.getChildIndex(prev.node));
-    } else if (!this.orderDirty && this.topIndex !== null && el.index > this.topIndex) {
+    } else if (
+      !this.orderDirty &&
+      this.topIndex !== null &&
+      el.index > this.topIndex &&
+      el.groupId === undefined
+    ) {
       // The common case, a new element on top of the page: append, no ordering pass.
       this.lastChunkWithRoom().addChild(built.node);
       this.topIndex = el.index;
@@ -315,6 +341,8 @@ export class PixiRenderer implements Renderer {
     }
     prev?.node.destroy({ children: true });
     this.applyOpacityCache(entry);
+    // A translucent group's layer is cached as one texture: rebuild it with the new member.
+    if (el.groupId !== undefined && this.groupLayers.has(el.groupId)) this.orderDirty = true;
     this.sceneDirty = true;
   }
 
@@ -381,28 +409,82 @@ export class PixiRenderer implements Renderer {
     }
   }
 
-  /** Places every element in its chunk at its paint position; moves only what is out of place. */
+  /**
+   * Places every element in its chunk at its paint position; moves only what is out of place.
+   * Members of a translucent group are drawn into the group's layer, in paint order, and the layer
+   * takes the paint position of the group's top-most member.
+   */
   private ensureOrder(): void {
     if (!this.orderDirty || !this.doc || !this.pageId) return;
+    const doc = this.doc;
+    const ordered = pageElementsInOrder(doc.elements, this.pageId);
+    const translucent = (groupId: ElementId | undefined): boolean => {
+      const g = groupId === undefined ? undefined : doc.elements[groupId];
+      return g?.type === 'group' && g.pageId === this.pageId && g.opacity < 1;
+    };
+    const lastMember = new Map<ElementId, ElementId>();
+    const members = new Map<ElementId, Container[]>();
+    for (const el of ordered) {
+      if (el.groupId === undefined || !translucent(el.groupId) || !this.entries.has(el.id))
+        continue;
+      lastMember.set(el.groupId, el.id);
+    }
+    this.clearGroupLayers();
+
     let i = 0;
     this.topIndex = null;
-    for (const el of pageElementsInOrder(this.doc.elements, this.pageId)) {
+    for (const el of ordered) {
       const entry = this.entries.get(el.id);
       if (!entry) continue;
       this.topIndex = el.index;
+      let node: Container = entry.node;
+      const groupId = el.groupId;
+      if (groupId !== undefined && lastMember.has(groupId)) {
+        const list = members.get(groupId) ?? [];
+        list.push(entry.node);
+        members.set(groupId, list);
+        if (lastMember.get(groupId) !== el.id) continue;
+        const layer = new Container();
+        layer.addChild(...list);
+        layer.alpha = (doc.elements[groupId] as Element).opacity;
+        this.groupLayers.set(groupId, { layer, cacheRes: null });
+        node = layer;
+      }
       const chunk = this.chunkAt(Math.floor(i / CHUNK_SIZE));
       const slot = i % CHUNK_SIZE;
-      if (entry.node.parent !== chunk) {
-        chunk.addChildAt(entry.node, Math.min(slot, chunk.children.length));
-      } else if (chunk.children[slot] !== entry.node) {
-        chunk.setChildIndex(entry.node, slot);
+      if (node.parent !== chunk) {
+        chunk.addChildAt(node, Math.min(slot, chunk.children.length));
+      } else if (chunk.children[slot] !== node) {
+        chunk.setChildIndex(node, slot);
       }
       i++;
     }
+    for (const g of this.groupLayers.values()) this.applyGroupCache(g);
     for (const empty of this.chunks.splice(Math.max(1, Math.ceil(i / CHUNK_SIZE)))) {
       empty.destroy();
     }
     this.orderDirty = false;
+  }
+
+  /** Composites a translucent group once, at the zoom-aware resolution (like element opacity). */
+  private applyGroupCache(g: { layer: Container; cacheRes: number | null }): void {
+    const bounds = g.layer.getLocalBounds();
+    if (bounds.width <= 0 || bounds.height <= 0) return;
+    const res = clampTextResolution(this.textRes, bounds);
+    if (g.cacheRes === res) return;
+    if (g.cacheRes !== null) g.layer.cacheAsTexture(false);
+    g.layer.cacheAsTexture({ resolution: res, antialias: true });
+    g.cacheRes = res;
+  }
+
+  /** Removes the group layers; their member nodes are kept and re-placed by the caller. */
+  private clearGroupLayers(): void {
+    for (const { layer, cacheRes } of this.groupLayers.values()) {
+      if (cacheRes !== null) layer.cacheAsTexture(false);
+      layer.removeChildren();
+      layer.destroy();
+    }
+    this.groupLayers.clear();
   }
 
   private drawScene(): void {
@@ -439,6 +521,7 @@ export class PixiRenderer implements Renderer {
         }
         this.applyOpacityCache(entry);
       }
+      for (const g of this.groupLayers.values()) this.applyGroupCache(g);
       this.appliedTextRes = this.textRes;
     }
   }
