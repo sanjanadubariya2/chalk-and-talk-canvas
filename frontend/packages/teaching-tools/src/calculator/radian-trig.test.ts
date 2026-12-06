@@ -17,18 +17,14 @@ const errorKind = (src: string): string | null => {
 };
 
 /** Next representable double above / below x (x > 0). */
-function nextUp(x: number): number {
-  const b = new Float64Array([x]);
-  const i = new BigInt64Array(b.buffer);
-  i[0]! += 1n;
-  return b[0]!;
+function stepUlps(x: number, ulps: bigint): number {
+  const view = new DataView(new ArrayBuffer(8));
+  view.setFloat64(0, x);
+  view.setBigInt64(0, view.getBigInt64(0) + ulps);
+  return view.getFloat64(0);
 }
-function nextDown(x: number): number {
-  const b = new Float64Array([x]);
-  const i = new BigInt64Array(b.buffer);
-  i[0]! -= 1n;
-  return b[0]!;
-}
+const nextUp = (x: number): number => stepUlps(x, 1n);
+const nextDown = (x: number): number => stepUlps(x, -1n);
 
 describe('radian tan: asymptotes at π/2 + kπ', () => {
   // Before the fix these returned ±1.6e16, 5.4e15, ... instead of an error.

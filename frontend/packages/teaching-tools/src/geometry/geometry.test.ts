@@ -1,5 +1,6 @@
 import { degToRad, polygonArea } from '../transitional/engine-geometry';
 import { describe, expect, it } from 'vitest';
+import { defined } from '../test-support/defined';
 import { distance } from '../transitional/vec2';
 import { angleAtVertex, readingDegrees } from './angles';
 import { arcPoints, beginArc, updateArc, isFullCircle } from './compass';
@@ -27,13 +28,13 @@ const close = (a: number, b: number, tol = 1e-6): void =>
 
 describe('geometry core (1e-6)', () => {
   it('angles: vertex angle and counter-clockwise reading in y-down space', () => {
-    close(angleAtVertex({ x: 1, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 1 })!, Math.PI / 2);
+    close(defined(angleAtVertex({ x: 1, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 1 })), Math.PI / 2);
     close(readingDegrees({ x: 0, y: -1 }), 90); // up on screen = 90°
   });
 
   it('ruler: snaps to the edge and draws straight along it', () => {
     const ruler = { origin: { x: 0, y: 0 }, angle: degToRad(30), length: 300 };
-    const snapped = snapToRulerEdge(ruler, { x: 100, y: 62 }, 10)!;
+    const snapped = defined(snapToRulerEdge(ruler, { x: 100, y: 62 }, 10));
     expect(snapped).not.toBeNull();
     const seg = constrainToRuler(ruler, { x: 10, y: 20 }, { x: 200, y: 90 });
     close(Math.atan2(seg.end.y - seg.start.y, seg.end.x - seg.start.x), degToRad(30));
@@ -49,13 +50,13 @@ describe('geometry core (1e-6)', () => {
 
   it('protractor: 180° and 360° readings', () => {
     const p180 = { center: { x: 0, y: 0 }, angle: 0, radius: 100, kind: 180 as const };
-    const r = protractorReading(p180, { x: 0, y: -50 })!;
+    const r = defined(protractorReading(p180, { x: 0, y: -50 }));
     close(r.outer, 90);
     close(r.inner, 90);
-    expect(protractorReading(p180, { x: 0, y: 50 })!.onScale).toBe(false);
+    expect(defined(protractorReading(p180, { x: 0, y: 50 })).onScale).toBe(false);
     const p360 = { ...p180, kind: 360 as const };
-    close(protractorReading(p360, { x: 0, y: 50 })!.outer, 270);
-    close(protractorAngleBetween(p180, { x: 1, y: 0 }, { x: -1, y: -1 })!, 135);
+    close(defined(protractorReading(p360, { x: 0, y: 50 })).outer, 270);
+    close(defined(protractorAngleBetween(p180, { x: 1, y: 0 }, { x: -1, y: -1 })), 135);
   });
 
   it('compass: arcs keep the radius and sweeps accumulate past 180°', () => {
@@ -68,7 +69,7 @@ describe('geometry core (1e-6)', () => {
   });
 
   it('divider and constructions', () => {
-    close(distance(transferSpan(5, { x: 0, y: 0 }, { x: 3, y: 4 })!, { x: 3, y: 4 }), 0);
+    close(distance(defined(transferSpan(5, { x: 0, y: 0 }, { x: 3, y: 4 })), { x: 3, y: 4 }), 0);
     expect(divideSegment({ x: 0, y: 0 }, { x: 9, y: 0 }, 3)[1]).toEqual({ x: 3, y: 0 });
     expect(countSpans({ x: 0, y: 0 }, { x: 10, y: 0 }, 3)).toEqual({ whole: 3, remainder: 1 });
     expect(
@@ -77,11 +78,11 @@ describe('geometry core (1e-6)', () => {
         { center: { x: 8, y: 0 }, radius: 5 },
       ),
     ).toHaveLength(2);
-    const c = triangleFromSides({ x: 0, y: 0 }, { x: 4, y: 0 }, 3, 5)!; // 3-4-5 right triangle
+    const c = defined(triangleFromSides({ x: 0, y: 0 }, { x: 4, y: 0 }, 3, 5)); // 3-4-5 right triangle
     close(c.x, 0);
     close(c.y, -3);
     expect(triangleFromSides({ x: 0, y: 0 }, { x: 10, y: 0 }, 1, 1)).toBeNull();
-    const angles = triangleAngles({ x: 0, y: 0 }, { x: 4, y: 0 }, c)!;
+    const angles = defined(triangleAngles({ x: 0, y: 0 }, { x: 4, y: 0 }, c));
     close(angles[0] + angles[1] + angles[2], 180);
     close(
       polygonArea([
@@ -91,7 +92,7 @@ describe('geometry core (1e-6)', () => {
       ]),
       6,
     );
-    close(circumcircle({ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 0, y: 3 })!.radius, 2.5);
+    close(defined(circumcircle({ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 0, y: 3 })).radius, 2.5);
   });
 });
 
@@ -139,8 +140,8 @@ describe('instrument pose', () => {
     close(r.rotation, Math.PI / 2);
     close(r.position.x, 0);
     close(r.position.y, 10);
-    expect(nudgePose(pose, { key: 'ArrowRight', shiftKey: true })!.position.x).toBe(20);
-    close(nudgePose(pose, { key: ']', shiftKey: true })!.rotation, degToRad(15));
+    expect(defined(nudgePose(pose, { key: 'ArrowRight', shiftKey: true })).position.x).toBe(20);
+    close(defined(nudgePose(pose, { key: ']', shiftKey: true })).rotation, degToRad(15));
     expect(nudgePose(pose, { key: 'a' })).toBeNull();
   });
 });

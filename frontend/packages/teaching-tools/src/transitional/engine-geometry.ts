@@ -112,22 +112,28 @@ export function distanceToSegment(p: Vec2, a: Vec2, b: Vec2): number {
  * depend on how far the polygon is from the world origin.
  */
 export function polygonArea(points: readonly Vec2[]): number {
-  if (points.length < 3) return 0;
-  const o = points[0]!;
+  const [o, ...rest] = points;
+  if (o === undefined || rest.length < 2) return 0;
   let sum = 0;
-  for (let i = 1; i < points.length - 1; i++) {
-    sum += cross(sub(points[i]!, o), sub(points[i + 1]!, o));
+  let prev: Vec2 | undefined;
+  for (const p of rest) {
+    if (prev !== undefined) sum += cross(sub(prev, o), sub(p, o));
+    prev = p;
   }
   return Math.abs(sum) / 2;
 }
 
 /** Perimeter of a closed polygon. */
 export function polygonPerimeter(points: readonly Vec2[]): number {
-  if (points.length < 2) return 0;
+  const [first, ...rest] = points;
+  if (first === undefined || rest.length < 1) return 0;
   let total = 0;
-  for (let i = 0; i < points.length; i++)
-    total += distance(points[i]!, points[(i + 1) % points.length]!);
-  return total;
+  let prev = first;
+  for (const p of rest) {
+    total += distance(prev, p);
+    prev = p;
+  }
+  return total + distance(prev, first);
 }
 
 /** Two points far along an infinite line, for rendering it as a long segment. */

@@ -68,14 +68,18 @@ function quarterTurn(x: number): number | null {
   return mod(n, 4);
 }
 
+/** Exact sin and cos at 0, π/2, π and 3π/2, indexed by `quarterTurn`. */
+const SIN_AT_QUARTER_TURN: readonly number[] = [0, 1, 0, -1];
+const COS_AT_QUARTER_TURN: readonly number[] = [1, 0, -1, 0];
+
 function sinRad(x: number): number {
   const q = quarterTurn(x);
-  return q === null ? Math.sin(x) : [0, 1, 0, -1][q]!;
+  return q === null ? Math.sin(x) : (SIN_AT_QUARTER_TURN[q] ?? Math.sin(x));
 }
 
 function cosRad(x: number): number {
   const q = quarterTurn(x);
-  return q === null ? Math.cos(x) : [1, 0, -1, 0][q]!;
+  return q === null ? Math.cos(x) : (COS_AT_QUARTER_TURN[q] ?? Math.cos(x));
 }
 
 function tanRad(x: number, pos: number): number {
@@ -163,6 +167,14 @@ const FUNCTION_ALIASES: Readonly<Record<string, string>> = {
 export { FUNCTION_ARITY };
 export const CONSTANT_NAMES = ['pi', 'e', 'Ans', 'ans', 'M'] as const;
 
+/**
+ * Argument `index`, or a typed `wrong-arity` error. Arity is already checked
+ * against FUNCTION_ARITY before a call, so the error is a defensive invariant.
+ */
+function argAt(args: readonly number[], index: number, name: string, pos: number): number {
+  return args[index] ?? fail('wrong-arity', `${name} is missing argument ${index + 1}`, pos);
+}
+
 function callFunction(
   rawName: string,
   args: readonly number[],
@@ -170,7 +182,7 @@ function callFunction(
   pos: number,
 ): number {
   const name = FUNCTION_ALIASES[rawName] ?? rawName;
-  const a = args[0]!;
+  const a = argAt(args, 0, rawName, pos);
   const b = args[1];
   const mode = ctx.angleMode;
   switch (name) {
@@ -202,15 +214,15 @@ function callFunction(
     case 'cbrt':
       return Math.cbrt(a);
     case 'root':
-      return nthRoot(a, b!, pos);
+      return nthRoot(a, argAt(args, 1, rawName, pos), pos);
     case 'abs':
       return Math.abs(a);
     case 'exp':
       return Math.exp(a);
     case 'nCr':
-      return combinations(a, b!, pos);
+      return combinations(a, argAt(args, 1, rawName, pos), pos);
     case 'nPr':
-      return permutations(a, b!, pos);
+      return permutations(a, argAt(args, 1, rawName, pos), pos);
     default:
       return fail('unknown-identifier', `Unknown function "${rawName}"`, pos);
   }

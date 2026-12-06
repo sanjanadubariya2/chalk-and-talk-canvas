@@ -53,7 +53,7 @@ export function lapStopwatch(s: StopwatchState, now: number): StopwatchState {
 
 /** Individual lap durations (difference between consecutive lap marks). */
 export function lapSplits(laps: readonly number[]): number[] {
-  return laps.map((t, i) => t - (i === 0 ? 0 : laps[i - 1]!));
+  return laps.map((t, i) => t - (laps[i - 1] ?? 0));
 }
 
 export type CountdownStatus = ClockStatus | 'finished';

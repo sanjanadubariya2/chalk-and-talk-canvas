@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { defined } from '../test-support/defined';
 import { basicReducer, initialBasicState } from './basic';
 import { basicKeyToAction, normalizeKey, scientificKeyToAction } from './keymap';
 
@@ -21,7 +22,7 @@ describe('keyboard input from Arabic and Persian layouts', () => {
     for (const key of ['١', '٢', '٫', '٥', '+', '٣', 'Enter']) {
       const a = basicKeyToAction({ key });
       expect(a, key).not.toBeNull();
-      s = basicReducer(s, a!);
+      s = basicReducer(s, defined(a));
     }
     expect(s.display).toBe('15.5');
   });

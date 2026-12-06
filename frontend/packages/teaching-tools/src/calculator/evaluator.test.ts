@@ -22,7 +22,7 @@ function expectClose(actual: number, expected: number): void {
 }
 
 // Reference results. Expected values are written as literals or independent closed forms.
-const REFERENCE: ReadonlyArray<readonly [string, AngleMode, number]> = [
+const REFERENCE: readonly (readonly [string, AngleMode, number])[] = [
   // arithmetic and precedence
   ['1 + 2 * 3', 'deg', 7],
   ['(1 + 2) * 3', 'deg', 9],

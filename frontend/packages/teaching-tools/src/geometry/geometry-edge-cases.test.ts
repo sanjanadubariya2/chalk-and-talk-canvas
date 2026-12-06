@@ -13,6 +13,7 @@ import {
   TAU,
 } from '../transitional/engine-geometry';
 import { describe, expect, it } from 'vitest';
+import { defined } from '../test-support/defined';
 import { distance } from '../transitional/vec2';
 import { formatNumber } from '../shared/number-format';
 import { angleAtVertex, snapAngle } from './angles';
@@ -85,7 +86,7 @@ describe('angles: normalisation and snapping', () => {
 
   it('angleAtVertex is null for zero-length rays and π for a straight angle', () => {
     expect(angleAtVertex(O, O, { x: 1, y: 0 })).toBeNull();
-    close(angleAtVertex({ x: -1, y: 0 }, O, { x: 1, y: 0 })!, Math.PI);
+    close(defined(angleAtVertex({ x: -1, y: 0 }, O, { x: 1, y: 0 })), Math.PI);
   });
 });
 
@@ -109,7 +110,7 @@ describe('ruler: projection and ticks', () => {
       '3',
     ]);
     expect(ticks.filter((t) => t.level === 'mid')).toHaveLength(3);
-    close(ticks[30]!.distance, 3 * CSS_PX_PER_CM);
+    close(defined(ticks[30]).distance, 3 * CSS_PX_PER_CM);
   });
 
   it('inch ticks use eighths', () => {
@@ -139,15 +140,15 @@ describe('protractor: rotation and ticks', () => {
   it('readings follow the protractor rotation', () => {
     // Rotated 90° clockwise on screen: the baseline now points down.
     const p = { center: O, angle: Math.PI / 2, radius: 100, kind: 360 as const };
-    close(protractorReading(p, { x: 0, y: 10 })!.outer, 0);
-    close(protractorReading(p, { x: 10, y: 0 })!.outer, 90);
+    close(defined(protractorReading(p, { x: 0, y: 10 })).outer, 0);
+    close(defined(protractorReading(p, { x: 10, y: 0 })).outer, 90);
     expect(protractorReading(p, O)).toBeNull();
   });
 
   it('protractorPointAt inverts protractorReading', () => {
     const p = { center: { x: 3, y: 4 }, angle: 0.7, radius: 50, kind: 360 as const };
     for (const deg of [0, 17, 90, 179, 250, 359])
-      close(protractorReading(p, protractorPointAt(p, deg))!.outer, deg, 1e-9);
+      close(defined(protractorReading(p, protractorPointAt(p, deg))).outer, deg, 1e-9);
   });
 
   it('tick counts and labels', () => {
@@ -164,10 +165,13 @@ describe('compass: arcs', () => {
     const r = 200;
     const pts = arcPoints(O, r, 0, TAU, { tolerance: 0.25 });
     for (let i = 1; i < pts.length; i++) {
-      const mid = { x: (pts[i - 1]!.x + pts[i]!.x) / 2, y: (pts[i - 1]!.y + pts[i]!.y) / 2 };
+      const mid = {
+        x: (defined(pts[i - 1]).x + defined(pts[i]).x) / 2,
+        y: (defined(pts[i - 1]).y + defined(pts[i]).y) / 2,
+      };
       expect(r - distance(mid, O)).toBeLessThanOrEqual(0.25 + 1e-9);
     }
-    close(distance(pts[0]!, pts[pts.length - 1]!), 0);
+    close(distance(defined(pts[0]), defined(pts[pts.length - 1])), 0);
   });
 
   it('respects maxPoints and degenerate input', () => {
@@ -205,12 +209,12 @@ describe('constructions: degenerate cases', () => {
     expect(perpendicularFoot({ x: 3, y: 5 }, O, { x: 10, y: 0 })).toEqual({ x: 3, y: 0 });
     expect(perpendicularFoot(O, O, O)).toBeNull();
     expect(perpendicularBisector(O, O)).toBeNull();
-    expect(perpendicularBisector(O, { x: 4, y: 0 })!.point).toEqual({ x: 2, y: 0 });
+    expect(defined(perpendicularBisector(O, { x: 4, y: 0 })).point).toEqual({ x: 2, y: 0 });
     expect(distanceToSegment({ x: -3, y: 4 }, O, { x: 10, y: 0 })).toBe(5);
   });
 
   it('angle bisector of a right angle points at 45°', () => {
-    const b = angleBisector({ x: 1, y: 0 }, O, { x: 0, y: 1 })!;
+    const b = defined(angleBisector({ x: 1, y: 0 }, O, { x: 0, y: 1 }));
     close(Math.atan2(b.direction.y, b.direction.x), Math.PI / 4);
     expect(angleBisector(O, O, { x: 1, y: 0 })).toBeNull();
   });
@@ -227,7 +231,7 @@ describe('constructions: degenerate cases', () => {
       { center: { x: 4, y: 0 }, radius: 2 },
     );
     expect(tangent).toHaveLength(1);
-    close(tangent[0]!.x, 2);
+    close(defined(tangent[0]).x, 2);
     expect(intersectCircles({ center: O, radius: 2 }, { center: O, radius: 2 })).toEqual([]);
   });
 
@@ -247,7 +251,7 @@ describe('constructions: degenerate cases', () => {
     expect(hex).toHaveLength(6);
     close(polygonPerimeter(hex), 60);
     expect(regularPolygon(O, 10, 2)).toEqual([]);
-    close(incircle(O, { x: 4, y: 0 }, { x: 0, y: 3 })!.radius, 1);
+    close(defined(incircle(O, { x: 4, y: 0 }, { x: 0, y: 3 })).radius, 1);
     expect(incircle(O, { x: 1, y: 0 }, { x: 2, y: 0 })).toBeNull();
   });
 });
@@ -257,7 +261,7 @@ describe('divider: degenerate cases', () => {
     expect(transferSpan(5, O, O)).toBeNull();
     expect(stepOff(O, O, 1, 3)).toBeNull();
     expect(stepOff(O, { x: 1, y: 0 }, 2, 1.5)).toBeNull();
-    expect(stepOff(O, { x: 1, y: 0 }, 2, 3)!.map((p) => p.x)).toEqual([0, 2, 4, 6]);
+    expect(defined(stepOff(O, { x: 1, y: 0 }, 2, 3)).map((p) => p.x)).toEqual([0, 2, 4, 6]);
     expect(divideSegment(O, { x: 1, y: 0 }, 0)).toHaveLength(2);
     expect(countSpans(O, { x: 1, y: 0 }, 0)).toBeNull();
     expect(countSpans(O, { x: 0.9, y: 0 }, 0.3)).toEqual({ whole: 3, remainder: 0 });
@@ -395,15 +399,15 @@ describe('precision envelope: coordinates up to 1e6 (numerical-precision.md)', (
   const at = (x: number, y: number) => ({ x: OFF.x + x, y: OFF.y + y });
 
   it('constructions far from the origin stay within 1e-6 of the origin-based result', () => {
-    const cc = circumcircle(at(0, 0), at(4, 0), at(0, 3))!;
+    const cc = defined(circumcircle(at(0, 0), at(4, 0), at(0, 3)));
     close(cc.center.x - OFF.x, 2);
     close(cc.center.y - OFF.y, 1.5);
     close(cc.radius, 2.5);
-    const ic = incircle(at(0, 0), at(4, 0), at(0, 3))!;
+    const ic = defined(incircle(at(0, 0), at(4, 0), at(0, 3)));
     close(ic.radius, 1);
     const pts = intersectCircles({ center: at(0, 0), radius: 5 }, { center: at(8, 0), radius: 5 });
-    close(pts[0]!.x - OFF.x, 4);
-    close(Math.abs(pts[0]!.y - OFF.y), 3);
+    close(defined(pts[0]).x - OFF.x, 4);
+    close(Math.abs(defined(pts[0]).y - OFF.y), 3);
   });
 
   it('polygon area is translation-invariant (non-integer vertices at 1e6)', () => {

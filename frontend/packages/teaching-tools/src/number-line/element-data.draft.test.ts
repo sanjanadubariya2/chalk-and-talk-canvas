@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { defined } from '../test-support/defined';
 import {
   defaultNumberLineData,
   numberLineConfigFromData,
@@ -43,14 +44,14 @@ describe('CR-004 draft: number-line element data', () => {
   it('rejects persisted generated ticks: configuration only', () => {
     const r = validateNumberLineData(valid({ ticks: [{ value: 0, offset: 0 }] }));
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.error[0]!.message).toMatch(/generated ticks are not persisted/);
+    if (!r.ok) expect(r.error[0]?.message).toMatch(/generated ticks are not persisted/);
   });
 
   it('ADR-013: rejects any direction or reversal field', () => {
     for (const key of ['direction', 'reversed']) {
       const r = validateNumberLineData(valid({ [key]: key === 'direction' ? 'rtl' : true }));
       expect(r.ok, key).toBe(false);
-      if (!r.ok) expect(r.error[0]!.message).toMatch(/left to right/);
+      if (!r.ok) expect(r.error[0]?.message).toMatch(/left to right/);
     }
   });
 
@@ -127,8 +128,8 @@ describe('ADR-013: values increase left to right', () => {
   it('ticks are generated in ascending value and offset order', () => {
     const ticks = numberLineTicks(cfg);
     for (let i = 1; i < ticks.length; i++) {
-      expect(ticks[i]!.value).toBeGreaterThan(ticks[i - 1]!.value);
-      expect(ticks[i]!.offset).toBeGreaterThan(ticks[i - 1]!.offset);
+      expect(defined(ticks[i]).value).toBeGreaterThan(defined(ticks[i - 1]).value);
+      expect(defined(ticks[i]).offset).toBeGreaterThan(defined(ticks[i - 1]).offset);
     }
   });
 

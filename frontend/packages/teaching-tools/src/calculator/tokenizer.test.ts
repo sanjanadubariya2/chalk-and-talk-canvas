@@ -61,8 +61,8 @@ describe('tokenize', () => {
       'n:2',
       'rparen',
     ]);
-    expect(tokens[0]!.pos).toBe(0);
-    expect(tokens[4]!.pos).toBe(8);
+    expect(tokens[0]?.pos).toBe(0);
+    expect(tokens[4]?.pos).toBe(8);
   });
 
   it('accepts display glyphs × ÷ − · π √', () => {
