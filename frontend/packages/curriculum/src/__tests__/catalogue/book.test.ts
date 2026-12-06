@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { defined } from '../helpers';
 import {
   adjacentChapters,
   chapterAtPage,
@@ -65,8 +66,8 @@ describe('chapter navigation', () => {
   });
 
   it('labels chapters with a number when present', () => {
-    expect(chapterLabel(algebra6En.chapters[1]!)).toBe('Chapter 1: Fixture Patterns');
-    expect(chapterLabel(algebra6En.chapters[0]!)).toBe('Front matter');
-    expect(chapterLabel(algebra6En.chapters[2]!, 'Unit')).toBe('Unit 2: Fixture Fractions');
+    expect(chapterLabel(defined(algebra6En.chapters[1]))).toBe('Chapter 1: Fixture Patterns');
+    expect(chapterLabel(defined(algebra6En.chapters[0]))).toBe('Front matter');
+    expect(chapterLabel(defined(algebra6En.chapters[2]), 'Unit')).toBe('Unit 2: Fixture Fractions');
   });
 });

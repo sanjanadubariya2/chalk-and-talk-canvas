@@ -63,7 +63,8 @@ export interface ImportDeps {
 
 /** A name for pasted images, which have no filename. */
 export function fallbackFilename(origin: ImportOrigin, detected: DetectedType, now = new Date()): string {
-  const ext = detected.mimeType.split('/')[1]!.replace('jpeg', 'jpg');
+  const subtype = detected.mimeType.split('/')[1] ?? 'bin';
+  const ext = subtype.replace('jpeg', 'jpg');
   const stamp = now.toISOString().replace(/[:.]/g, '-').slice(0, 19);
   return `${origin === 'paste' ? 'pasted' : 'imported'}-${stamp}.${ext}`;
 }
@@ -82,7 +83,7 @@ export async function importFile(
   origin: ImportOrigin,
   deps: ImportDeps,
 ): Promise<ImportOutcome> {
-  const emit = deps.onEvent ?? (() => {});
+  const emit = deps.onEvent ?? (() => undefined);
   let filename = file.name?.trim() || 'untitled';
   emit({ type: 'checking', filename });
 

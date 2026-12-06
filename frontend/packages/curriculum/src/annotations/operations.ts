@@ -174,9 +174,11 @@ export function updateAnnotation(
   let next: Annotation;
   const updatedAt = env.now().toISOString();
   if (current.kind === 'highlight' && patch.kind === 'highlight') {
-    const { comment: _old, ...rest } = current;
     const comment = patch.comment === undefined ? current.comment : (patch.comment?.trim() || undefined);
-    next = { ...rest, colour: patch.colour ?? current.colour, ...(comment ? { comment } : {}), updatedAt };
+    const highlight = { ...current, colour: patch.colour ?? current.colour, updatedAt };
+    if (comment) highlight.comment = comment;
+    else delete highlight.comment;
+    next = highlight;
   } else if (current.kind === 'note' && patch.kind === 'note') {
     next = { ...current, body: patch.body?.trim() ?? current.body, anchor: patch.anchor ?? current.anchor, updatedAt };
   } else if (current.kind === 'bookmark' && patch.kind === 'bookmark') {

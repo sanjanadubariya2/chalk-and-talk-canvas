@@ -241,8 +241,10 @@ export function queryCatalogue(
 export function toggleFacetValue(selection: FacetSelection, facet: Facet, value: string): FacetSelection {
   const current = selection[facet] ?? [];
   const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
-  const out: FacetSelection = { ...selection };
-  if (next.length === 0) delete out[facet];
-  else out[facet] = next;
+  const out: FacetSelection = {};
+  for (const f of FACETS) {
+    const values = f === facet ? next : selection[f];
+    if (values !== undefined && (f !== facet || values.length > 0)) out[f] = values;
+  }
   return out;
 }

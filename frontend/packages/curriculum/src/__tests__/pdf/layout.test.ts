@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { defined } from '../helpers';
 import { layoutPages, type PageSize } from '../../index';
 
 const A4 = { width: 595, height: 842 };
@@ -37,15 +38,15 @@ describe('layoutPages', () => {
     expect(bounds).toEqual({ x: 0, y: 0, width: 595 + 842, height: 842 * 2 });
 
     const mixed = layoutPages(pagesOf(landscape, A4), { arrangement: 'vertical', gap: 0 });
-    expect(mixed.placements[1]!.x).toBeCloseTo((842 - 595) / 2);
+    expect(defined(mixed.placements[1]).x).toBeCloseTo((842 - 595) / 2);
   });
 
   it('scales to a target width, keeping each page\'s aspect ratio', () => {
     const { placements } = layoutPages(pagesOf(A4, landscape), { targetWidth: 1000, gap: 0 });
-    expect(placements[0]!.width).toBe(1000);
-    expect(placements[0]!.height).toBeCloseTo((842 / 595) * 1000);
-    expect(placements[1]!.width).toBe(1000);
-    expect(placements[1]!.height).toBeCloseTo((595 / 842) * 1000);
+    expect(defined(placements[0]).width).toBe(1000);
+    expect(defined(placements[0]).height).toBeCloseTo((842 / 595) * 1000);
+    expect(defined(placements[1]).width).toBe(1000);
+    expect(defined(placements[1]).height).toBeCloseTo((595 / 842) * 1000);
   });
 
   it('applies a uniform scale factor', () => {

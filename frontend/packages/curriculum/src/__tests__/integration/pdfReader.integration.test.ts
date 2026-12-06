@@ -12,6 +12,7 @@ import { createCanvas, type Canvas } from '@napi-rs/canvas';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { defined } from '../helpers';
 import {
   bitmapBytes,
   createPdfLoader,
@@ -55,7 +56,7 @@ function markerWidth(canvas: Canvas): number {
   let w = 0;
   for (let x = 0; x < canvas.width; x++) {
     const o = x * 4;
-    if (row[o + 3]! > 200 && row[o]! < 50) w++;
+    if ((row[o + 3] ?? 0) > 200 && (row[o] ?? 255) < 50) w++;
     else break;
   }
   return w;
@@ -102,7 +103,7 @@ describe('selection → layout → render', () => {
     const { placements } = layoutPages(sizes, { arrangement: 'grid', columns: 3, targetWidth: 600, gap: 20 });
     expect(placements.map((p) => p.pageNumber)).toEqual(selection.pages);
     // Page 10 is landscape, so at the same width it is shorter.
-    const p10 = placements.find((p) => p.pageNumber === 10)!;
+    const p10 = defined(placements.find((p) => p.pageNumber === 10));
     expect(p10.width).toBe(600);
     expect(p10.height).toBeLessThan(600);
 

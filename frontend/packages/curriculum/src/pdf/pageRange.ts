@@ -22,7 +22,7 @@ export function parsePageRange(input: string, pageCount: number): PageRangeResul
   const selected = new Set<number>();
   const parts = trimmed.split(',');
   for (let i = 0; i < parts.length; i++) {
-    const part = parts[i]!.trim();
+    const part = (parts[i] ?? '').trim();
     if (part === '') return { ok: false, error: 'Empty item in the list', partIndex: i };
     const m = /^(\d+)\s*(?:(-)\s*(\d+)?)?$/.exec(part);
     if (!m) return { ok: false, error: `"${part}" is not a page or a range`, partIndex: i };
@@ -44,9 +44,12 @@ export function formatPageRange(pages: readonly number[]): string {
   const parts: string[] = [];
   let i = 0;
   while (i < sorted.length) {
-    const start = sorted[i]!;
+    const start = sorted[i] ?? 0;
     let end = start;
-    while (i + 1 < sorted.length && sorted[i + 1] === end + 1) end = sorted[++i]!;
+    while (i + 1 < sorted.length && sorted[i + 1] === end + 1) {
+      end += 1;
+      i += 1;
+    }
     parts.push(start === end ? String(start) : `${start}-${end}`);
     i++;
   }

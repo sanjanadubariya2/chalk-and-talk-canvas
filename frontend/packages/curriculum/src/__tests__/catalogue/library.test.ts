@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { defined } from '../helpers';
 import {
   libraryBreadcrumbs,
   libraryPathToFacets,
@@ -44,11 +45,11 @@ describe('library navigation', () => {
     expect(levels.childLevel).toBe('level');
     expect(levels.children.map((c) => c.label)).toEqual(['Class 6', 'Class 7']);
 
-    const subjects = libraryView(ALL_FIXTURE_ENTRIES, levels.children[0]!.path, fixtureRegistry);
+    const subjects = libraryView(ALL_FIXTURE_ENTRIES, defined(levels.children[0]).path, fixtureRegistry);
     expect(subjects.childLevel).toBe('subject');
     expect(nodes(subjects)).toEqual([['mathematics', 'Mathematics', 2]]);
 
-    const books = libraryView(ALL_FIXTURE_ENTRIES, subjects.children[0]!.path, fixtureRegistry);
+    const books = libraryView(ALL_FIXTURE_ENTRIES, defined(subjects.children[0]).path, fixtureRegistry);
     expect(books.childLevel).toBe('book');
     expect(books.books.map((b) => b.id)).toEqual([algebra6En.id, algebra6Hi.id]);
     expect(books.breadcrumbs.map((b) => b.label)).toEqual(['Library', 'India', 'FBA', 'Class 6', 'Mathematics']);

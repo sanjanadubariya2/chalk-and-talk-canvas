@@ -5,7 +5,7 @@
 
 export const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4] as const;
 export const MIN_ZOOM = ZOOM_STEPS[0];
-export const MAX_ZOOM = ZOOM_STEPS[ZOOM_STEPS.length - 1]!;
+export const MAX_ZOOM = Math.max(...ZOOM_STEPS);
 
 export type ZoomMode = 'custom' | 'fit-width' | 'fit-page';
 

@@ -77,8 +77,8 @@ export function layoutPages(pages: readonly PageSize[], options: LayoutOptions =
     const r = Math.floor(i / columns);
     return {
       pageNumber: p.pageNumber,
-      x: colX[c]! + (colWidths[c]! - p.width) / 2,
-      y: rowY[r]!,
+      x: (colX[c] ?? origin.x) + ((colWidths[c] ?? p.width) - p.width) / 2,
+      y: rowY[r] ?? origin.y,
       width: p.width,
       height: p.height,
     };

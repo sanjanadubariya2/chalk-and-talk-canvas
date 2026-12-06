@@ -13,7 +13,7 @@ export function isValidIsbn10(input: string): boolean {
   if (!/^\d{9}[\dX]$/.test(isbn)) return false;
   let sum = 0;
   for (let i = 0; i < 10; i++) {
-    const ch = isbn[i]!;
+    const ch = isbn.charAt(i);
     const value = ch === 'X' ? 10 : Number(ch);
     sum += value * (10 - i);
   }

@@ -105,9 +105,10 @@ export function libraryBreadcrumbs(path: LibraryPath, registry?: JurisdictionReg
   const acc: LibraryPath = {};
   ORDER.forEach((key, i) => {
     const v = p[key];
-    if (v === undefined) return;
+    const level = levels[i];
+    if (v === undefined || level === undefined) return;
     acc[key] = v;
-    crumbs.push({ label: labelFor(levels[i]!, v, registry), path: { ...acc } });
+    crumbs.push({ label: labelFor(level, v, registry), path: { ...acc } });
   });
   return crumbs;
 }
@@ -128,8 +129,11 @@ export function libraryView(
     return { childLevel: 'book', children: [], books, breadcrumbs };
   }
 
-  const childKey = ORDER[depth]!;
-  const childLevel = (['country', 'board', 'level', 'subject'] as const)[depth]!;
+  const childKey = ORDER[depth];
+  const childLevel = (['country', 'board', 'level', 'subject'] as const)[depth];
+  if (childKey === undefined || childLevel === undefined) {
+    throw new RangeError(`Library path depth ${depth} is out of range`);
+  }
   const counts = new Map<string, number>();
   for (const e of inPath) {
     const values =

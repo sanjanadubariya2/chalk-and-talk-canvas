@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { defined } from '../helpers';
 import {
   addBookmark,
   addHighlight,
@@ -49,8 +50,8 @@ describe('highlights', () => {
     );
     expect(annotation).toMatchObject({ id: 'a1', kind: 'highlight', page: 2, quote: 'fixture words' });
     expect(annotation.rects).toHaveLength(2);
-    expect(annotation.rects[0]!.x).toBeCloseTo(0.1);
-    expect(annotation.rects[0]!.width).toBeCloseTo(0.2);
+    expect(defined(annotation.rects[0]).x).toBeCloseTo(0.1);
+    expect(defined(annotation.rects[0]).width).toBeCloseTo(0.2);
     expect(set.items).toHaveLength(1);
   });
 
@@ -72,7 +73,7 @@ describe('highlights', () => {
       { x: 0.1, y: 0.1, width: 0.1, height: 0.02 }, // same line, far apart
     ]);
     expect(merged).toHaveLength(2);
-    expect(merged[0]!.x).toBe(0.1); // sorted by position
+    expect(defined(merged[0]).x).toBe(0.1); // sorted by position
   });
 
   it('updates colour and comment, and can clear the comment', () => {
@@ -80,7 +81,7 @@ describe('highlights', () => {
     const { set, annotation } = addHighlight(emptyAnnotationSet(doc), { page: 1, colour: 'yellow', rects: [{ x: 0, y: 0, width: 0.1, height: 0.1 }] }, env);
     const withComment = updateAnnotation(set, annotation.id, { kind: 'highlight', colour: 'pink', comment: ' remember ' }, env);
     expect(withComment.items[0]).toMatchObject({ colour: 'pink', comment: 'remember' });
-    expect(withComment.items[0]!.updatedAt > annotation.updatedAt).toBe(true);
+    expect(defined(withComment.items[0]).updatedAt > annotation.updatedAt).toBe(true);
     const cleared = updateAnnotation(withComment, annotation.id, { kind: 'highlight', comment: null }, env);
     expect(cleared.items[0]).not.toHaveProperty('comment');
   });

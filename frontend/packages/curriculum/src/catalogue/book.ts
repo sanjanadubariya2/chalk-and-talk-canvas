@@ -36,7 +36,11 @@ export function chapterTrail(entry: CatalogueEntry, chapterId: string): Chapter[
   const target = flat.find((f) => f.chapter.id === chapterId);
   if (!target) return [];
   const byId = new Map(flat.map((f) => [f.chapter.id, f.chapter]));
-  return [...target.ancestorIds.map((id) => byId.get(id)!), target.chapter];
+  const ancestors = target.ancestorIds.flatMap((id) => {
+    const ancestor = byId.get(id);
+    return ancestor ? [ancestor] : [];
+  });
+  return [...ancestors, target.chapter];
 }
 
 export interface AdjacentChapters {
@@ -52,8 +56,9 @@ export interface AdjacentChapters {
 export function adjacentChapters(entry: CatalogueEntry, chapterId: string): AdjacentChapters {
   const flat = flattenChapters(entry.chapters);
   const index = flat.findIndex((f) => f.chapter.id === chapterId);
-  if (index < 0) return { previous: undefined, next: undefined };
-  const depth = flat[index]!.depth;
+  const current = flat[index];
+  if (index < 0 || !current) return { previous: undefined, next: undefined };
+  const depth = current.depth;
   const sameDepth = (f: FlatChapter) => f.depth === depth;
   const previous = flat.slice(0, index).reverse().find(sameDepth)?.chapter;
   const next = flat.slice(index + 1).find(sameDepth)?.chapter;
@@ -68,12 +73,15 @@ export function adjacentChapters(entry: CatalogueEntry, chapterId: string): Adja
 export function chapterPageRange(entry: CatalogueEntry, chapterId: string): { start: number; end: number } | undefined {
   const flat = flattenChapters(entry.chapters);
   const index = flat.findIndex((f) => f.chapter.id === chapterId);
-  if (index < 0) return undefined;
-  const { chapter, depth } = flat[index]!;
+  const current = flat[index];
+  if (index < 0 || !current) return undefined;
+  const { chapter, depth } = current;
   if (chapter.startPage === undefined) return undefined;
   if (chapter.endPage !== undefined) return { start: chapter.startPage, end: chapter.endPage };
-  const following = flat.slice(index + 1).find((f) => f.depth <= depth && f.chapter.startPage !== undefined);
-  const end = following ? following.chapter.startPage! - 1 : (entry.pageCount ?? chapter.startPage);
+  const followingStart = flat
+    .slice(index + 1)
+    .find((f) => f.depth <= depth && f.chapter.startPage !== undefined)?.chapter.startPage;
+  const end = followingStart !== undefined ? followingStart - 1 : (entry.pageCount ?? chapter.startPage);
   return { start: chapter.startPage, end: Math.max(chapter.startPage, end) };
 }
 

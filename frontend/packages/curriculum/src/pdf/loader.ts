@@ -11,9 +11,10 @@
  *
  * Nothing here inserts into the canvas. That is A5-T3.
  */
+import type * as PdfJs from 'pdfjs-dist';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 
-type PdfJsModule = typeof import('pdfjs-dist');
+type PdfJsModule = typeof PdfJs;
 
 export interface PdfDocumentInfo {
   pageCount: number;
