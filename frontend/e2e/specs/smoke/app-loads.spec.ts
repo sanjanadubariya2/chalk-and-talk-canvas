@@ -8,7 +8,8 @@ test('the app loads and shows the product name', async ({ page }) => {
 
   await expect(page).toHaveTitle('Chalk-and-Talk Canvas');
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Chalk-and-Talk Canvas' }),
+    page.getByRole('banner').getByRole('link', { name: 'Chalk-and-Talk Canvas' }),
   ).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Boards' })).toBeVisible();
   expect(errors).toEqual([]);
 });
