@@ -5,7 +5,8 @@
  *     Auto resolves from prefers-color-scheme. Before it runs (no data-theme), the system setting applies.
  *   - Canvas surfaces are independent of the app theme:
  *     <div data-canvas-surface="paper|graphite|chalkboard">. The values mirror CANVAS_SURFACES in surfaces.ts.
- *   - System UI fonts until A1-T2 bundles the ADR-015 typefaces.
+ *   - Atkinson Hyperlegible Next for UI and body text, Bricolage Grotesque for headings (ADR-015),
+ *     self-hosted through '@cat/ui/fonts.css'. System fonts are fallbacks only.
  *   - Touch-friendly density for interactive flat panels: <html data-density="compact|comfortable|touch">.
  *
  * Raw values live here as --cat-* custom properties. theme.css maps them onto Tailwind utilities.
@@ -56,8 +57,10 @@
   --cat-shadow-lg: 0 16px 40px -8px rgb(15 23 42 / 0.2), 0 4px 10px -4px rgb(15 23 42 / 0.08);
 
   /* ---------- Type ---------- */
-  --cat-font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --cat-font-heading: var(--cat-font-sans);
+  --cat-font-sans:
+    'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    sans-serif;
+  --cat-font-heading: 'Bricolage Grotesque', var(--cat-font-sans);
   --cat-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace;
   --cat-type-scale: 1;
 

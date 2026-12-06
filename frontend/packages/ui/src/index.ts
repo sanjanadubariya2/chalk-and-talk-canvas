@@ -1,9 +1,10 @@
 /**
  * @cat/ui public API. Feature packages import UI only from here; they never import Radix directly (ADR-011).
- * Styles: '@cat/ui/tailwind.css' (preset, tokens, themes).
+ * Styles: '@cat/ui/tailwind.css' (preset, tokens, themes) and '@cat/ui/fonts.css' (self-hosted fonts).
  */
 export { cn } from './cn';
 export { contrastRatio, relativeLuminance } from './contrast';
+export { UI_TYPEFACES } from './typefaces';
 
 export { ThemeProvider, type ThemeProviderProps } from './theme/ThemeProvider';
 export { useTheme, type ThemeContextValue } from './theme/ThemeContext';
