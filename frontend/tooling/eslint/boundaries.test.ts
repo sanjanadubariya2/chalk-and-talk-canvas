@@ -260,6 +260,97 @@ describe('the canvas-engine core stays renderer-independent (CR-A2-4)', () => {
   });
 });
 
+describe('feature packages write no HTML strings into the DOM (CR-A2-6)', () => {
+  async function sinkErrors(relativePath: string, code: string): Promise<string[]> {
+    const [result] = await eslint.lintText(code, {
+      filePath: path.join(workspaceRoot, relativePath),
+      warnIgnored: true,
+    });
+    if (!result) throw new Error('ESLint returned no result');
+    expect(
+      result.messages.filter((m) => m.fatal),
+      'fixture must parse',
+    ).toEqual([]);
+    return result.messages
+      .filter(
+        (m) =>
+          (m.ruleId === 'no-restricted-properties' || m.ruleId === 'no-restricted-syntax') &&
+          m.severity === 2,
+      )
+      .map((m) => m.message);
+  }
+
+  const domSinks = [
+    'declare const el: HTMLElement;',
+    'declare const frame: HTMLIFrameElement;',
+    'declare const range: Range;',
+    "el.innerHTML = '<b>x</b>';",
+    "el.outerHTML = '<b>x</b>';",
+    "el['innerHTML'] = '<b>x</b>';",
+    "el.insertAdjacentHTML('beforeend', '<b>x</b>');",
+    "document.write('<b>x</b>');",
+    "document.writeln('<b>x</b>');",
+    "frame.srcdoc = '<b>x</b>';",
+    "frame.setAttribute('srcdoc', '<b>x</b>');",
+    "range.createContextualFragment('<b>x</b>');",
+    "new DOMParser().parseFromString('<b>x</b>', 'text/html');",
+    'new window.DOMParser();',
+  ].join('\n');
+
+  const jsxSinks = [
+    "export const A = () => <div dangerouslySetInnerHTML={{ __html: '<b>x</b>' }} />;",
+    'export const B = () => <iframe title="t" srcDoc="<b>x</b>" />;',
+  ].join('\n');
+
+  it.each([
+    'packages/canvas-engine/src/fixture.ts',
+    'packages/canvas-engine/src/view/fixture.ts',
+    'packages/teaching-tools/src/fixture.ts',
+    'packages/curriculum/src/fixture.ts',
+    'packages/ai-assistant/src/fixture.ts',
+  ])('rejects DOM HTML sinks in %s', async (file) => {
+    const errors = await sinkErrors(file, domSinks);
+    expect(errors).toHaveLength(11);
+    for (const message of errors) expect(message).toMatch(/\(CR-A2-6\)/);
+  });
+
+  it.each(['packages/canvas-engine/src/view/fixture.tsx', 'packages/ai-assistant/src/fixture.tsx'])(
+    'rejects dangerouslySetInnerHTML and srcDoc in %s',
+    async (file) => {
+      const errors = await sinkErrors(file, jsxSinks);
+      expect(errors).toHaveLength(2);
+      expect(errors[0]).toMatch(/dangerouslySetInnerHTML is an HTML sink/);
+      expect(errors[1]).toMatch(/srcDoc is an HTML sink/);
+    },
+  );
+
+  it('allows text and DOM nodes', async () => {
+    const safe = [
+      'declare const el: HTMLElement;',
+      "el.textContent = '<b>x</b>';",
+      "el.append(document.createElement('b'));",
+      "el.setAttribute('title', 'x');",
+      'export const C = () => <p title="x">{\'<b>x</b>\'}</p>;',
+    ].join('\n');
+    expect(await sinkErrors('packages/ai-assistant/src/fixture.tsx', safe)).toEqual([]);
+  });
+
+  it('keeps the restricted-import rules in the same files', async () => {
+    const [result] = await eslint.lintText(
+      "import { Application } from 'pixi.js';\nexport { Application };\n",
+      {
+        filePath: path.join(workspaceRoot, 'packages/canvas-engine/src/fixture.ts'),
+      },
+    );
+    expect(result?.messages.map((m) => m.ruleId)).toEqual(['no-restricted-imports']);
+  });
+
+  it('does not apply to the shell and @cat/ui', async () => {
+    expect(await sinkErrors('apps/web/src/fixture.tsx', jsxSinks)).toEqual([]);
+    expect(await sinkErrors('packages/ui/src/fixture.ts', domSinks)).toEqual([]);
+  });
+});
+
 describe('the design prototype is a reference only (A1-T12)', () => {
   const PROTOTYPE_RULE = 'cat-boundaries/no-prototype';
 
