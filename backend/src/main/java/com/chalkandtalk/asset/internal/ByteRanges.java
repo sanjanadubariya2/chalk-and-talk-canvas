@@ -1,4 +1,4 @@
-package com.chalkandtalk.asset.web;
+package com.chalkandtalk.asset.internal;
 
 import java.util.Locale;
 

@@ -103,6 +103,14 @@ chalkandtalk:
         access-key-id: ${STORAGE_S3_ACCESS_KEY_ID:}
         secret-access-key: ${STORAGE_S3_SECRET_ACCESS_KEY:}
         create-bucket-if-missing: ${STORAGE_S3_CREATE_BUCKET:false}
+  sharing:
+    # The web app's origin; share-link URLs are <origin>/s/<token> (sharing section 2).
+    public-origin: ${APP_PUBLIC_ORIGIN:http://localhost:5173}
+    max-active-links: 20
+    max-expiry: 365d
+    # Per client IP across /api/v1/shared/**, and per user for Copy board (sharing section 4).
+    viewer-requests-per-minute: 120
+    copies-per-hour: 10
   boards:
     revisions:
       # Database design 3.2: saves snapshot the document at most this often per board ...
