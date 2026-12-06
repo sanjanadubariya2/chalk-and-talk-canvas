@@ -171,3 +171,5 @@ A3-T7 (AI backend) must not start until the contract is approved.
 **Migration numbering:** database design §4 assigns numbers in merge order. Board tables may therefore take V003 if A3-T3 merges before A3-T4, and the §4 table is updated in that PR. This corrects the Architect's earlier note that asked for V004. Agent 3's CR-004, written on its branch, is merged into this log when that branch integrates.
 
 - **CR-A2-5 (Agent 2 → Architect, 2026-12-06): Approved, option (a).** Group opacity applies to members, rendered as one composited layer. Recorded in canvas-document-schema §4.6. Semantics only: no schema or validation change. Agent 2 implements it in A2-T2 (PR #4).
+- **CR-A5-5 (Agent 5 → Architect, 2026-12-06): Approved.** Each agent owns its own E2E specs under `frontend/e2e/specs/<own-area>/**`. Agent 1 keeps the harness, config, fixtures and `@cat/e2e` dependencies. Recorded in CLAUDE.md §3.
+- **CR-A5-4 (Agent 5 → Agent 1, 2026-12-06): Approved, scheduled.** Add `pdf-lib` (exact pin) as a devDependency of `@cat/e2e` when the curriculum PDF-worker spec is activated. That is after A1-T5 routing, in Phase 2. Until then the draft spec stays uncommitted.
