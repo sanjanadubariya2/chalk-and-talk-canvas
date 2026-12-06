@@ -1,0 +1,29 @@
+{
+  "name": "@cat/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@cat/ai-assistant": "workspace:*",
+    "@cat/api-client": "workspace:*",
+    "@cat/canvas-engine": "workspace:*",
+    "@cat/contracts": "workspace:*",
+    "@cat/curriculum": "workspace:*",
+    "@cat/teaching-tools": "workspace:*",
+    "@cat/ui": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.4",
+    "@vitejs/plugin-react": "6.2.1",
+    "tailwindcss": "4.3.4",
+    "vite": "8.3.5"
+  }
+}

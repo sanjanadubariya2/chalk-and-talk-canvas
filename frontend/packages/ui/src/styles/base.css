@@ -1,0 +1,33 @@
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--cat-bg);
+    color: var(--cat-text);
+    font-family: var(--cat-font-sans);
+    font-size: var(--text-sm);
+    line-height: 1.43;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--cat-font-heading);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--cat-focus);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--cat-primary-subtle);
+  }
+}

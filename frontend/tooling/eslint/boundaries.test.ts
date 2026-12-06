@@ -1,0 +1,173 @@
+// @vitest-environment node
+//
+// Lint boundary verification (A1-T1). Runs the real workspace ESLint config
+// (eslint.config.js) against fixture sources placed, virtually, inside each package,
+// and asserts which imports are rejected. Nothing is written to disk.
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ESLint } from 'eslint';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+const workspaceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const RULE = 'cat-boundaries/imports';
+
+let eslint: ESLint;
+
+// Loading the flat config and its plugins is slow on a cold start, so warm up once here
+// rather than charging the first test for it.
+beforeAll(async () => {
+  eslint = new ESLint({ cwd: workspaceRoot });
+  await eslint.lintText('export {};\n', {
+    filePath: path.join(workspaceRoot, 'packages/ui/src/warmup.ts'),
+  });
+}, 60_000);
+
+/** Lints `code` as if it were the file `relativePath` and returns the boundary-rule messages. */
+async function boundaryErrors(relativePath: string, code: string): Promise<string[]> {
+  const [result] = await eslint.lintText(code, {
+    filePath: path.join(workspaceRoot, relativePath),
+    warnIgnored: true,
+  });
+  if (!result) throw new Error('ESLint returned no result');
+  const fatal = result.messages.filter((m) => m.fatal);
+  expect(fatal, 'fixture must parse').toEqual([]);
+  return result.messages.filter((m) => m.ruleId === RULE && m.severity === 2).map((m) => m.message);
+}
+
+describe('deep imports', () => {
+  it('rejects a deep import from @cat/canvas-engine/src/x', async () => {
+    const errors = await boundaryErrors(
+      'packages/teaching-tools/src/fixture.ts',
+      "import { x } from '@cat/canvas-engine/src/x';\nexport const y = x;\n",
+    );
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(/Deep import '@cat\/canvas-engine\/src\/x' is forbidden/);
+  });
+
+  it('rejects deep imports even from the shell, and in re-exports and dynamic imports', async () => {
+    const errors = await boundaryErrors(
+      'apps/web/src/fixture.ts',
+      [
+        "export * from '@cat/ui/src/index';",
+        "export { a } from '@cat/contracts/src/types';",
+        "export const lazy = () => import('@cat/canvas-engine/src/view');",
+      ].join('\n'),
+    );
+    expect(errors).toHaveLength(3);
+    for (const message of errors) expect(message).toMatch(/^Deep import/);
+  });
+
+  it('allows subpaths a package declares in its exports', async () => {
+    const errors = await boundaryErrors(
+      'apps/web/src/fixture.ts',
+      "import '@cat/ui/tailwind.css';\nimport { a } from '@cat/ui';\nexport { a };\n",
+    );
+    expect(errors).toEqual([]);
+  });
+});
+
+describe('feature-to-feature imports', () => {
+  const features = ['teaching-tools', 'curriculum', 'ai-assistant'] as const;
+
+  for (const from of features) {
+    for (const to of features.filter((f) => f !== from)) {
+      it(`rejects @cat/${from} importing @cat/${to}`, async () => {
+        const errors = await boundaryErrors(
+          `packages/${from}/src/fixture.ts`,
+          `import { thing } from '@cat/${to}';\nexport const y = thing;\n`,
+        );
+        expect(errors).toEqual([
+          `Feature package '@cat/${from}' must not import feature package '@cat/${to}'. Features are composed by the shell (apps/web) through routes, slots or canvas plugins.`,
+        ]);
+      });
+    }
+  }
+
+  it('allows a feature package to import its permitted dependencies', async () => {
+    const errors = await boundaryErrors(
+      'packages/curriculum/src/fixture.tsx',
+      [
+        "import { a } from '@cat/ui';",
+        "import { b } from '@cat/api-client';",
+        "import { c } from '@cat/contracts';",
+        "import { d } from '@cat/canvas-engine';",
+        'export const all = [a, b, c, d];',
+      ].join('\n'),
+    );
+    expect(errors).toEqual([]);
+  });
+});
+
+describe('other module-boundaries §2 rules', () => {
+  it.each([
+    ['packages/ui/src/fixture.ts', '@cat/contracts'],
+    ['packages/contracts/src/fixture.ts', '@cat/ui'],
+    ['packages/api-client/src/fixture.ts', '@cat/ui'],
+    ['packages/canvas-engine/src/fixture.ts', '@cat/api-client'],
+    ['packages/canvas-engine/src/fixture.ts', '@cat/teaching-tools'],
+  ])('rejects %s importing %s', async (file, target) => {
+    const errors = await boundaryErrors(file, `import { x } from '${target}';\nexport { x };\n`);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(/may not import/);
+  });
+
+  it('allows the shell to import every package', async () => {
+    const pkgs = [
+      'ui',
+      'api-client',
+      'contracts',
+      'canvas-engine',
+      'teaching-tools',
+      'curriculum',
+      'ai-assistant',
+    ];
+    const code =
+      pkgs.map((p, i) => `import * as m${i} from '@cat/${p}';`).join('\n') +
+      `\nexport const all = [${pkgs.map((_, i) => `m${i}`).join(', ')}];\n`;
+    expect(await boundaryErrors('apps/web/src/fixture.ts', code)).toEqual([]);
+  });
+
+  it('rejects relative imports that escape the package', async () => {
+    const errors = await boundaryErrors(
+      'packages/teaching-tools/src/tools/fixture.ts',
+      "import { x } from '../../../curriculum/src/index';\nimport { y } from '../local';\nexport { x, y };\n",
+    );
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(/leaves package '@cat\/teaching-tools'/);
+  });
+});
+
+describe('Radix stays inside @cat/ui (ADR-011)', () => {
+  async function radixErrors(relativePath: string, code: string): Promise<string[]> {
+    const [result] = await eslint.lintText(code, {
+      filePath: path.join(workspaceRoot, relativePath),
+      warnIgnored: true,
+    });
+    if (!result) throw new Error('ESLint returned no result');
+    return result.messages
+      .filter((m) => m.ruleId === 'no-restricted-imports' && m.severity === 2)
+      .map((m) => m.message);
+  }
+
+  const imports = [
+    "import { Dialog } from 'radix-ui';",
+    "import * as Dialog from '@radix-ui/react-dialog';",
+    "export { Slot } from 'radix-ui';",
+  ].join('\n');
+
+  it.each([
+    'packages/ai-assistant/src/fixture.tsx',
+    'packages/teaching-tools/src/fixture.tsx',
+    'packages/curriculum/src/fixture.tsx',
+    'packages/canvas-engine/src/fixture.tsx',
+    'apps/web/src/fixture.tsx',
+  ])('rejects Radix imports in %s', async (file) => {
+    const errors = await radixErrors(file, imports);
+    expect(errors).toHaveLength(3);
+    for (const message of errors) expect(message).toMatch(/only used inside @cat\/ui/);
+  });
+
+  it('allows Radix inside @cat/ui', async () => {
+    expect(await radixErrors('packages/ui/src/components/fixture.tsx', imports)).toEqual([]);
+  });
+});

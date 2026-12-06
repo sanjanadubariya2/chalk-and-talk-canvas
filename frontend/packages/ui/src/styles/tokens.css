@@ -1,0 +1,217 @@
+/*
+ * @cat/ui design tokens (A1-T2). Product decisions approved 2026-11-22:
+ *   - Premium modern SaaS: clean, professional, minimal, canvas-first.
+ *   - Two application themes, light and dark: <html data-theme="light|dark">.
+ *     With no data-theme attribute, the app follows prefers-color-scheme.
+ *   - Canvas surfaces are independent of the app theme:
+ *     <div data-canvas-surface="paper|graphite|chalkboard">. The values mirror CANVAS_SURFACES in surfaces.ts.
+ *   - System UI fonts until A1-T2 bundles the ADR-015 typefaces.
+ *   - Touch-friendly density for interactive flat panels: <html data-density="compact|comfortable|touch">.
+ *
+ * Raw values live here as --cat-* custom properties. theme.css maps them onto Tailwind utilities.
+ * Components use utilities or these variables, never literal colours.
+ */
+
+:root {
+  /* ---------- Neutrals (cool slate, faintly biased toward the primary hue) ---------- */
+  --cat-bg: #f6f7f9; /* app ground behind panels */
+  --cat-surface: #ffffff; /* bars, rails, sidebars, cards, menus */
+  --cat-surface-raised: #ffffff;
+  --cat-surface-sunken: #eef1f4; /* wells, inputs on tinted areas, canvas gutter */
+  --cat-hover: #f0f2f5;
+  --cat-pressed: #e4e8ec;
+  --cat-text: #111827; /* 17.7:1 on surface */
+  --cat-text-muted: #4b5563; /* 7.6:1 on surface */
+  --cat-text-subtle: #5f6b7a; /* 5.4:1 on surface, 5.0:1 on bg */
+  --cat-border: #e3e7ec; /* hairlines, separators */
+  --cat-border-strong: #8a95a3; /* control outlines, 3.0:1+ non-text */
+
+  /* ---------- Brand ---------- */
+  --cat-primary: #0e6b62; /* deep teal: primary actions, active tool. 6.3:1 with white */
+  --cat-primary-hover: #0b5a52;
+  --cat-primary-active: #094a44;
+  --cat-primary-subtle: #e2f2ef; /* selected fills */
+  --cat-primary-text: #0b5a52; /* primary-coloured text on light fills */
+  --cat-on-primary: #ffffff;
+  --cat-accent: #e2a72e; /* chalk amber: AI proposals, attention. Decorative; never text on light */
+  --cat-accent-subtle: #fdf3dc;
+  --cat-focus: #0e6b62;
+
+  /* ---------- Semantic ---------- */
+  --cat-success: #157347;
+  --cat-success-subtle: #e3f4ea;
+  --cat-warning: #8a4b00;
+  --cat-warning-subtle: #fcefd9;
+  --cat-danger: #b42318;
+  --cat-danger-subtle: #fdeceb;
+  --cat-on-danger: #ffffff;
+  --cat-info: #1d5fbf;
+  --cat-info-subtle: #e6effb;
+
+  /* ---------- Elevation ---------- */
+  --cat-overlay: rgb(15 23 42 / 0.45);
+  --cat-shadow-xs: 0 1px 2px rgb(15 23 42 / 0.06);
+  --cat-shadow-sm: 0 1px 3px rgb(15 23 42 / 0.08), 0 1px 2px rgb(15 23 42 / 0.04);
+  --cat-shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.1), 0 2px 4px -2px rgb(15 23 42 / 0.06);
+  --cat-shadow-lg: 0 16px 40px -8px rgb(15 23 42 / 0.2), 0 4px 10px -4px rgb(15 23 42 / 0.08);
+
+  /* ---------- Type ---------- */
+  --cat-font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --cat-font-heading: var(--cat-font-sans);
+  --cat-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace;
+  --cat-type-scale: 1;
+
+  /* ---------- Shape ---------- */
+  --cat-radius-xs: 4px; /* swatches, small chips */
+  --cat-radius-sm: 6px; /* inputs, small buttons, menu items */
+  --cat-radius-md: 8px; /* buttons, tool buttons */
+  --cat-radius-lg: 12px; /* cards, popovers, floating trays */
+  --cat-radius-xl: 16px; /* dialogs, sheets */
+
+  /* ---------- Density (compact = laptop default) ---------- */
+  --cat-control-h: 36px; /* buttons, inputs */
+  --cat-control-h-sm: 30px;
+  --cat-tool: 40px; /* tool rail buttons */
+  --cat-icon: 18px;
+  --cat-topbar-h: 56px;
+  --cat-rail-w: 56px;
+  --cat-sidebar-w: 360px;
+  --cat-pagebar-h: 52px;
+
+  /* ---------- Motion ---------- */
+  --cat-duration-fast: 120ms;
+  --cat-duration-base: 200ms;
+  --cat-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  color-scheme: light;
+}
+
+/* Dark: explicit choice, or the system setting when no choice was made. Keep both blocks identical. */
+:root[data-theme='dark'] {
+  --cat-bg: #0b0f14;
+  --cat-surface: #12171d;
+  --cat-surface-raised: #181e25;
+  --cat-surface-sunken: #0e1318;
+  --cat-hover: #1c232b;
+  --cat-pressed: #252d37;
+  --cat-text: #e8ecf1;
+  --cat-text-muted: #aab4c0;
+  --cat-text-subtle: #8f9aa8;
+  --cat-border: #232b35;
+  --cat-border-strong: #5f6b7a;
+  --cat-primary: #4fc3b3;
+  --cat-primary-hover: #6fd2c4;
+  --cat-primary-active: #8fdcd1;
+  --cat-primary-subtle: #12322e;
+  --cat-primary-text: #6fd2c4;
+  --cat-on-primary: #06201d;
+  --cat-accent: #f0bf55;
+  --cat-accent-subtle: #33280f;
+  --cat-focus: #6fd2c4;
+  --cat-success: #5fd394;
+  --cat-success-subtle: #102a1d;
+  --cat-warning: #f2b766;
+  --cat-warning-subtle: #2f230f;
+  --cat-danger: #ff8a80;
+  --cat-danger-subtle: #361715;
+  --cat-on-danger: #2a0b08;
+  --cat-info: #8ab4f8;
+  --cat-info-subtle: #13223a;
+  --cat-overlay: rgb(0 0 0 / 0.6);
+  --cat-shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
+  --cat-shadow-sm: 0 1px 3px rgb(0 0 0 / 0.45);
+  --cat-shadow-md: 0 6px 16px -4px rgb(0 0 0 / 0.55), 0 2px 4px -2px rgb(0 0 0 / 0.4);
+  --cat-shadow-lg: 0 20px 48px -8px rgb(0 0 0 / 0.65), 0 4px 10px -4px rgb(0 0 0 / 0.45);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --cat-bg: #0b0f14;
+    --cat-surface: #12171d;
+    --cat-surface-raised: #181e25;
+    --cat-surface-sunken: #0e1318;
+    --cat-hover: #1c232b;
+    --cat-pressed: #252d37;
+    --cat-text: #e8ecf1;
+    --cat-text-muted: #aab4c0;
+    --cat-text-subtle: #8f9aa8;
+    --cat-border: #232b35;
+    --cat-border-strong: #5f6b7a;
+    --cat-primary: #4fc3b3;
+    --cat-primary-hover: #6fd2c4;
+    --cat-primary-active: #8fdcd1;
+    --cat-primary-subtle: #12322e;
+    --cat-primary-text: #6fd2c4;
+    --cat-on-primary: #06201d;
+    --cat-accent: #f0bf55;
+    --cat-accent-subtle: #33280f;
+    --cat-focus: #6fd2c4;
+    --cat-success: #5fd394;
+    --cat-success-subtle: #102a1d;
+    --cat-warning: #f2b766;
+    --cat-warning-subtle: #2f230f;
+    --cat-danger: #ff8a80;
+    --cat-danger-subtle: #361715;
+    --cat-on-danger: #2a0b08;
+    --cat-info: #8ab4f8;
+    --cat-info-subtle: #13223a;
+    --cat-overlay: rgb(0 0 0 / 0.6);
+    --cat-shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
+    --cat-shadow-sm: 0 1px 3px rgb(0 0 0 / 0.45);
+    --cat-shadow-md: 0 6px 16px -4px rgb(0 0 0 / 0.55), 0 2px 4px -2px rgb(0 0 0 / 0.4);
+    --cat-shadow-lg: 0 20px 48px -8px rgb(0 0 0 / 0.65), 0 4px 10px -4px rgb(0 0 0 / 0.45);
+    color-scheme: dark;
+  }
+}
+
+/* ---------- Density ---------- */
+:root[data-density='comfortable'] {
+  --cat-control-h: 44px;
+  --cat-control-h-sm: 36px;
+  --cat-tool: 48px;
+  --cat-icon: 20px;
+  --cat-topbar-h: 60px;
+  --cat-rail-w: 64px;
+  --cat-sidebar-w: 380px;
+  --cat-pagebar-h: 60px;
+  --cat-type-scale: 1.0625;
+}
+/* Interactive flat panels: 56 px targets, larger type, wider sidebar. */
+:root[data-density='touch'] {
+  --cat-control-h: 56px;
+  --cat-control-h-sm: 44px;
+  --cat-tool: 60px;
+  --cat-icon: 26px;
+  --cat-topbar-h: 72px;
+  --cat-rail-w: 80px;
+  --cat-sidebar-w: 440px;
+  --cat-pagebar-h: 76px;
+  --cat-type-scale: 1.25;
+}
+
+/* ---------- Canvas surfaces (independent of the app theme) ---------- */
+[data-canvas-surface='paper'] {
+  --cat-canvas-bg: #ffffff;
+  --cat-canvas-pattern: #e5e9ee;
+  --cat-canvas-ink: #111827;
+  --cat-canvas-gutter: #eef1f4;
+}
+[data-canvas-surface='graphite'] {
+  --cat-canvas-bg: #1a1f25;
+  --cat-canvas-pattern: #2b323b;
+  --cat-canvas-ink: #f1f4f7;
+  --cat-canvas-gutter: #0e1216;
+}
+[data-canvas-surface='chalkboard'] {
+  --cat-canvas-bg: #1f3b2d;
+  --cat-canvas-pattern: #2e5240;
+  --cat-canvas-ink: #f3f0e2;
+  --cat-canvas-gutter: #142a1f;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --cat-duration-fast: 0ms;
+    --cat-duration-base: 0ms;
+  }
+}

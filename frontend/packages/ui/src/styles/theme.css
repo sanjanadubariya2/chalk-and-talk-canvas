@@ -1,0 +1,106 @@
+/*
+ * Maps the --cat-* tokens onto Tailwind v4 theme variables. `inline` keeps the var() reference,
+ * so utilities switch with the theme and density at runtime.
+ *
+ * Tailwind's default colour palette is removed on purpose: only token colours exist, so
+ * `bg-slate-900` and similar ad-hoc colours fail to generate.
+ */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  --color-bg: var(--cat-bg);
+  --color-surface: var(--cat-surface);
+  --color-surface-raised: var(--cat-surface-raised);
+  --color-surface-sunken: var(--cat-surface-sunken);
+  --color-hover: var(--cat-hover);
+  --color-pressed: var(--cat-pressed);
+  --color-text: var(--cat-text);
+  --color-text-muted: var(--cat-text-muted);
+  --color-text-subtle: var(--cat-text-subtle);
+  --color-border: var(--cat-border);
+  --color-border-strong: var(--cat-border-strong);
+  --color-primary: var(--cat-primary);
+  --color-primary-hover: var(--cat-primary-hover);
+  --color-primary-active: var(--cat-primary-active);
+  --color-primary-subtle: var(--cat-primary-subtle);
+  --color-primary-text: var(--cat-primary-text);
+  --color-on-primary: var(--cat-on-primary);
+  --color-accent: var(--cat-accent);
+  --color-accent-subtle: var(--cat-accent-subtle);
+  --color-focus: var(--cat-focus);
+  --color-success: var(--cat-success);
+  --color-success-subtle: var(--cat-success-subtle);
+  --color-warning: var(--cat-warning);
+  --color-warning-subtle: var(--cat-warning-subtle);
+  --color-danger: var(--cat-danger);
+  --color-danger-subtle: var(--cat-danger-subtle);
+  --color-on-danger: var(--cat-on-danger);
+  --color-info: var(--cat-info);
+  --color-info-subtle: var(--cat-info-subtle);
+  --color-overlay: var(--cat-overlay);
+  --color-canvas: var(--cat-canvas-bg);
+  --color-canvas-pattern: var(--cat-canvas-pattern);
+  --color-canvas-ink: var(--cat-canvas-ink);
+  --color-canvas-gutter: var(--cat-canvas-gutter);
+
+  --font-sans: var(--cat-font-sans);
+  --font-heading: var(--cat-font-heading);
+  --font-mono: var(--cat-font-mono);
+
+  /* Type scale (rem × density scale). Body 14 px for UI chrome, 16 px for reading. */
+  --text-xs: calc(0.75rem * var(--cat-type-scale));
+  --text-xs--line-height: 1rem;
+  --text-sm: calc(0.875rem * var(--cat-type-scale));
+  --text-sm--line-height: 1.43;
+  --text-base: calc(1rem * var(--cat-type-scale));
+  --text-base--line-height: 1.5;
+  --text-lg: calc(1.125rem * var(--cat-type-scale));
+  --text-lg--line-height: 1.45;
+  --text-xl: calc(1.25rem * var(--cat-type-scale));
+  --text-xl--line-height: 1.4;
+  --text-2xl: calc(1.5rem * var(--cat-type-scale));
+  --text-2xl--line-height: 1.3;
+  --text-3xl: calc(1.875rem * var(--cat-type-scale));
+  --text-3xl--line-height: 1.2;
+  --text-4xl: calc(2.25rem * var(--cat-type-scale));
+  --text-4xl--line-height: 1.15;
+
+  --radius-xs: var(--cat-radius-xs);
+  --radius-sm: var(--cat-radius-sm);
+  --radius-md: var(--cat-radius-md);
+  --radius-lg: var(--cat-radius-lg);
+  --radius-xl: var(--cat-radius-xl);
+
+  --shadow-xs: var(--cat-shadow-xs);
+  --shadow-sm: var(--cat-shadow-sm);
+  --shadow-md: var(--cat-shadow-md);
+  --shadow-lg: var(--cat-shadow-lg);
+
+  /* Density-driven sizes: h-control, size-tool, w-sidebar, h-topbar ... */
+  --spacing-control: var(--cat-control-h);
+  --spacing-control-sm: var(--cat-control-h-sm);
+  --spacing-tool: var(--cat-tool);
+  --spacing-icon: var(--cat-icon);
+  --spacing-topbar: var(--cat-topbar-h);
+  --spacing-rail: var(--cat-rail-w);
+  --spacing-sidebar: var(--cat-sidebar-w);
+  --spacing-pagebar: var(--cat-pagebar-h);
+
+  --ease-standard: var(--cat-ease);
+  --animate-in: cat-in var(--cat-duration-base) var(--cat-ease);
+
+  @keyframes cat-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}

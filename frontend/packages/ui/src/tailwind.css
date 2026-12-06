@@ -1,0 +1,21 @@
+/*
+ * @cat/ui shared Tailwind CSS preset (Tailwind v4, CSS-first configuration).
+ *
+ * Apps import this file once from their root stylesheet:
+ *   @import '@cat/ui/tailwind.css';
+ *
+ * It loads Tailwind, the design tokens and the token-mapped theme, and registers every
+ * workspace package as a class source so utilities used inside packages are generated.
+ * Fonts are self-hosted: import '@cat/ui/fonts.css' once from the app entry.
+ */
+@import 'tailwindcss';
+@import './styles/tokens.css';
+@import './styles/theme.css';
+@import './styles/base.css';
+
+/* Sources are plain directories. Do not write a wildcard path segment here: a slash followed by
+ * an asterisk opens a CSS comment, so the original glob form silently matched nothing and every
+ * class used only inside a package was dropped. '../..' is frontend/packages and '../../../apps' is
+ * frontend/apps; node_modules and build output are skipped through .gitignore. */
+@source '../..';
+@source '../../../apps';
