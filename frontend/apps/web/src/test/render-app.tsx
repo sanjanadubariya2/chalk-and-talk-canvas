@@ -2,10 +2,12 @@ import { createApiClient, createQueryClient, type Capabilities } from '@cat/api-
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { AppProviders } from '../AppProviders';
+import { resetBoardUi } from '../board/board-ui-store';
 import type { ClientFlags } from '../features/features';
 import { createAppRoutes } from '../router';
 import { createAppRegistry } from '../shell/contributions';
 import type { ShellRegistry } from '../shell/registry';
+import { resetWindows } from '../windows/window-store';
 
 /** Test fixture: capabilities with every server feature off. */
 export const CAPABILITIES_FIXTURE: Capabilities = {
@@ -52,6 +54,9 @@ export function renderApp({
   clientFlags = { speech: false, teachingTools: false },
   registry = createAppRegistry(),
 }: RenderAppOptions = {}) {
+  // UI stores are module state: every render starts from a clean board screen.
+  resetBoardUi();
+  resetWindows();
   const queryClient = createQueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createMemoryRouter(createAppRoutes(registry), { initialEntries: [path] });
   const client = capabilitiesClient(
