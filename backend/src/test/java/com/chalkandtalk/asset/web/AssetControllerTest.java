@@ -165,6 +165,22 @@ class AssetControllerTest {
   }
 
   @Test
+  void enforcesTheFiftyMegapixelCapFromTheHeader() throws Exception {
+    // Only the header is read, so a tiny file can declare huge dimensions.
+    upload(alice, "wide.png", "image/png", pngDeclaring(10_000, 5_001))
+        .andExpect(status().isContentTooLarge())
+        .andExpect(jsonPath("$.code").value("PAYLOAD_TOO_LARGE"));
+    upload(alice, "canvas.webp", "image/webp", AssetFixtures.webpExtended(16_384, 16_384))
+        .andExpect(status().isContentTooLarge());
+    assertThat(assetCount(alice)).isZero();
+
+    upload(alice, "limit.png", "image/png", pngDeclaring(10_000, 5_000))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.width").value(10_000))
+        .andExpect(jsonPath("$.height").value(5_000));
+  }
+
+  @Test
   void requiresTheFilePart() throws Exception {
     mvc.perform(
             authenticated(
@@ -374,6 +390,13 @@ class AssetControllerTest {
       Session session, MockMultipartHttpServletRequestBuilder request) {
     request.cookie(session.sessionCookie()).with(csrf().asHeader());
     return request;
+  }
+
+  /** A small real PNG whose IHDR is rewritten to declare {@code width} x {@code height}. */
+  private static byte[] pngDeclaring(int width, int height) {
+    byte[] png = AssetFixtures.png(1, 1);
+    ByteBuffer.wrap(png).putInt(16, width).putInt(20, height);
+    return png;
   }
 
   private String storageKey(String id) {
