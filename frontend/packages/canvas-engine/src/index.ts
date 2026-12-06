@@ -72,8 +72,8 @@ export { ToolController } from './tools/tool-controller';
 // Pages
 export * from './pages/page-navigation';
 
-// Persistence (A2-T4, ADR-005, ADR-020). The adapter, error and state types are PROPOSED,
-// pending Lead Architect approval as a cross-package interface. Browser pieces are in `./view`.
+// Persistence (A2-T4, ADR-005, ADR-020). The adapter, error and state types are an engine-owned
+// public interface, Approved 2026-12-06 (module-boundaries §3.2a). Browser pieces are in `./view`.
 export {
   PersistenceError,
   toPersistenceError,
