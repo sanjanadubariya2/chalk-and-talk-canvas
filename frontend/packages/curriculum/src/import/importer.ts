@@ -1,0 +1,148 @@
+/**
+ * The document import interface: one pipeline for picked, dropped and pasted files.
+ *
+ *   check (magic bytes, size) → upload via an injected `AssetUploader` → result
+ *
+ * The uploader is a port. The real implementation will use `@cat/api-client`
+ * and `POST /assets` (A5-T2 and A5-T3, after A3-T4). There is no upload code in
+ * this package. A caller without an uploader must show "Not available yet"
+ * rather than pretending to import.
+ *
+ * Inserting into the canvas is out of scope until the plugin API (A2-T3) is approved.
+ */
+import {
+  checkImportCandidate,
+  SNIFF_BYTES,
+  type DetectedType,
+  type ImportLimits,
+} from './fileType';
+
+/** The subset of the contract `Asset` (API contracts §5) that import needs. Draft, package-local. */
+export interface ImportedAsset {
+  id: string;
+  kind: 'IMAGE' | 'PDF' | 'MODEL_3D';
+  mimeType: string;
+  byteSize: number;
+  originalFilename: string;
+  pageCount: number | null;
+  width: number | null;
+  height: number | null;
+}
+
+/** An error from the server, carrying the problem+json `detail` and `code`, if any. */
+export class UploadError extends Error {
+  constructor(
+    message: string,
+    public readonly code: string | undefined,
+  ) {
+    super(message);
+    this.name = 'UploadError';
+  }
+}
+
+export interface AssetUploader {
+  upload(
+    file: Blob,
+    filename: string,
+    options: { onProgress?: (fraction: number) => void; signal?: AbortSignal },
+  ): Promise<ImportedAsset>;
+}
+
+export type ImportOrigin = 'picker' | 'drop' | 'paste';
+
+export type ImportEvent =
+  | { type: 'checking'; filename: string }
+  | { type: 'rejected'; filename: string; code: string; message: string }
+  | { type: 'uploading'; filename: string; progress: number }
+  | { type: 'uploaded'; filename: string; asset: ImportedAsset }
+  | { type: 'failed'; filename: string; code: string | undefined; message: string }
+  | { type: 'cancelled'; filename: string };
+
+export type ImportOutcome =
+  | { status: 'uploaded'; filename: string; detected: DetectedType; asset: ImportedAsset }
+  | { status: 'rejected' | 'failed'; filename: string; code: string | undefined; message: string }
+  | { status: 'cancelled'; filename: string };
+
+export interface ImportDeps {
+  uploader: AssetUploader;
+  limits: ImportLimits;
+  onEvent?: (e: ImportEvent) => void;
+  signal?: AbortSignal;
+}
+
+/** A name for pasted images, which have no filename. */
+export function fallbackFilename(
+  origin: ImportOrigin,
+  detected: DetectedType,
+  now = new Date(),
+): string {
+  const subtype = detected.mimeType.split('/')[1] ?? 'bin';
+  const ext = subtype.replace('jpeg', 'jpg');
+  const stamp = now.toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  return `${origin === 'paste' ? 'pasted' : 'imported'}-${stamp}.${ext}`;
+}
+
+async function readHead(file: Blob): Promise<Uint8Array> {
+  return new Uint8Array(await file.slice(0, SNIFF_BYTES).arrayBuffer());
+}
+
+function isAbort(err: unknown): boolean {
+  return (err as { name?: string } | null)?.name === 'AbortError';
+}
+
+/** Imports one file. It never throws for expected failures; it returns an outcome instead. */
+export async function importFile(
+  file: Blob & { name?: string },
+  origin: ImportOrigin,
+  deps: ImportDeps,
+): Promise<ImportOutcome> {
+  const emit = deps.onEvent ?? (() => undefined);
+  let filename = file.name?.trim() || 'untitled';
+  emit({ type: 'checking', filename });
+
+  const check = checkImportCandidate(
+    { name: filename, size: file.size, declaredType: file.type, head: await readHead(file) },
+    deps.limits,
+  );
+  if (!check.ok) {
+    emit({ type: 'rejected', filename, code: check.code, message: check.message });
+    return { status: 'rejected', filename, code: check.code, message: check.message };
+  }
+  if (!file.name?.trim()) filename = fallbackFilename(origin, check.detected);
+
+  if (deps.signal?.aborted) {
+    emit({ type: 'cancelled', filename });
+    return { status: 'cancelled', filename };
+  }
+
+  emit({ type: 'uploading', filename, progress: 0 });
+  try {
+    const asset = await deps.uploader.upload(file, filename, {
+      onProgress: (p) =>
+        emit({ type: 'uploading', filename, progress: Math.min(1, Math.max(0, p)) }),
+      ...(deps.signal ? { signal: deps.signal } : {}),
+    });
+    emit({ type: 'uploaded', filename, asset });
+    return { status: 'uploaded', filename, detected: check.detected, asset };
+  } catch (err) {
+    if (isAbort(err) || deps.signal?.aborted) {
+      emit({ type: 'cancelled', filename });
+      return { status: 'cancelled', filename };
+    }
+    const code = err instanceof UploadError ? err.code : undefined;
+    const message = err instanceof UploadError ? err.message : 'The upload failed. Try again.';
+    emit({ type: 'failed', filename, code, message });
+    return { status: 'failed', filename, code, message };
+  }
+}
+
+/** Imports several files one after another, so one failure does not stop the rest. */
+export async function importFiles(
+  files: readonly (Blob & { name?: string })[],
+  origin: ImportOrigin,
+  deps: ImportDeps,
+): Promise<ImportOutcome[]> {
+  const out: ImportOutcome[] = [];
+  for (const f of files) out.push(await importFile(f, origin, deps));
+  return out;
+}
