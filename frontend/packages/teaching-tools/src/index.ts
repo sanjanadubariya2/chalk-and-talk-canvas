@@ -8,6 +8,7 @@
 export * from './calculator';
 export * from './catalogue';
 export * from './geometry';
+export * from './insert-formats';
 export * from './interaction/instrument-pose';
 export * from './number-line/number-line';
 export * from './timer/timer';
