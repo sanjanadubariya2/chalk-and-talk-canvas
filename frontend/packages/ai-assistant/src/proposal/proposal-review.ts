@@ -12,7 +12,8 @@
  * Geometry (bounds, ghost rendering, index re-keying) belongs to `@cat/canvas-engine`, so it is
  * the port's job, not this module's.
  */
-import type { CanvasDocumentView, CanvasElement, RichText } from '../protocol/canvas-draft';
+import type { CanvasElement, RichText } from '@cat/contracts';
+import type { CanvasDocumentView } from '../protocol/canvas-view';
 import type { CanvasProposal, ProposalOperation } from '../protocol/schemas';
 import {
   validateProposalAgainstDocument,

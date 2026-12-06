@@ -6,14 +6,12 @@
  * - `validateProposalAgainstDocument`: rules that need the live document, run when the preview
  *   is built and again at the moment the user accepts.
  */
+import { ElementSchema, LIMITS as CANVAS_LIMITS, type CanvasElement } from '@cat/contracts';
 import {
   ELEMENT_KEYS,
-  ElementSchema,
-  MAX_ELEMENTS_PER_PAGE,
   OPTIONAL_ELEMENT_KEYS,
   type CanvasDocumentView,
-  type CanvasElement,
-} from '../protocol/canvas-draft';
+} from '../protocol/canvas-view';
 import {
   CanvasProposalSchema,
   INTENT_PROPOSAL_RULES,
@@ -251,7 +249,7 @@ export function validateProposalAgainstDocument(
   }
 
   const onPage = Object.values(doc.elements).filter((e) => e.pageId === proposal.pageId).length;
-  if (onPage + inserts - deletes > MAX_ELEMENTS_PER_PAGE) {
+  if (onPage + inserts - deletes > CANVAS_LIMITS.maxElementsPerPage) {
     issues.push({ path: 'operations', message: 'the page would exceed 10,000 elements' });
   }
 

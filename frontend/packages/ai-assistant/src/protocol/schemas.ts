@@ -9,8 +9,8 @@
  * Response DTOs ignore unknown fields so that additive server changes do not break the client;
  * canvas elements inside proposals are strict because they become document content.
  */
+import { ElementSchema } from '@cat/contracts';
 import { z } from 'zod';
-import { ElementSchema } from './canvas-draft';
 
 export const LIMITS = {
   messageMaxChars: 4000,

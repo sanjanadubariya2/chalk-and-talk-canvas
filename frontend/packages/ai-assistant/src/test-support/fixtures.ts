@@ -3,7 +3,8 @@
  * when code and contract drift apart. Never imported by production code.
  */
 import { loadContractFixtures } from '../../scripts/contract-fixtures.mjs';
-import type { CanvasDocumentView, CanvasElement } from '../protocol/canvas-draft';
+import type { CanvasElement } from '@cat/contracts';
+import type { CanvasDocumentView } from '../protocol/canvas-view';
 
 const fixtures = loadContractFixtures();
 
