@@ -98,6 +98,23 @@ interface CustomElementDefinition<D = unknown> {
 
 Plugins mutate the document only through `EngineCommands`, such as `insertElements`, `updateElements`, `deleteElements` and `transaction(fn)`. Every mutation goes through undo/redo and autosave. Plugins never access the PixiJS application directly. `RenderContext` exposes a limited, documented surface. Agent 2 publishes the exact API in A2-T3, and the Architect approves it before Agents 4 and 5 build on it.
 
+**Approved plugin API (2026-12-06, A2-T3, PR #26):** `docs/modules/canvas-engine/plugin-api.md` supersedes the sketch above. Decisions D1–D10 of that document are approved as proposed:
+- the types are an **engine-owned public interface** exported from `@cat/canvas-engine` (like §3.2a), not part of `@cat/contracts`;
+- a structural `DataSchema<D>`, which Zod schemas satisfy;
+- `render(el, ctx)` with `invalidate()`, instead of a render-node handle, and `getBounds` optional;
+- P1: bounds are the unrotated local box;
+- P2: the eraser does not erase custom elements in v1;
+- P3: validation is non-fatal on load and fatal on commands;
+- P4: plugins get no direct access to the renderer;
+- P5: the first matching snap provider locks for the gesture;
+- P6: instruments are not persisted;
+- shortcuts go through the shell command registry (CR-A1-7b);
+- an element with a newer `customVersion` than its plugin is treated as unknown.
+
+Two binding additions:
+1. **Untrusted content.** `custom.data`, document text and AI proposals are untrusted input. Overlays, editors and `render` must never assign it to `innerHTML` or an equivalent HTML sink, and must never load URLs from it other than through `asset(assetId)`. Text goes through `textContent` or `RenderContext.text`.
+2. **Bounded operations.** `applyOperations` rejects a batch that targets elements on another page, or that would exceed `LIMITS` (elements per page, document size), with `CommandError` and no change. The shell or plugin supplying a proposal shows the error.
+
 ### 3.2 Shell slots (implemented by Agent 1)
 
 `RouteContribution`, `SlotContribution { slot: 'board.toolbar' | 'board.sidebar.right' | 'board.panel.bottom' | 'app.nav'; component; order }` and `FeatureFlag` keys.
