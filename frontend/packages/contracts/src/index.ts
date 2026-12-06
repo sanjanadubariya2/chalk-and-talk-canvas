@@ -41,3 +41,19 @@ export {
 } from './canvas/invariants';
 export { toCanvasJsonSchema } from './canvas/json-schema';
 export type * from './canvas/types';
+export {
+  FEATURE_FLAGS,
+  SHELL_SLOTS,
+  SIDEBAR_TABS,
+  isFeatureFlag,
+  isShellSlot,
+  isSidebarTabId,
+  type FeatureFlag,
+  type OtherSlotContribution,
+  type RouteContribution,
+  type ShellSlot,
+  type SidebarSlotContribution,
+  type SidebarTabId,
+  type SidebarTabRef,
+  type SlotContribution,
+} from './shell/extension-points';

@@ -71,3 +71,40 @@ export { ToolController } from './tools/tool-controller';
 
 // Pages
 export * from './pages/page-navigation';
+
+// Persistence (A2-T4, ADR-005, ADR-020). The adapter, error and state types are PROPOSED,
+// pending Lead Architect approval as a cross-package interface. Browser pieces are in `./view`.
+export {
+  PersistenceError,
+  toPersistenceError,
+  ALWAYS_ONLINE,
+  SYSTEM_CLOCK,
+} from './persistence/types';
+export type {
+  PersistenceAdapter,
+  LoadedDocument,
+  SaveResult,
+  PersistenceErrorKind,
+  PersistenceErrorDetails,
+  SaveStatus,
+  SaveState,
+  ConflictInfo,
+  PersistenceEvent,
+  RecoveryRecord,
+  RecoveryStore,
+  Connectivity,
+  Clock,
+} from './persistence/types';
+export { migrateDocument, runMigrations } from './persistence/migrate';
+export type { DocumentMigration, MigrationOutcome } from './persistence/migrate';
+export { openBoard, OpenedBoard, sameContent } from './persistence/open-board';
+export type { OpenBoardOptions, RecoveryOffer, SessionStart } from './persistence/open-board';
+export {
+  PersistenceSession,
+  retryDelay,
+  AUTOSAVE_DEBOUNCE_MS,
+  AUTOSAVE_MAX_WAIT_MS,
+  RECOVERY_THROTTLE_MS,
+  DEFAULT_BACKOFF,
+} from './persistence/persistence-session';
+export type { PersistenceSessionOptions, BackoffOptions } from './persistence/persistence-session';
