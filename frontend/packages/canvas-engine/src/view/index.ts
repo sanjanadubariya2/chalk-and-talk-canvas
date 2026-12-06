@@ -17,6 +17,23 @@ export { layoutText, FONT_STACKS, LINE_HEIGHT, cssFont } from './text-layout';
 export type { TextLayout, LaidOutLine, LaidOutSegment, MeasureString } from './text-layout';
 export { strokeOutline } from './stroke-outline';
 
+// Plugin API, view half (A2-T3, approved 2026-12-06; docs/modules/canvas-engine/plugin-api.md).
+// Overlays and snap providers are not available yet (§12); registering them throws.
+export { createPluginRegistry } from './plugins/registry';
+export type { AppPluginRegistry } from './plugins/registry';
+export type {
+  CanvasPlugin,
+  PluginRegistry,
+  CustomElementDefinition,
+  RenderContext,
+  FillPaint,
+  StrokePaint,
+  PathStyle,
+  TextStyle,
+  BitmapSource,
+  AssetState,
+} from './plugins/plugin-api';
+
 // Persistence, browser side (A2-T4): local recovery, connectivity and page-hide flush.
 export { IndexedDbRecoveryStore, RECOVERY_DB_NAME } from './persistence/indexeddb-recovery-store';
 export { browserConnectivity, bindPageLifecycle } from './persistence/browser';

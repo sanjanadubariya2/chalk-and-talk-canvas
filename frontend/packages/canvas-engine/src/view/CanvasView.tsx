@@ -8,6 +8,7 @@ import type { Viewport, ZoomLimits } from '../viewport/viewport';
 import { browserEnv, CanvasController, measureHost, type ControllerEnv } from './canvas-controller';
 import { PixiRenderer } from './pixi-renderer';
 import type { AssetResolver, FrameResult, Renderer, RendererOptions } from './renderer';
+import type { PluginRegistry } from './plugins/plugin-api';
 import type { TextLayout } from './text-layout';
 import {
   startLongFrameLogger,
@@ -35,6 +36,11 @@ export interface CanvasViewProps {
   maxBackingPixels?: number;
   initialViewport?: Viewport;
   resolveAsset?: AssetResolver;
+  /**
+   * The app's plugin registry (`createPluginRegistry`, plugin-api.md §3): custom elements are
+   * drawn by their plugins. Pass the same registry to `EngineCore`.
+   */
+  plugins?: Pick<PluginRegistry, 'elementType'>;
   onViewportChange?(vp: Viewport): void;
   onTextEditRequest?(req: TextEditRequest): void;
   onFrame?(result: FrameResult, time: number): void;
@@ -111,13 +117,15 @@ export function CanvasView(props: CanvasViewProps) {
     };
     const geometry: GeometryContext = {
       measureText: (el) => current().geometry.measureText(el),
-      customGeometry: (type) => latest.current.engine?.geometry.customGeometry?.(type),
+      customElement: (el) => latest.current.engine?.geometry.customElement?.(el) ?? null,
     };
     const newRenderer = () =>
       createRenderer({
         geometry,
         layoutText: (el) => latest.current.layoutText(el),
         queryVisible: (page, box) => latest.current.engine?.visibleIds(page, box) ?? [],
+        customStatus: (el) => current().customStatus(el),
+        plugins: { elementType: (type) => latest.current.plugins?.elementType(type) },
         ...(p.resolveAsset
           ? {
               resolveAsset: (id: string) =>

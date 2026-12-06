@@ -7,7 +7,7 @@ import {
   type Box,
   type Vec2,
 } from '../math/geometry';
-import type { CanvasDocument, Element, ElementId, PageId } from '../model/types';
+import type { CanvasDocument, CustomElement, Element, ElementId, PageId } from '../model/types';
 import { pageElementsInOrder } from '../ordering/fractional-order';
 import { handlePositions, RESIZE_HANDLES, type SelectionFrame } from '../selection/transform';
 import type { ChangeSet } from '../store/patches';
@@ -21,7 +21,16 @@ import {
 } from '../viewport/viewport';
 import { patternColor, patternGeometry } from './background';
 import { InkLayer } from './ink-layer';
-import { drawElement, hexToNumber, type DrawContext, type ElementNode } from './pixi-draw';
+import {
+  drawElement,
+  hexToNumber,
+  placeholder,
+  type DrawContext,
+  type ElementNode,
+} from './pixi-draw';
+import { checkAssetUrl } from './plugins/asset-url';
+import type { RenderHooks } from './plugins/pixi-render-context';
+import type { AssetState, BitmapSource } from './plugins/plugin-api';
 import type { FrameResult, RenderSize, Renderer, RendererOptions } from './renderer';
 import { strokeOutline } from './stroke-outline';
 import { clampTextResolution, nextTextResolution } from './text-resolution';
@@ -87,6 +96,17 @@ export class PixiRenderer implements Renderer {
   >();
   private readonly textures = new Map<string, Texture | null>();
   private readonly pendingAssets = new Set<string>();
+  /** Textures of loaded assets by their bitmap, so `RenderContext.bitmap` reuses them. */
+  private readonly sourceTextures = new WeakMap<object, Texture>();
+  private readonly assetUrls = new Map<string, Promise<string | null>>();
+  /** Per custom element: its current `render` call's abort signal, zoom flag and assets used. */
+  private readonly customRuntime = new Map<
+    ElementId,
+    { abort: AbortController; zoomDependent: boolean; assets: Set<string> }
+  >();
+  /** Custom elements that asked for another `render` (`invalidate`, zoom bucket, asset load). */
+  private readonly rerender = new Set<ElementId>();
+  private requestFrame: () => void = () => undefined;
   private doc: CanvasDocument | null = null;
   private pageId: PageId | null = null;
   private viewport: Viewport = IDENTITY_VIEWPORT;
@@ -186,6 +206,8 @@ export class PixiRenderer implements Renderer {
   }
 
   setDocument(doc: CanvasDocument, pageId: PageId): void {
+    for (const id of [...this.customRuntime.keys()]) this.dropRuntime(id);
+    this.rerender.clear();
     for (const e of this.entries.values()) e.node.destroy({ children: true });
     this.entries.clear();
     this.clearGroupLayers();
@@ -207,6 +229,7 @@ export class PixiRenderer implements Renderer {
       if (!next || next.pageId !== this.pageId) {
         if (this.groupLayers.has(id)) this.orderDirty = true;
         if (prev) {
+          this.dropRuntime(id);
           prev.node.destroy({ children: true });
           this.entries.delete(id);
           this.orderDirty = true;
@@ -261,6 +284,7 @@ export class PixiRenderer implements Renderer {
   renderFrame(): FrameResult {
     const result: FrameResult = { scene: false, overlay: false, ink: false };
     if (!this.mounted || this.destroyed) return result;
+    this.flushRerender();
     if (this.sceneDirty) {
       this.drawScene();
       this.scene.renderer.render(this.scene.stage);
@@ -291,8 +315,18 @@ export class PixiRenderer implements Renderer {
     return result;
   }
 
+  setFrameRequester(request: () => void): void {
+    this.requestFrame = request;
+  }
+
+  refreshCustom(): void {
+    for (const e of [...this.entries.values()]) if (e.el.type === 'custom') this.upsert(e.el);
+    this.sceneDirty = true;
+  }
+
   destroy(): void {
     this.destroyed = true;
+    for (const id of [...this.customRuntime.keys()]) this.dropRuntime(id);
     for (const e of this.entries.values()) e.node.destroy({ children: true });
     this.entries.clear();
     this.clearGroupLayers();
@@ -333,11 +367,104 @@ export class PixiRenderer implements Renderer {
       layoutText: (el) => this.options.layoutText(el),
       textResolution: this.textRes,
       imageTexture: (assetId) => this.imageTexture(assetId),
+      ...(this.options.customStatus
+        ? {
+            custom: {
+              status: this.options.customStatus,
+              definition: (type: string) => this.options.plugins?.elementType(type),
+              hooks: (el: CustomElement) => this.customHooks(el),
+              onError: (_el: CustomElement, err: unknown) => globalThis.reportError?.(err),
+            },
+          }
+        : {}),
     };
+  }
+
+  /** Hooks for one plugin `render` call (plugin-api.md §6). */
+  private customHooks(el: CustomElement): RenderHooks {
+    const abort = new AbortController();
+    const runtime = {
+      abort,
+      zoomDependent: this.options.plugins?.elementType(el.customType)?.zoomDependent ?? false,
+      assets: new Set<string>(),
+    };
+    this.customRuntime.set(el.id, runtime);
+    return {
+      zoom: this.viewport.zoom,
+      resolution: this.size.resolution,
+      textResolution: this.textRes,
+      signal: abort.signal,
+      asset: (assetId) => {
+        runtime.assets.add(assetId);
+        return this.assetState(assetId);
+      },
+      assetUrl: (assetId) => this.assetUrl(assetId),
+      invalidate: () => {
+        if (abort.signal.aborted || this.destroyed) return;
+        this.rerender.add(el.id);
+        this.sceneDirty = true;
+        this.requestFrame();
+      },
+      placeholder: (target, box, label) => {
+        const p = placeholder(box.x, box.y, box.width, box.height, label, {
+          textResolution: this.textRes,
+        });
+        target.addChild(p.node);
+        return p.texts;
+      },
+      textureFor: (source) => this.sourceTextures.get(source),
+    };
+  }
+
+  /** Calls `render` again for custom elements that asked for it (plugin-api.md §6). */
+  private flushRerender(): void {
+    if (this.rerender.size === 0) return;
+    const ids = [...this.rerender];
+    this.rerender.clear();
+    for (const id of ids) {
+      const entry = this.entries.get(id);
+      if (entry) this.upsert(entry.el);
+    }
+  }
+
+  /** Ends a custom element's current `render`: aborts its async work (`signal`). */
+  private dropRuntime(id: ElementId): void {
+    const runtime = this.customRuntime.get(id);
+    if (!runtime) return;
+    runtime.abort.abort();
+    this.customRuntime.delete(id);
+    this.rerender.delete(id);
+  }
+
+  private origin(): string {
+    return this.options.origin ?? globalThis.location?.origin ?? '';
+  }
+
+  private assetState(assetId: string): AssetState {
+    const texture = this.imageTexture(assetId);
+    if (texture === undefined) return { status: 'loading' };
+    if (texture === null) return { status: 'missing' };
+    return { status: 'ready', bitmap: texture.source.resource as BitmapSource };
+  }
+
+  /** `RenderContext.assetUrl`: the checked URL, cached per asset (plugin-api.md §6). */
+  private assetUrl(assetId: string): Promise<string | null> {
+    let url = this.assetUrls.get(assetId);
+    if (!url) {
+      const resolve = this.options.resolveAsset;
+      url = resolve
+        ? resolve(assetId)
+            .then((raw) => checkAssetUrl(raw, assetId, this.origin()))
+            .catch(() => null)
+        : Promise.resolve(null);
+      this.assetUrls.set(assetId, url);
+    }
+    return url;
   }
 
   private upsert(el: Element): void {
     const prev = this.entries.get(el.id);
+    this.dropRuntime(el.id);
     const built = drawElement(el, this.drawContext());
     if (!built) {
       prev?.node.destroy({ children: true });
@@ -413,14 +540,25 @@ export class PixiRenderer implements Renderer {
     }
     this.pendingAssets.add(assetId);
     void resolve(assetId)
-      .then(async (url) => (url ? ((await Assets.load(url)) as Texture) : null))
+      .then(async (raw) => {
+        // Only a same-origin content URL for this asset is loaded (plugin-api.md §1.6).
+        const url = checkAssetUrl(raw, assetId, this.origin());
+        return url ? ((await Assets.load(url)) as Texture) : null;
+      })
       .catch(() => null)
       .then((texture) => {
         this.pendingAssets.delete(assetId);
         if (this.destroyed) return;
         this.textures.set(assetId, texture);
-        for (const e of this.entries.values())
-          if (e.el.type === 'image' && e.el.assetId === assetId) this.upsert(e.el);
+        if (texture) this.sourceTextures.set(texture.source.resource as object, texture);
+        for (const e of [...this.entries.values()]) {
+          const usesAsset =
+            (e.el.type === 'image' && e.el.assetId === assetId) ||
+            (e.el.type === 'custom' && this.customRuntime.get(e.el.id)?.assets.has(assetId));
+          if (usesAsset) this.upsert(e.el);
+        }
+        // The load finished outside any frame: ask the controller for one.
+        this.requestFrame();
       });
     return undefined;
   }
@@ -430,6 +568,8 @@ export class PixiRenderer implements Renderer {
     if (next !== this.textRes) {
       this.textRes = next;
       this.sceneDirty = true;
+      for (const [id, runtime] of this.customRuntime)
+        if (runtime.zoomDependent) this.rerender.add(id);
     }
   }
 

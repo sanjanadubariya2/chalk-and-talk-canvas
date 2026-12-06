@@ -25,7 +25,10 @@ import type {
   StrokeStyle,
   TextElement,
 } from '../model/types';
+import type { CustomStatus } from '../plugins/custom-elements';
 import { dashPattern, dashPolyline } from './dash';
+import { createPixiRenderContext, type RenderHooks } from './plugins/pixi-render-context';
+import type { CustomElementDefinition } from './plugins/plugin-api';
 import { measureLabel } from './line-label';
 import { strokeOutline } from './stroke-outline';
 import { FONT_STACKS, type TextLayout } from './text-layout';
@@ -44,6 +47,16 @@ export interface DrawContext {
   textResolution: number;
   /** Image textures resolved so far, by asset id. `null` = not available. */
   imageTexture(assetId: string): Texture | null | undefined;
+  /** Plugin rendering (plugin-api.md §6). Absent: every custom element is a placeholder. */
+  custom?: CustomDraw;
+}
+
+export interface CustomDraw {
+  status(el: CustomElement): CustomStatus;
+  definition(customType: string): CustomElementDefinition | undefined;
+  hooks(el: CustomElement): RenderHooks;
+  /** A plugin's `render` threw; the element is drawn as a placeholder instead. */
+  onError?(el: CustomElement, error: unknown): void;
 }
 
 /** Display objects for one element. `texts` are re-rasterised when zoom changes. */
@@ -228,13 +241,13 @@ function drawText(el: TextElement, ctx: DrawContext): { node: Container; texts: 
 }
 
 /** Labelled placeholder (schema §1.5 for unknown custom types; images without an asset URL). */
-function placeholder(
+export function placeholder(
   x: number,
   y: number,
   w: number,
   h: number,
   label: string,
-  ctx: DrawContext,
+  ctx: Pick<DrawContext, 'textResolution'>,
 ): { node: Container; texts: Text[] } {
   const c = new Container();
   const g = new Graphics();
@@ -286,9 +299,35 @@ function drawImage(el: ImageElement, ctx: DrawContext): { node: Container; texts
   return { node: s, texts: [] };
 }
 
+const PLACEHOLDER_LABEL: Record<Exclude<CustomStatus['kind'], 'ready'>, string> = {
+  unknown: 'is not available',
+  newer: 'needs a newer version of the app',
+  invalid: "can't be shown",
+};
+
+/**
+ * A custom element: drawn by its plugin through `RenderContext` in the element's local frame
+ * (plugin-api.md §6), or a labelled placeholder when the type is unknown, newer or invalid
+ * (§4), or when `render` throws.
+ */
 function drawCustom(el: CustomElement, ctx: DrawContext): { node: Container; texts: Text[] } {
-  // Plugin rendering (`RenderContext`) is A2-T3. Until then every custom element is a labelled box.
-  return placeholder(el.x, el.y, el.width, el.height, `${el.customType} (not available yet)`, ctx);
+  const status = ctx.custom?.status(el) ?? { kind: 'unknown' as const };
+  const fallback = (label: string) =>
+    placeholder(el.x, el.y, el.width, el.height, `${el.customType} ${label}`, ctx);
+  if (status.kind !== 'ready') return fallback(PLACEHOLDER_LABEL[status.kind]);
+  const def = ctx.custom?.definition(el.customType);
+  if (!def || !ctx.custom) return fallback(PLACEHOLDER_LABEL.unknown);
+  const node = new Container();
+  node.position.set(el.x, el.y);
+  try {
+    const { ctx: rc, texts } = createPixiRenderContext(node, ctx.custom.hooks(el));
+    def.render(status.element, rc);
+    return { node, texts };
+  } catch (err) {
+    node.destroy({ children: true });
+    ctx.custom.onError?.(el, err);
+    return fallback('could not be drawn');
+  }
 }
 
 /**

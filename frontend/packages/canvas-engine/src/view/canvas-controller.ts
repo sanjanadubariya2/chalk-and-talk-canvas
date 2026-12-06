@@ -156,7 +156,12 @@ export class CanvasController {
     renderer.setViewport(this.viewport);
     this.syncSelection();
 
+    renderer.setFrameRequester?.(() => this.schedule());
     this.cleanups.push(
+      engine.onPluginsChange(() => {
+        renderer.refreshCustom?.();
+        this.schedule();
+      }),
       engine.store.subscribe((doc, changes) => {
         renderer.applyChanges(doc, changes);
         if (changes.elements.size > 0) this.syncSelection();
