@@ -213,4 +213,29 @@ describe('DropdownMenu', () => {
     await userEvent.keyboard('{Enter}');
     expect(onRename).toHaveBeenCalledTimes(1);
   });
+
+  it('is non-modal: the page is not aria-hidden while open, and Escape returns focus', async () => {
+    render(
+      <div>
+        <button type="button">Elsewhere</button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button>Board actions</Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem>Rename</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>,
+    );
+    const trigger = screen.getByRole('button', { name: 'Board actions' });
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    await screen.findByRole('menu');
+    expect(document.querySelector('[aria-hidden="true"] button')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Elsewhere' })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
 });

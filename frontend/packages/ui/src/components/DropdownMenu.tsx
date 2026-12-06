@@ -2,7 +2,15 @@ import { DropdownMenu as R } from 'radix-ui';
 import type { ComponentProps } from 'react';
 import { cn } from '../cn';
 
-export const DropdownMenu = R.Root;
+/**
+ * Non-modal by default. A modal Radix menu sets aria-hidden on the rest of the page while its
+ * focusable controls stay in the DOM, which axe reports as aria-hidden-focus (WCAG 4.1.2). A
+ * non-modal menu still closes on Escape, on a click or tap outside and when focus leaves it, and
+ * returns focus to its trigger. Pass `modal` to opt back in.
+ */
+export function DropdownMenu({ modal = false, ...rest }: ComponentProps<typeof R.Root>) {
+  return <R.Root modal={modal} {...rest} />;
+}
 export const DropdownMenuTrigger = R.Trigger;
 export const DropdownMenuGroup = R.Group;
 export const DropdownMenuRadioGroup = R.RadioGroup;
