@@ -57,6 +57,7 @@ public class BoardService {
   private final RevisionStore revisions;
   private final BoardRevisionProperties revisionProperties;
   private final AssetCopier assetCopier;
+  private final ShareLinkStore shareLinks;
   private final ApplicationEventPublisher events;
   private final Clock clock;
 
@@ -68,6 +69,7 @@ public class BoardService {
       RevisionStore revisions,
       BoardRevisionProperties revisionProperties,
       AssetCopier assetCopier,
+      ShareLinkStore shareLinks,
       ApplicationEventPublisher events,
       Clock clock) {
     this.boards = boards;
@@ -77,6 +79,7 @@ public class BoardService {
     this.revisions = revisions;
     this.revisionProperties = revisionProperties;
     this.assetCopier = assetCopier;
+    this.shareLinks = shareLinks;
     this.events = events;
     this.clock = clock;
   }
@@ -129,6 +132,8 @@ public class BoardService {
     Instant now = now();
     board.softDelete(now);
     boards.flush();
+    // Database design 3.2.1: a deleted board's links are revoked in the same transaction.
+    shareLinks.revokeAll(boardId, now);
     events.publishEvent(new BoardDeleted(board.getId(), board.getOwnerId(), now));
   }
 

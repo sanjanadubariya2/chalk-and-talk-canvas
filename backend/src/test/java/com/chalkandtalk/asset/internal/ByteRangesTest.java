@@ -1,10 +1,10 @@
-package com.chalkandtalk.asset.web;
+package com.chalkandtalk.asset.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.chalkandtalk.asset.web.ByteRanges.Full;
-import com.chalkandtalk.asset.web.ByteRanges.Partial;
-import com.chalkandtalk.asset.web.ByteRanges.Unsatisfiable;
+import com.chalkandtalk.asset.internal.ByteRanges.Full;
+import com.chalkandtalk.asset.internal.ByteRanges.Partial;
+import com.chalkandtalk.asset.internal.ByteRanges.Unsatisfiable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
