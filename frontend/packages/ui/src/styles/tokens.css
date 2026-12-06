@@ -1,8 +1,8 @@
 /*
  * @cat/ui design tokens (A1-T2). Product decisions approved 2026-11-22:
  *   - Premium modern SaaS: clean, professional, minimal, canvas-first.
- *   - Two application themes, light and dark: <html data-theme="light|dark">.
- *     With no data-theme attribute, the app follows prefers-color-scheme.
+ *   - App appearance Light, Dark or Auto (ADR-017). ThemeProvider sets <html data-theme="light|dark">;
+ *     Auto resolves from prefers-color-scheme. Before it runs (no data-theme), the system setting applies.
  *   - Canvas surfaces are independent of the app theme:
  *     <div data-canvas-surface="paper|graphite|chalkboard">. The values mirror CANVAS_SURFACES in surfaces.ts.
  *   - System UI fonts until A1-T2 bundles the ADR-015 typefaces.

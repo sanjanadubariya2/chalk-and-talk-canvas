@@ -3,6 +3,17 @@
  * Styles: '@cat/ui/tailwind.css' (preset, tokens, themes).
  */
 export { cn } from './cn';
+export { contrastRatio, relativeLuminance } from './contrast';
+
+export { ThemeProvider, type ThemeProviderProps } from './theme/ThemeProvider';
+export { useTheme, type ThemeContextValue } from './theme/ThemeContext';
+export {
+  THEME_PREFERENCES,
+  type DensityPreference,
+  type ResolvedDensity,
+  type ResolvedTheme,
+  type ThemePreference,
+} from './theme/preferences';
 
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './components/Button';
 export { IconButton, type IconButtonProps } from './components/IconButton';
