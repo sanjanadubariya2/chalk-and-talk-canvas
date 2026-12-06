@@ -104,6 +104,8 @@ Plugins mutate the document only through `EngineCommands`, such as `insertElemen
 
 **Sidebar tabs (ADR-023):** a `board.sidebar.right` contribution also carries `tab: { id: 'properties' | 'toolbox' | 'library' | 'copilot'; label; icon }`. The tab set and order are fixed by the prototype, so a contribution fills an existing tab and cannot add or move one. The `copilot` tab is filled by `@cat/ai-assistant`. Feature flags include `sharing`, `speech` (off by default, ADR-024), `ai` (from capabilities) and `teachingTools`.
 
+**Types (2026-12-06):** these are exported from `@cat/contracts` (`frontend/packages/contracts/src/shell/extension-points.ts`): `SHELL_SLOTS`, `SIDEBAR_TABS`, `FEATURE_FLAGS`, `SlotContribution<C>`, `RouteContribution<C>`, `FeatureFlag` and type guards. They are framework-neutral: the shell narrows `C` to its React component type. The shell must not redefine them.
+
 ### 3.3 AI to canvas proposals (Agent 6 proposes, Architect approves)
 
 The AI never mutates a board directly. The backend returns a `CanvasProposal`, which contains a list of element inserts and updates expressed in canvas schema types. `@cat/ai-assistant` previews it as a ghost layer through an engine overlay. Engine commands apply it only when the user explicitly accepts.
