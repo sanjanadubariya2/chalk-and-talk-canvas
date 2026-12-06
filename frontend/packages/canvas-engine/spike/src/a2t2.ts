@@ -414,7 +414,8 @@ export async function runA2T2(params: URLSearchParams, out: HTMLElement, stage: 
  * Off by default: the criterion runs do not pay for it.
  */
 function startInkDiagnostics(engine: EngineCore, renderer: PixiRenderer) {
-  const t0 = performance.now();
+  // The mark anchors the relative times below in a Chrome trace (spike/scripts/trace-ink.mjs).
+  const t0 = performance.mark('a2t2:diag-start').startTime;
   const rel = (t: number) => round(t - t0);
   const longTasks: { start: number; ms: number; name: string }[] = [];
   const loafs: {
