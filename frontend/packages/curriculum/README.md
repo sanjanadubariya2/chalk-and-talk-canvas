@@ -57,6 +57,12 @@ corepack pnpm exec vitest run packages/curriculum  # this package only
 
 Tests live in `src/__tests__/` (the workspace collects `packages/*/src/**/*.test.ts`). Each test file opts into the Node environment with `// @vitest-environment node`, because the PDF tests run pdf.js's legacy build in Node with `@napi-rs/canvas`. All dependencies are pinned exactly: `pdfjs-dist` 6.5.438, `zod` 4.6.7 (the same as `@cat/contracts`), and the dev dependencies `@napi-rs/canvas` 1.2.1 and `pdf-lib` 1.17.1. The package imports `Vec2` from `@cat/contracts`.
 
+## Image import (A5-T2)
+
+- **`importFile`** reads an image's dimensions from its header (`readImageDimensions`: PNG, JPEG, GIF, WebP) and refuses anything over **50 megapixels** before uploading (`IMAGE_TOO_LARGE`). This is the server's rule (API §5); the server's answer stays authoritative.
+- **`buildImageInsert({ asset, doc, pageId, newId, viewport? | origin? })`** turns an uploaded image asset into one core `image` element (schema §4.5) with `crop: null`. The element is scaled down, never up, to fit 80% of the visible board area and centred in it. It is returned as `InsertOperation[]`, keyed above the page's top element, validated, and checked against `LIMITS` and the 50 MP rule (`DocumentImportError`). The element holds only the asset id, and the canvas loads it through `resolveAsset` and the engine's URL check.
+- **Applying the batch is the shell's job** (A1-T4): use `engine.commands.insertElements(ops.map((o) => o.element))` (one undo step), or `applyOperations` once the engine exports it.
+
 ## Not in this package yet
 
 - **React UI** for the library, book details, reader and import. It needs `@cat/ui` (A1-T2) and shell routes and slots (A1-T5). Building local primitives would duplicate `@cat/ui`.
