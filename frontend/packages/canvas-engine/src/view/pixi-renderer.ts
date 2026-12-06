@@ -1,0 +1,497 @@
+import { Application, Assets, Container, Graphics, type Texture } from 'pixi.js';
+import {
+  boxCenter,
+  boxContainsBox,
+  expandBox,
+  rotateAbout,
+  type Box,
+  type Vec2,
+} from '../math/geometry';
+import type { CanvasDocument, Element, ElementId, PageId } from '../model/types';
+import { pageElementsInOrder } from '../ordering/fractional-order';
+import { handlePositions, RESIZE_HANDLES, type SelectionFrame } from '../selection/transform';
+import type { ChangeSet } from '../store/patches';
+import type { ToolPreview } from '../tools/tool';
+import { SELECT_UI } from '../tools/select-tool';
+import {
+  IDENTITY_VIEWPORT,
+  visibleWorldBox,
+  worldToScreen,
+  type Viewport,
+} from '../viewport/viewport';
+import { patternColor, patternGeometry } from './background';
+import { drawElement, hexToNumber, type DrawContext, type ElementNode } from './pixi-draw';
+import type { FrameResult, RenderSize, Renderer, RendererOptions } from './renderer';
+import { strokeOutline } from './stroke-outline';
+import { clampTextResolution, nextTextResolution } from './text-resolution';
+
+interface Entry extends ElementNode {
+  el: Element;
+  textRes: number;
+  /** Resolution of the opacity cache texture, or null when the element is drawn directly. */
+  cacheRes: number | null;
+}
+
+const SELECTION_COLOR = 0x2563eb;
+/**
+ * No per-element visibility culling: committed elements of the page stay in the scene and
+ * the GPU draws them all. Measured on D1 (renderer-spike §6): any `visible` change, add or remove
+ * makes PixiJS v8 rebuild the render group's instruction set, about 4 µs per element (20 ms at
+ * 5,000), while drawing all 5,000 strokes costs 0.05 ms CPU per frame. Culling every frame cost
+ * 6.9 ms per frame on average. The 5 MiB document limit bounds the element count per page.
+ *
+ * The "in view" box below only decides which text is re-rasterised for the zoom. It is half a
+ * view larger on each side and is recomputed only when the view leaves it or zooms in past
+ * {@link RECULL_ZOOM_IN}.
+ */
+const IN_VIEW_MARGIN = 0.5;
+/**
+ * Committed elements live in render-group chunks of this many consecutive elements in paint
+ * order. Adding, replacing or removing an element rebuilds only its chunk's instruction set:
+ * 1.6 ms for a 256-element chunk on D1, against 20 ms for one 5,000-element group.
+ */
+const CHUNK_SIZE = 256;
+const RECULL_ZOOM_IN = 2;
+
+/**
+ * PixiJS v8 renderer (ADR-004, Provisional). Two WebGL canvases stacked in the host:
+ *  - scene: page background plus committed elements in a render-group camera container
+ *    (the plain container failed at 10k strokes in A2-T1), drawn only when dirty;
+ *  - overlay: live ink, tool previews and selection chrome, drawn on its own so inking does not
+ *    redraw the committed strokes (ADR-004 condition 1).
+ */
+export class PixiRenderer implements Renderer {
+  private readonly scene = new Application();
+  private readonly overlay = new Application();
+  private readonly world = new Container({ isRenderGroup: true });
+  private readonly background = new Graphics();
+  private readonly elements = new Container();
+  private readonly chunks: Container[] = [];
+  private readonly overlayWorld = new Container({ isRenderGroup: true });
+  private readonly overlayScreen = new Graphics();
+  private readonly liveInk = new Graphics();
+  private previewNode: Container | null = null;
+
+  private readonly entries = new Map<ElementId, Entry>();
+  private readonly textures = new Map<string, Texture | null>();
+  private readonly pendingAssets = new Set<string>();
+  private doc: CanvasDocument | null = null;
+  private pageId: PageId | null = null;
+  private viewport: Viewport = IDENTITY_VIEWPORT;
+  private size: RenderSize = { width: 1, height: 1, resolution: 1, dpr: 1 };
+  private textRes = 1;
+  private inViewBox: Box | null = null;
+  private inViewZoom = 1;
+  private inViewIds = new Set<ElementId>();
+  private appliedTextRes = 0;
+  private backgroundKey: { zoom: number; cull: Box; bg: unknown } | null = null;
+  private preview: ToolPreview | null = null;
+  private selection: SelectionFrame | null = null;
+  private sceneDirty = true;
+  private orderDirty = true;
+  private overlayDirty = true;
+  private mounted = false;
+  private destroyed = false;
+
+  constructor(private readonly options: RendererOptions) {
+    this.world.addChild(this.background, this.elements);
+    this.overlayWorld.addChild(this.liveInk);
+  }
+
+  async mount(host: HTMLElement, size: RenderSize): Promise<void> {
+    this.size = size;
+    const common = {
+      width: size.width,
+      height: size.height,
+      resolution: size.resolution,
+      autoDensity: true,
+      antialias: true,
+      preference: 'webgl' as const,
+      autoStart: false,
+      sharedTicker: false,
+    };
+    await this.scene.init({ ...common, background: 0xffffff });
+    await this.overlay.init({ ...common, backgroundAlpha: 0 });
+    if (this.destroyed) {
+      this.scene.destroy(true);
+      this.overlay.destroy(true);
+      return;
+    }
+    for (const [canvas, z] of [
+      [this.scene.canvas, 0],
+      [this.overlay.canvas, 1],
+    ] as const) {
+      canvas.style.position = 'absolute';
+      canvas.style.inset = '0';
+      canvas.style.zIndex = String(z);
+      canvas.style.pointerEvents = 'none';
+      canvas.setAttribute('aria-hidden', 'true');
+      host.appendChild(canvas);
+    }
+    this.scene.stage.addChild(this.world);
+    this.overlay.stage.addChild(this.overlayWorld, this.overlayScreen);
+    this.mounted = true;
+    this.textRes = nextTextResolution(this.viewport.zoom, size.resolution, null);
+    this.markAll();
+  }
+
+  resize(size: RenderSize): void {
+    this.size = size;
+    if (!this.mounted) return;
+    this.scene.renderer.resize(size.width, size.height, size.resolution);
+    this.overlay.renderer.resize(size.width, size.height, size.resolution);
+    this.updateTextResolution();
+    this.markAll();
+  }
+
+  setDocument(doc: CanvasDocument, pageId: PageId): void {
+    for (const e of this.entries.values()) e.node.destroy({ children: true });
+    this.entries.clear();
+    for (const chunk of this.chunks.splice(0)) chunk.destroy();
+    this.doc = doc;
+    this.pageId = pageId;
+    for (const el of Object.values(doc.elements)) if (el.pageId === pageId) this.upsert(el);
+    this.orderDirty = true;
+    this.invalidateInView();
+    this.markAll();
+  }
+
+  applyChanges(doc: CanvasDocument, changes: ChangeSet): void {
+    this.doc = doc;
+    if (this.pageId && !doc.pages[this.pageId]) return;
+    for (const id of changes.elements) {
+      const next = doc.elements[id];
+      const prev = this.entries.get(id);
+      if (!next || next.pageId !== this.pageId) {
+        if (prev) {
+          prev.node.destroy({ children: true });
+          this.entries.delete(id);
+          this.orderDirty = true;
+        }
+        continue;
+      }
+      if (prev?.el === next) continue;
+      if (!prev || prev.el.index !== next.index) this.orderDirty = true;
+      this.upsert(next);
+    }
+    this.invalidateInView();
+    this.sceneDirty = true;
+  }
+
+  setViewport(vp: Viewport): void {
+    this.viewport = vp;
+    this.updateTextResolution();
+    this.markAll();
+  }
+
+  setPreview(preview: ToolPreview | null): void {
+    this.preview = preview;
+    this.overlayDirty = true;
+  }
+
+  setSelection(frame: SelectionFrame | null): void {
+    this.selection = frame;
+    this.overlayDirty = true;
+  }
+
+  renderFrame(): FrameResult {
+    const result = { scene: false, overlay: false };
+    if (!this.mounted || this.destroyed) return result;
+    if (this.sceneDirty) {
+      this.drawScene();
+      this.scene.renderer.render(this.scene.stage);
+      this.sceneDirty = false;
+      result.scene = true;
+    }
+    if (this.overlayDirty) {
+      this.drawOverlay();
+      this.overlay.renderer.render(this.overlay.stage);
+      this.overlayDirty = false;
+      result.overlay = true;
+    }
+    return result;
+  }
+
+  destroy(): void {
+    this.destroyed = true;
+    for (const e of this.entries.values()) e.node.destroy({ children: true });
+    this.entries.clear();
+    if (this.mounted) {
+      this.scene.destroy(true, { children: true });
+      this.overlay.destroy(true, { children: true });
+    }
+    this.mounted = false;
+  }
+
+  /** Test and benchmark hook: number of elements in the current in-view box. */
+  inViewCount(): number {
+    return this.inViewIds.size;
+  }
+
+  /* ----------------------------------------------------------------- internals */
+
+  private invalidateInView(): void {
+    this.inViewBox = null;
+  }
+
+  private markAll(): void {
+    this.sceneDirty = true;
+    this.overlayDirty = true;
+  }
+
+  private drawContext(): DrawContext {
+    return {
+      geometry: this.options.geometry,
+      layoutText: (el) => this.options.layoutText(el),
+      textResolution: this.textRes,
+      imageTexture: (assetId) => this.imageTexture(assetId),
+    };
+  }
+
+  private upsert(el: Element): void {
+    const prev = this.entries.get(el.id);
+    const built = drawElement(el, this.drawContext());
+    if (!built) {
+      prev?.node.destroy({ children: true });
+      this.entries.delete(el.id);
+      return;
+    }
+    const entry: Entry = { ...built, el, textRes: this.textRes, cacheRes: null };
+    this.entries.set(el.id, entry);
+    const parent = prev?.node.parent;
+    if (prev && parent) {
+      // Replace in place: same chunk, same paint position, only that chunk is rebuilt.
+      parent.addChildAt(built.node, parent.getChildIndex(prev.node));
+    } else {
+      this.chunkAt(Math.max(0, this.chunks.length - 1)).addChild(built.node);
+      this.orderDirty = true;
+    }
+    prev?.node.destroy({ children: true });
+    this.applyOpacityCache(entry);
+    this.sceneDirty = true;
+  }
+
+  /**
+   * Element opacity applies to the element as a whole (schema `opacity`). Drawn directly, PixiJS
+   * applies alpha per triangle, so overlapping geometry (a highlighter's end cap, a shape's border
+   * over its fill, a stroke crossing itself) blends twice and shows darker patches. Translucent
+   * elements are therefore rendered once into a texture at the zoom-aware resolution and the
+   * texture is drawn with the element's alpha. Re-cached when the zoom bucket changes, like text.
+   */
+  private applyOpacityCache(entry: Entry): void {
+    if (entry.el.opacity >= 1) return;
+    const bounds = entry.node.getLocalBounds();
+    if (bounds.width <= 0 || bounds.height <= 0) return;
+    const res = clampTextResolution(this.textRes, bounds);
+    if (entry.cacheRes === res) return;
+    if (entry.cacheRes !== null) entry.node.cacheAsTexture(false);
+    entry.node.cacheAsTexture({ resolution: res, antialias: true });
+    entry.cacheRes = res;
+  }
+
+  private chunkAt(k: number): Container {
+    let chunk = this.chunks[k];
+    if (!chunk) {
+      chunk = new Container({ isRenderGroup: true });
+      this.chunks[k] = chunk;
+      this.elements.addChild(chunk);
+    }
+    return chunk;
+  }
+
+  private imageTexture(assetId: string): Texture | null | undefined {
+    if (this.textures.has(assetId)) return this.textures.get(assetId);
+    if (this.pendingAssets.has(assetId)) return undefined;
+    const resolve = this.options.resolveAsset;
+    if (!resolve) {
+      this.textures.set(assetId, null);
+      return null;
+    }
+    this.pendingAssets.add(assetId);
+    void resolve(assetId)
+      .then(async (url) => (url ? ((await Assets.load(url)) as Texture) : null))
+      .catch(() => null)
+      .then((texture) => {
+        this.pendingAssets.delete(assetId);
+        if (this.destroyed) return;
+        this.textures.set(assetId, texture);
+        for (const e of this.entries.values())
+          if (e.el.type === 'image' && e.el.assetId === assetId) this.upsert(e.el);
+      });
+    return undefined;
+  }
+
+  private updateTextResolution(): void {
+    const next = nextTextResolution(this.viewport.zoom, this.size.resolution, this.textRes);
+    if (next !== this.textRes) {
+      this.textRes = next;
+      this.sceneDirty = true;
+    }
+  }
+
+  /** Places every element in its chunk at its paint position; moves only what is out of place. */
+  private ensureOrder(): void {
+    if (!this.orderDirty || !this.doc || !this.pageId) return;
+    let i = 0;
+    for (const el of pageElementsInOrder(this.doc.elements, this.pageId)) {
+      const entry = this.entries.get(el.id);
+      if (!entry) continue;
+      const chunk = this.chunkAt(Math.floor(i / CHUNK_SIZE));
+      const slot = i % CHUNK_SIZE;
+      if (entry.node.parent !== chunk) {
+        chunk.addChildAt(entry.node, Math.min(slot, chunk.children.length));
+      } else if (chunk.children[slot] !== entry.node) {
+        chunk.setChildIndex(entry.node, slot);
+      }
+      i++;
+    }
+    for (const empty of this.chunks.splice(Math.max(1, Math.ceil(i / CHUNK_SIZE)))) {
+      empty.destroy();
+    }
+    this.orderDirty = false;
+  }
+
+  private drawScene(): void {
+    const vp = this.viewport;
+    this.world.scale.set(vp.zoom);
+    this.world.position.set(-vp.x * vp.zoom, -vp.y * vp.zoom);
+    this.ensureOrder();
+
+    const visible = visibleWorldBox(vp, this.size);
+    const recull =
+      !this.inViewBox ||
+      !boxContainsBox(this.inViewBox, visible) ||
+      vp.zoom > this.inViewZoom * RECULL_ZOOM_IN;
+    if (recull) {
+      this.inViewBox = expandBox(visible, Math.max(visible.width, visible.height) * IN_VIEW_MARGIN);
+      this.inViewZoom = vp.zoom;
+      this.inViewIds = new Set(
+        this.pageId ? this.options.queryVisible(this.pageId, this.inViewBox) : [],
+      );
+    }
+    const cull = this.inViewBox ?? visible;
+    this.drawBackground(cull, vp.zoom);
+
+    // Zoom-aware text (ADR-004 condition 2), only for what is in view.
+    if (recull || this.appliedTextRes !== this.textRes) {
+      for (const id of this.inViewIds) {
+        const entry = this.entries.get(id);
+        if (!entry) continue;
+        if (entry.texts.length > 0 && entry.textRes !== this.textRes) {
+          for (const t of entry.texts) {
+            t.resolution = clampTextResolution(this.textRes, { width: t.width, height: t.height });
+          }
+          entry.textRes = this.textRes;
+        }
+        this.applyOpacityCache(entry);
+      }
+      this.appliedTextRes = this.textRes;
+    }
+  }
+
+  /** Background pattern over the cull box; redrawn on zoom (screen-constant weight) or recull. */
+  private drawBackground(cull: Box, zoom: number): void {
+    const page = this.doc && this.pageId ? this.doc.pages[this.pageId] : undefined;
+    const key = this.backgroundKey;
+    if (key && key.zoom === zoom && key.cull === cull && key.bg === page?.background) return;
+    this.backgroundKey = { zoom, cull, bg: page?.background };
+    this.background.clear();
+    if (!page) return;
+    this.scene.renderer.background.color = hexToNumber(page.background.color);
+    const geo = patternGeometry(page.background, cull, zoom);
+    const { color, alpha } = patternColor(page.background);
+    const c = hexToNumber(color);
+    for (const [x1, y1, x2, y2] of geo.lines) this.background.moveTo(x1, y1).lineTo(x2, y2);
+    if (geo.lines.length > 0) this.background.stroke({ width: geo.weight, color: c, alpha });
+    for (const d of geo.dots) this.background.circle(d.x, d.y, geo.weight);
+    if (geo.dots.length > 0) this.background.fill({ color: c, alpha });
+  }
+
+  private drawOverlay(): void {
+    const vp = this.viewport;
+    this.overlayWorld.scale.set(vp.zoom);
+    this.overlayWorld.position.set(-vp.x * vp.zoom, -vp.y * vp.zoom);
+    this.liveInk.clear();
+    this.overlayScreen.clear();
+    if (this.previewNode) {
+      this.previewNode.destroy({ children: true });
+      this.previewNode = null;
+    }
+
+    const p = this.preview;
+    if (p?.kind === 'stroke') {
+      const outline = strokeOutline(p.element);
+      if (outline.length >= 6) {
+        this.liveInk.poly(outline, true).fill({ color: hexToNumber(p.element.color) });
+        this.liveInk.alpha = p.element.opacity;
+      }
+    } else if (p?.kind === 'shape') {
+      const built = drawElement(p.element, {
+        ...this.drawContext(),
+        imageTexture: () => null,
+      });
+      if (built) {
+        this.previewNode = built.node;
+        this.overlayWorld.addChild(built.node);
+      }
+    } else if (p?.kind === 'marquee') {
+      this.screenBox(p.box, { fill: 0.08, stroke: 1 });
+    } else if (p?.kind === 'eraser') {
+      const pts = p.path.map((q) => worldToScreen(vp, q));
+      const r = p.radius * vp.zoom;
+      const [first, ...rest] = pts;
+      if (first) {
+        this.overlayScreen.moveTo(first.x, first.y);
+        for (const q of rest) this.overlayScreen.lineTo(q.x, q.y);
+        this.overlayScreen.stroke({
+          width: r * 2,
+          color: 0x9ca3af,
+          alpha: 0.35,
+          cap: 'round',
+          join: 'round',
+        });
+        const last = pts[pts.length - 1] ?? first;
+        this.overlayScreen.circle(last.x, last.y, r).stroke({ width: 1.5, color: 0x374151 });
+      }
+    }
+
+    if (this.selection) this.drawSelection(this.selection);
+  }
+
+  private screenBox(box: Box, style: { fill: number; stroke: number }): void {
+    const a = worldToScreen(this.viewport, { x: box.x, y: box.y });
+    const b = worldToScreen(this.viewport, { x: box.x + box.width, y: box.y + box.height });
+    this.overlayScreen
+      .rect(a.x, a.y, b.x - a.x, b.y - a.y)
+      .fill({ color: SELECTION_COLOR, alpha: style.fill })
+      .stroke({ width: style.stroke, color: SELECTION_COLOR });
+  }
+
+  private drawSelection(frame: SelectionFrame): void {
+    const vp = this.viewport;
+    const c = boxCenter(frame.box);
+    const corners: Vec2[] = [
+      { x: frame.box.x, y: frame.box.y },
+      { x: frame.box.x + frame.box.width, y: frame.box.y },
+      { x: frame.box.x + frame.box.width, y: frame.box.y + frame.box.height },
+      { x: frame.box.x, y: frame.box.y + frame.box.height },
+    ].map((q) => worldToScreen(vp, rotateAbout(q, c, frame.rotation)));
+    const flat = corners.flatMap((q) => [q.x, q.y]);
+    this.overlayScreen.poly(flat, true).stroke({ width: 1.5, color: SELECTION_COLOR });
+
+    const handles = handlePositions(frame, SELECT_UI.rotateHandleOffsetPx / vp.zoom);
+    const r = SELECT_UI.handleRadiusPx * 0.75;
+    for (const h of RESIZE_HANDLES) {
+      const q = worldToScreen(vp, handles[h]);
+      this.overlayScreen
+        .rect(q.x - r, q.y - r, r * 2, r * 2)
+        .fill({ color: 0xffffff })
+        .stroke({ width: 1.5, color: SELECTION_COLOR });
+    }
+    const rot = worldToScreen(vp, handles.rotate);
+    this.overlayScreen
+      .circle(rot.x, rot.y, r)
+      .fill({ color: 0xffffff })
+      .stroke({ width: 1.5, color: SELECTION_COLOR });
+  }
+}
