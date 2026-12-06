@@ -1,5 +1,6 @@
 package com.chalkandtalk.asset.internal.storage;
 
+import java.io.File;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -10,6 +11,8 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * {@link ObjectStorage} on the local filesystem, for development and tests (ADR-007). Each key maps
@@ -52,6 +55,22 @@ public final class FilesystemObjectStorage implements ObjectStorage {
       throw e;
     }
     return new LimitedInputStream(Channels.newInputStream(channel), length);
+  }
+
+  /** Walks the whole tree on every call: fine for development, not meant for large stores. */
+  @Override
+  public List<String> list(String prefix, String startAfter, int limit) throws IOException {
+    try (Stream<Path> files = Files.walk(root)) {
+      return files
+          .filter(Files::isRegularFile)
+          .map(file -> root.relativize(file).toString().replace(File.separatorChar, '/'))
+          .filter(key -> KEY_PATTERN.matcher(key).matches()) // skips in-progress temp files
+          .filter(key -> key.startsWith(prefix))
+          .filter(key -> startAfter == null || key.compareTo(startAfter) > 0)
+          .sorted()
+          .limit(limit)
+          .toList();
+    }
   }
 
   @Override

@@ -4,6 +4,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -95,6 +98,28 @@ class AssetStore {
         .param("key", storageKey)
         .query(Long.class)
         .single();
+  }
+
+  /** How many rows reference a storage key, and how many of them are not {@code DELETED}. */
+  record KeyReferences(long total, long live) {}
+
+  /** Reference counts for each of {@code keys} that at least one row references. */
+  Map<String, KeyReferences> references(Collection<String> keys) {
+    if (keys.isEmpty()) {
+      return Map.of();
+    }
+    Map<String, KeyReferences> result = new HashMap<>();
+    jdbc.sql(
+            "SELECT storage_key, count(*) AS total,"
+                + " count(*) FILTER (WHERE status <> 'DELETED') AS live"
+                + " FROM asset WHERE storage_key IN (:keys) GROUP BY storage_key")
+        .param("keys", keys)
+        .query(rs -> {
+          result.put(
+              rs.getString("storage_key"),
+              new KeyReferences(rs.getLong("total"), rs.getLong("live")));
+        });
+    return result;
   }
 
   private static AssetView map(ResultSet rs, int row) throws SQLException {
