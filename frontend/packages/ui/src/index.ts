@@ -13,6 +13,26 @@ export {
   type CanvasSurfaceId,
   type SurfaceTone,
 } from './surfaces';
+export {
+  DEFAULT_INK_MIN_CONTRAST,
+  INK_SLOTS,
+  INK_TEXT_CONTRAST,
+  VISIBILITY_MIN_CONTRAST,
+  defaultInkFor,
+  getInkSlot,
+  identifyInk,
+  mapInkToSurface,
+  normaliseHex,
+  resolveInk,
+  suggest,
+  surfaceBackground,
+  surfaceTone,
+  type InkChoice,
+  type InkMapping,
+  type InkSlot,
+  type InkSlotId,
+  type SurfaceRef,
+} from './ink';
 
 export { ThemeProvider, type ThemeProviderProps } from './theme/ThemeProvider';
 export { useTheme, type ThemeContextValue } from './theme/ThemeContext';
