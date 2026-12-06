@@ -8,7 +8,7 @@ This package holds the curriculum library and textbook catalogue model, faceted 
 
 - **CR-001:** v1 works with **teacher-uploaded PDFs and institution-provided documents** whose usage rights are confirmed. External textbook catalogue integration is **out of scope** until a source and licence are approved. The catalogue code below is kept as tested groundwork. It ships empty, and no catalogue UI should be exposed in v1.
 - **CR-002:** annotation persistence has a proposal only (`docs/modules/curriculum/proposals/CR-002-document-annotations-api.md`). Nothing is implemented against it.
-- **The PDF browser Worker path is UNVERIFIED** (`BROWSER_PDF_WORKER_STATUS = 'unverified'`) until `frontend/e2e/specs/curriculum/pdf-worker.spec.ts` passes in the real Vite app.
+- **The PDF browser Worker path is UNVERIFIED** (`BROWSER_PDF_WORKER_STATUS = 'unverified'`) until a Playwright spec under `frontend/e2e/specs/curriculum/` passes in the real Vite app. No such spec is committed yet.
 
 ## Honesty rules this package enforces
 
@@ -18,7 +18,7 @@ This package holds the curriculum library and textbook catalogue model, faceted 
   - A verified entry must reference a registered `CatalogueSource`. The source records its authority, official domains, licence terms and the decision that approved it (`approval.decisionRef`).
   - Links must be `https` on the source's official domains.
   - A hosted file (`licensed-asset`) is allowed only if the licence permits redistribution. Otherwise the entry may only link out to the official site. We never scrape or redistribute restricted textbooks.
-- **Fixtures are fictional** and live only in `test/__fixtures__/`. They use the publisher "Fixture Press", "(fictional)" boards, the ISO user-assigned country `XA` and `example.org` domains.
+- **Fixtures are fictional** and live only in `src/__tests__/__fixtures__/`. They are not exported from `src/index.ts`. They use the publisher "Fixture Press", "(fictional)" boards, the ISO user-assigned country `XA` and `example.org` domains.
 - **Annotations are not persisted yet.** `InMemoryAnnotationRepository.durability === 'session'`. The UI must say "Annotations are not saved yet" until a server API exists (CR-002).
 - **There is no uploader implementation.** `importFile` needs an injected `AssetUploader`, which A5-T2 and A5-T3 will provide using `@cat/api-client` and `POST /assets`.
 
@@ -43,18 +43,19 @@ This package holds the curriculum library and textbook catalogue model, faceted 
 | `src/annotations/*`             | Highlight, note and bookmark schemas (normalised page coordinates), immutable operations, the repository port                                                                  |
 | `src/import/*`                  | Magic-byte detection (PDF, PNG, JPEG, WebP, GIF; no SVG), size limits from capabilities, and the import pipeline with progress, cancellation and the server's problem messages |
 
-## Commands (temporary, package-local)
+## Commands
 
-A1-T1 (the pnpm workspace) has not landed yet. Until it does, this package has its own `tsconfig.json` and `vitest.config.ts`, and installs standalone. Lockfiles and `node_modules` are gitignored here.
+The package uses the canonical workspace toolchain (A1-T1): `tsconfig.json` extends `../../tsconfig.base.json`, and tests run under the workspace Vitest config. There is no package-local Vitest config or lockfile. Run from `frontend/`:
 
 ```sh
-cd frontend/packages/curriculum
-npm install --no-package-lock
-npx tsc --noEmit -p tsconfig.json
-npx vitest run
+corepack pnpm install
+corepack pnpm lint
+corepack pnpm typecheck                         # includes @cat/curriculum
+corepack pnpm test                              # all workspace tests
+corepack pnpm exec vitest run packages/curriculum  # this package only
 ```
 
-When A1-T1 merges, switch `tsconfig.json` to extend `../../tsconfig.base.json` and use the workspace Vitest and ESLint setup.
+Tests live in `src/__tests__/` (the workspace collects `packages/*/src/**/*.test.ts`). Each test file opts into the Node environment with `// @vitest-environment node`, because the PDF tests run pdf.js's legacy build in Node with `@napi-rs/canvas`. All dependencies are pinned exactly: `pdfjs-dist` 6.5.438, `zod` 4.6.7 (the same as `@cat/contracts`), and the dev dependencies `@napi-rs/canvas` 1.2.1 and `pdf-lib` 1.17.1. The package imports `Vec2` from `@cat/contracts`.
 
 ## Not in this package yet
 
@@ -62,4 +63,4 @@ When A1-T1 merges, switch `tsconfig.json` to extend `../../tsconfig.base.json` a
 - **Canvas insertion** (A5-T2 and A5-T3). It waits for the plugin API (A2-T3).
 - **Real catalogue data.** It waits for the textbook metadata source decision (backlog "Open decisions", CR-001).
 - **Annotation persistence** (CR-002).
-- **The browser Worker path** (`loadBrowserPdfJs`) is written but **unverified**. The Node path of pdf.js is covered by unit and integration tests (`test/integration/`: loading, rendering, navigation, errors, large documents). Browser specs are prepared in `frontend/e2e/specs/curriculum/pdf-worker.spec.ts` as `test.fixme`. They need the A1-T1 Playwright harness, A1-T5 routing, and a dev-only harness route that exposes `window.__catPdfHarness` (the contract is in the spec header).
+- **The browser Worker path** (`loadBrowserPdfJs`) is written but **unverified**. The Node path of pdf.js is covered by unit and integration tests (`src/__tests__/integration/`: loading, rendering, navigation, errors, large documents). A browser spec draft exists only as an uncommitted local file. It needs the A1-T5 routing, a dev-only harness route that exposes `window.__catPdfHarness`, and `pdf-lib` available to `@cat/e2e`.
