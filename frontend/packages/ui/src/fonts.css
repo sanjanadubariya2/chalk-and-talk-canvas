@@ -1,0 +1,16 @@
+/*
+ * Self-hosted UI typefaces (ADR-015, SIL Open Font License 1.1). No CDN: the files ship with the app.
+ * Import once from the app entry: import '@cat/ui/fonts.css'.
+ *
+ * Only the weights in UI_TYPEFACES (src/typefaces.ts) are loaded; fonts.test.ts keeps the two in sync.
+ * Each weight file declares per-script subsets with unicode-range, so browsers fetch only the
+ * subsets a page actually uses.
+ */
+@import '@fontsource/atkinson-hyperlegible-next/400.css';
+@import '@fontsource/atkinson-hyperlegible-next/400-italic.css';
+@import '@fontsource/atkinson-hyperlegible-next/500.css';
+@import '@fontsource/atkinson-hyperlegible-next/600.css';
+@import '@fontsource/atkinson-hyperlegible-next/700.css';
+@import '@fontsource/bricolage-grotesque/500.css';
+@import '@fontsource/bricolage-grotesque/600.css';
+@import '@fontsource/bricolage-grotesque/700.css';

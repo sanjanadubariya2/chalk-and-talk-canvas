@@ -534,7 +534,7 @@
         "tags" : [ "Boards" ]
       },
       "put" : {
-        "description" : "Whole-document save. 412 REVISION_MISMATCH (with currentRevision) if stale, 428 if If-Match is missing, 400 if invalid, 413 above 5 MB, 422 for an unsupported schemaVersion.",
+        "description" : "Whole-document save. 412 REVISION_MISMATCH (with currentRevision) if stale, 428 if If-Match is missing, 400 VALIDATION_FAILED if the document fails contracts/canvas/canvas-document.schema.json or the canvas invariants (at most 20 errors, each field a JSON Pointer), 413 above 5 MB, 422 VALIDATION_FAILED for an unsupported schemaVersion.",
         "operationId" : "save",
         "parameters" : [ {
           "in" : "path",

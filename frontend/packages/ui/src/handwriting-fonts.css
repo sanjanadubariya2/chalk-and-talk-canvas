@@ -1,0 +1,8 @@
+/*
+ * Bundled handwriting fonts for board text (ADR-016, SIL Open Font License 1.1). Self-hosted, no CDN.
+ * These are board content fonts, not UI typefaces. Import this only where board text is rendered.
+ * It must load exactly the fonts in BUILT_IN_HANDWRITING_FONTS (src/handwriting.ts); handwriting.test.ts
+ * checks this.
+ */
+@import '@fontsource/playpen-sans/400.css';
+@import '@fontsource/playwrite-gb-j/400.css';
