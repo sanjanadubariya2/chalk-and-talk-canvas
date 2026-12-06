@@ -252,3 +252,30 @@ Fresh process per run, three runs per row, agent-reported on D1. Native rAF was 
 | 3840 × 2160 (emulated), DPR 1, uncapped       | 3840 × 2160 | 60, 60, 60     | 16.7 / 17.1 / 17.3 / 17.7               | 0, 0, 0        | 0.66/1.0, 0.57/0.8, 0.61/0.7   | 1,523, 1,586, 1,451 | 186.9, 187.2, 187.0  |
 
 The renderer holds 60 Hz with 10,000 strokes at both sizes, with no frame over 33 ms and about 0.6 ms of render CPU per frame. These runs are capped by the 60 Hz panel, so unlike §6.3 they do not show fill-rate headroom above 60 fps. Setup (about 1.4–1.6 s) is building all elements once. The JS heap is about 185 MB without the engine. None of this changes the v1 5 MiB limit.
+
+### 6.9 Stall instrumentation (A2-T2 re-review follow-up, 2026-12-06)
+
+> **Agent-reported, D1, diagnostic only.** `&diag=1` on the ink bench records long tasks (`longtask`), long animation frames (`long-animation-frame`, with script attribution and render timing), every stroke commit split into engine work and the renderer's `applyChanges`, drops in `usedJSHeapSize` between frames (a coarse GC signal), gaps in the 4 ms input timer, and every event→frame latency over 50 ms with the records that overlap it. `&inklayer=0` (bench only) removes the 2D ink layer so live ink uses the WebGL overlay, for an A/B. None of this is on in the §6.2 criterion runs.
+
+Nine fresh-process runs. One was discarded because rAF ran at 1 Hz (throttled window). Runs 2–4 also took a screenshot right after navigation; the others did not.
+
+| Run | Ink layer | p50 / p95 / max ms | First commit ms (engine + `applyChanges`) | Later commits ms | Stalls > 50 ms                                    |
+| --- | --------- | ------------------ | ----------------------------------------- | ---------------- | ------------------------------------------------- |
+| 2   | 2D        | 8.6 / 16.2 / 37.3  | 7.4 (6.7 + 0.7)                           | 3.1–5.9          | none                                              |
+| 3   | 2D        | 8.5 / 16.2 / 31.9  | 8.2 (7.5 + 0.7)                           | 3.7–5.2          | none                                              |
+| 4   | 2D        | 8.8 / 16.7 / 313.6 | 6.7 (6.0 + 0.7)                           | 3.8–6.0          | **one, 313.6 ms**, 1.0 s into inking              |
+| 5   | 2D        | 8.2 / 16.1 / 31.7  | 6.7 (6.0 + 0.7)                           | 2.9–4.4          | none                                              |
+| 6   | 2D        | 8.3 / 16.0 / 30.2  | 6.6 (5.9 + 0.7)                           | 3.6–4.3          | none during ink; **one 323 ms frame just before** |
+| 7   | WebGL     | 9.4 / 16.4 / 35.7  | 7.9                                       | 3.6–5.2          | none                                              |
+| 8   | 2D        | 8.3 / 16.3 / 39.3  | 5.9                                       | 3.1–6.2          | none                                              |
+| 9   | WebGL     | 9.3 / 16.4 / 28.9  | 4.8                                       | 3.3–4.7          | none                                              |
+
+**What the stall is.** Both stalls have the same signature: one long animation frame (316.7 ms and 323 ms) with **0 ms blocking time and no script attribution**, where rendering started about 320 ms after the frame began. There was no long task, no stroke commit and no heap drop in the window, and the 4 ms input timer kept firing on time, so the page's main thread was idle. The delay is in Chrome's frame production outside the page's JavaScript (compositor, GPU process or display scheduling). This run cannot tell which one.
+
+**What it is not.** It is not GC: minor collections free about 24 MB every 2.3 s during inking in every run (about 10 MB/s allocated during inking; the allocation source was not profiled) and never coincide with a stall. It is not the commit path: commits never overlap a stall.
+
+**Not established.** The cause inside the browser. It happened in 2 of 8 valid runs, one of them before inking started. The ink-layer A/B (2 WebGL runs, no stall) is too small to rule the 2D desynchronized layer in or out. Runs 2–4 took a screenshot through the browser extension right after navigation, which may itself delay frames; the stall in run 4 is in one of those runs, but run 6's frame is not. A Chrome performance trace with the GPU and compositor tracks on a stalling run is the next step. It needs DevTools tracing, which this bench cannot drive. Real-panel and real-pen testing (ADR-004 condition 3) stays open.
+
+**Cold first commit.** With this instrumentation the first stroke commit takes 4.8–8.2 ms (about 6–7.5 ms engine work, 0.7 ms `applyChanges`), against 2.9–6.2 ms for later commits. The cost is in the engine (validation and patching code running for the first time), not the renderer. The earlier figure of about 24 ms came from a single in-page profile and is not reproduced here. The one-time setup frame before inking (about 600 ms: module evaluation, then building 5,000 elements in the first rAF) is load cost, not a commit.
+
+The 2D ink layer is about 1 ms better at p50 than the WebGL overlay in this sample (8.2–8.8 against 9.3–9.4 ms), consistent with §6.2.
