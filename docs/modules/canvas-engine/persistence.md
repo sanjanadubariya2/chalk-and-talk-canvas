@@ -1,6 +1,6 @@
 # Persistence, autosave and local recovery (A2-T4)
 
-Owner: Agent 2 · Status: **implemented in the engine; the adapter, error and state types are PROPOSED** and are pending Lead Architect approval as a cross-package interface. Inputs: ADR-005 and ADR-020 (`system-architecture.md`), API contract §1 and §4 (`initial-api-contracts.md`), schema §6 (`canvas-document-schema.md`), backlog row A2-T4.
+Owner: Agent 2 · Status: **implemented in the engine. The adapter, error and state types are Approved 2026-12-06** (Lead Architect, PR #14) as an engine-owned public interface exported from `@cat/canvas-engine` (module-boundaries §3.2a); the 10 s max wait is approved too. Inputs: ADR-005 and ADR-020 (`system-architecture.md`), API contract §1 and §4 (`initial-api-contracts.md`), schema §6 (`canvas-document-schema.md`), backlog row A2-T4.
 
 The engine owns autosave, the save-status model, conflict handling, the local recovery buffer and migrations on load. It **never calls HTTP**: the shell supplies a `PersistenceAdapter` (A1-T4). Local recovery is a **fallback only**: the server copy is always the source of truth, and recovery is offered to the user, never applied silently.
 
@@ -8,10 +8,10 @@ The engine owns autosave, the save-status model, conflict handling, the local re
 
 | Piece                                                 | Entry                     | What it does                                                                                                                                          |
 | ----------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PersistenceAdapter`, `PersistenceError` (proposed)   | `@cat/canvas-engine`      | `load(boardId) → { doc, revision }` and `save(boardId, doc, baseRevision) → { revision, updatedAt }`. The adapter maps failures to typed errors (§4). |
+| `PersistenceAdapter`, `PersistenceError` (approved)   | `@cat/canvas-engine`      | `load(boardId) → { doc, revision }` and `save(boardId, doc, baseRevision) → { revision, updatedAt }`. The adapter maps failures to typed errors (§4). |
 | `migrateDocument(raw, migrations)`                    | `@cat/canvas-engine`      | The migration hook on load: runs `vN → vN+1` steps up to the current `schemaVersion`, then validates against schema v1.                               |
 | `openBoard(...)` → `OpenedBoard`                      | `@cat/canvas-engine`      | Loads and migrates the server copy, reads local recovery and builds the **recovery offer**. Nothing is editable until the host picks a start (§5).    |
-| `PersistenceSession` (proposed `SaveState`)           | `@cat/canvas-engine`      | Autosave, the status model, retry and backoff, offline handling, `412` handling, local recovery writes, `flush()`, `reload()`.                        |
+| `PersistenceSession` (approved `SaveState`)           | `@cat/canvas-engine`      | Autosave, the status model, retry and backoff, offline handling, `412` handling, local recovery writes, `flush()`, `reload()`.                        |
 | `IndexedDbRecoveryStore`                              | `@cat/canvas-engine/view` | `RecoveryStore` on IndexedDB (database `cat-canvas-recovery`, one record per board).                                                                  |
 | `browserConnectivity()`, `bindPageLifecycle(session)` | `@cat/canvas-engine/view` | `navigator.onLine` with `online` and `offline` events; writes recovery at once on `visibilitychange` (hidden) and `pagehide`.                         |
 
@@ -47,7 +47,7 @@ saving → conflict → saved                        (412, then reload() on the 
 ## 3. Autosave timing
 
 - **Debounce: 2 s after the last change** (ADR-020), measured from the change, not from the previous save.
-- **Max wait: 10 s.** Continuous editing still saves at least every 10 s. This is an engine choice, not in the ADR.
+- **Max wait: 10 s.** Continuous editing still saves at least every 10 s (an engine addition to ADR-020, approved 2026-12-06).
 - **One request at a time.** Edits during a request are saved after it, with the new revision as `If-Match`.
 - **Whole-document saves** with `serializeDocument` (2 dp rounding, schema §2), as ADR-005 requires.
 - `flush()` saves now and resolves when that attempt settles. It is for A1-T8's "flush before send" and as a manual retry, and it never rejects.
@@ -143,7 +143,7 @@ v1 is the only schema version, so the chain is empty. Schema §6 places the cano
 
 ## 10. Known gaps
 
-- **The types are proposed.** `PersistenceAdapter`, `PersistenceError` (kinds) and `SaveState` await Architect approval. Agent 1 builds the HTTP adapter against them in A1-T4.
+- **Types approved 2026-12-06.** `PersistenceAdapter`, `PersistenceError` (all 11 kinds) and `SaveState` are approved; Agent 1 builds the HTTP adapter against them in A1-T4. The migration chain stays injected until a v2 schema exists (Architect decision).
 - **No E2E integration test yet.** The backlog asks for one against the real API. It needs Agent 1's HTTP adapter (A1-T4) and the board page, so it lands with A1-T4 (E2E S3 and S4). Here everything is unit-tested with a fake adapter, an in-memory recovery store and `fake-indexeddb`.
 - **The canonical migration chain** belongs in `@cat/contracts` (Architect-owned) and is injected until then. There are no real steps yet, because v1 is current.
 - **Not measured:** the cost of serialising and validating a document near the 5 MiB limit on each save and load (validation runs in `migrateDocument` and again in the `EngineCore` constructor), and IndexedDB write time for large documents. To measure on D1 with A1-T4.

@@ -351,3 +351,18 @@ Met in 2 of 3 pairs and on the median. Pair 1 missed on p95 with a 129.7 ms stal
 3. The 2D desynchronized layer stays the default, and the WebGL overlay stays the fallback.
 
 **Architect decision (2026-12-06, PR #12 review).** The 500 ms idle condition is accepted as the realistic case: the document fetch, the shell and human reaction time all come before a first stroke. The `inkdelay=0` result is recorded as a **known residual**, not a failure. The first stroke's rendering is not to be delayed to hide the switch. Ink latency is accepted on the median (8.4 / 16.2 against Konva's 8.8 / 16.3). Follow-ups, in a later small PR: start the warm-up at `<CanvasView>` mount so it overlaps the document fetch, and add a dev-only long-animation-frame logger behind a debug flag, to catch the untraced 129.7 ms stall and the 69 ms WebGL flush during A1-T4 manual testing.
+
+### 6.12 Warm-up while the board loads (PR #12 follow-up, 2026-12-06)
+
+> **Agent-reported, D1 (Windows 11, Chrome, fresh headed Chrome per run with a cold profile), `spike:trace` as in §6.10.** `<CanvasView engine={null}>` now mounts the renderer as soon as the view mounts, so `warmUpPipelines` and the 8 ink warm-up frames (§6.11) run during the document fetch. The renderer is handed to the controller when the engine arrives. The bench mirrors this with `&prewarm=ms`, which mounts the renderer and runs frames for `ms` (standing in for the fetch) before `CanvasController.start({ rendererMounted })`. Inking starts about two frames after the document appears (`inkdelay=0`), the §6.11 known-residual condition. Interleaved pairs, same build, only `&prewarm` differing.
+
+| Condition                                                                  | Runs | Root DComp surface creation | Time and duration                              | Program links during inking | Latency p95 (ms)  |
+| -------------------------------------------------------------------------- | ---- | --------------------------- | ---------------------------------------------- | --------------------------- | ----------------- |
+| `prewarm=300`, renderer mounted within the 300 ms                          | 8    | **before inking in 8 of 8** | 221–464 ms before the first stroke, 0.7–1.6 ms | 0 of 8                      | 15.7–16.9         |
+| `prewarm=300`, mount slower than 300 ms (first, coldest run: mount 445 ms) | 1    | during inking               | 376 ms after the start, **477 ms**             | 0                           | 111.8 (max 540.7) |
+| `prewarm=0` (as before)                                                    | 8    | during inking in 8 of 8     | 50–84 ms after the start, 8.6–21.9 ms          | 0 of 8                      | 15.8–16.6         |
+
+- **The §6.11 residual is gone when the fetch outlasts the mount.** With the renderer mounted before the document arrived, the compositor switch happened during loading in 8 of 8 runs and never during inking.
+- **Mount time:** 156–445 ms in these runs (cold profile each time; `warmUpPipelines` 93–247 ms). When the fetch is shorter than the mount, the warm-up has not run when the board appears and the residual remains. The one such run was the slowest seen (a cold first launch).
+- **Time from the document arriving to the board being ready:** median about 470 ms with the pre-warm against 614 ms without (bench `setupMs` minus the 300 ms; the loop can overrun by up to one frame, so this is an upper bound). This is about 140 ms less, because mount and pipeline warm-up have moved into the fetch.
+- **Not shown here:** a real fetch (A1-T4), real pen input, and D2. DComp is Windows-only, so Android panels need their own check (§6.11).

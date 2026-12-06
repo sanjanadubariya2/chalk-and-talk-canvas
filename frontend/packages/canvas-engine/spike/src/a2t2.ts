@@ -11,7 +11,11 @@ import { createUuidV7Generator } from '../../src/model/ids';
 import type { CanvasDocument, Element, StrokeElement, TextElement } from '../../src/model/types';
 import { PenTool } from '../../src/tools/pen-tool';
 import { SelectTool } from '../../src/tools/select-tool';
-import { CanvasController, type ControllerEnv } from '../../src/view/canvas-controller';
+import {
+  CanvasController,
+  measureHost,
+  type ControllerEnv,
+} from '../../src/view/canvas-controller';
 import { createTextLayout } from '../../src/view/dom-text';
 import { PixiRenderer } from '../../src/view/pixi-renderer';
 import { backingResolution } from '../../src/view/resolution';
@@ -216,10 +220,31 @@ export async function runA2T2(params: URLSearchParams, out: HTMLElement, stage: 
     lastRenderMs = performance.now() - c0;
     return r;
   };
+  // `&prewarm=ms`: mirror <CanvasView> with `engine={null}` while the board loads. Mount the
+  // renderer and run its warm-up frames for `ms` (standing in for the document fetch), then
+  // hand the mounted renderer to the controller. Default 0: mount inside controller.start().
+  const prewarmMs = Number(params.get('prewarm') ?? 0);
+  let prewarm: { ms: number; mountMs: number; frames: number } | null = null;
+  if (prewarmMs > 0) {
+    const p0 = performance.now();
+    await renderer.mount(
+      host,
+      measureHost(host, env, capped ? undefined : Number.POSITIVE_INFINITY),
+    );
+    const mountMs = performance.now() - p0;
+    let warmFrames = 0;
+    while (performance.now() - p0 < prewarmMs) {
+      await nextFrame();
+      renderer.renderFrame();
+      warmFrames++;
+    }
+    prewarm = { ms: prewarmMs, mountMs: round(mountMs), frames: warmFrames };
+  }
   const controller = new CanvasController({
     host,
     engine,
     pageId,
+    ...(prewarmMs > 0 ? { rendererMounted: true } : {}),
     tool: scenario === 'demo' ? new SelectTool() : new PenTool(),
     renderer,
     env,
@@ -259,6 +284,7 @@ export async function runA2T2(params: URLSearchParams, out: HTMLElement, stage: 
     setupMs,
     dataGenerationMs: round(genMs),
     warmUp: { ...renderer.warmUpInfo(), pipelinesMs: round(renderer.warmUpInfo().pipelinesMs) },
+    prewarm,
   };
 
   if (manual) {
