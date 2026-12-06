@@ -14,6 +14,8 @@ class FakeRenderer implements Renderer {
   sizes: RenderSize[] = [];
   previews: (ToolPreview | null)[] = [];
   frames = 0;
+  /** Frames for which renderFrame asks for another frame (`again`). */
+  againFrames = 0;
   changes = 0;
   documents = 0;
   selection: unknown = null;
@@ -42,7 +44,9 @@ class FakeRenderer implements Renderer {
   }
   renderFrame(): FrameResult {
     this.frames++;
-    return { scene: true, overlay: true, ink: false };
+    const again = this.againFrames > 0;
+    if (again) this.againFrames--;
+    return { scene: true, overlay: true, ink: false, again };
   }
   destroy() {
     this.destroyed = true;
@@ -178,6 +182,17 @@ describe('CanvasController', () => {
     expect(renderer.frames).toBe(before + 1);
     env.flush();
     expect(renderer.frames).toBe(before + 1);
+  });
+
+  it('renders again while the renderer asks for more frames (ink warm-up), then goes idle', async () => {
+    const { renderer, env, controller } = await setup();
+    env.flush();
+    const before = renderer.frames;
+    renderer.againFrames = 3;
+    controller.schedule();
+    for (let i = 0; i < 6; i++) env.flush();
+    expect(renderer.frames).toBe(before + 4); // the scheduled frame plus three requested ones
+    expect(env.pending()).toBe(0);
   });
 
   it('palm rejection: once a pen is used, a single touch pans instead of drawing', async () => {

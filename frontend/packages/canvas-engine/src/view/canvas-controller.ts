@@ -210,6 +210,7 @@ export class CanvasController {
       this.frameId = null;
       const result = this.options.renderer.renderFrame();
       this.options.onFrame?.(result, time);
+      if (result.again) this.schedule();
     });
   }
 
