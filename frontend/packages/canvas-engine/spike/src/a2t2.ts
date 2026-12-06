@@ -283,6 +283,11 @@ export async function runA2T2(params: URLSearchParams, out: HTMLElement, stage: 
     controller.setViewport({ x: WORLD.width / 2 - width / 2, y: WORLD.height / 2 - height / 2, zoom: 1 });
     await nextFrame();
     await nextFrame();
+    // Optional idle time between the board's first frames and the first pen-down (`&inkdelay=ms`).
+    // Default 0: inking starts about two frames after the first paint, sooner than a person can.
+    const inkDelayMs = Number(params.get('inkdelay') ?? 0);
+    for (const t0 = performance.now(); performance.now() - t0 < inkDelayMs; ) await nextFrame();
+    result.inkDelayMs = inkDelayMs;
     const rect = host.getBoundingClientRect();
     const stamps: number[] = [];
     const latencies: number[] = [];
