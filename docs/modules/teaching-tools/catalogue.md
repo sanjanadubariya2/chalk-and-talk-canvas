@@ -1,0 +1,28 @@
+# Teaching tools catalogue (draft for Architect review)
+
+Status: **Draft, not approved**. Owner: Agent 4. Part of A4-T1. Every tool is `engine-only` or `planned` in `src/catalogue.ts`, and a guard test enforces this. Ownership is decided (**ADR-012**, CR-002/CR-003 approved): Agent 4 owns the divider, the number line and the teaching constructions; generic geometry belongs to Agent 2. Mathematical direction is left to right in every locale (**ADR-013**). Escape closes the panel and never clears (**ADR-014**). The number-line `customType` is still a proposal (**CR-004**). This catalogue still needs the Architect's review and approval before any tool is marked available. The Architect must approve the proposed `customType` entries before they go into `canvas-document-schema.md` §4.7.
+
+Kinds:
+- **widget**: a DOM panel in a shell slot. It is not persisted.
+- **overlay**: an instrument drawn in world space. It is not persisted. The marks it helps make persist as `stroke` or `line` elements.
+- **custom element**: persisted in the document as `type: 'custom'`.
+
+| Tool | Kind | Interaction design | Engine (done) | Plugin API capabilities needed |
+|---|---|---|---|---|
+| Basic calculator | widget (`board.panel.bottom` or floating) | Button grid plus physical keyboard (`basicKeyToAction`). The result goes in an `aria-live="polite"` region. | `basicReducer` | none (slot only) |
+| Scientific calculator | widget | An expression field, function keys, a DEG/RAD toggle, MC/MR/MS/M+/M−, Ans. Enter evaluates. Typed errors are shown inline. | `scientificReducer`, `evaluateExpression` | none (slot only) |
+| Stopwatch | widget (`board.toolbar` popover or `board.panel.bottom`) | Start/pause, lap, reset. Space and Enter work on the focused buttons. Elapsed time is announced on pause and lap only, not every tick. | `src/timer` | none |
+| Timer (countdown) | widget | Presets (30 s to 15 min), typed duration (`parseDuration`), +1 min, an optional chime that is enabled only after a user gesture. The live region announces "1 minute left" and "Time's up". | `src/timer` | none |
+| Ruler and scale | overlay | One finger drags it, the rotate handle or two fingers rotate it (15° snap), and arrows and `[` `]` move or rotate it when focused. Drawing near the edge snaps to a straight line. A scale selector (for example 1:50) shows real lengths. | `ruler.ts`, `instrument-pose.ts` | overlay in world space, pointer capture, a "draw along" tool, `insertElements` (line or stroke), current zoom (for tick density) |
+| Protractor 180°/360° | overlay | Drag, rotate, and a pointer arm that reads outer and inner scales live. Two arms measure the angle between them. | `protractor.ts` | overlay, pointer capture, optional `insertElements` for marked rays |
+| Compass | overlay | Place the needle, drag to set the radius, then sweep to draw. The arc stays at the locked radius and can go past 180° up to a full circle. | `compass.ts` (`beginArc`, `updateArc`, `arcPoints`) | overlay, a "compass arc" tool, `insertElements` (stroke, at most 5,000 points) |
+| Divider | overlay | Set the span from two points, then transfer it or step it off along a direction. | `divider.ts` | overlay, `insertElements` (point marks or short lines) |
+| Teaching constructions | library | Used by the instruments and by future "construct" commands (bisectors, perpendiculars, SSS triangle, circumcircle and incircle, regular polygons). Generic primitives they build on come from `@cat/canvas-engine` (ADR-012). | `constructions.ts` | Engine generic-geometry export (A2-T3) |
+| Number line | **custom element (proposed)** | A placeable line with a range, a step, fraction or decimal labels, and hop arcs for + and −. | `number-line.ts` | `CustomElementDefinition`, hit-test, an edit overlay |
+| Function graph | custom element (proposed, A4-T3) | see schema §4.7 | — | `CustomElementDefinition` |
+| 3D model | custom element (proposed, A4-T4) | see schema §4.7 | — | `CustomElementDefinition`, DOM/WebGL overlay |
+| Maths (LaTeX) | custom element (proposed, A4-T5) | see schema §4.7 | — | `CustomElementDefinition` |
+
+## Proposed new `customType`
+
+`teaching-tools/number-line`, `customVersion: 1`. The full proposal, superseding the earlier sketch, is in `proposals/number-line-custom-element.md` (CR-004). It persists mathematical configuration only, with no generated ticks and no direction field.
