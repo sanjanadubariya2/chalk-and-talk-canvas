@@ -1,0 +1,11 @@
+# Canvas engine module notes (Agent 2)
+
+| Document                                                                                   | Purpose                                                                                                                                                                                      | Status                          |
+| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| [engine-architecture.md](engine-architecture.md)                                           | Renderer-independent object model, coordinates, store, command model, undo/redo, input, tools, selection, hit-testing, pages, proposed `Renderer` interface, plugin integration requirements | Proposal for Architect review   |
+| [renderer-spike.md](renderer-spike.md)                                                     | A2-T1 PixiJS vs Konva evaluation, method and measured results                                                                                                                                | In progress. ADR-004 gate open. |
+| [change-requests.md](change-requests.md)                                                   | CR-A2-1 to CR-A2-3, submitted for the Architect's log                                                                                                                                        | Open                            |
+| [proposals/cr-a2-2-canonical-canvas-types.md](proposals/cr-a2-2-canonical-canvas-types.md) | Proposed canonical canvas types and rounding rule                                                                                                                                            | Proposal                        |
+| [reports/A2-pre-adr004-core.md](reports/A2-pre-adr004-core.md)                             | Merge pack: contents, verification (agent-reported vs canonical), integration dependencies                                                                                                   | Current                         |
+
+Code: `frontend/packages/canvas-engine/` (see its README).

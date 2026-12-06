@@ -1,1 +1,73 @@
-export {};
+/**
+ * @cat/canvas-engine public entry point.
+ *
+ * STATUS: pre-ADR-004 renderer-independent core. There is no renderer and no React binding
+ * yet (A2-T2, gated). Document types are a package-local DRAFT mirror of the approved schema
+ * until `@cat/contracts` ships them. Do not re-export them as a contract.
+ */
+
+// Model (draft mirror of schema v1; moves to @cat/contracts)
+export type * from './model/types';
+export { LIMITS } from './model/types';
+export { validateDocument, validateElement, validatePage, formatIssues } from './model/validate';
+export type { ValidationIssue, ValidationResult } from './model/validate';
+export { serializeDocument, serializeElement, toJson } from './model/serialize';
+export { createDocument, createPage } from './model/factories';
+export { createUuidV7Generator, UUID_PATTERN } from './model/ids';
+export type { IdGenerator, RandomFill } from './model/ids';
+
+// Math and geometry
+export * from './math/geometry';
+export * from './geometry/element-geometry';
+export * from './geometry/hit-test';
+export { SpatialIndex } from './spatial/spatial-index';
+export * from './ordering/fractional-order';
+
+// Viewport
+export * from './viewport/viewport';
+
+// Store, history, commands
+export { DocumentStore } from './store/document-store';
+export type { StoreListener } from './store/document-store';
+export { applyPatches, emptyChangeSet, mergeChangeSets } from './store/patches';
+export type { Patch, ChangeSet, ApplyResult } from './store/patches';
+export { History } from './history/history';
+export type { HistoryEntry, HistoryOptions } from './history/history';
+export { EngineCommands, CommandError, checkInvariants } from './commands/commands';
+export type {
+  ElementChanges,
+  ElementUpdate,
+  CommandOptions,
+  LiveEdit,
+  UnsettableField,
+} from './commands/commands';
+export { EngineCore } from './engine-core';
+
+// Input
+export * from './input/pointer';
+export { InputRouter } from './input/input-router';
+export type { RouterAction, TouchPolicy, InputRouterOptions } from './input/input-router';
+
+// Selection
+export { SelectionState, selectableIdFor, resolveLeaves } from './selection/selection';
+export * from './selection/transform';
+
+// Tools
+export type { Tool, ToolContext, ToolPreview, ToolStyle, TextEditRequest } from './tools/tool';
+export { DEFAULT_TOOL_STYLE } from './tools/tool';
+export { PenTool, buildStrokeElements, strokeChunkCount } from './tools/pen-tool';
+export { EraserTool } from './tools/eraser-tool';
+export { ShapeTool, LineTool, dragBox, DEFAULT_SHAPE_SIZE } from './tools/shape-tool';
+export {
+  TextTool,
+  commitTextEdit,
+  plainTextToRichText,
+  richTextToPlainText,
+  isRichTextEmpty,
+} from './tools/text-tool';
+export type { TextCommit } from './tools/text-tool';
+export { SelectTool, SELECT_UI } from './tools/select-tool';
+export { ToolController } from './tools/tool-controller';
+
+// Pages
+export * from './pages/page-navigation';
