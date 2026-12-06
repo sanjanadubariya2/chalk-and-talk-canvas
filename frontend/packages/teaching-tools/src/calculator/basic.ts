@@ -86,7 +86,14 @@ function compute(a: number, operator: BasicOperator, b: number): Computation {
 }
 
 function showResult(state: BasicState, value: number): BasicState {
-  return { ...state, display: formatNumber(value), entry: value, typing: false, fresh: false, error: null };
+  return {
+    ...state,
+    display: formatNumber(value),
+    entry: value,
+    typing: false,
+    fresh: false,
+    error: null,
+  };
 }
 
 function showError(message: string): BasicState {
@@ -98,7 +105,8 @@ const digitCount = (text: string): number => text.replace(/[^0-9]/g, '').length;
 export function basicReducer(state: BasicState, action: BasicAction): BasicState {
   // In the error state only entry-starting keys and clears do anything.
   if (state.error !== null) {
-    if (action.type === 'digit' || action.type === 'decimal') return basicReducer(initialBasicState, action);
+    if (action.type === 'digit' || action.type === 'decimal')
+      return basicReducer(initialBasicState, action);
     if (action.type === 'clearEntry' || action.type === 'clearAll') return initialBasicState;
     return state;
   }
@@ -123,10 +131,22 @@ export function basicReducer(state: BasicState, action: BasicAction): BasicState
       if (state.pending !== null && state.accumulator !== null && state.fresh) {
         const r = compute(state.accumulator, state.pending, state.entry);
         if ('error' in r) return showError(r.error);
-        return { ...showResult(state, r.value), accumulator: r.value, pending: action.operator, repeat: null };
+        return {
+          ...showResult(state, r.value),
+          accumulator: r.value,
+          pending: action.operator,
+          repeat: null,
+        };
       }
       if (state.pending !== null) return { ...state, pending: action.operator };
-      return { ...state, accumulator: state.entry, pending: action.operator, typing: false, fresh: false, repeat: null };
+      return {
+        ...state,
+        accumulator: state.entry,
+        pending: action.operator,
+        typing: false,
+        fresh: false,
+        repeat: null,
+      };
     }
     case 'equals': {
       if (state.pending !== null && state.accumulator !== null) {
@@ -158,12 +178,18 @@ export function basicReducer(state: BasicState, action: BasicAction): BasicState
     }
     case 'toggleSign': {
       if (state.typing) {
-        const display = state.display.startsWith('-') ? state.display.slice(1) : `-${state.display}`;
+        const display = state.display.startsWith('-')
+          ? state.display.slice(1)
+          : `-${state.display}`;
         return { ...state, display, entry: Number(display) };
       }
       // ± before typing starts a negative entry ("-0"), so ± 5 gives -5.
-      if (state.entry === 0) return { ...state, display: '-0', entry: 0, typing: true, fresh: true };
-      return { ...showResult(state, state.entry === 0 ? 0 : -state.entry), fresh: state.pending !== null || state.fresh };
+      if (state.entry === 0)
+        return { ...state, display: '-0', entry: 0, typing: true, fresh: true };
+      return {
+        ...showResult(state, state.entry === 0 ? 0 : -state.entry),
+        fresh: state.pending !== null || state.fresh,
+      };
     }
     case 'clearEntry':
       return { ...state, display: '0', entry: 0, typing: false, fresh: true };

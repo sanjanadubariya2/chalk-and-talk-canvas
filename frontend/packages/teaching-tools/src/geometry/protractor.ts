@@ -80,7 +80,13 @@ export function protractorTicks(kind: ProtractorKind): ProtractorTick[] {
     const direction = { x: Math.cos(rad), y: d === 0 || d === 180 ? 0 : -Math.sin(rad) };
     if (d % 10 === 0) {
       const inner = kind === 180 ? 180 - d : normalizeDegrees(360 - d);
-      ticks.push({ degrees: d, level: 'major', outerLabel: String(d), innerLabel: String(inner), direction });
+      ticks.push({
+        degrees: d,
+        level: 'major',
+        outerLabel: String(d),
+        innerLabel: String(inner),
+        direction,
+      });
     } else {
       ticks.push({ degrees: d, level: d % 5 === 0 ? 'mid' : 'minor', direction });
     }
@@ -91,8 +97,12 @@ export function protractorTicks(kind: ProtractorKind): ProtractorTick[] {
 /** World point on the protractor arc at a given reading. */
 export function protractorPointAt(p: ProtractorPose, degrees: number, radius = p.radius): Vec2 {
   const worldAngle = p.angle - (degrees * Math.PI) / 180;
-  return { x: p.center.x + Math.cos(worldAngle) * radius, y: p.center.y + Math.sin(worldAngle) * radius };
+  return {
+    x: p.center.x + Math.cos(worldAngle) * radius,
+    y: p.center.y + Math.sin(worldAngle) * radius,
+  };
 }
 
 /** Convert a reading back to a world angle for drawing. */
-export const readingToWorldAngle = (p: ProtractorPose, degrees: number): number => p.angle - (degrees * Math.PI) / 180;
+export const readingToWorldAngle = (p: ProtractorPose, degrees: number): number =>
+  p.angle - (degrees * Math.PI) / 180;

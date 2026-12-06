@@ -18,7 +18,12 @@ export interface CompassArc {
 
 /** Set the compass by placing the needle at `pivot` and the pencil at `pencil`. */
 export function beginArc(pivot: Vec2, pencil: Vec2): CompassArc {
-  return { pivot, radius: distance(pivot, pencil), startAngle: angleOf(sub(pencil, pivot)), sweep: 0 };
+  return {
+    pivot,
+    radius: distance(pivot, pencil),
+    startAngle: angleOf(sub(pencil, pivot)),
+    sweep: 0,
+  };
 }
 
 /** Advance the arc toward the pointer. The radius is locked; only the direction of `pointer` matters. */
@@ -30,7 +35,8 @@ export function updateArc(arc: CompassArc, pointer: Vec2): CompassArc {
   return { ...arc, sweep };
 }
 
-export const isFullCircle = (arc: CompassArc): boolean => Math.abs(arc.sweep) >= TAU - ANGLE_TOLERANCE_RAD;
+export const isFullCircle = (arc: CompassArc): boolean =>
+  Math.abs(arc.sweep) >= TAU - ANGLE_TOLERANCE_RAD;
 
 export interface ArcPointOptions {
   /** Max distance between the polyline and the true arc, world units. Default 0.25. */
@@ -43,11 +49,19 @@ export interface ArcPointOptions {
  * Polyline approximation of an arc. Every vertex lies exactly on the circle and
  * the chord sagitta is within `tolerance`, so the drawn arc has the correct radius.
  */
-export function arcPoints(center: Vec2, radius: number, startAngle: number, sweep: number, options: ArcPointOptions = {}): Vec2[] {
+export function arcPoints(
+  center: Vec2,
+  radius: number,
+  startAngle: number,
+  sweep: number,
+  options: ArcPointOptions = {},
+): Vec2[] {
   const tolerance = options.tolerance ?? 0.25;
   const maxPoints = Math.max(2, options.maxPoints ?? 2048);
   if (radius <= 0 || sweep === 0) {
-    return [{ x: center.x + Math.cos(startAngle) * radius, y: center.y + Math.sin(startAngle) * radius }];
+    return [
+      { x: center.x + Math.cos(startAngle) * radius, y: center.y + Math.sin(startAngle) * radius },
+    ];
   }
   // Largest angular step whose sagitta r(1 − cos(step/2)) stays within tolerance.
   const maxStep = tolerance >= radius ? Math.PI / 2 : 2 * Math.acos(1 - tolerance / radius);

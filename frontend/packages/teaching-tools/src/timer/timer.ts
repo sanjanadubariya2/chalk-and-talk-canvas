@@ -19,10 +19,17 @@ export interface StopwatchState {
   readonly laps: readonly number[];
 }
 
-export const initialStopwatch: StopwatchState = { status: 'idle', startedAt: null, accumulatedMs: 0, laps: [] };
+export const initialStopwatch: StopwatchState = {
+  status: 'idle',
+  startedAt: null,
+  accumulatedMs: 0,
+  laps: [],
+};
 
 export function stopwatchElapsed(s: StopwatchState, now: number): number {
-  return s.status === 'running' && s.startedAt !== null ? s.accumulatedMs + Math.max(0, now - s.startedAt) : s.accumulatedMs;
+  return s.status === 'running' && s.startedAt !== null
+    ? s.accumulatedMs + Math.max(0, now - s.startedAt)
+    : s.accumulatedMs;
 }
 
 /** Start from idle, or resume from paused. No-op while running. */
@@ -59,19 +66,29 @@ export interface CountdownState {
 }
 
 /** Common classroom presets. */
-export const TIMER_PRESETS_MS: readonly number[] = [30_000, 60_000, 120_000, 300_000, 600_000, 900_000];
+export const TIMER_PRESETS_MS: readonly number[] = [
+  30_000, 60_000, 120_000, 300_000, 600_000, 900_000,
+];
 
 /** Longest countdown accepted: 24 hours. */
 export const MAX_COUNTDOWN_MS = 24 * 60 * 60 * 1000;
 
 export function createCountdown(durationMs: number): CountdownState {
-  return { status: 'idle', durationMs: clampDuration(durationMs), startedAt: null, accumulatedMs: 0 };
+  return {
+    status: 'idle',
+    durationMs: clampDuration(durationMs),
+    startedAt: null,
+    accumulatedMs: 0,
+  };
 }
 
-const clampDuration = (ms: number): number => (Number.isFinite(ms) ? Math.min(MAX_COUNTDOWN_MS, Math.max(0, Math.round(ms))) : 0);
+const clampDuration = (ms: number): number =>
+  Number.isFinite(ms) ? Math.min(MAX_COUNTDOWN_MS, Math.max(0, Math.round(ms))) : 0;
 
 function countdownElapsed(s: CountdownState, now: number): number {
-  return s.status === 'running' && s.startedAt !== null ? s.accumulatedMs + Math.max(0, now - s.startedAt) : s.accumulatedMs;
+  return s.status === 'running' && s.startedAt !== null
+    ? s.accumulatedMs + Math.max(0, now - s.startedAt)
+    : s.accumulatedMs;
 }
 
 export function countdownRemaining(s: CountdownState, now: number): number {
@@ -86,7 +103,8 @@ export function startCountdown(s: CountdownState, now: number): CountdownState {
 export function pauseCountdown(s: CountdownState, now: number): CountdownState {
   if (s.status !== 'running') return s;
   const elapsed = countdownElapsed(s, now);
-  if (elapsed >= s.durationMs) return { ...s, status: 'finished', startedAt: null, accumulatedMs: s.durationMs };
+  if (elapsed >= s.durationMs)
+    return { ...s, status: 'finished', startedAt: null, accumulatedMs: s.durationMs };
   return { ...s, status: 'paused', startedAt: null, accumulatedMs: elapsed };
 }
 
@@ -116,9 +134,16 @@ export function addCountdownTime(s: CountdownState, deltaMs: number, now: number
  * and whether the countdown finished during this call, so the widget can play
  * its alert exactly once.
  */
-export function tickCountdown(s: CountdownState, now: number): { state: CountdownState; justFinished: boolean } {
-  if (s.status !== 'running' || countdownRemaining(s, now) > 0) return { state: s, justFinished: false };
-  return { state: { ...s, status: 'finished', startedAt: null, accumulatedMs: s.durationMs }, justFinished: true };
+export function tickCountdown(
+  s: CountdownState,
+  now: number,
+): { state: CountdownState; justFinished: boolean } {
+  if (s.status !== 'running' || countdownRemaining(s, now) > 0)
+    return { state: s, justFinished: false };
+  return {
+    state: { ...s, status: 'finished', startedAt: null, accumulatedMs: s.durationMs },
+    justFinished: true,
+  };
 }
 
 export interface ClockFormatOptions {
@@ -132,7 +157,8 @@ export interface ClockFormatOptions {
 export function formatClock(ms: number, options: ClockFormatOptions = {}): string {
   const safe = Math.max(0, Number.isFinite(ms) ? ms : 0);
   const unit = options.tenths ? 100 : 1000;
-  const units = options.rounding === 'ceil' ? Math.ceil(safe / unit - 1e-9) : Math.floor(safe / unit + 1e-9);
+  const units =
+    options.rounding === 'ceil' ? Math.ceil(safe / unit - 1e-9) : Math.floor(safe / unit + 1e-9);
   const totalSeconds = options.tenths ? Math.floor(units / 10) : units;
   const h = Math.floor(totalSeconds / 3600);
   const m = Math.floor((totalSeconds % 3600) / 60);
@@ -171,7 +197,8 @@ export function parseDuration(text: string): number | null {
     if (parts.slice(1).some((p) => p >= 60)) return null;
     seconds = parts.reduce((acc, p) => acc * 60 + p, 0);
   } else {
-    const m = /^(?:(\d+(?:\.\d+)?)\s*h)?\s*(?:(\d+(?:\.\d+)?)\s*m)?\s*(?:(\d+(?:\.\d+)?)\s*s)?$/.exec(t);
+    const m =
+      /^(?:(\d+(?:\.\d+)?)\s*h)?\s*(?:(\d+(?:\.\d+)?)\s*m)?\s*(?:(\d+(?:\.\d+)?)\s*s)?$/.exec(t);
     if (m && (m[1] || m[2] || m[3])) {
       seconds = Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0);
     }

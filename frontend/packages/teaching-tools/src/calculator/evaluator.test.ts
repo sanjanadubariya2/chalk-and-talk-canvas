@@ -16,7 +16,9 @@ function value(src: string, ctx: EvaluationContext = DEG): number {
 /** Relative error check required by A4-T6: 1e-10 (absolute near zero). */
 function expectClose(actual: number, expected: number): void {
   const tol = 1e-10 * Math.max(1, Math.abs(expected));
-  expect(Math.abs(actual - expected), `actual ${actual}, expected ${expected}`).toBeLessThanOrEqual(tol);
+  expect(Math.abs(actual - expected), `actual ${actual}, expected ${expected}`).toBeLessThanOrEqual(
+    tol,
+  );
 }
 
 // Reference results. Expected values are written as literals or independent closed forms.
@@ -202,7 +204,10 @@ describe('evaluateExpression: typed errors (never throws)', () => {
 
   it('gives a helpful message when brackets are missing after a function name', () => {
     const r = evaluateExpression('sin 30', DEG);
-    expect(r).toMatchObject({ ok: false, error: { kind: 'syntax', message: 'sin needs brackets, e.g. sin(30)' } });
+    expect(r).toMatchObject({
+      ok: false,
+      error: { kind: 'syntax', message: 'sin needs brackets, e.g. sin(30)' },
+    });
   });
 
   it('describes arity in words', () => {

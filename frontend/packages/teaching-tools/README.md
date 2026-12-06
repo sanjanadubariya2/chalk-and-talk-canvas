@@ -4,19 +4,19 @@ Owner: **Agent 4 (Teaching tools)**. Import only from the package entry point (`
 
 ## Status
 
-| Area | Logic | UI | Canvas |
-|---|---|---|---|
-| Basic calculator | ✅ `basicReducer` | ⏳ Wave 3 (needs `@cat/ui`, A1-T2) | not persisted |
-| Scientific calculator | ✅ `evaluateExpression`, `scientificReducer` | ⏳ Wave 3 | not persisted |
-| Ruler and scale | ✅ `src/geometry/ruler.ts` | ⏳ A4-T2 | ⏳ needs A2-T3 plugin API |
-| Protractor 180° / 360° | ✅ `src/geometry/protractor.ts` | ⏳ A4-T2 | ⏳ A2-T3 |
-| Compass | ✅ `src/geometry/compass.ts` | ⏳ A4-T2 | ⏳ A2-T3 |
-| Divider | ✅ `src/geometry/divider.ts` | ⏳ needs backlog task (CR-003 d) | ⏳ A2-T3 |
-| Teaching constructions | ✅ `src/geometry/constructions.ts` (Agent 4, ADR-012) | n/a | n/a |
-| Generic geometry (transitional) | `src/transitional/`: package-private, not exported; replaced by `@cat/canvas-engine` (ADR-012) | n/a | n/a |
-| Number line | ✅ `src/number-line/` | ⏳ needs backlog task (CR-003 d) | ⏳ needs approved `customType` (CR-004) |
-| Stopwatch and timer | ✅ `src/timer/` | ⏳ Wave 3 | not persisted |
-| Pointer and keyboard control of instruments | ✅ `src/interaction/` | — | ⏳ A2-T3 |
+| Area                                        | Logic                                                                                          | UI                                 | Canvas                                  |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------- | --------------------------------------- |
+| Basic calculator                            | ✅ `basicReducer`                                                                              | ⏳ Wave 3 (needs `@cat/ui`, A1-T2) | not persisted                           |
+| Scientific calculator                       | ✅ `evaluateExpression`, `scientificReducer`                                                   | ⏳ Wave 3                          | not persisted                           |
+| Ruler and scale                             | ✅ `src/geometry/ruler.ts`                                                                     | ⏳ A4-T2                           | ⏳ needs A2-T3 plugin API               |
+| Protractor 180° / 360°                      | ✅ `src/geometry/protractor.ts`                                                                | ⏳ A4-T2                           | ⏳ A2-T3                                |
+| Compass                                     | ✅ `src/geometry/compass.ts`                                                                   | ⏳ A4-T2                           | ⏳ A2-T3                                |
+| Divider                                     | ✅ `src/geometry/divider.ts`                                                                   | ⏳ needs backlog task (CR-003 d)   | ⏳ A2-T3                                |
+| Teaching constructions                      | ✅ `src/geometry/constructions.ts` (Agent 4, ADR-012)                                          | n/a                                | n/a                                     |
+| Generic geometry (transitional)             | `src/transitional/`: package-private, not exported; replaced by `@cat/canvas-engine` (ADR-012) | n/a                                | n/a                                     |
+| Number line                                 | ✅ `src/number-line/`                                                                          | ⏳ needs backlog task (CR-003 d)   | ⏳ needs approved `customType` (CR-004) |
+| Stopwatch and timer                         | ✅ `src/timer/`                                                                                | ⏳ Wave 3                          | not persisted                           |
+| Pointer and keyboard control of instruments | ✅ `src/interaction/`                                                                          | —                                  | ⏳ A2-T3                                |
 
 Nothing in this package has a UI yet, and `TOOL_CATALOGUE` marks every tool `availability: 'engine-only'` or `'planned'`. The shell must not offer these tools to users until their widgets ship behind the `teachingTools` flag.
 
@@ -40,7 +40,7 @@ npx tsc --noEmit -p tsconfig.json
 
 ## Conventions
 
-- **Coordinates.** World space is y-down (canvas-document-schema §2). *World angles* are radians, clockwise on screen, which matches the schema's `rotation`. *Readings* shown to students (protractor, angle measurements) are degrees, counter-clockwise on screen.
+- **Coordinates.** World space is y-down (canvas-document-schema §2). _World angles_ are radians, clockwise on screen, which matches the schema's `rotation`. _Readings_ shown to students (protractor, angle measurements) are degrees, counter-clockwise on screen.
 - **Numbers.** Results are displayed to 12 significant digits (`formatNumber`), so `0.1 + 0.2` shows `0.3`. Plain notation is used for 1e-6 ≤ |x| < 1e12 and scientific notation (`1.5e+15`) outside that range. Negative zero is never shown.
 - **Errors.** The calculator never throws to callers. It returns `Result<number, CalcError>` with kind `empty | syntax | unknown-identifier | wrong-arity | division-by-zero | domain | overflow`.
 - **No dynamic code.** The expression evaluator is a hand-written tokenizer and recursive-descent parser. A unit test fails if the calculator sources contain `eval` or `Function(`.

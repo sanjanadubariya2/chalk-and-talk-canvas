@@ -20,7 +20,11 @@ export interface InstrumentPose {
 }
 
 /** One-finger / mouse drag on the instrument body. */
-export function dragPose(start: InstrumentPose, pointerStart: Vec2, pointerNow: Vec2): InstrumentPose {
+export function dragPose(
+  start: InstrumentPose,
+  pointerStart: Vec2,
+  pointerNow: Vec2,
+): InstrumentPose {
   return { ...start, position: add(start.position, sub(pointerNow, pointerStart)) };
 }
 
@@ -43,7 +47,8 @@ export function rotatePose(
   const a1 = sub(pointerNow, pivot);
   if ((a0.x === 0 && a0.y === 0) || (a1.x === 0 && a1.y === 0)) return start;
   let rotation = start.rotation + signedAngleDelta(angleOf(a0), angleOf(a1));
-  if (options.snapStep !== undefined) rotation = snapAngle(rotation, options.snapStep, options.snapThreshold);
+  if (options.snapStep !== undefined)
+    rotation = snapAngle(rotation, options.snapStep, options.snapThreshold);
   const applied = rotation - start.rotation;
   return { position: rotateAbout(start.position, pivot, applied), rotation };
 }
@@ -65,7 +70,12 @@ export function twoPointerPose(
   const midNow = { x: (nowA.x + nowB.x) / 2, y: (nowA.y + nowB.y) / 2 };
   const s = sub(startB, startA);
   const n = sub(nowB, nowA);
-  let delta = s.x === 0 && s.y === 0 ? 0 : n.x === 0 && n.y === 0 ? 0 : signedAngleDelta(angleOf(s), angleOf(n));
+  let delta =
+    s.x === 0 && s.y === 0
+      ? 0
+      : n.x === 0 && n.y === 0
+        ? 0
+        : signedAngleDelta(angleOf(s), angleOf(n));
   let rotation = start.rotation + delta;
   if (options.snapStep !== undefined) {
     rotation = snapAngle(rotation, options.snapStep, options.snapThreshold);
@@ -118,7 +128,8 @@ export function nudgePose(
         const big = options.largeRotateStep ?? degToRad(15);
         // Move to the next multiple of the large step in the chosen direction.
         const k = pose.rotation / big;
-        const nextK = direction > 0 ? Math.floor(k + COUNT_SLACK) + 1 : Math.ceil(k - COUNT_SLACK) - 1;
+        const nextK =
+          direction > 0 ? Math.floor(k + COUNT_SLACK) + 1 : Math.ceil(k - COUNT_SLACK) - 1;
         return { ...pose, rotation: nextK * big };
       }
       return { ...pose, rotation: pose.rotation + direction * (options.rotateStep ?? degToRad(1)) };

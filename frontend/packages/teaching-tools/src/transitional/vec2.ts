@@ -24,9 +24,15 @@ export const dot = (a: Vec2, b: Vec2): number => a.x * b.x + a.y * b.y;
 export const cross = (a: Vec2, b: Vec2): number => a.x * b.y - a.y * b.x;
 export const length = (a: Vec2): number => Math.hypot(a.x, a.y);
 export const distance = (a: Vec2, b: Vec2): number => Math.hypot(b.x - a.x, b.y - a.y);
-export const lerp = (a: Vec2, b: Vec2, t: number): Vec2 => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+export const lerp = (a: Vec2, b: Vec2, t: number): Vec2 => ({
+  x: a.x + (b.x - a.x) * t,
+  y: a.y + (b.y - a.y) * t,
+});
 /** Unit vector at `angle` radians (clockwise on screen from +x). */
-export const fromAngle = (angle: number, len = 1): Vec2 => ({ x: Math.cos(angle) * len, y: Math.sin(angle) * len });
+export const fromAngle = (angle: number, len = 1): Vec2 => ({
+  x: Math.cos(angle) * len,
+  y: Math.sin(angle) * len,
+});
 /** Screen-clockwise angle of `a` in (-π, π]. */
 export const angleOf = (a: Vec2): number => Math.atan2(a.y, a.x);
 export const normalize = (a: Vec2): Vec2 | null => {

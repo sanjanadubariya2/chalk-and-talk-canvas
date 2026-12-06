@@ -66,7 +66,10 @@ describe('parse: implicit multiplication', () => {
 
   it('does not multiply two bare numbers', () => {
     expect(parseError('2 3')).toMatchObject({ kind: 'syntax', position: 2 });
-    expect(parseError('(2)3')).toMatchObject({ kind: 'syntax', message: 'Missing operator before number' });
+    expect(parseError('(2)3')).toMatchObject({
+      kind: 'syntax',
+      message: 'Missing operator before number',
+    });
   });
 });
 
@@ -104,7 +107,10 @@ describe('parse: errors', () => {
   });
 
   it('reports the position of a stray closing parenthesis', () => {
-    expect(parseError('1 + 2)')).toMatchObject({ position: 5, message: 'Unexpected closing parenthesis' });
+    expect(parseError('1 + 2)')).toMatchObject({
+      position: 5,
+      message: 'Unexpected closing parenthesis',
+    });
   });
 
   it('reports the end position for incomplete input', () => {

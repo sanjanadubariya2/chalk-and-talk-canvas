@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { scientificKeyToAction } from './keymap';
-import { initialScientificState, scientificReducer, type ScientificAction, type ScientificState } from './scientific';
+import {
+  initialScientificState,
+  scientificReducer,
+  type ScientificAction,
+  type ScientificState,
+} from './scientific';
 
-const run = (actions: ScientificAction[], from: ScientificState = initialScientificState): ScientificState =>
-  actions.reduce(scientificReducer, from);
+const run = (
+  actions: ScientificAction[],
+  from: ScientificState = initialScientificState,
+): ScientificState => actions.reduce(scientificReducer, from);
 
 const type = (text: string): ScientificAction => ({ type: 'input', text });
 const evaluate: ScientificAction = { type: 'evaluate' };
@@ -66,7 +73,9 @@ describe('scientific calculator session', () => {
   });
 
   it('setExpression replaces the expression', () => {
-    expect(run([type('1'), { type: 'setExpression', expression: '2^8' }, evaluate]).display).toBe('256');
+    expect(run([type('1'), { type: 'setExpression', expression: '2^8' }, evaluate]).display).toBe(
+      '256',
+    );
   });
 });
 
@@ -79,7 +88,14 @@ describe('scientific calculator memory', () => {
   });
 
   it('M+ and M− accumulate the current value', () => {
-    const s = run([type('10'), { type: 'memoryAdd' }, { type: 'setExpression', expression: '3' }, { type: 'memoryAdd' }, { type: 'setExpression', expression: '1' }, { type: 'memorySubtract' }]);
+    const s = run([
+      type('10'),
+      { type: 'memoryAdd' },
+      { type: 'setExpression', expression: '3' },
+      { type: 'memoryAdd' },
+      { type: 'setExpression', expression: '1' },
+      { type: 'memorySubtract' },
+    ]);
     expect(s.memory).toBe(12);
   });
 
@@ -95,7 +111,12 @@ describe('scientific calculator memory', () => {
   });
 
   it('reports an error and leaves memory unchanged if the expression is invalid', () => {
-    const s = run([type('5'), { type: 'memoryStore' }, { type: 'setExpression', expression: 'sqrt(-1)' }, { type: 'memoryAdd' }]);
+    const s = run([
+      type('5'),
+      { type: 'memoryStore' },
+      { type: 'setExpression', expression: 'sqrt(-1)' },
+      { type: 'memoryAdd' },
+    ]);
     expect(s.memory).toBe(5);
     expect(s.error?.kind).toBe('domain');
   });
@@ -124,7 +145,8 @@ describe('scientific keyboard mapping', () => {
   );
 
   it('ignores Tab, Space, navigation keys and shortcut chords', () => {
-    for (const key of ['Tab', ' ', 'ArrowLeft', 'Shift', 'F5']) expect(scientificKeyToAction({ key })).toBeNull();
+    for (const key of ['Tab', ' ', 'ArrowLeft', 'Shift', 'F5'])
+      expect(scientificKeyToAction({ key })).toBeNull();
     expect(scientificKeyToAction({ key: 'v', ctrlKey: true })).toBeNull();
   });
 

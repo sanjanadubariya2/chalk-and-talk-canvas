@@ -8,7 +8,9 @@ import {
 } from './element-data.draft';
 import { numberLineJump, numberLineTicks, offsetToValue, valueToOffset } from './number-line';
 
-const valid = (over: Partial<Record<keyof NumberLineElementData, unknown>> & Record<string, unknown> = {}): unknown => ({
+const valid = (
+  over: Partial<Record<keyof NumberLineElementData, unknown>> & Record<string, unknown> = {},
+): unknown => ({
   ...defaultNumberLineData(),
   ...over,
 });
@@ -21,7 +23,14 @@ const issuesFor = (input: unknown): string[] => {
 describe('CR-004 draft: number-line element data', () => {
   it('accepts the default and a full example', () => {
     expect(validateNumberLineData(defaultNumberLineData()).ok).toBe(true);
-    const full = valid({ min: -2, max: 2, majorStep: 1, subdivisions: 3, labels: 'fraction', jumps: [{ from: -1.5, to: 0.25, color: '#B91C1C' }] });
+    const full = valid({
+      min: -2,
+      max: 2,
+      majorStep: 1,
+      subdivisions: 3,
+      labels: 'fraction',
+      jumps: [{ from: -1.5, to: 0.25, color: '#B91C1C' }],
+    });
     expect(validateNumberLineData(full).ok).toBe(true);
   });
 
@@ -68,23 +77,40 @@ describe('CR-004 draft: number-line element data', () => {
   });
 
   it('rejects non-objects without throwing', () => {
-    for (const bad of [null, 42, 'x', [], undefined]) expect(validateNumberLineData(bad).ok).toBe(false);
+    for (const bad of [null, 42, 'x', [], undefined])
+      expect(validateNumberLineData(bad).ok).toBe(false);
   });
 
   it('enforces the tick and jump limits', () => {
-    expect(issuesFor(valid({ min: 0, max: 1000, majorStep: 0.1, subdivisions: 0 }))).toContain('majorStep');
-    const jumps = Array.from({ length: NUMBER_LINE_LIMITS.maxJumps + 1 }, () => ({ from: 0, to: 1, color: '#000000' }));
+    expect(issuesFor(valid({ min: 0, max: 1000, majorStep: 0.1, subdivisions: 0 }))).toContain(
+      'majorStep',
+    );
+    const jumps = Array.from({ length: NUMBER_LINE_LIMITS.maxJumps + 1 }, () => ({
+      from: 0,
+      to: 1,
+      color: '#000000',
+    }));
     expect(issuesFor(valid({ jumps }))).toContain('jumps');
   });
 
   it('derives the render config from data plus the element width', () => {
     const data = defaultNumberLineData();
-    expect(numberLineConfigFromData(data, 640)).toEqual({ min: 0, max: 10, length: 640, step: 1, subdivisions: 0, labels: 'decimal' });
+    expect(numberLineConfigFromData(data, 640)).toEqual({
+      min: 0,
+      max: 10,
+      length: 640,
+      step: 1,
+      subdivisions: 0,
+      labels: 'decimal',
+    });
   });
 });
 
 describe('ADR-013: values increase left to right', () => {
-  const cfg = numberLineConfigFromData({ ...defaultNumberLineData(), min: -5, max: 5, subdivisions: 1 }, 1000);
+  const cfg = numberLineConfigFromData(
+    { ...defaultNumberLineData(), min: -5, max: 5, subdivisions: 1 },
+    1000,
+  );
 
   it('offsets strictly increase with value, from 0 at min to width at max', () => {
     expect(valueToOffset(cfg, cfg.min)).toBe(0);

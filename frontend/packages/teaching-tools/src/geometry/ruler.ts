@@ -70,7 +70,11 @@ export function snapToRulerEdge(ruler: RulerPose, p: Vec2, tolerance: number): V
  * straight segment on the ruler edge. Both ends are projected onto the edge and
  * clamped to the ruler's length.
  */
-export function constrainToRuler(ruler: RulerPose, start: Vec2, current: Vec2): { start: Vec2; end: Vec2; length: number } {
+export function constrainToRuler(
+  ruler: RulerPose,
+  start: Vec2,
+  current: Vec2,
+): { start: Vec2; end: Vec2; length: number } {
   const a = projectOntoRuler(ruler, start).clampedDistance;
   const b = projectOntoRuler(ruler, current).clampedDistance;
   return { start: rulerPointAt(ruler, a), end: rulerPointAt(ruler, b), length: Math.abs(b - a) };
@@ -103,7 +107,8 @@ export interface RulerTickOptions {
  * computed from an integer index, so there is no accumulated floating-point drift.
  */
 export function rulerTicks(options: RulerTickOptions): RulerTick[] {
-  const perUnit = options.worldUnitsPerUnit ?? (options.unit === 'cm' ? CSS_PX_PER_CM : CSS_PX_PER_INCH);
+  const perUnit =
+    options.worldUnitsPerUnit ?? (options.unit === 'cm' ? CSS_PX_PER_CM : CSS_PX_PER_INCH);
   const minSpacing = options.minSpacing ?? 4;
   const subdivisions = options.unit === 'cm' ? 10 : 8;
   const midEvery = subdivisions / 2;

@@ -7,19 +7,68 @@ import * as api from './index';
  */
 const GENERIC_ENGINE_OWNED = [
   // vector maths
-  'vec', 'add', 'sub', 'scale', 'dot', 'cross', 'length', 'distance', 'lerp', 'fromAngle', 'angleOf', 'normalize', 'rotateAbout', 'perp',
+  'vec',
+  'add',
+  'sub',
+  'scale',
+  'dot',
+  'cross',
+  'length',
+  'distance',
+  'lerp',
+  'fromAngle',
+  'angleOf',
+  'normalize',
+  'rotateAbout',
+  'perp',
   // angles and transforms
-  'TAU', 'degToRad', 'radToDeg', 'normalizeRadians', 'normalizeDegrees', 'signedAngleDelta',
+  'TAU',
+  'degToRad',
+  'radToDeg',
+  'normalizeRadians',
+  'normalizeDegrees',
+  'signedAngleDelta',
   // lines and primitives
-  'midpoint', 'lineThrough', 'intersectLines', 'intersectSegments', 'perpendicularFoot', 'distanceToLine', 'distanceToSegment',
-  'polygonArea', 'polygonPerimeter', 'lineToSegment',
+  'midpoint',
+  'lineThrough',
+  'intersectLines',
+  'intersectSegments',
+  'perpendicularFoot',
+  'distanceToLine',
+  'distanceToSegment',
+  'polygonArea',
+  'polygonPerimeter',
+  'lineToSegment',
 ] as const;
 
 const TEACHING_OWNED = [
-  'perpendicularBisector', 'perpendicularThrough', 'parallelThrough', 'angleBisector', 'intersectCircles', 'intersectLineCircle',
-  'triangleFromSides', 'regularPolygon', 'circumcircle', 'incircle', 'triangleAngles', 'angleAtVertex', 'readingDegrees', 'snapAngle',
-  'projectOntoRuler', 'snapToRulerEdge', 'constrainToRuler', 'protractorReading', 'beginArc', 'updateArc', 'arcPoints',
-  'transferSpan', 'stepOff', 'divideSegment', 'countSpans', 'numberLineTicks', 'valueToOffset',
+  'perpendicularBisector',
+  'perpendicularThrough',
+  'parallelThrough',
+  'angleBisector',
+  'intersectCircles',
+  'intersectLineCircle',
+  'triangleFromSides',
+  'regularPolygon',
+  'circumcircle',
+  'incircle',
+  'triangleAngles',
+  'angleAtVertex',
+  'readingDegrees',
+  'snapAngle',
+  'projectOntoRuler',
+  'snapToRulerEdge',
+  'constrainToRuler',
+  'protractorReading',
+  'beginArc',
+  'updateArc',
+  'arcPoints',
+  'transferSpan',
+  'stepOff',
+  'divideSegment',
+  'countSpans',
+  'numberLineTicks',
+  'valueToOffset',
 ] as const;
 
 describe('public API respects the geometry ownership split', () => {
@@ -32,6 +81,7 @@ describe('public API respects the geometry ownership split', () => {
   });
 
   it('does not export the draft number-line element data (CR-004 not yet approved)', () => {
-    for (const name of ['validateNumberLineData', 'numberLineConfigFromData']) expect(api).not.toHaveProperty(name);
+    for (const name of ['validateNumberLineData', 'numberLineConfigFromData'])
+      expect(api).not.toHaveProperty(name);
   });
 });

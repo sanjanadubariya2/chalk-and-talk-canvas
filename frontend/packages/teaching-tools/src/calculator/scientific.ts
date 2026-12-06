@@ -59,15 +59,22 @@ function currentValue(state: ScientificState): { value: number } | { error: Calc
   return r.ok ? { value: r.value } : { error: r.error };
 }
 
-function applyToMemory(state: ScientificState, combine: (memory: number, value: number) => number): ScientificState {
+function applyToMemory(
+  state: ScientificState,
+  combine: (memory: number, value: number) => number,
+): ScientificState {
   const current = currentValue(state);
   if ('error' in current) return { ...state, error: current.error };
   const memory = combine(state.memory, current.value);
-  if (!Number.isFinite(memory)) return { ...state, error: { kind: 'overflow', message: 'Memory value is too large' } };
+  if (!Number.isFinite(memory))
+    return { ...state, error: { kind: 'overflow', message: 'Memory value is too large' } };
   return { ...state, memory: memory === 0 ? 0 : memory, error: null };
 }
 
-export function scientificReducer(state: ScientificState, action: ScientificAction): ScientificState {
+export function scientificReducer(
+  state: ScientificState,
+  action: ScientificAction,
+): ScientificState {
   switch (action.type) {
     case 'input': {
       let expression: string;
@@ -89,7 +96,13 @@ export function scientificReducer(state: ScientificState, action: ScientificActi
       if (state.justEvaluated) return state;
       const r = evaluateExpression(state.expression, state);
       if (!r.ok) return { ...state, error: r.error, justEvaluated: false };
-      return { ...state, ans: r.value, display: formatNumber(r.value), error: null, justEvaluated: true };
+      return {
+        ...state,
+        ans: r.value,
+        display: formatNumber(r.value),
+        error: null,
+        justEvaluated: true,
+      };
     }
     case 'setAngleMode':
       return { ...state, angleMode: action.mode };

@@ -8,10 +8,22 @@ import { countSpans, divideSegment, transferSpan } from './divider';
 import { protractorAngleBetween, protractorReading } from './protractor';
 import { constrainToRuler, parseScale, measureLength, snapToRulerEdge } from './ruler';
 import { numberLineTicks, formatMixedFraction, niceStep } from '../number-line/number-line';
-import { createCountdown, startCountdown, countdownRemaining, tickCountdown, startStopwatch, initialStopwatch, pauseStopwatch, stopwatchElapsed, formatClock, parseDuration } from '../timer/timer';
+import {
+  createCountdown,
+  startCountdown,
+  countdownRemaining,
+  tickCountdown,
+  startStopwatch,
+  initialStopwatch,
+  pauseStopwatch,
+  stopwatchElapsed,
+  formatClock,
+  parseDuration,
+} from '../timer/timer';
 import { rotatePose, nudgePose } from '../interaction/instrument-pose';
 
-const close = (a: number, b: number, tol = 1e-6): void => expect(Math.abs(a - b)).toBeLessThanOrEqual(tol);
+const close = (a: number, b: number, tol = 1e-6): void =>
+  expect(Math.abs(a - b)).toBeLessThanOrEqual(tol);
 
 describe('geometry core (1e-6)', () => {
   it('angles: vertex angle and counter-clockwise reading in y-down space', () => {
@@ -50,7 +62,8 @@ describe('geometry core (1e-6)', () => {
     const pts = arcPoints({ x: 5, y: 5 }, 40, 0, Math.PI);
     for (const p of pts) close(distance(p, { x: 5, y: 5 }), 40);
     let arc = beginArc({ x: 0, y: 0 }, { x: 10, y: 0 });
-    for (const deg of [90, 180, 270, 359.9, 360, 400]) arc = updateArc(arc, { x: Math.cos(degToRad(deg)), y: Math.sin(degToRad(deg)) });
+    for (const deg of [90, 180, 270, 359.9, 360, 400])
+      arc = updateArc(arc, { x: Math.cos(degToRad(deg)), y: Math.sin(degToRad(deg)) });
     expect(isFullCircle(arc)).toBe(true);
   });
 
@@ -58,14 +71,26 @@ describe('geometry core (1e-6)', () => {
     close(distance(transferSpan(5, { x: 0, y: 0 }, { x: 3, y: 4 })!, { x: 3, y: 4 }), 0);
     expect(divideSegment({ x: 0, y: 0 }, { x: 9, y: 0 }, 3)[1]).toEqual({ x: 3, y: 0 });
     expect(countSpans({ x: 0, y: 0 }, { x: 10, y: 0 }, 3)).toEqual({ whole: 3, remainder: 1 });
-    expect(intersectCircles({ center: { x: 0, y: 0 }, radius: 5 }, { center: { x: 8, y: 0 }, radius: 5 })).toHaveLength(2);
+    expect(
+      intersectCircles(
+        { center: { x: 0, y: 0 }, radius: 5 },
+        { center: { x: 8, y: 0 }, radius: 5 },
+      ),
+    ).toHaveLength(2);
     const c = triangleFromSides({ x: 0, y: 0 }, { x: 4, y: 0 }, 3, 5)!; // 3-4-5 right triangle
     close(c.x, 0);
     close(c.y, -3);
     expect(triangleFromSides({ x: 0, y: 0 }, { x: 10, y: 0 }, 1, 1)).toBeNull();
     const angles = triangleAngles({ x: 0, y: 0 }, { x: 4, y: 0 }, c)!;
     close(angles[0] + angles[1] + angles[2], 180);
-    close(polygonArea([{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 3 }]), 6);
+    close(
+      polygonArea([
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+        { x: 4, y: 3 },
+      ]),
+      6,
+    );
     close(circumcircle({ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 0, y: 3 })!.radius, 2.5);
   });
 });
@@ -104,7 +129,13 @@ describe('timers (timestamp-based)', () => {
 describe('instrument pose', () => {
   it('rotates with snapping and nudges with the keyboard', () => {
     const pose = { position: { x: 10, y: 0 }, rotation: 0 };
-    const r = rotatePose(pose, { x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 10 }, { snapStep: degToRad(15) });
+    const r = rotatePose(
+      pose,
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 0, y: 10 },
+      { snapStep: degToRad(15) },
+    );
     close(r.rotation, Math.PI / 2);
     close(r.position.x, 0);
     close(r.position.y, 10);

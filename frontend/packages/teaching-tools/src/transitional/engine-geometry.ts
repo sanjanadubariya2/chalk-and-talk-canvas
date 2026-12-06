@@ -60,7 +60,11 @@ export const lineThrough = (a: Vec2, b: Vec2): Line => ({ point: a, direction: s
 /** Intersection of two infinite lines. Null when parallel or degenerate. */
 export function intersectLines(l1: Line, l2: Line): Vec2 | null {
   const denom = cross(l1.direction, l2.direction);
-  if (denom === 0 || Math.abs(denom) < PARALLEL_SINE_TOLERANCE * length(l1.direction) * length(l2.direction)) return null;
+  if (
+    denom === 0 ||
+    Math.abs(denom) < PARALLEL_SINE_TOLERANCE * length(l1.direction) * length(l2.direction)
+  )
+    return null;
   const t = cross(sub(l2.point, l1.point), l2.direction) / denom;
   return add(l1.point, scale(l1.direction, t));
 }
@@ -121,7 +125,8 @@ export function polygonArea(points: readonly Vec2[]): number {
 export function polygonPerimeter(points: readonly Vec2[]): number {
   if (points.length < 2) return 0;
   let total = 0;
-  for (let i = 0; i < points.length; i++) total += distance(points[i]!, points[(i + 1) % points.length]!);
+  for (let i = 0; i < points.length; i++)
+    total += distance(points[i]!, points[(i + 1) % points.length]!);
   return total;
 }
 

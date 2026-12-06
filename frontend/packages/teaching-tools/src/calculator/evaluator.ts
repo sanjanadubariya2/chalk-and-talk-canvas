@@ -25,7 +25,16 @@ const mod = (a: number, m: number): number => ((a % m) + m) % m;
 /** sin in degrees, exact at multiples of 30° so classroom answers are clean. */
 function sinDeg(d: number): number {
   const r = mod(d, 360);
-  const exact: Readonly<Record<number, number>> = { 0: 0, 30: 0.5, 90: 1, 150: 0.5, 180: 0, 210: -0.5, 270: -1, 330: -0.5 };
+  const exact: Readonly<Record<number, number>> = {
+    0: 0,
+    30: 0.5,
+    90: 1,
+    150: 0.5,
+    180: 0,
+    210: -0.5,
+    270: -1,
+    330: -0.5,
+  };
   return exact[r] ?? Math.sin(r * DEG);
 }
 
@@ -111,7 +120,8 @@ function nthRoot(x: number, n: number, pos: number): number {
   if (n === 2) return squareRoot(x, pos);
   if (n === 3) return Math.cbrt(x);
   if (x < 0) {
-    if (!Number.isInteger(n) || n % 2 === 0) fail('domain', 'Even roots of negative numbers are not real', pos);
+    if (!Number.isInteger(n) || n % 2 === 0)
+      fail('domain', 'Even roots of negative numbers are not real', pos);
     return -(Math.abs(x) ** (1 / n));
   }
   return x ** (1 / n);
@@ -130,7 +140,13 @@ function logarithm(x: number, pos: number, base?: number): number {
   return Math.log(x) / Math.log(base);
 }
 
-function inverseTrig(fn: (x: number) => number, name: string, x: number, mode: AngleMode, pos: number): number {
+function inverseTrig(
+  fn: (x: number) => number,
+  name: string,
+  x: number,
+  mode: AngleMode,
+  pos: number,
+): number {
   if ((name === 'asin' || name === 'acos') && (x < -1 || x > 1)) {
     fail('domain', `${name} needs a value between -1 and 1`, pos);
   }
@@ -138,12 +154,21 @@ function inverseTrig(fn: (x: number) => number, name: string, x: number, mode: A
   return mode === 'deg' ? radians / DEG : radians;
 }
 
-const FUNCTION_ALIASES: Readonly<Record<string, string>> = { arcsin: 'asin', arccos: 'acos', arctan: 'atan' };
+const FUNCTION_ALIASES: Readonly<Record<string, string>> = {
+  arcsin: 'asin',
+  arccos: 'acos',
+  arctan: 'atan',
+};
 
 export { FUNCTION_ARITY };
 export const CONSTANT_NAMES = ['pi', 'e', 'Ans', 'ans', 'M'] as const;
 
-function callFunction(rawName: string, args: readonly number[], ctx: EvaluationContext, pos: number): number {
+function callFunction(
+  rawName: string,
+  args: readonly number[],
+  ctx: EvaluationContext,
+  pos: number,
+): number {
   const name = FUNCTION_ALIASES[rawName] ?? rawName;
   const a = args[0]!;
   const b = args[1];
@@ -192,9 +217,14 @@ function callFunction(rawName: string, args: readonly number[], ctx: EvaluationC
 }
 
 function power(base: number, exponent: number, pos: number): number {
-  if (base === 0 && exponent < 0) fail('division-by-zero', 'Cannot divide by zero (0 to a negative power)', pos);
+  if (base === 0 && exponent < 0)
+    fail('division-by-zero', 'Cannot divide by zero (0 to a negative power)', pos);
   if (base < 0 && !Number.isInteger(exponent)) {
-    fail('domain', 'A negative number to a fractional power is not real; use cbrt( ) or root( )', pos);
+    fail(
+      'domain',
+      'A negative number to a fractional power is not real; use cbrt( ) or root( )',
+      pos,
+    );
   }
   return base ** exponent;
 }
@@ -253,7 +283,11 @@ function evaluateNode(node: Node, ctx: EvaluationContext): number {
       if (!arity) return fail('unknown-identifier', `Unknown function "${node.name}"`, node.pos);
       if (!arity.includes(node.args.length)) {
         const expected = arity.join(' or ');
-        fail('wrong-arity', `${node.name} takes ${expected} value${arity.length === 1 && arity[0] === 1 ? '' : 's'}`, node.pos);
+        fail(
+          'wrong-arity',
+          `${node.name} takes ${expected} value${arity.length === 1 && arity[0] === 1 ? '' : 's'}`,
+          node.pos,
+        );
       }
       const args = node.args.map((a) => evaluateNode(a, ctx));
       return checked(callFunction(node.name, args, ctx, node.pos), node.pos);
@@ -268,13 +302,17 @@ function evaluateNode(node: Node, ctx: EvaluationContext): number {
  * zero, domain errors (sqrt(-1), ln(0), asin(2), tan(90°)) and overflow.
  * Uses only a hand-written tokenizer/parser — no `eval` or dynamic code.
  */
-export function evaluateExpression(source: string, ctx: EvaluationContext): Result<number, CalcError> {
+export function evaluateExpression(
+  source: string,
+  ctx: EvaluationContext,
+): Result<number, CalcError> {
   try {
     const value = evaluateNode(parse(source), ctx);
     return ok(value === 0 ? 0 : value);
   } catch (e) {
     if (e instanceof CalcFailure) return err(e.calcError);
-    if (e instanceof RangeError) return err({ kind: 'syntax', message: 'Expression is too deeply nested' });
+    if (e instanceof RangeError)
+      return err({ kind: 'syntax', message: 'Expression is too deeply nested' });
     return err({ kind: 'syntax', message: 'Could not evaluate expression' });
   }
 }

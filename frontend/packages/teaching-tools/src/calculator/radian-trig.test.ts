@@ -32,19 +32,35 @@ function nextDown(x: number): number {
 
 describe('radian tan: asymptotes at π/2 + kπ', () => {
   // Before the fix these returned ±1.6e16, 5.4e15, ... instead of an error.
-  it.each(['pi/2', '-pi/2', '3pi/2', '3*pi/2', '3π/2', '-3pi/2', '5pi/2', '(2*3+1)pi/2', '101pi/2', 'pi/2 + 2pi'])(
-    'tan(%s) is a domain error',
-    (arg) => {
-      expect(errorKind(`tan(${arg})`)).toBe('domain');
-    },
-  );
+  it.each([
+    'pi/2',
+    '-pi/2',
+    '3pi/2',
+    '3*pi/2',
+    '3π/2',
+    '-3pi/2',
+    '5pi/2',
+    '(2*3+1)pi/2',
+    '101pi/2',
+    'pi/2 + 2pi',
+  ])('tan(%s) is a domain error', (arg) => {
+    expect(errorKind(`tan(${arg})`)).toBe('domain');
+  });
 
   it('the error message names the asymptote', () => {
-    expect(evaluateExpression('tan(pi/2)', RAD)).toMatchObject({ ok: false, error: { message: 'tan is undefined at π/2 + kπ' } });
+    expect(evaluateExpression('tan(pi/2)', RAD)).toMatchObject({
+      ok: false,
+      error: { message: 'tan is undefined at π/2 + kπ' },
+    });
   });
 
   it('inputs one ulp from the double π/2 are still treated as the asymptote', () => {
-    for (const x of [nextUp(Math.PI / 2), nextDown(Math.PI / 2), nextUp((3 * Math.PI) / 2), nextDown((3 * Math.PI) / 2)]) {
+    for (const x of [
+      nextUp(Math.PI / 2),
+      nextDown(Math.PI / 2),
+      nextUp((3 * Math.PI) / 2),
+      nextDown((3 * Math.PI) / 2),
+    ]) {
       expect(errorKind(`tan(${x.toPrecision(17).replace('e', 'E')})`), String(x)).toBe('domain');
     }
   });

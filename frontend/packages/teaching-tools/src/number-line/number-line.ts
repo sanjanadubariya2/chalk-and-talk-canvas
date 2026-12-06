@@ -20,7 +20,9 @@ export interface NumberLineConfig {
 }
 
 export function isValidNumberLine(cfg: NumberLineConfig): boolean {
-  return Number.isFinite(cfg.min) && Number.isFinite(cfg.max) && cfg.max > cfg.min && cfg.length > 0;
+  return (
+    Number.isFinite(cfg.min) && Number.isFinite(cfg.max) && cfg.max > cfg.min && cfg.length > 0
+  );
 }
 
 export const valueToOffset = (cfg: NumberLineConfig, value: number): number =>
@@ -57,7 +59,8 @@ const gcd = (a: number, b: number): number => {
 
 /** Format `numerator/denominator` as a reduced mixed number, e.g. 6/4 → "1 1/2", −3/4 → "−3/4". */
 export function formatMixedFraction(numerator: number, denominator: number): string {
-  if (!Number.isInteger(numerator) || !Number.isInteger(denominator) || denominator <= 0) return String(numerator / denominator);
+  if (!Number.isInteger(numerator) || !Number.isInteger(denominator) || denominator <= 0)
+    return String(numerator / denominator);
   const sign = numerator < 0 ? '−' : '';
   const n = Math.abs(numerator);
   const whole = Math.floor(n / denominator);
@@ -91,11 +94,17 @@ export function numberLineTicks(cfg: NumberLineConfig, maxTicks = 2000): NumberL
     const offset = valueToOffset(cfg, value);
     if (i % subdivisions === 0) {
       const label =
-        cfg.labels === 'fraction' ? formatMixedFraction(i, subdivisions) : formatDecimal(value, decimals);
+        cfg.labels === 'fraction'
+          ? formatMixedFraction(i, subdivisions)
+          : formatDecimal(value, decimals);
       ticks.push({ value, offset, level: 'major', label });
     } else {
       const label = cfg.labels === 'fraction' ? formatMixedFraction(i, subdivisions) : undefined;
-      ticks.push(label === undefined ? { value, offset, level: 'minor' } : { value, offset, level: 'minor', label });
+      ticks.push(
+        label === undefined
+          ? { value, offset, level: 'minor' }
+          : { value, offset, level: 'minor', label },
+      );
     }
   }
   return ticks;
@@ -126,7 +135,12 @@ export interface NumberLineJump {
  * A "hop" arc from one value to another, used to show addition and subtraction.
  * Arc height is `heightRatio` × the hop's on-screen width (default 0.5), drawn above the line.
  */
-export function numberLineJump(cfg: NumberLineConfig, from: number, to: number, heightRatio = 0.5): NumberLineJump {
+export function numberLineJump(
+  cfg: NumberLineConfig,
+  from: number,
+  to: number,
+  heightRatio = 0.5,
+): NumberLineJump {
   const startOffset = valueToOffset(cfg, from);
   const endOffset = valueToOffset(cfg, to);
   const width = Math.abs(endOffset - startOffset);

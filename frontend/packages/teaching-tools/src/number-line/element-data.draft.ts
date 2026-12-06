@@ -50,7 +50,15 @@ export const NUMBER_LINE_LIMITS = {
   maxJumps: 50,
 } as const;
 
-const ALLOWED_KEYS = new Set(['min', 'max', 'majorStep', 'subdivisions', 'labels', 'jumps', 'color']);
+const ALLOWED_KEYS = new Set([
+  'min',
+  'max',
+  'majorStep',
+  'subdivisions',
+  'labels',
+  'jumps',
+  'color',
+]);
 const COLOR = /^#[0-9A-Fa-f]{6}$/;
 
 export interface ValidationIssue {
@@ -59,14 +67,25 @@ export interface ValidationIssue {
 }
 
 export function defaultNumberLineData(): NumberLineElementData {
-  return { min: 0, max: 10, majorStep: 1, subdivisions: 0, labels: 'decimal', jumps: [], color: '#1F2937' };
+  return {
+    min: 0,
+    max: 10,
+    majorStep: 1,
+    subdivisions: 0,
+    labels: 'decimal',
+    jumps: [],
+    color: '#1F2937',
+  };
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
 const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 /** Validate untrusted `data` (for example from a loaded document). Never throws. */
-export function validateNumberLineData(input: unknown): Result<NumberLineElementData, ValidationIssue[]> {
+export function validateNumberLineData(
+  input: unknown,
+): Result<NumberLineElementData, ValidationIssue[]> {
   const issues: ValidationIssue[] = [];
   const issue = (path: string, message: string): void => {
     issues.push({ path, message });
@@ -87,19 +106,28 @@ export function validateNumberLineData(input: unknown): Result<NumberLineElement
 
   const { min, max, majorStep, subdivisions, labels, jumps, color } = input;
   const L = NUMBER_LINE_LIMITS;
-  if (!isFiniteNumber(min) || Math.abs(min) > L.maxAbsValue) issue('min', `must be a number with |min| ≤ ${L.maxAbsValue}`);
-  if (!isFiniteNumber(max) || Math.abs(max) > L.maxAbsValue) issue('max', `must be a number with |max| ≤ ${L.maxAbsValue}`);
-  if (isFiniteNumber(min) && isFiniteNumber(max) && !(max > min)) issue('max', 'must be greater than min');
+  if (!isFiniteNumber(min) || Math.abs(min) > L.maxAbsValue)
+    issue('min', `must be a number with |min| ≤ ${L.maxAbsValue}`);
+  if (!isFiniteNumber(max) || Math.abs(max) > L.maxAbsValue)
+    issue('max', `must be a number with |max| ≤ ${L.maxAbsValue}`);
+  if (isFiniteNumber(min) && isFiniteNumber(max) && !(max > min))
+    issue('max', 'must be greater than min');
   if (!isFiniteNumber(majorStep) || !(majorStep > 0)) issue('majorStep', 'must be a number > 0');
-  if (!Number.isInteger(subdivisions) || (subdivisions as number) < 0 || (subdivisions as number) > L.maxSubdivisions) {
+  if (
+    !Number.isInteger(subdivisions) ||
+    (subdivisions as number) < 0 ||
+    (subdivisions as number) > L.maxSubdivisions
+  ) {
     issue('subdivisions', `must be a whole number 0..${L.maxSubdivisions}`);
   }
-  if (labels !== 'decimal' && labels !== 'fraction') issue('labels', "must be 'decimal' or 'fraction'");
+  if (labels !== 'decimal' && labels !== 'fraction')
+    issue('labels', "must be 'decimal' or 'fraction'");
   if (typeof color !== 'string' || !COLOR.test(color)) issue('color', 'must be "#RRGGBB"');
 
   if (
     issues.length === 0 &&
-    ((max as number) - (min as number)) / (majorStep as number) * ((subdivisions as number) + 1) > L.maxTicks
+    (((max as number) - (min as number)) / (majorStep as number)) * ((subdivisions as number) + 1) >
+      L.maxTicks
   ) {
     issue('majorStep', `too small for this range: more than ${L.maxTicks} ticks`);
   }
@@ -110,13 +138,17 @@ export function validateNumberLineData(input: unknown): Result<NumberLineElement
     if (jumps.length > L.maxJumps) issue('jumps', `at most ${L.maxJumps} jumps`);
     jumps.forEach((j: unknown, i) => {
       if (!isRecord(j)) return issue(`jumps[${i}]`, 'must be an object');
-      for (const k of Object.keys(j)) if (k !== 'from' && k !== 'to' && k !== 'color') issue(`jumps[${i}].${k}`, 'unknown property');
+      for (const k of Object.keys(j))
+        if (k !== 'from' && k !== 'to' && k !== 'color')
+          issue(`jumps[${i}].${k}`, 'unknown property');
       for (const end of ['from', 'to'] as const) {
         const v = j[end];
         if (!isFiniteNumber(v)) issue(`jumps[${i}].${end}`, 'must be a number');
-        else if (isFiniteNumber(min) && isFiniteNumber(max) && (v < min || v > max)) issue(`jumps[${i}].${end}`, 'must lie within [min, max]');
+        else if (isFiniteNumber(min) && isFiniteNumber(max) && (v < min || v > max))
+          issue(`jumps[${i}].${end}`, 'must lie within [min, max]');
       }
-      if (typeof j.color !== 'string' || !COLOR.test(j.color)) issue(`jumps[${i}].color`, 'must be "#RRGGBB"');
+      if (typeof j.color !== 'string' || !COLOR.test(j.color))
+        issue(`jumps[${i}].color`, 'must be "#RRGGBB"');
     });
   }
 
@@ -124,7 +156,10 @@ export function validateNumberLineData(input: unknown): Result<NumberLineElement
 }
 
 /** Derive the rendering configuration. `width` is the element's width in world units. */
-export function numberLineConfigFromData(data: NumberLineElementData, width: number): NumberLineConfig {
+export function numberLineConfigFromData(
+  data: NumberLineElementData,
+  width: number,
+): NumberLineConfig {
   return {
     min: data.min,
     max: data.max,

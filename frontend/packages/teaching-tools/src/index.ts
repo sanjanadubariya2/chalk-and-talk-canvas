@@ -11,7 +11,12 @@ export * from './geometry';
 export * from './interaction/instrument-pose';
 export * from './number-line/number-line';
 export * from './timer/timer';
-export { formatNumber, roundSignificant, roundTo, DEFAULT_SIGNIFICANT_DIGITS } from './shared/number-format';
+export {
+  formatNumber,
+  roundSignificant,
+  roundTo,
+  DEFAULT_SIGNIFICANT_DIGITS,
+} from './shared/number-format';
 export type { Result } from './shared/result';
 // Types only. The generic implementations stay package-private (ADR-012). These
 // type exports switch to the @cat/canvas-engine types when A2-T3 is approved.

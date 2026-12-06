@@ -1,7 +1,29 @@
-import { intersectLines, type Line, midpoint, polygonArea, radToDeg } from '../transitional/engine-geometry';
+import {
+  intersectLines,
+  type Line,
+  midpoint,
+  polygonArea,
+  radToDeg,
+} from '../transitional/engine-geometry';
 import { angleAtVertex } from './angles';
-import { add, cross, distance, dot, length, normalize, perp, scale, sub, type Vec2 } from '../transitional/vec2';
-import { CONTACT_TOLERANCE, DEGENERATE_AREA, TANGENT_RELATIVE_TOLERANCE, ZERO_LENGTH } from '../shared/tolerances';
+import {
+  add,
+  cross,
+  distance,
+  dot,
+  length,
+  normalize,
+  perp,
+  scale,
+  sub,
+  type Vec2,
+} from '../transitional/vec2';
+import {
+  CONTACT_TOLERANCE,
+  DEGENERATE_AREA,
+  TANGENT_RELATIVE_TOLERANCE,
+  ZERO_LENGTH,
+} from '../shared/tolerances';
 
 /**
  * Teaching constructions (Agent 4, ADR-012): classic straight-edge-and-compass
@@ -55,7 +77,11 @@ export function angleBisector(a: Vec2, vertex: Vec2, b: Vec2): Line | null {
 export function intersectCircles(c1: Circle, c2: Circle): Vec2[] {
   const d = distance(c1.center, c2.center);
   if (d === 0) return [];
-  if (d > c1.radius + c2.radius + CONTACT_TOLERANCE || d < Math.abs(c1.radius - c2.radius) - CONTACT_TOLERANCE) return [];
+  if (
+    d > c1.radius + c2.radius + CONTACT_TOLERANCE ||
+    d < Math.abs(c1.radius - c2.radius) - CONTACT_TOLERANCE
+  )
+    return [];
   const a = (c1.radius ** 2 - c2.radius ** 2 + d ** 2) / (2 * d);
   const h2 = c1.radius ** 2 - a ** 2;
   const dir = scale(sub(c2.center, c1.center), 1 / d);
@@ -98,11 +124,16 @@ export function triangleFromSides(
   const ab = sub(b, a);
   // Counter-clockwise on screen (y-down) means negative cross product.
   const wantNegative = side === 'counterclockwise';
-  return points.find((p) => (cross(ab, sub(p, a)) < 0) === wantNegative) ?? null;
+  return points.find((p) => cross(ab, sub(p, a)) < 0 === wantNegative) ?? null;
 }
 
 /** Vertices of a regular polygon. `rotation` is the world angle of the first vertex. */
-export function regularPolygon(center: Vec2, radius: number, sides: number, rotation = -Math.PI / 2): Vec2[] {
+export function regularPolygon(
+  center: Vec2,
+  radius: number,
+  sides: number,
+  rotation = -Math.PI / 2,
+): Vec2[] {
   if (!Number.isInteger(sides) || sides < 3 || radius <= 0) return [];
   const pts: Vec2[] = [];
   for (let i = 0; i < sides; i++) {
@@ -140,6 +171,7 @@ export function triangleAngles(a: Vec2, b: Vec2, c: Vec2): [number, number, numb
   const A = angleAtVertex(b, a, c);
   const B = angleAtVertex(a, b, c);
   const C = angleAtVertex(a, c, b);
-  if (A === null || B === null || C === null || polygonArea([a, b, c]) < DEGENERATE_AREA) return null;
+  if (A === null || B === null || C === null || polygonArea([a, b, c]) < DEGENERATE_AREA)
+    return null;
   return [radToDeg(A), radToDeg(B), radToDeg(C)];
 }

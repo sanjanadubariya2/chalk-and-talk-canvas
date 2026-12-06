@@ -11,20 +11,30 @@
  */
 export const DEFAULT_SIGNIFICANT_DIGITS = 12;
 
-export function roundSignificant(value: number, significantDigits = DEFAULT_SIGNIFICANT_DIGITS): number {
+export function roundSignificant(
+  value: number,
+  significantDigits = DEFAULT_SIGNIFICANT_DIGITS,
+): number {
   if (!Number.isFinite(value) || value === 0) return value === 0 ? 0 : value;
   return Number(value.toPrecision(significantDigits));
 }
 
-export function formatNumber(value: number, significantDigits = DEFAULT_SIGNIFICANT_DIGITS): string {
+export function formatNumber(
+  value: number,
+  significantDigits = DEFAULT_SIGNIFICANT_DIGITS,
+): string {
   if (Number.isNaN(value)) return 'NaN';
   if (!Number.isFinite(value)) return value > 0 ? 'Infinity' : '-Infinity';
   const rounded = roundSignificant(value, significantDigits);
   if (rounded === 0) return '0';
   const abs = Math.abs(rounded);
   if (abs >= 1e12 || abs < 1e-6) {
-    const [mantissa = '0', exponent = '0'] = rounded.toExponential(significantDigits - 1).split('e');
-    const trimmed = mantissa.includes('.') ? mantissa.replace(/0+$/, '').replace(/\.$/, '') : mantissa;
+    const [mantissa = '0', exponent = '0'] = rounded
+      .toExponential(significantDigits - 1)
+      .split('e');
+    const trimmed = mantissa.includes('.')
+      ? mantissa.replace(/0+$/, '').replace(/\.$/, '')
+      : mantissa;
     return `${trimmed}e${exponent}`;
   }
   return String(rounded);

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { basicReducer, initialBasicState, MAX_ENTRY_DIGITS, type BasicAction, type BasicState } from './basic';
+import {
+  basicReducer,
+  initialBasicState,
+  MAX_ENTRY_DIGITS,
+  type BasicAction,
+  type BasicState,
+} from './basic';
 import { basicKeyToAction } from './keymap';
 
 /** Drive the calculator with a key string, e.g. "12+3=". Tokens: digits . + - * / = % ± C(E) A(C) <(backspace). */
@@ -9,7 +15,8 @@ function press(keys: string, from: BasicState = initialBasicState): BasicState {
     let action: BasicAction;
     if (/[0-9]/.test(k)) action = { type: 'digit', digit: k };
     else if (k === '.') action = { type: 'decimal' };
-    else if (k === '+' || k === '-' || k === '*' || k === '/') action = { type: 'operator', operator: k };
+    else if (k === '+' || k === '-' || k === '*' || k === '/')
+      action = { type: 'operator', operator: k };
     else if (k === '=') action = { type: 'equals' };
     else if (k === '%') action = { type: 'percent' };
     else if (k === '±') action = { type: 'toggleSign' };

@@ -55,7 +55,8 @@ export function tokenize(source: string): Token[] {
       if (source[i] === '.') fail('syntax', 'A number can only have one decimal point', i);
       if (source[i] === 'E') {
         const signOffset = source[i + 1] === '+' || source[i + 1] === '-' ? 1 : 0;
-        if (!isDigit(source[i + 1 + signOffset])) fail('syntax', 'Exponent after E needs digits', i);
+        if (!isDigit(source[i + 1 + signOffset]))
+          fail('syntax', 'Exponent after E needs digits', i);
         i += 1 + signOffset;
         while (isDigit(source[i])) i++;
       }

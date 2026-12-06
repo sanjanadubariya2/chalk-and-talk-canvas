@@ -33,7 +33,11 @@ export function divideSegment(a: Vec2, b: Vec2, parts: number): Vec2[] {
 }
 
 /** How many whole spans fit along a–b, and the length left over. */
-export function countSpans(a: Vec2, b: Vec2, span: number): { whole: number; remainder: number } | null {
+export function countSpans(
+  a: Vec2,
+  b: Vec2,
+  span: number,
+): { whole: number; remainder: number } | null {
   if (span <= 0) return null;
   const total = distance(a, b);
   const whole = Math.floor(total / span + COUNT_SLACK);

@@ -21,6 +21,7 @@ export function readingDegrees(v: Vec2): number {
 export function snapAngle(angle: number, step: number, threshold?: number): number {
   if (step <= 0) return angle;
   const snapped = Math.round(angle / step) * step;
-  if (threshold === undefined || Math.abs(snapped - angle) <= threshold) return snapped === 0 ? 0 : snapped;
+  if (threshold === undefined || Math.abs(snapped - angle) <= threshold)
+    return snapped === 0 ? 0 : snapped;
   return angle;
 }

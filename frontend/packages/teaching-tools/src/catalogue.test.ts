@@ -8,7 +8,8 @@ import { TOOL_CATALOGUE } from './catalogue';
  */
 describe('tool catalogue honesty', () => {
   it('every tool is engine-only or planned', () => {
-    for (const tool of TOOL_CATALOGUE) expect(['engine-only', 'planned'], tool.id).toContain(tool.availability);
+    for (const tool of TOOL_CATALOGUE)
+      expect(['engine-only', 'planned'], tool.id).toContain(tool.availability);
   });
 
   it('ids are unique and namespaced', () => {

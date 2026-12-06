@@ -1,18 +1,59 @@
-import { degToRad, distanceToSegment, intersectLines, intersectSegments, lineThrough, normalizeDegrees, normalizeRadians, perpendicularFoot, polygonArea, polygonPerimeter, signedAngleDelta, TAU } from '../transitional/engine-geometry';
+import {
+  degToRad,
+  distanceToSegment,
+  intersectLines,
+  intersectSegments,
+  lineThrough,
+  normalizeDegrees,
+  normalizeRadians,
+  perpendicularFoot,
+  polygonArea,
+  polygonPerimeter,
+  signedAngleDelta,
+  TAU,
+} from '../transitional/engine-geometry';
 import { describe, expect, it } from 'vitest';
 import { distance } from '../transitional/vec2';
 import { formatNumber } from '../shared/number-format';
 import { angleAtVertex, snapAngle } from './angles';
 import { arcPoints, beginArc, updateArc } from './compass';
-import { angleBisector, circumcircle, incircle, intersectCircles, intersectLineCircle, perpendicularBisector, regularPolygon } from './constructions';
+import {
+  angleBisector,
+  circumcircle,
+  incircle,
+  intersectCircles,
+  intersectLineCircle,
+  perpendicularBisector,
+  regularPolygon,
+} from './constructions';
 import { countSpans, divideSegment, stepOff, transferSpan } from './divider';
 import { protractorPointAt, protractorReading, protractorTicks } from './protractor';
 import { CSS_PX_PER_CM, formatLength, projectOntoRuler, rulerTicks } from './ruler';
-import { numberLineJump, numberLineTicks, snapValue, offsetToValue, valueToOffset } from '../number-line/number-line';
-import { addCountdownTime, createCountdown, describeDuration, formatClock, lapSplits, lapStopwatch, pauseCountdown, setCountdownDuration, startCountdown, startStopwatch, initialStopwatch, countdownRemaining } from '../timer/timer';
+import {
+  numberLineJump,
+  numberLineTicks,
+  snapValue,
+  offsetToValue,
+  valueToOffset,
+} from '../number-line/number-line';
+import {
+  addCountdownTime,
+  createCountdown,
+  describeDuration,
+  formatClock,
+  lapSplits,
+  lapStopwatch,
+  pauseCountdown,
+  setCountdownDuration,
+  startCountdown,
+  startStopwatch,
+  initialStopwatch,
+  countdownRemaining,
+} from '../timer/timer';
 import { dragPose, twoPointerPose } from '../interaction/instrument-pose';
 
-const close = (a: number, b: number, tol = 1e-6): void => expect(Math.abs(a - b), `${a} vs ${b}`).toBeLessThanOrEqual(tol);
+const close = (a: number, b: number, tol = 1e-6): void =>
+  expect(Math.abs(a - b), `${a} vs ${b}`).toBeLessThanOrEqual(tol);
 const O = { x: 0, y: 0 };
 
 describe('angles: normalisation and snapping', () => {
@@ -61,7 +102,12 @@ describe('ruler: projection and ticks', () => {
   it('cm ticks: mm minor, 5 mm mid, labelled cm majors without drift', () => {
     const ticks = rulerTicks({ unit: 'cm', length: 3 * CSS_PX_PER_CM, minSpacing: 1 });
     expect(ticks).toHaveLength(31);
-    expect(ticks.filter((t) => t.level === 'major').map((t) => t.label)).toEqual(['0', '1', '2', '3']);
+    expect(ticks.filter((t) => t.level === 'major').map((t) => t.label)).toEqual([
+      '0',
+      '1',
+      '2',
+      '3',
+    ]);
     expect(ticks.filter((t) => t.level === 'mid')).toHaveLength(3);
     close(ticks[30]!.distance, 3 * CSS_PX_PER_CM);
   });
@@ -100,7 +146,8 @@ describe('protractor: rotation and ticks', () => {
 
   it('protractorPointAt inverts protractorReading', () => {
     const p = { center: { x: 3, y: 4 }, angle: 0.7, radius: 50, kind: 360 as const };
-    for (const deg of [0, 17, 90, 179, 250, 359]) close(protractorReading(p, protractorPointAt(p, deg))!.outer, deg, 1e-9);
+    for (const deg of [0, 17, 90, 179, 250, 359])
+      close(protractorReading(p, protractorPointAt(p, deg))!.outer, deg, 1e-9);
   });
 
   it('tick counts and labels', () => {
@@ -130,7 +177,8 @@ describe('compass: arcs', () => {
 
   it('sweeps in either direction and clamps at a full turn', () => {
     let arc = beginArc(O, { x: 10, y: 0 });
-    for (let d = 0; d >= -540; d -= 30) arc = updateArc(arc, { x: Math.cos(degToRad(d)), y: Math.sin(degToRad(d)) });
+    for (let d = 0; d >= -540; d -= 30)
+      arc = updateArc(arc, { x: Math.cos(degToRad(d)), y: Math.sin(degToRad(d)) });
     close(arc.sweep, -TAU);
     expect(updateArc(arc, O)).toBe(arc);
     expect(arc.radius).toBe(10);
@@ -139,12 +187,17 @@ describe('compass: arcs', () => {
 
 describe('constructions: degenerate cases', () => {
   it('parallel and coincident lines do not intersect', () => {
-    expect(intersectLines(lineThrough(O, { x: 1, y: 0 }), lineThrough({ x: 0, y: 1 }, { x: 1, y: 1 }))).toBeNull();
+    expect(
+      intersectLines(lineThrough(O, { x: 1, y: 0 }), lineThrough({ x: 0, y: 1 }, { x: 1, y: 1 })),
+    ).toBeNull();
     expect(intersectSegments(O, { x: 1, y: 0 }, { x: 2, y: 0 }, { x: 3, y: 0 })).toBeNull();
   });
 
   it('segments intersect only within their extent', () => {
-    expect(intersectSegments(O, { x: 2, y: 2 }, { x: 0, y: 2 }, { x: 2, y: 0 })).toEqual({ x: 1, y: 1 });
+    expect(intersectSegments(O, { x: 2, y: 2 }, { x: 0, y: 2 }, { x: 2, y: 0 })).toEqual({
+      x: 1,
+      y: 1,
+    });
     expect(intersectSegments(O, { x: 1, y: 1 }, { x: 3, y: 0 }, { x: 3, y: 5 })).toBeNull();
   });
 
@@ -163,18 +216,30 @@ describe('constructions: degenerate cases', () => {
   });
 
   it('circle intersections: separate, nested, tangent, concentric', () => {
-    expect(intersectCircles({ center: O, radius: 1 }, { center: { x: 5, y: 0 }, radius: 1 })).toEqual([]);
-    expect(intersectCircles({ center: O, radius: 5 }, { center: { x: 1, y: 0 }, radius: 1 })).toEqual([]);
-    const tangent = intersectCircles({ center: O, radius: 2 }, { center: { x: 4, y: 0 }, radius: 2 });
+    expect(
+      intersectCircles({ center: O, radius: 1 }, { center: { x: 5, y: 0 }, radius: 1 }),
+    ).toEqual([]);
+    expect(
+      intersectCircles({ center: O, radius: 5 }, { center: { x: 1, y: 0 }, radius: 1 }),
+    ).toEqual([]);
+    const tangent = intersectCircles(
+      { center: O, radius: 2 },
+      { center: { x: 4, y: 0 }, radius: 2 },
+    );
     expect(tangent).toHaveLength(1);
     close(tangent[0]!.x, 2);
     expect(intersectCircles({ center: O, radius: 2 }, { center: O, radius: 2 })).toEqual([]);
   });
 
   it('line–circle intersections are ordered along the line', () => {
-    const pts = intersectLineCircle(lineThrough({ x: -10, y: 0 }, { x: 10, y: 0 }), { center: O, radius: 3 });
+    const pts = intersectLineCircle(lineThrough({ x: -10, y: 0 }, { x: 10, y: 0 }), {
+      center: O,
+      radius: 3,
+    });
     expect(pts.map((p) => p.x)).toEqual([-3, 3]);
-    expect(intersectLineCircle(lineThrough({ x: 0, y: 5 }, { x: 1, y: 5 }), { center: O, radius: 3 })).toEqual([]);
+    expect(
+      intersectLineCircle(lineThrough({ x: 0, y: 5 }, { x: 1, y: 5 }), { center: O, radius: 3 }),
+    ).toEqual([]);
   });
 
   it('regular polygons and incircle', () => {
@@ -214,8 +279,25 @@ describe('number line: mapping, snapping and jumps', () => {
   });
 
   it('fraction subdivisions label every tick', () => {
-    const ticks = numberLineTicks({ min: 0, max: 2, length: 400, step: 1, subdivisions: 3, labels: 'fraction' });
-    expect(ticks.map((t) => t.label)).toEqual(['0', '1/4', '1/2', '3/4', '1', '1 1/4', '1 1/2', '1 3/4', '2']);
+    const ticks = numberLineTicks({
+      min: 0,
+      max: 2,
+      length: 400,
+      step: 1,
+      subdivisions: 3,
+      labels: 'fraction',
+    });
+    expect(ticks.map((t) => t.label)).toEqual([
+      '0',
+      '1/4',
+      '1/2',
+      '3/4',
+      '1',
+      '1 1/4',
+      '1 1/2',
+      '1 3/4',
+      '2',
+    ]);
   });
 
   it('negative labels use a true minus sign', () => {
@@ -230,7 +312,12 @@ describe('number line: mapping, snapping and jumps', () => {
   it('jump arcs carry a signed label', () => {
     expect(numberLineJump(cfg, 2, -1.5).label).toBe('−3.5');
     const j = numberLineJump(cfg, 0, 3);
-    expect(j).toMatchObject({ label: '+3', startOffset: 500, endOffset: 800, control: { x: 650, y: -150 } });
+    expect(j).toMatchObject({
+      label: '+3',
+      startOffset: 500,
+      endOffset: 800,
+      control: { x: 650, y: -150 },
+    });
   });
 });
 
@@ -246,7 +333,10 @@ describe('timers: edge cases', () => {
     expect(setCountdownDuration(running, 1000)).toBe(running);
     expect(countdownRemaining(addCountdownTime(running, 30_000, 10_000), 10_000)).toBe(80_000);
     const finished = pauseCountdown(running, 70_000);
-    expect(addCountdownTime(finished, 60_000, 70_000)).toMatchObject({ status: 'idle', durationMs: 60_000 });
+    expect(addCountdownTime(finished, 60_000, 70_000)).toMatchObject({
+      status: 'idle',
+      durationMs: 60_000,
+    });
     expect(createCountdown(-5).durationMs).toBe(0);
   });
 
@@ -269,12 +359,21 @@ describe('timers: edge cases', () => {
 
 describe('instrument pose: drag and two-finger gestures', () => {
   it('drag translates without rotating', () => {
-    expect(dragPose({ position: { x: 1, y: 1 }, rotation: 0.3 }, O, { x: 5, y: -2 })).toEqual({ position: { x: 6, y: -1 }, rotation: 0.3 });
+    expect(dragPose({ position: { x: 1, y: 1 }, rotation: 0.3 }, O, { x: 5, y: -2 })).toEqual({
+      position: { x: 6, y: -1 },
+      rotation: 0.3,
+    });
   });
 
   it('two fingers move and rotate rigidly', () => {
     const start = { position: { x: 10, y: 0 }, rotation: 0 };
-    const p = twoPointerPose(start, { x: -1, y: 0 }, { x: 1, y: 0 }, { x: 100, y: -1 }, { x: 100, y: 1 });
+    const p = twoPointerPose(
+      start,
+      { x: -1, y: 0 },
+      { x: 1, y: 0 },
+      { x: 100, y: -1 },
+      { x: 100, y: 1 },
+    );
     close(p.rotation, Math.PI / 2);
     close(p.position.x, 100);
     close(p.position.y, 10);
@@ -321,7 +420,11 @@ describe('precision envelope: coordinates up to 1e6 (numerical-precision.md)', (
 
   it('nearly parallel lines (angle 1e-9 rad) still intersect; 1e-13 rad is treated as parallel', () => {
     const base = lineThrough(O, { x: 1, y: 0 });
-    expect(intersectLines(base, { point: { x: 0, y: 1 }, direction: { x: 1, y: -1e-9 } })).not.toBeNull();
-    expect(intersectLines(base, { point: { x: 0, y: 1 }, direction: { x: 1, y: -1e-13 } })).toBeNull();
+    expect(
+      intersectLines(base, { point: { x: 0, y: 1 }, direction: { x: 1, y: -1e-9 } }),
+    ).not.toBeNull();
+    expect(
+      intersectLines(base, { point: { x: 0, y: 1 }, direction: { x: 1, y: -1e-13 } }),
+    ).toBeNull();
   });
 });

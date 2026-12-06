@@ -8,9 +8,25 @@ export type Node =
   | { readonly kind: 'number'; readonly value: number; readonly pos: number }
   | { readonly kind: 'ident'; readonly name: string; readonly pos: number }
   | { readonly kind: 'negate'; readonly operand: Node; readonly pos: number }
-  | { readonly kind: 'binary'; readonly op: BinaryOperator; readonly left: Node; readonly right: Node; readonly pos: number }
-  | { readonly kind: 'postfix'; readonly op: '!' | '%'; readonly operand: Node; readonly pos: number }
-  | { readonly kind: 'call'; readonly name: string; readonly args: readonly Node[]; readonly pos: number };
+  | {
+      readonly kind: 'binary';
+      readonly op: BinaryOperator;
+      readonly left: Node;
+      readonly right: Node;
+      readonly pos: number;
+    }
+  | {
+      readonly kind: 'postfix';
+      readonly op: '!' | '%';
+      readonly operand: Node;
+      readonly pos: number;
+    }
+  | {
+      readonly kind: 'call';
+      readonly name: string;
+      readonly args: readonly Node[];
+      readonly pos: number;
+    };
 
 /**
  * Recursive-descent parser. Grammar, lowest precedence first:
@@ -115,7 +131,8 @@ export function parse(source: string): Node {
       case 'ident': {
         index++;
         if (peek()?.type !== 'lparen') {
-          if (t.name in FUNCTION_ARITY) fail('syntax', `${t.name} needs brackets, e.g. ${t.name}(30)`, t.pos);
+          if (t.name in FUNCTION_ARITY)
+            fail('syntax', `${t.name} needs brackets, e.g. ${t.name}(30)`, t.pos);
           return { kind: 'ident', name: t.name, pos: t.pos };
         }
         index++;

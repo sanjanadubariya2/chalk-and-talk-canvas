@@ -3,7 +3,15 @@ import { CalcFailure } from './errors';
 import { tokenize } from './tokenizer';
 
 const kinds = (s: string): string[] =>
-  tokenize(s).map((t) => (t.type === 'number' ? `n:${t.value}` : t.type === 'ident' ? `i:${t.name}` : t.type === 'op' ? t.op : t.type));
+  tokenize(s).map((t) =>
+    t.type === 'number'
+      ? `n:${t.value}`
+      : t.type === 'ident'
+        ? `i:${t.name}`
+        : t.type === 'op'
+          ? t.op
+          : t.type,
+  );
 
 function tokenizeError(s: string): CalcFailure {
   try {
@@ -40,7 +48,19 @@ describe('tokenize', () => {
 
   it('reads identifiers, operators, parentheses and commas with positions', () => {
     const tokens = tokenize('sin(30) + log(8,2)');
-    expect(kinds('sin(30) + log(8,2)')).toEqual(['i:sin', 'lparen', 'n:30', 'rparen', '+', 'i:log', 'lparen', 'n:8', 'comma', 'n:2', 'rparen']);
+    expect(kinds('sin(30) + log(8,2)')).toEqual([
+      'i:sin',
+      'lparen',
+      'n:30',
+      'rparen',
+      '+',
+      'i:log',
+      'lparen',
+      'n:8',
+      'comma',
+      'n:2',
+      'rparen',
+    ]);
     expect(tokens[0]!.pos).toBe(0);
     expect(tokens[4]!.pos).toBe(8);
   });
