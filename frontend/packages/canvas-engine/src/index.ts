@@ -42,6 +42,7 @@ export type {
   UnsettableField,
 } from './commands/commands';
 export { EngineCore } from './engine-core';
+export type { EngineEnvironment } from './engine-core';
 
 // Input
 export * from './input/pointer';
@@ -71,6 +72,18 @@ export { ToolController } from './tools/tool-controller';
 
 // Pages
 export * from './pages/page-navigation';
+
+// Plugin API, core half (A2-T3, approved 2026-12-06; docs/modules/canvas-engine/plugin-api.md).
+// Exported: what this release implements. Element operations and snapping follow (§12).
+export type {
+  CustomElementModel,
+  DataSchema,
+  DataParseResult,
+  DataIssue,
+  ToolDefinition,
+  PluginCatalog,
+} from './plugins/plugin-api';
+export type { CustomStatus } from './plugins/custom-elements';
 
 // Persistence (A2-T4, ADR-005, ADR-020). The adapter, error and state types are an engine-owned
 // public interface, Approved 2026-12-06 (module-boundaries §3.2a). Browser pieces are in `./view`.

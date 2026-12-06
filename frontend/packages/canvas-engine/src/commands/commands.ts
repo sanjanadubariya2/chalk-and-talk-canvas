@@ -13,7 +13,8 @@ import {
 import { validateElement, validatePage, type ValidationIssue } from '../model/validate';
 import { pageElementsInOrder, reorderIndices, type ReorderOp } from '../ordering/fractional-order';
 import type { DocumentStore } from '../store/document-store';
-import { applyPatches, type ChangeSet, type Patch } from '../store/patches';
+import type { CustomElementResolver } from '../plugins/custom-elements';
+import { applyPatches, type ApplyResult, type ChangeSet, type Patch } from '../store/patches';
 import { must } from '../util/must';
 
 /** Distributive "changes" type: any subset of one element variant's fields except id/type. */
@@ -82,6 +83,8 @@ export class EngineCommands {
     readonly store: DocumentStore,
     private readonly newId: IdGenerator,
     historyOptions: HistoryOptions = {},
+    /** Validates plugin `data` on every command that changes it (plugin-api.md §4.2). */
+    private readonly custom?: CustomElementResolver,
   ) {
     this.history = new History(historyOptions);
   }
@@ -131,7 +134,7 @@ export class EngineCommands {
         if (done) throw new CommandError('invalid', 'live edit already finished');
         const patches = this.updatePatches(updates);
         const result = applyPatches(this.doc, patches);
-        const issues = checkInvariants(result.doc, result.changes);
+        const issues = this.issuesFor(result, this.doc);
         if (issues.length > 0)
           throw new CommandError('invalid', 'command would make the document invalid', issues);
         for (const p of patches) {
@@ -454,12 +457,23 @@ export class EngineCommands {
 
   // ---------------------------------------------------------------- internals
 
+  private issuesFor(result: ApplyResult, base: CanvasDocument): ValidationIssue[] {
+    const issues = checkInvariants(result.doc, result.changes);
+    if (this.custom) {
+      for (const id of result.changes.elements) {
+        const el = result.doc.elements[id];
+        if (el?.type === 'custom') issues.push(...this.custom.changeIssues(el, base.elements[id]));
+      }
+    }
+    return issues;
+  }
+
   private run(patches: Patch[], opts: CommandOptions): void {
     if (patches.length === 0) return;
     if (this.live) throw new CommandError('invalid', 'commit or cancel the live edit first');
     const base = this.doc;
     const result = applyPatches(base, patches);
-    const issues = checkInvariants(result.doc, result.changes);
+    const issues = this.issuesFor(result, base);
     if (issues.length > 0)
       throw new CommandError('invalid', 'command would make the document invalid', issues);
     const inverse = this.store.commit(result, base);

@@ -1,11 +1,13 @@
 import { EngineCommands } from './commands/commands';
 import type { HistoryOptions } from './history/history';
 import { pickTopmost, marqueeHitsElement, type MarqueeMode } from './geometry/hit-test';
-import type { GeometryContext } from './geometry/element-geometry';
+import type { GeometryContext, TextMeasurer } from './geometry/element-geometry';
 import type { Box, Vec2 } from './math/geometry';
 import type { IdGenerator } from './model/ids';
-import type { CanvasDocument, Element, ElementId, PageId } from './model/types';
+import type { CanvasDocument, CustomElement, Element, ElementId, PageId } from './model/types';
 import { formatIssues, validateDocument } from './model/validate';
+import { CustomElementResolver, type CustomStatus } from './plugins/custom-elements';
+import type { PluginCatalog } from './plugins/plugin-api';
 import { SelectionState } from './selection/selection';
 import { SpatialIndex } from './spatial/spatial-index';
 import { DocumentStore } from './store/document-store';
@@ -15,8 +17,18 @@ import { DocumentStore } from './store/document-store';
  * The renderer (ADR-004, pending) and the React binding sit on top of this and only read
  * from it, or call `commands`.
  */
+export interface EngineEnvironment {
+  measureText: TextMeasurer;
+  /** The app's plugin registry (`createPluginRegistry`, plugin-api.md §3). */
+  plugins?: PluginCatalog;
+}
+
 export class EngineCore {
   readonly store: DocumentStore;
+  readonly geometry: GeometryContext;
+  readonly plugins: PluginCatalog | undefined;
+  private readonly custom: CustomElementResolver;
+  private readonly pluginListeners = new Set<() => void>();
   readonly commands: EngineCommands;
   readonly index: SpatialIndex;
   readonly selection = new SelectionState();
@@ -24,17 +36,25 @@ export class EngineCore {
 
   constructor(
     doc: CanvasDocument,
-    readonly geometry: GeometryContext,
+    env: EngineEnvironment,
     readonly newId: IdGenerator,
     options: { history?: HistoryOptions } = {},
   ) {
     const result = validateDocument(doc);
     if (!result.ok) throw new Error(`Invalid canvas document:\n${formatIssues(result.issues)}`);
+    this.plugins = env.plugins;
+    this.custom = new CustomElementResolver(env.plugins);
+    this.geometry = {
+      measureText: env.measureText,
+      customElement: (el) => this.custom.ready(el),
+    };
     this.store = new DocumentStore(doc);
-    this.commands = new EngineCommands(this.store, newId, options.history);
-    this.index = new SpatialIndex(geometry);
-    this.index.rebuild(doc.elements);
-    this.unsubscribe = this.store.subscribe((d, changes) => {
+    this.commands = new EngineCommands(this.store, newId, options.history, this.custom);
+    this.index = new SpatialIndex(this.geometry);
+    this.persistMigrations();
+    this.index.rebuild(this.doc.elements);
+    const offPlugins = env.plugins?.subscribe(() => this.pluginsChanged()) ?? (() => undefined);
+    const offStore = this.store.subscribe((d, changes) => {
       this.index.apply(changes.elements, d.elements);
       // Keep selection pointing at live elements (undo can remove them).
       const sel = this.selection.get();
@@ -42,6 +62,34 @@ export class EngineCore {
         this.selection.set([...sel].filter((id) => d.elements[id]));
       }
     });
+    this.unsubscribe = () => {
+      offPlugins();
+      offStore();
+    };
+  }
+
+  /** How a custom element is shown: by its plugin, or as a placeholder (plugin-api.md §4). */
+  customStatus(el: CustomElement): CustomStatus {
+    return this.custom.status(el);
+  }
+
+  /** Fires after plugin registrations change, once elements are migrated and re-indexed. */
+  onPluginsChange(listener: () => void): () => void {
+    this.pluginListeners.add(listener);
+    return () => this.pluginListeners.delete(listener);
+  }
+
+  private pluginsChanged(): void {
+    this.custom.reset();
+    this.persistMigrations();
+    this.index.rebuild(this.doc.elements);
+    for (const l of [...this.pluginListeners]) l();
+  }
+
+  /** Writes migrated custom data outside undo history; autosave persists it (§4.3). */
+  private persistMigrations(): void {
+    const patches = this.custom.migrationPatches(this.doc);
+    if (patches.length > 0) this.store.apply(patches);
   }
 
   get doc(): CanvasDocument {
