@@ -104,6 +104,21 @@ Plugins mutate the document only through `EngineCommands`, such as `insertElemen
 
 **Sidebar tabs (ADR-023):** a `board.sidebar.right` contribution also carries `tab: { id: 'properties' | 'toolbox' | 'library' | 'copilot'; label; icon }`. The tab set and order are fixed by the prototype, so a contribution fills an existing tab and cannot add or move one. The `copilot` tab is filled by `@cat/ai-assistant`. Feature flags include `sharing`, `speech` (off by default, ADR-024), `ai` (from capabilities) and `teachingTools`.
 
+**Types (2026-12-06):** these are exported from `@cat/contracts` (`frontend/packages/contracts/src/shell/extension-points.ts`): `SHELL_SLOTS`, `SIDEBAR_TABS`, `FEATURE_FLAGS`, `SlotContribution<C>`, `RouteContribution<C>`, `FeatureFlag` and type guards. They are framework-neutral: the shell narrows `C` to its React component type. The shell must not redefine them.
+
+### 3.2a Persistence adapter (Agent 2 defines, Agent 1 implements; approved 2026-12-06, A2-T4 PR #14)
+
+`PersistenceAdapter`, `PersistenceError` (kinds: `conflict`, `precondition-required`, `schema-version`, `invalid`, `too-large`, `unauthenticated`, `not-found`, `rate-limited`, `offline`, `server`, `unknown`) and `SaveState` are **approved as an engine-owned public interface**. They are exported from `@cat/canvas-engine`, so they do not move to `@cat/contracts`, and they change only with Architect approval, like any extension point. The specification is `docs/modules/canvas-engine/persistence.md`. Approved details:
+- autosave debounce of 2 s (ADR-020) plus a **10 s maximum wait** during continuous editing;
+- one request in flight;
+- backoff from 1 s up to 30 s with jitter;
+- no automatic retry on `428`, `422`, `400`, `413`, `401` or `404`;
+- `412` makes the conflict sticky and never discards edits;
+- local recovery is offered, never applied silently;
+- recovery is cleared on sign-out.
+
+Agent 1's HTTP adapter (A1-T4) follows persistence.md §9.
+
 ### 3.3 AI to canvas proposals (Agent 6 proposes, Architect approves)
 
 The AI never mutates a board directly. The backend returns a `CanvasProposal`, which contains a list of element inserts and updates expressed in canvas schema types. `@cat/ai-assistant` previews it as a ghost layer through an engine overlay. Engine commands apply it only when the user explicitly accepts.
