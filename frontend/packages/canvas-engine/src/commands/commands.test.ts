@@ -13,6 +13,7 @@ import {
   uid,
 } from '../test-support/fixtures';
 import { CommandError } from './commands';
+import { pageElementsInOrder } from '../ordering/fractional-order';
 import { must } from '../util/must';
 
 describe('patches and store', () => {
@@ -185,6 +186,37 @@ describe('EngineCommands', () => {
     e.commands.reorder([uid('a')], 'bringToFront');
     expect(must(e.doc.elements[uid('a')]).index > 'a2').toBe(true);
     expect(must(e.doc.elements[uid('b')]).index).toBe('a1');
+  });
+
+  it('group makes members contiguous at the top-most member’s position (CR-A2-5 follow-up)', () => {
+    const e = makeEngine(
+      docWith(
+        rect(uid('a'), { index: 'a0' }),
+        rect(uid('x'), { index: 'a1' }),
+        rect(uid('b'), { index: 'a2' }),
+        rect(uid('y'), { index: 'a3' }),
+        rect(uid('c'), { index: 'a4' }),
+      ),
+    );
+    const before = Object.fromEntries(Object.values(e.doc.elements).map((el) => [el.id, el.index]));
+    const gid = e.commands.group([uid('c'), uid('a')]);
+    const order = pageElementsInOrder(e.doc.elements, PAGE_ID).map((el) => el.id);
+    // x, b and y keep their places; a and c follow y, in their old relative order.
+    expect(order).toEqual([uid('x'), uid('b'), uid('y'), gid, uid('a'), uid('c')]);
+    e.commands.undo();
+    expect(
+      Object.fromEntries(Object.values(e.doc.elements).map((el) => [el.id, el.index])),
+    ).toEqual(before);
+    // Grouping below the top: the block stays under the elements above the top member.
+    const g2 = e.commands.group([uid('a'), uid('b')]);
+    expect(pageElementsInOrder(e.doc.elements, PAGE_ID).map((el) => el.id)).toEqual([
+      uid('x'),
+      g2,
+      uid('a'),
+      uid('b'),
+      uid('y'),
+      uid('c'),
+    ]);
   });
 
   it('groups and ungroups; deleting a group deletes its members; empty groups are removed', () => {

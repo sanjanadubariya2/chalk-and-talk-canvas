@@ -101,12 +101,27 @@ export function sampleCatmullRom(pts: readonly Vec2[], segments = 12): Vec2[] {
 }
 
 /**
- * Outline polygon for a shape, in its unrotated local frame (world units, offset by x/y).
- * Renderers must draw shapes from this function so rendering and hit-testing agree.
- * Ellipses are approximated by `ellipseSegments` vertices (used for outline distance only;
- * interior tests use the exact equation).
+ * Outline polygon for a shape, in its unrotated local frame (world units, offset by x/y): the
+ * outer contour of `shapeContours`. Ellipses are approximated by `ellipseSegments` vertices
+ * (used for outline distance only; interior tests use the exact equation).
  */
 export function shapeOutline(el: ShapeElement, ellipseSegments = 64): Vec2[] {
+  return must(shapeContours(el, ellipseSegments)[0]);
+}
+
+/** Default corner radius for `rounded-rectangle` and `sticky-note` (schema §4.2). */
+export const DEFAULT_CORNER_RATIO = 0.12;
+/** Default `sector` sweep and `ring` inner ratio (schema §4.2). */
+export const DEFAULT_SECTOR_SWEEP = Math.PI / 2;
+export const DEFAULT_RING_INNER_RATIO = 0.5;
+
+/**
+ * Closed contours of a shape in its unrotated local frame (world units, offset by x/y), filled
+ * with the even-odd rule: the first is the outer contour; any further ones are holes (`ring`).
+ * Every point lies inside the element's box. Renderers draw shapes from this function and
+ * hit-testing uses it, so what is drawn is what can be clicked.
+ */
+export function shapeContours(el: ShapeElement, ellipseSegments = 64): Vec2[][] {
   const { x, y, width: w, height: h } = el;
   const cx = x + w / 2;
   const cy = y + h / 2;
@@ -115,39 +130,174 @@ export function shapeOutline(el: ShapeElement, ellipseSegments = 64): Vec2[] {
       const a = start + (i * 2 * Math.PI) / n;
       return { x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a) };
     });
+  /** Points (x+u·w, y+v·h) from unit-box coordinates. */
+  const unit = (...uv: [number, number][]): Vec2[] =>
+    uv.map(([u, v]) => ({ x: x + u * w, y: y + v * h }));
+  const radius = Math.min(
+    el.cornerRadius ?? DEFAULT_CORNER_RATIO * Math.min(w, h),
+    Math.min(w, h) / 2,
+  );
+
   switch (el.shape) {
     case 'polygon':
-      return regular(Math.min(12, Math.max(3, el.sides ?? 6)), w / 2, h / 2);
+      return [regular(Math.min(12, Math.max(3, el.sides ?? 6)), w / 2, h / 2)];
     case 'ellipse':
-      return regular(ellipseSegments, w / 2, h / 2, 0);
+      return [regular(ellipseSegments, w / 2, h / 2, 0)];
     case 'diamond':
-      return [
-        { x: cx, y },
-        { x: x + w, y: cy },
-        { x: cx, y: y + h },
-        { x, y: cy },
-      ];
+      return [unit([0.5, 0], [1, 0.5], [0.5, 1], [0, 0.5])];
     case 'triangle':
-      return [
-        { x: cx, y },
-        { x: x + w, y: y + h },
-        { x, y: y + h },
-      ];
+      return [unit([0.5, 0], [1, 1], [0, 1])];
     case 'star': {
       const outer = regular(5, w / 2, h / 2);
       const inner = regular(5, w / 4, h / 4, -Math.PI / 2 + Math.PI / 5);
-      return outer.flatMap((p, i) => [p, must(inner[i])]);
+      return [outer.flatMap((p, i) => [p, must(inner[i])])];
     }
-    // 'rectangle', and every kind added by CR-A1-5a/5c whose exact outline is not implemented yet.
-    // Schema §4.2: a reader that does not know a kind treats it as a rectangle. Known gap.
-    default:
+    case 'rounded-rectangle':
+    case 'sticky-note':
+      return [roundedRect(x, y, w, h, radius)];
+    case 'right-triangle':
+      // Right angle at the bottom-left corner.
+      return [unit([0, 0], [1, 1], [0, 1])];
+    case 'parallelogram':
+      return [unit([0.25, 0], [1, 0], [0.75, 1], [0, 1])];
+    case 'trapezium':
+      // Parallel sides top and bottom; the top is the shorter one.
+      return [unit([0.25, 0], [0.75, 0], [1, 1], [0, 1])];
+    case 'kite':
+      return [unit([0.5, 0], [1, 0.35], [0.5, 1], [0, 0.35])];
+    case 'semicircle': {
+      // Flat side along the bottom edge, arc through the top-centre.
+      const n = Math.max(8, Math.round(ellipseSegments / 2));
       return [
-        { x, y },
-        { x: x + w, y },
-        { x: x + w, y: y + h },
-        { x, y: y + h },
+        Array.from({ length: n + 1 }, (_, i) => {
+          const a = Math.PI + (i * Math.PI) / n;
+          return { x: cx + (w / 2) * Math.cos(a), y: y + h + h * Math.sin(a) };
+        }),
       ];
+    }
+    case 'sector': {
+      // Wedge of the inscribed ellipse, starting at 12 o'clock and sweeping clockwise.
+      const sweep = el.sweep ?? DEFAULT_SECTOR_SWEEP;
+      const n = Math.max(2, Math.ceil((ellipseSegments * sweep) / (2 * Math.PI)));
+      const arc = Array.from({ length: n + 1 }, (_, i) => {
+        const a = -Math.PI / 2 + (i * sweep) / n;
+        return { x: cx + (w / 2) * Math.cos(a), y: cy + (h / 2) * Math.sin(a) };
+      });
+      return [sweep >= 2 * Math.PI - 1e-9 ? arc.slice(0, -1) : [{ x: cx, y: cy }, ...arc]];
+    }
+    case 'ring': {
+      const k = el.innerRatio ?? DEFAULT_RING_INNER_RATIO;
+      return [
+        regular(ellipseSegments, w / 2, h / 2, 0),
+        regular(ellipseSegments, (k * w) / 2, (k * h) / 2, 0),
+      ];
+    }
+    case 'heart':
+      return [heart(x, y, w, h, ellipseSegments)];
+    case 'cross': {
+      const a = 1 / 3;
+      const b = 2 / 3;
+      return [
+        unit(
+          [a, 0],
+          [b, 0],
+          [b, a],
+          [1, a],
+          [1, b],
+          [b, b],
+          [b, 1],
+          [a, 1],
+          [a, b],
+          [0, b],
+          [0, a],
+          [a, a],
+        ),
+      ];
+    }
+    case 'block-arrow': {
+      // Pointing right: shaft half the height, head 40% of the width.
+      const head = 0.6;
+      return [
+        unit([0, 0.25], [head, 0.25], [head, 0], [1, 0.5], [head, 1], [head, 0.75], [0, 0.75]),
+      ];
+    }
+    case 'cloud':
+      return [cloud(cx, cy, w / 2, h / 2, ellipseSegments)];
+    case 'speech-bubble':
+      return [speechBubble(x, y, w, h)];
+    // 'rectangle'. Schema §4.2: a reader that does not know a kind treats it as a rectangle.
+    default:
+      return [unit([0, 0], [1, 0], [1, 1], [0, 1])];
   }
+}
+
+const CORNER_STEPS = 8;
+
+/** Clockwise from the top-left, corners rounded with radius `r`. */
+function roundedRect(x: number, y: number, w: number, h: number, r: number): Vec2[] {
+  if (r <= 0)
+    return [
+      { x, y },
+      { x: x + w, y },
+      { x: x + w, y: y + h },
+      { x, y: y + h },
+    ];
+  const corners: [number, number, number][] = [
+    [x + w - r, y + r, -Math.PI / 2], // top-right: from 12 to 3 o'clock
+    [x + w - r, y + h - r, 0], // bottom-right
+    [x + r, y + h - r, Math.PI / 2], // bottom-left
+    [x + r, y + r, Math.PI], // top-left
+  ];
+  return corners.flatMap(([ccx, ccy, start]) =>
+    Array.from({ length: CORNER_STEPS + 1 }, (_, i) => {
+      const a = start + (i * Math.PI) / 2 / CORNER_STEPS;
+      return { x: ccx + r * Math.cos(a), y: ccy + r * Math.sin(a) };
+    }),
+  );
+}
+
+/** The classic parametric heart, scaled to fill the box. */
+function heart(x: number, y: number, w: number, h: number, segments: number): Vec2[] {
+  const raw = Array.from({ length: segments }, (_, i) => {
+    const t = (i * 2 * Math.PI) / segments;
+    return {
+      x: 16 * Math.sin(t) ** 3,
+      y: -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)),
+    };
+  });
+  const b = boxFromPoints(raw);
+  return raw.map((p) => ({
+    x: x + ((p.x - b.x) / b.width) * w,
+    y: y + ((p.y - b.y) / b.height) * h,
+  }));
+}
+
+/** Nine outward bumps around the inscribed ellipse; the bumps touch the box. */
+function cloud(cx: number, cy: number, rx: number, ry: number, segments: number): Vec2[] {
+  const bumps = 9;
+  const n = Math.max(bumps * 6, segments);
+  return Array.from({ length: n }, (_, i) => {
+    const a = (i * 2 * Math.PI) / n;
+    const k = 0.82 + 0.18 * Math.abs(Math.sin((bumps * a) / 2));
+    return { x: cx + rx * k * Math.cos(a), y: cy + ry * k * Math.sin(a) };
+  });
+}
+
+/** A rounded body over the top 80% of the box, with a tail down to the bottom-left. */
+function speechBubble(x: number, y: number, w: number, h: number): Vec2[] {
+  const bodyH = 0.8 * h;
+  const r = Math.min(DEFAULT_CORNER_RATIO * Math.min(w, bodyH), Math.min(w, bodyH) / 2);
+  const body = roundedRect(x, y, w, bodyH, r);
+  // roundedRect runs top-right, bottom-right, bottom-left, top-left corners (9 points each):
+  // the bottom edge lies between the bottom-right and bottom-left corners.
+  const split = 2 * (CORNER_STEPS + 1);
+  const bottom = y + bodyH;
+  const tail = [
+    { x: x + 0.35 * w, y: bottom },
+    { x: x + 0.12 * w, y: y + h },
+    { x: x + 0.2 * w, y: bottom },
+  ];
+  return [...body.slice(0, split), ...tail, ...body.slice(split)];
 }
 
 /**
