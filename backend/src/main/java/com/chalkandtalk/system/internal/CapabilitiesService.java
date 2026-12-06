@@ -11,11 +11,11 @@ import org.springframework.stereotype.Service;
 public class CapabilitiesService {
 
   /**
-   * No feature backend (AI, curriculum, PDF import, revisions, sharing) is implemented yet, so
-   * every flag is {@code false}. Each later task flips its own flag once its backend works and is
+   * Revisions (A3-T6) are implemented. AI, curriculum, PDF import and sharing are not yet, so their
+   * flags are {@code false}. Each later task flips its own flag once its backend works and is
    * configured.
    */
-  private static final Features FEATURES = new Features(false, false, false, false, false);
+  private static final Features FEATURES = new Features(false, false, false, true, false);
 
   private final LimitsProperties limits;
 

@@ -98,6 +98,14 @@ chalkandtalk:
         access-key-id: ${STORAGE_S3_ACCESS_KEY_ID:}
         secret-access-key: ${STORAGE_S3_SECRET_ACCESS_KEY:}
         create-bucket-if-missing: ${STORAGE_S3_CREATE_BUCKET:false}
+  boards:
+    revisions:
+      # Database design 3.2: saves snapshot the document at most this often per board ...
+      snapshot-interval: 5m
+      # ... and the retention job keeps this many snapshots per board.
+      retain: 50
+      # When the retention job runs (Spring cron; "-" disables). Default: hourly at :23.
+      prune-cron: ${BOARD_REVISION_PRUNE_CRON:0 23 * * * *}
   auth:
     # API contract section 3: 10 failed logins per 15 minutes per email and per IP.
     login-max-failures: 10
