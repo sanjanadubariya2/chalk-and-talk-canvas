@@ -249,3 +249,7 @@ Open questions for the Architect's A2-T3 plugin API review (the proposed answers
 - Pen decimation runs at 0.75 screen px. The full 5,000-point split threshold is honoured.
 - Selector equality defaults to reference equality, relying on structural sharing.
 - Live edits avoid history growth during drags.
+
+## 15. Persistence, autosave and local recovery **[implemented in A2-T4; types proposed]** (`src/persistence/`, browser parts in `src/view/persistence/`)
+
+Full design: `persistence.md`. The engine owns autosave (2 s debounce, 10 s max wait), the ADR-020 save-status model (`saved`, `saving`, `unsaved`, `offline`, `error`, `conflict`), retry with backoff, `412` handling and IndexedDB recovery. It does this through a shell-supplied `PersistenceAdapter`, and the engine never calls HTTP. `openBoard` migrates on load (schema §6) and turns local recovery into an explicit offer. `PersistenceSession` subscribes to `DocumentStore` and, like the renderer, never mutates the document, except `reload()`, which is the user's explicit choice to take the server copy (`DocumentStore.replace`, undo history cleared). The adapter, error and state types await Architect approval.
