@@ -196,6 +196,7 @@ Registered `customType` values form part of the contract. Each one is listed her
 | `teaching-tools/function-graph` | Agent 4 | `{ expressions: {expr, color}[], xRange, yRange, showGrid }` | Proposed |
 | `teaching-tools/model-3d` | Agent 4 | `{ assetId \| builtinModelId, cameraState }` | Proposed |
 | `teaching-tools/math` | Agent 4 | `{ latex, fontSize, color }` | Proposed |
+| `teaching-tools/solid` | Agent 4 | `{ shape: {kind, …dimensions}, view: 'solid' \| 'net', projection: 'oblique' \| 'isometric' \| 'elevated', showHiddenEdges, strokeColor, strokeWidth, fillColor \| null }`; spec in `docs/modules/teaching-tools/proposals/solid-custom-element.md` | Approved for A4-T7 (ADR-022 Type 1, 2026-12-07) |
 
 Teaching instruments such as the ruler, protractor and compass are **tools and overlays, not persisted elements**. The marks a user makes with them persist as normal `stroke` or `line` elements. The timer is a widget and is not persisted in the document.
 
