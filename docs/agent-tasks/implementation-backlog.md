@@ -118,6 +118,8 @@ Product scope: `../architecture/master-product-definition.md`. Task details: the
 
 ## Implementation sequence
 
+**Authorisation (product owner, 2026-12-06): Phases 2 to 5 are approved** ("finish all the phases"). Each phase still starts only when its entry condition is on `main`, and every merge still needs CI and Architect verification. Open decisions stay open and gate only the tasks that depend on them: ADR-009 provider selection and credentials (A3-T7, A6-T3, A6-T4), D1 scope of the 2026-12-06 additions, D2 interface languages and reviewers (A1-T15), AR-T11 speech privacy assessment (A1-T13 stays flag-off), and physical IFP hardware (A1-T9).
+
 Phases start when their entry condition is on `main`. Inside a phase, tasks without mutual dependencies run in parallel.
 
 | Phase | Entry condition | Work (parallel groups separated by ·) |
