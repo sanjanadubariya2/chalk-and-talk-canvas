@@ -1,9 +1,9 @@
-import type { Container } from 'pixi.js';
+import type { Application, Container, Graphics, RenderOptions, RenderTexture } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import type { CanvasDocument, Element, ElementId, StrokeElement } from '../model/types';
 import { indexBetween } from '../ordering/fractional-order';
 import { docWith, PAGE_ID, stroke, testGeometry, uid } from '../test-support/fixtures';
-import { PixiRenderer } from './pixi-renderer';
+import { PixiRenderer, warmUpPipelines } from './pixi-renderer';
 import type { ChangeSet } from '../store/patches';
 
 /**
@@ -210,5 +210,30 @@ describe('PixiRenderer group opacity (schema §4.6, CR-A2-5)', () => {
     update({ ...group, opacity: 1 });
     expect(internals.groupLayers.size).toBe(0);
     expect(internals.chunks[0]?.children).toEqual([a, b, c, d, e].map((x) => nodeOf(x.id)));
+  });
+});
+
+describe('warmUpPipelines (A2-T2 fix, renderer-spike §6.10)', () => {
+  it('draws one batched and one non-batched Graphics offscreen, then releases them', () => {
+    const seen: { modes: string[]; target: RenderTexture; container: Container }[] = [];
+    const app = {
+      renderer: {
+        render: (o: RenderOptions) => {
+          const graphics = o.container.children as Graphics[];
+          seen.push({
+            modes: graphics.map((g) => g.context.batchMode),
+            target: o.target as RenderTexture,
+            container: o.container,
+          });
+        },
+      },
+    } as unknown as Pick<Application, 'renderer'>;
+    warmUpPipelines(app);
+    expect(seen).toHaveLength(1);
+    const [call] = seen;
+    // 'auto' with tiny geometry is batched (the batch program); 'no-batch' uses the graphics program.
+    expect(call?.modes).toEqual(['auto', 'no-batch']);
+    expect([call?.target.width, call?.target.height]).toEqual([4, 4]);
+    expect(call?.container.destroyed).toBe(true);
   });
 });

@@ -1,0 +1,232 @@
+[
+  {
+    "name": "dock has Insert and Tools",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Maths is no longer a separate dock button",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "table builder opens at 3 × 3",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "table placed as editable items",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "mind map preview renders",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "mind map centre is the first line, not a made-up topic",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "mind map placed (centre, 3 branches, 7 leaves)",
+    "ok": true,
+    "detail": "10 -> 35"
+  },
+  {
+    "name": "slide adds a new page",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "KWL template placed",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "emoji sticker placed",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "praise stamp placed",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Office files are honestly marked not available",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "PDF import adds one board page per PDF page",
+    "ok": true,
+    "detail": "3 -> 5"
+  },
+  {
+    "name": "PDF page is rendered as a picture",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "CSV opens as a table with its cells",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "video file opens in a player window",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Tools has Maths, Geometry, Science, Geography tabs",
+    "ok": true,
+    "detail": "Maths,Geometry,Science,Geography"
+  },
+  {
+    "name": "tool search across subjects",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "solver: 2x + 3 = 11 gives x = 4 with steps",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "solver: quadratic factorises",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "solver working placed",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "triangle: 3, 4 right triangle has hypotenuse 5",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "molar mass of H2O is 18.02 g/mol",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "pendulum measures a period close to 2.0 s for 1 m",
+    "ok": true,
+    "detail": "2.02 s"
+  },
+  {
+    "name": "circuit symbol placed",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "quiz reveals the correct answer",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "poll shows 75%",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "poll results placed as a chart",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "wheel picks one of the names",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Ctrl K opens the command bar",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "“set a timer for 2 minutes” starts a 2-minute timer",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "“next page” moves to page 2",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "“chalkboard background” changes the page",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "“red pen” selects a red pen",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "“what is 12 times 8” puts 12 × 8 = 96 on the page",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "“open the periodic table” opens it",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "“close all windows” closes tool windows",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "“start screen recording” opens the recorder and tries to start",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "recording never claims success without a capture",
+    "ok": true,
+    "detail": "Screen recording\nStart recording\nThis browser or environment cannot capture the screen (embedded previews and some brows"
+  },
+  {
+    "name": "unknown phrases are refused, not guessed",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "“undo” works",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "microphone: listening or an honest error, never a fake result",
+    "ok": true,
+    "detail": "Hands-free: keep listening for commands that start with “Board”\nTyped: “undo”\nUndone.\nTyped: “make me a sandwich”\nI did not recognise “make me a sandwich”. Say "
+  },
+  {
+    "name": "captions show live text or an honest error",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "“mind map” opens the builder",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "tablet: no horizontal scrolling",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no runtime errors",
+    "ok": true,
+    "detail": ""
+  }
+]

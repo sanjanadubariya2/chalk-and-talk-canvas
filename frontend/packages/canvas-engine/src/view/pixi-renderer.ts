@@ -1,4 +1,4 @@
-import { Application, Assets, Container, Graphics, type Texture } from 'pixi.js';
+import { Application, Assets, Container, Graphics, RenderTexture, type Texture } from 'pixi.js';
 import {
   boxCenter,
   boxContainsBox,
@@ -106,6 +106,7 @@ export class PixiRenderer implements Renderer {
   private inkDirty = false;
   private mounted = false;
   private destroyed = false;
+  private warmUpMs = 0;
 
   constructor(private readonly options: RendererOptions) {
     this.world.addChild(this.background, this.elements);
@@ -156,6 +157,9 @@ export class PixiRenderer implements Renderer {
     }
     this.scene.stage.addChild(this.world);
     this.overlay.stage.addChild(this.overlayWorld, this.overlayScreen);
+    const w0 = performance.now();
+    for (const app of [this.scene, this.overlay]) warmUpPipelines(app);
+    this.warmUpMs = performance.now() - w0;
     this.mounted = true;
     this.textRes = nextTextResolution(this.viewport.zoom, size.resolution, null);
     this.markAll();
@@ -245,7 +249,7 @@ export class PixiRenderer implements Renderer {
   }
 
   renderFrame(): FrameResult {
-    const result = { scene: false, overlay: false, ink: false };
+    const result: FrameResult = { scene: false, overlay: false, ink: false };
     if (!this.mounted || this.destroyed) return result;
     if (this.sceneDirty) {
       this.drawScene();
@@ -269,6 +273,11 @@ export class PixiRenderer implements Renderer {
       this.inkDirty = false;
       result.ink = true;
     }
+    if (this.ink?.warming) {
+      this.ink.warmStep();
+      result.ink = true;
+      result.again = this.ink.warming;
+    }
     return result;
   }
 
@@ -284,6 +293,11 @@ export class PixiRenderer implements Renderer {
       this.overlay.destroy(true, { children: true });
     }
     this.mounted = false;
+  }
+
+  /** Benchmark hook: main-thread time spent pre-compiling pipelines in `mount`. */
+  warmUpInfo(): { pipelinesMs: number; inkSurface: boolean } {
+    return { pipelinesMs: this.warmUpMs, inkSurface: this.ink?.warmedUp ?? false };
   }
 
   /** Test and benchmark hook: number of elements in the current in-view box. */
@@ -630,5 +644,29 @@ export class PixiRenderer implements Renderer {
       .circle(rot.x, rot.y, r)
       .fill({ color: 0xffffff })
       .stroke({ width: 1.5, color: SELECTION_COLOR });
+  }
+}
+
+/**
+ * Pre-compiles the WebGL programs the scene and overlay use, while the board loads (A2-T2 fix,
+ * renderer-spike §6.10). PixiJS links a program the first time a pipeline draws, and checking the
+ * link waits for the GPU (`getProgramParameter`, 20–43 ms on D1). Small Graphics are batched, but a
+ * Graphics whose geometry has 400 or more attributes is drawn on its own with the `graphics`
+ * program; the first committed pen stroke is usually such a Graphics, so its frame stalled. One
+ * batched and one non-batched Graphics are drawn into a 4 × 4 offscreen texture, so nothing shows.
+ */
+export function warmUpPipelines(app: Pick<Application, 'renderer'>): void {
+  const target = RenderTexture.create({ width: 4, height: 4 });
+  const batched = new Graphics().rect(0, 0, 2, 2).fill(0xffffff);
+  const direct = new Graphics();
+  direct.context.batchMode = 'no-batch';
+  direct.rect(0, 0, 2, 2).fill(0xffffff);
+  const container = new Container();
+  container.addChild(batched, direct);
+  try {
+    app.renderer.render({ container, target, clear: true });
+  } finally {
+    container.destroy({ children: true });
+    target.destroy(true);
   }
 }
