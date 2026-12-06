@@ -641,7 +641,7 @@ export class PixiRenderer implements Renderer {
     this.overlayScreen.poly(flat, true).stroke({ width: 1.5, color: SELECTION_COLOR });
 
     const handles = handlePositions(frame, SELECT_UI.rotateHandleOffsetPx / vp.zoom);
-    const r = SELECT_UI.handleRadiusPx * 0.75;
+    const r = SELECT_UI.handleDrawPx;
     for (const h of RESIZE_HANDLES) {
       const q = worldToScreen(vp, handles[h]);
       this.overlayScreen

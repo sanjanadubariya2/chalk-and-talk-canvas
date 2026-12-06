@@ -10,7 +10,7 @@ import {
 import {
   linePoints,
   localBox,
-  shapeOutline,
+  shapeContours,
   type GeometryContext,
 } from '../geometry/element-geometry';
 import { boxCenter, type Vec2 } from '../math/geometry';
@@ -87,10 +87,21 @@ function drawStroke(el: StrokeElement): Container {
 function drawShape(el: ShapeElement, ctx: DrawContext): { node: Container; texts: Text[] } {
   const c = new Container();
   const g = new Graphics();
-  const outline = shapeOutline(el);
-  const flat = outline.flatMap((p) => [p.x, p.y]);
-  if (el.fill) g.poly(flat, true).fill({ color: hexToNumber(el.fill.color) });
-  if (el.stroke) strokePolyline(g, outline, el.stroke, true);
+  const [outer, ...holes] = shapeContours(el);
+  if (el.fill && outer) {
+    g.poly(
+      outer.flatMap((p) => [p.x, p.y]),
+      true,
+    ).fill({ color: hexToNumber(el.fill.color) });
+    // Inner contours are holes (`ring`), as hit-testing treats them (even-odd).
+    for (const hole of holes)
+      g.poly(
+        hole.flatMap((p) => [p.x, p.y]),
+        true,
+      ).cut();
+  }
+  if (el.stroke)
+    for (const contour of shapeContours(el)) strokePolyline(g, contour, el.stroke, true);
   c.addChild(g);
   const texts: Text[] = [];
   if (el.label && el.label.paragraphs.some((p) => p.runs.some((r) => r.text.trim()))) {

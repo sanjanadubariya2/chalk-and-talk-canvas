@@ -85,6 +85,22 @@ abstract class ObjectStorageContractTest {
   }
 
   @Test
+  void listsKeysUnderAPrefixInOrderAndInPages() throws IOException {
+    String prefix = "list-" + UUID.randomUUID() + "/";
+    for (String name : new String[] {"c", "a", "b", "d", "e"}) {
+      storage().put(prefix + name, file(randomBytes(4)), "image/png");
+    }
+    storage().put(newKey(), file(randomBytes(4)), "image/png"); // another prefix
+
+    assertThat(storage().list(prefix, null, 10))
+        .containsExactly(prefix + "a", prefix + "b", prefix + "c", prefix + "d", prefix + "e");
+    assertThat(storage().list(prefix, null, 2)).containsExactly(prefix + "a", prefix + "b");
+    assertThat(storage().list(prefix, prefix + "b", 2)).containsExactly(prefix + "c", prefix + "d");
+    assertThat(storage().list(prefix, prefix + "e", 2)).isEmpty();
+    assertThat(storage().list("list-" + UUID.randomUUID() + "/", null, 10)).isEmpty();
+  }
+
+  @Test
   void rejectsKeysOutsideThePattern() {
     for (String key :
         new String[] {"../escape", "assets/../../x", "/absolute", "Upper", "a//b", "a/", ""}) {

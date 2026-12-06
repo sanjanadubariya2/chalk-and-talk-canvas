@@ -289,11 +289,12 @@ describe('SelectTool', () => {
     const sel = new SelectTool();
     h.engine.selection.set([uid('a'), uid('b')]);
     const before = h.engine.doc;
+    // Grab clear of the corner handles' 44 px targets (ADR-025).
     drag(sel, h.ctx, [
-      [10, 10],
-      [20, 20],
       [40, 30],
-      [60, 60],
+      [50, 40],
+      [70, 50],
+      [90, 80],
     ]);
     expect(h.engine.doc.elements[uid('a')]).toMatchObject({ x: 50, y: 50 });
     expect(h.engine.doc.elements[uid('b')]).toMatchObject({ x: 250, y: 50 });

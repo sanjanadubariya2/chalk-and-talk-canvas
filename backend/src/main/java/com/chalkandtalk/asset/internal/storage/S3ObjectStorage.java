@@ -3,15 +3,18 @@ package com.chalkandtalk.asset.internal.storage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Path;
+import java.util.List;
 import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
+import software.amazon.awssdk.services.s3.model.S3Object;
 
 /**
  * {@link ObjectStorage} on any S3-compatible service (ADR-007): S3 in production, PGSTY Silo for
@@ -60,6 +63,20 @@ public final class S3ObjectStorage implements ObjectStorage {
       throw new ObjectNotFoundException(key);
     } catch (SdkException e) {
       throw new IOException("Reading " + key + " failed", e);
+    }
+  }
+
+  @Override
+  public List<String> list(String prefix, String startAfter, int limit) throws IOException {
+    ListObjectsV2Request.Builder request =
+        ListObjectsV2Request.builder().bucket(bucket).prefix(prefix).maxKeys(limit);
+    if (startAfter != null) {
+      request.startAfter(startAfter);
+    }
+    try {
+      return client.listObjectsV2(request.build()).contents().stream().map(S3Object::key).toList();
+    } catch (SdkException e) {
+      throw new IOException("Listing " + prefix + " failed", e);
     }
   }
 

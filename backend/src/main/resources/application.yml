@@ -80,9 +80,14 @@ chalkandtalk:
     max-image-bytes: 20971520
     max-pdf-bytes: 52428800
     max-model-bytes: 52428800
+    # API contract section 5: width x height from the image header.
+    max-image-pixels: 50000000
   assets:
     # PDF page counting is abandoned (and the upload rejected with 415) after this long.
     pdf-parse-timeout: 15s
+    # Removes stored objects left behind when a post-commit delete failed. Spring cron
+    # (second minute hour day month weekday); "-" disables it.
+    orphan-sweep-cron: ${ASSET_ORPHAN_SWEEP_CRON:0 17 3 * * *}
     storage:
       # filesystem (development default) or s3 (S3-compatible, e.g. AWS S3 or PGSTY Silo). ADR-007.
       type: ${STORAGE_TYPE:filesystem}
