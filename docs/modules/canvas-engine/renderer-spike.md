@@ -252,3 +252,51 @@ Fresh process per run, three runs per row, agent-reported on D1. Native rAF was 
 | 3840 × 2160 (emulated), DPR 1, uncapped       | 3840 × 2160 | 60, 60, 60     | 16.7 / 17.1 / 17.3 / 17.7               | 0, 0, 0        | 0.66/1.0, 0.57/0.8, 0.61/0.7   | 1,523, 1,586, 1,451 | 186.9, 187.2, 187.0  |
 
 The renderer holds 60 Hz with 10,000 strokes at both sizes, with no frame over 33 ms and about 0.6 ms of render CPU per frame. These runs are capped by the 60 Hz panel, so unlike §6.3 they do not show fill-rate headroom above 60 fps. Setup (about 1.4–1.6 s) is building all elements once. The JS heap is about 185 MB without the engine. None of this changes the v1 5 MiB limit.
+
+### 6.11 Load-time warm-up for the ink surface and WebGL pipelines (A2-T2 fix, 2026-12-06)
+
+> **Agent-reported, D1, Windows 11, installed Chrome.** The Architect approved two renderer-internal mitigations for the stalls found in the traces (§6.9 and §6.10 are in PR #5): (a) warm up the desynchronized ink canvas during load, and (b) pre-compile the scene's pipelines during load. Traces use `spike:trace` from PR #5 under the same conditions as §6.10. Each run uses a fresh headed Chrome with an **empty profile, so the GPU shader cache is cold, which is a confound**, and no extension. The "before" build is PR #5 (= #4 + diagnostics). The "after" build is this fix merged locally with #5. Both carry the same bench change (`&inkdelay`, below), so only the renderer differs.
+
+**What the fix does.**
+
+- **Pipelines (b).** The first committed pen stroke is a Graphics with 400 or more geometry attributes, so PixiJS draws it unbatched with its `graphics` program. Until then the scene had only used the `batch` program, so the first commit linked a program and `getProgramParameter` waited for the GPU (14–20 ms on D1). `warmUpPipelines` draws one batched and one non-batched Graphics into a 4 × 4 offscreen texture in both WebGL contexts during `mount`.
+- **Ink surface (a).** The trace showed that `DCompSurfaceImageBacking::Create` (1924 × 1093) is the **window's root surface**, not the ink canvas. Chrome on Windows switches the window to DirectComposition compositing once the desynchronized canvas updates on consecutive frames. One static warm-up pixel was presented but did not trigger the switch; that first version was measured and superseded. The ink layer now updates one top-left pixel (alpha 1/255 and 2/255, alternating) for 8 consecutive frames after each resize, and real ink ends the warm-up. A bench-only experiment had shown 10 consecutive frames move the switch to load time, where it takes 0.4–0.8 ms instead of 7–163 ms. **DirectComposition is Windows-specific.** Chrome on Android, as on IFP panels, composites differently, so the ink-layer behaviour there needs its own D2 check.
+
+**Bench condition `&inkdelay=ms` (new, default 0).** The ink bench starts drawing about two frames after the board first paints, which is sooner than a person can put a pen down. At 0 ms the ink warm-up gets only 3 frames before the first stroke ends it, so the root-surface switch still happens during inking. Both conditions are reported. The §6.2 criterion runs keep the default 0.
+
+Traced runs, 8 per build, interleaved in batches of 4, all at native 60 Hz:
+
+| Condition (8 runs each)      | Build  | Root DComp surface created during inking                 | Program link after inking starts (first commit) | p50 / p95 ms (ranges) | Worst latency ms                |
+| ---------------------------- | ------ | -------------------------------------------------------- | ----------------------------------------------- | --------------------- | ------------------------------- |
+| `inkdelay=500`               | before | **8 of 8**, 35–37 ms in, 7.7–47.4 ms                     | **8 of 8**, 14.5–19.7 ms                        | 8.3–8.7 / 15.7–16.2   | 36.7–44.8                       |
+| `inkdelay=500`               | after  | **0 of 8**: at load, 0.4–0.8 ms                          | **0 of 8**                                      | 8.3–9.0 / 15.6–17.0   | 18.5–31.5; one 69.4 (see below) |
+| `inkdelay=0` (bench default) | before | 8 of 8, 52–93 ms in, 2.9–61.8 ms                         | 8 of 8, 14.2–17.7 ms                            | 8.3–8.8 / 15.9–16.5   | 38.8–55.8                       |
+| `inkdelay=0` (bench default) | after  | **8 of 8**, 53–91 ms in, 6.9–72.7 ms (warm-up cut short) | **0 of 8**                                      | 8.4–8.8 / 15.8–16.6   | 35.8–91.6                       |
+
+The 69.4 ms stall in one `inkdelay=500` after run is a 45 ms WebGL command-buffer flush on the GPU main thread at the third stroke commit. It is neither of the two targeted events, and it is not addressed here.
+
+**Cost moved to load (board open).** The bench's `setupMs` covers engine, renderer and controller start up to the first frame:
+
+| Condition      | before: median (range) ms | after: median (range) ms | Added, median |
+| -------------- | ------------------------- | ------------------------ | ------------- |
+| `inkdelay=500` | 550 (514–637)             | 604 (554–716)            | **+54 ms**    |
+| `inkdelay=0`   | 566 (525–628)             | 606 (550–700)            | **+40 ms**    |
+
+`warmUpPipelines` itself takes 85–121 ms of main-thread time under Playwright (median 96 ms over 16 runs). Part of that is linking that previously happened in the first frame anyway, so board open grows less than the warm-up takes. In the extension-driven Chrome used for §6.2, it took 182.7 ms on the first run of the new build and 30–32 ms afterwards, consistent with the GPU program cache. The ink warm-up adds 8 frames of a one-pixel update after load and does not delay the first paint. The added board-open cost is under the 100 ms budget on D1 by median, but individual runs vary by ±80 ms.
+
+**Paired ink latency after the fix (criterion method, §6.2; extension-driven Chrome, fresh process per run, `hz=60`, `inkdelay=0`):**
+
+| Pair        | Order          | Production p50 / p95 / max | Konva p50 / p95 / max | No worse on p50 and p95? |
+| ----------- | -------------- | -------------------------- | --------------------- | ------------------------ |
+| 1           | Production 1st | 8.4 / **16.7** / 129.7     | 8.8 / 16.3 / 19.6     | **No** (p95)             |
+| 2           | Konva 1st      | 8.6 / 16.2 / 30.7          | 8.8 / 16.3 / 31.4     | Yes                      |
+| 3           | Production 1st | 8.4 / 16.1 / 27.8          | 8.9 / 16.3 / 40.7     | Yes                      |
+| Median of 3 | —              | 8.4 / 16.2                 | 8.8 / 16.3            | —                        |
+
+Met in 2 of 3 pairs and on the median. Pair 1 missed on p95 with a 129.7 ms stall. It was the first run of the new build in that Chrome profile, the same run where the pipeline warm-up took 182.7 ms. It was not traced, so the stall's cause is not established. In the bench default condition the root-surface switch still happens during inking (table above), so pair 1's stall may be that event; this is not proven.
+
+**Status against the Architect's acceptance:**
+
+1. Program links at the first commit: **gone** (0 of 16 after runs, against 16 of 16 before). Root DComp surface creation during inking: **gone when there is idle time before the first stroke** (0 of 8 at 500 ms), and **still present when inking starts about two frames after the first paint** (8 of 8 at 0 ms). Board open grows by a median of 40–54 ms.
+2. Paired latency: met in 2 of 3 pairs and on the median; pair 1 missed (above).
+3. The 2D desynchronized layer stays the default, and the WebGL overlay stays the fallback.
