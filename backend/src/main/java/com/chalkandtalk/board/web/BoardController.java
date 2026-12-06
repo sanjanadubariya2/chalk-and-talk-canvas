@@ -5,6 +5,7 @@ import com.chalkandtalk.board.internal.BoardView;
 import com.chalkandtalk.board.web.BoardDtos.BoardResponse;
 import com.chalkandtalk.board.web.BoardDtos.BoardSummaryResponse;
 import com.chalkandtalk.board.web.BoardDtos.CreateBoardRequest;
+import com.chalkandtalk.board.web.BoardDtos.DuplicateBoardRequest;
 import com.chalkandtalk.board.web.BoardDtos.UpdateBoardRequest;
 import com.chalkandtalk.identity.api.CurrentUser;
 import com.chalkandtalk.shared.api.PageResponse;
@@ -76,6 +77,22 @@ class BoardController {
     BoardView view =
         body.title() == null ? boards.get(ownerId, id) : boards.rename(ownerId, id, body.title());
     return BoardResponse.of(view);
+  }
+
+  @PostMapping("/{id}/duplicate")
+  @Operation(
+      summary = "Duplicate a board",
+      description =
+          "Copies the current document into a new board at revision 1. Referenced assets get new"
+              + " asset rows that share the stored bytes. The title defaults to \"Copy of"
+              + " <title>\".")
+  @ApiResponse(responseCode = "201", description = "Created")
+  ResponseEntity<BoardResponse> duplicate(
+      @PathVariable UUID id, @Valid @RequestBody(required = false) DuplicateBoardRequest body) {
+    BoardView copy =
+        boards.duplicate(currentUser.requireId(), id, body == null ? null : body.title());
+    return ResponseEntity.created(URI.create("/api/v1/boards/" + copy.id()))
+        .body(BoardResponse.of(copy));
   }
 
   @DeleteMapping("/{id}")

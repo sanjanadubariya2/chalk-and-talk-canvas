@@ -66,6 +66,21 @@ final class BoardDtos {
     }
   }
 
+  /** {@code POST /boards/{id}/duplicate}. A {@code null} title means "Copy of &lt;title&gt;". */
+  record DuplicateBoardRequest(
+      @Size(min = 1, max = 200) @Pattern(regexp = "(?s).*\\S.*", message = "must not be blank")
+          String title) {
+    DuplicateBoardRequest {
+      title = title == null ? null : title.trim();
+    }
+  }
+
+  /** An entry of {@code GET /boards/{id}/revisions}. */
+  record RevisionSummaryResponse(long revision, Instant createdAt) {}
+
+  /** Response of {@code POST /boards/{id}/revisions/{rev}/restore}. */
+  record RestoreRevisionResponse(long revision) {}
+
   /** Response of {@code PUT /boards/{id}/document}. */
   record SaveDocumentResponse(long revision, Instant updatedAt) {}
 }

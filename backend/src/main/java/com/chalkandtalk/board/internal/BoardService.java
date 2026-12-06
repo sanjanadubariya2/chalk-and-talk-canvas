@@ -1,5 +1,6 @@
 package com.chalkandtalk.board.internal;
 
+import com.chalkandtalk.asset.api.AssetCopier;
 import com.chalkandtalk.board.api.BoardDeleted;
 import com.chalkandtalk.board.internal.BoardDocumentStore.StoredDocument;
 import com.chalkandtalk.shared.api.ApiException;
@@ -14,8 +15,10 @@ import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -35,10 +38,25 @@ public class BoardService {
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
+  /** Re-serialises stored documents without changing any number (no double rounding). */
+  private static final JsonMapper EXACT_JSON =
+      JsonMapper.builder()
+          .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+          .enable(DeserializationFeature.USE_BIG_INTEGER_FOR_INTS)
+          .build();
+
+  /** The default title of a duplicate or copy (sharing section 6): "Copy of <title>". */
+  static final String COPY_TITLE_PREFIX = "Copy of ";
+
+  static final int MAX_TITLE_LENGTH = 200;
+
   private final BoardRepository boards;
   private final BoardQueries queries;
   private final BoardDocumentStore documents;
   private final CanvasDocumentValidator validator;
+  private final RevisionStore revisions;
+  private final BoardRevisionProperties revisionProperties;
+  private final AssetCopier assetCopier;
   private final ApplicationEventPublisher events;
   private final Clock clock;
 
@@ -47,12 +65,18 @@ public class BoardService {
       BoardQueries queries,
       BoardDocumentStore documents,
       CanvasDocumentValidator validator,
+      RevisionStore revisions,
+      BoardRevisionProperties revisionProperties,
+      AssetCopier assetCopier,
       ApplicationEventPublisher events,
       Clock clock) {
     this.boards = boards;
     this.queries = queries;
     this.documents = documents;
     this.validator = validator;
+    this.revisions = revisions;
+    this.revisionProperties = revisionProperties;
+    this.assetCopier = assetCopier;
     this.events = events;
     this.clock = clock;
   }
@@ -140,8 +164,120 @@ public class BoardService {
                 body.length,
                 now)
             .orElseThrow(() -> saveRejected(ownerId, boardId, expectedRevision));
+    revisions.snapshotIfDue(
+        boardId, ownerId, now, now.minus(revisionProperties.snapshotInterval()));
     queries.touch(boardId, now);
     return saved;
+  }
+
+  /** One page of the board's snapshots, newest first. */
+  @Transactional(readOnly = true)
+  public PageResponse<RevisionSummary> listRevisions(
+      UUID ownerId, UUID boardId, int page, int size) {
+    owned(ownerId, boardId);
+    return new PageResponse<>(
+        revisions.list(boardId, ownerId, page, size),
+        page,
+        size,
+        revisions.count(boardId, ownerId));
+  }
+
+  /** The document as it was at a snapshotted revision. */
+  @Transactional(readOnly = true)
+  public String getRevision(UUID ownerId, UUID boardId, long revision) {
+    owned(ownerId, boardId);
+    return revisions
+        .find(boardId, ownerId, revision)
+        .orElseThrow(BoardService::revisionNotFound)
+        .content();
+  }
+
+  /**
+   * Makes a snapshotted revision the current document, as a new revision. The current document is
+   * snapshotted first (whatever the interval), so a restore can itself be undone.
+   */
+  @Transactional
+  public SavedRevision restoreRevision(UUID ownerId, UUID boardId, long revision) {
+    documents.lockCurrent(boardId, ownerId).orElseThrow(BoardService::boardNotFound);
+    RevisionStore.StoredRevision snapshot =
+        revisions.find(boardId, ownerId, revision).orElseThrow(BoardService::revisionNotFound);
+    if (snapshot.schemaVersion() != CanvasSchema.CURRENT_VERSION) {
+      throw new ApiException(
+          ErrorCode.VALIDATION_FAILED,
+          HttpStatus.UNPROCESSABLE_CONTENT,
+          "Revision " + revision + " uses an unsupported schemaVersion.",
+          Map.of("supportedSchemaVersion", CanvasSchema.CURRENT_VERSION));
+    }
+    Instant now = now();
+    revisions.snapshotNow(boardId, ownerId, now);
+    String content = compact(EXACT_JSON.readTree(snapshot.content()));
+    SavedRevision saved =
+        documents.overwrite(
+            boardId,
+            snapshot.schemaVersion(),
+            content,
+            content.getBytes(StandardCharsets.UTF_8).length,
+            ownerId,
+            now);
+    queries.touch(boardId, now);
+    return saved;
+  }
+
+  /**
+   * Duplicates the caller's board (API contract section 4): a new board with a deep copy of the
+   * current document at revision 1 and new asset rows for the assets it references (no byte copy).
+   *
+   * @param title the new title, or {@code null} for "Copy of &lt;title&gt;"
+   */
+  @Transactional
+  public BoardView duplicate(UUID ownerId, UUID boardId, String title) {
+    Board source = owned(ownerId, boardId);
+    StoredDocument document =
+        documents.find(boardId, ownerId).orElseThrow(BoardService::boardNotFound);
+    return copyBoard(
+        ownerId, document.content(), ownerId, title != null ? title : copyTitle(source.getTitle()));
+  }
+
+  /**
+   * Creates a board for {@code targetOwnerId} from {@code sourceContent} (Duplicate, and Copy board
+   * in sharing section 6): {@code boardId} replaced, page and element IDs kept, revision 1, and
+   * each asset that {@code sourceOwnerId} owns re-issued to the target owner with the document's
+   * {@code assetId}s rewritten. References to anything else are left untouched; they stay
+   * unreadable.
+   */
+  BoardView copyBoard(UUID sourceOwnerId, String sourceContent, UUID targetOwnerId, String title) {
+    Instant now = now();
+    Board board = boards.saveAndFlush(new Board(Ids.newId(clock), targetOwnerId, title, now));
+    JsonNode document = EXACT_JSON.readTree(sourceContent);
+    ((ObjectNode) document).put("boardId", board.getId().toString());
+    Map<UUID, UUID> assets =
+        assetCopier.copyForOwner(sourceOwnerId, AssetReferences.collect(document), targetOwnerId);
+    AssetReferences.rewrite(document, assets);
+    String content = compact(document);
+    documents.insertInitial(
+        board.getId(),
+        document.path("schemaVersion").asInt(CanvasSchema.CURRENT_VERSION),
+        content,
+        content.getBytes(StandardCharsets.UTF_8).length,
+        targetOwnerId,
+        now);
+    return get(targetOwnerId, board.getId());
+  }
+
+  static String copyTitle(String title) {
+    String copy = COPY_TITLE_PREFIX + title;
+    if (copy.length() <= MAX_TITLE_LENGTH) {
+      return copy;
+    }
+    int end = MAX_TITLE_LENGTH;
+    if (Character.isHighSurrogate(copy.charAt(end - 1))) {
+      end--;
+    }
+    return copy.substring(0, end).strip();
+  }
+
+  private static String compact(JsonNode document) {
+    return EXACT_JSON.writeValueAsString(document);
   }
 
   private ApiException saveRejected(UUID ownerId, UUID boardId, long expectedRevision) {
@@ -180,6 +316,10 @@ public class BoardService {
 
   private Instant now() {
     return clock.instant().truncatedTo(ChronoUnit.MICROS);
+  }
+
+  private static ApiException revisionNotFound() {
+    return ApiException.notFound("Revision not found.");
   }
 
   private static ApiException boardNotFound() {
