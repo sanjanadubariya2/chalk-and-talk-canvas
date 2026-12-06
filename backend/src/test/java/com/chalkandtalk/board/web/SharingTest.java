@@ -380,6 +380,17 @@ class SharingTest {
     viewer(get(shared(token))).andExpect(status().isOk());
   }
 
+  @Test
+  void forwardedForCannotDodgeTheViewerLimitByDefault() throws Exception {
+    String token = tokenOf(createdBody(alice));
+    for (int i = 0; i < 120; i++) {
+      viewer(get(shared(token)).header("X-Forwarded-For", "203.0.113." + (i % 250 + 1)))
+          .andExpect(status().isOk());
+    }
+    viewer(get(shared(token)).header("X-Forwarded-For", "198.51.100.1"))
+        .andExpect(status().isTooManyRequests());
+  }
+
   // ---- Helpers ----
 
   private org.springframework.mock.web.MockHttpServletRequest fromClientIp(
