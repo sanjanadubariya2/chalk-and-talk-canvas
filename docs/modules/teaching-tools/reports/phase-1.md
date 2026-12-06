@@ -1,6 +1,6 @@
 # Phase 1 report: Agent 4 (teaching tools)
 
-Date: 2026-12-06 · Branch: `agent-4/teaching-tools` (pushed as `agent-4/teaching-tools-p1`, see below) · Base: `origin/main` at `073a8a7`
+Date: 2026-12-06 · Branch: `agent-4/teaching-tools` (fast-forward push; `origin/agent-4/teaching-tools` was at `9c41339`, an ancestor of `main`, so no force push was needed) · Base: `origin/main` at `073a8a7`
 
 Scope: A4-T6 calculator engines and the A4-T1 catalogue and geometry core, aligned with the canonical workspace (CR-A4-1). No widgets, no canvas integration, no Phase 2 work.
 
@@ -19,7 +19,7 @@ Scope: A4-T6 calculator engines and the A4-T1 catalogue and geometry core, align
 | `5bdb826` | refactor(teaching-tools): satisfy workspace ESLint without suppressions |
 | `275b81c` | docs(teaching-tools): workspace commands in README; mark CR-A4-1 integration done |
 
-This report is committed after these as `docs(teaching-tools): Phase 1 report`.
+This report is committed after these as `b93866e docs(teaching-tools): Phase 1 report`, with a follow-up correction to the branch note.
 
 The first six commits were rebased from the pre-workspace branch. The rebase conflicted only on the A1-T1 skeleton files of this package (`package.json`, `tsconfig.json`, `README.md`, `src/index.ts`). They were resolved with the branch version and then aligned to the skeleton in `87b2ba8`.
 
