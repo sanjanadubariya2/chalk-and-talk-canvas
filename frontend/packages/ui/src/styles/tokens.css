@@ -1,11 +1,12 @@
 /*
  * @cat/ui design tokens (A1-T2). Product decisions approved 2026-11-22:
  *   - Premium modern SaaS: clean, professional, minimal, canvas-first.
- *   - Two application themes, light and dark: <html data-theme="light|dark">.
- *     With no data-theme attribute, the app follows prefers-color-scheme.
+ *   - App appearance Light, Dark or Auto (ADR-017). ThemeProvider sets <html data-theme="light|dark">;
+ *     Auto resolves from prefers-color-scheme. Before it runs (no data-theme), the system setting applies.
  *   - Canvas surfaces are independent of the app theme:
  *     <div data-canvas-surface="paper|graphite|chalkboard">. The values mirror CANVAS_SURFACES in surfaces.ts.
- *   - System UI fonts until A1-T2 bundles the ADR-015 typefaces.
+ *   - Atkinson Hyperlegible Next for UI and body text, Bricolage Grotesque for headings (ADR-015),
+ *     self-hosted through '@cat/ui/fonts.css'. System fonts are fallbacks only.
  *   - Touch-friendly density for interactive flat panels: <html data-density="compact|comfortable|touch">.
  *
  * Raw values live here as --cat-* custom properties. theme.css maps them onto Tailwind utilities.
@@ -56,8 +57,10 @@
   --cat-shadow-lg: 0 16px 40px -8px rgb(15 23 42 / 0.2), 0 4px 10px -4px rgb(15 23 42 / 0.08);
 
   /* ---------- Type ---------- */
-  --cat-font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --cat-font-heading: var(--cat-font-sans);
+  --cat-font-sans:
+    'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    sans-serif;
+  --cat-font-heading: 'Bricolage Grotesque', var(--cat-font-sans);
   --cat-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace;
   --cat-type-scale: 1;
 
@@ -192,19 +195,19 @@
 /* ---------- Canvas surfaces (independent of the app theme) ---------- */
 [data-canvas-surface='paper'] {
   --cat-canvas-bg: #ffffff;
-  --cat-canvas-pattern: #e5e9ee;
+  --cat-canvas-pattern: #dfe4ea;
   --cat-canvas-ink: #111827;
   --cat-canvas-gutter: #eef1f4;
 }
 [data-canvas-surface='graphite'] {
   --cat-canvas-bg: #1a1f25;
-  --cat-canvas-pattern: #2b323b;
+  --cat-canvas-pattern: #2f3742;
   --cat-canvas-ink: #f1f4f7;
   --cat-canvas-gutter: #0e1216;
 }
 [data-canvas-surface='chalkboard'] {
   --cat-canvas-bg: #1f3b2d;
-  --cat-canvas-pattern: #2e5240;
+  --cat-canvas-pattern: #335745;
   --cat-canvas-ink: #f3f0e2;
   --cat-canvas-gutter: #142a1f;
 }
