@@ -77,7 +77,29 @@ Each agent may also write `docs/modules/<own-area>/**` for its own module notes.
 
 ## 7. Commands
 
-The scaffolding tasks (A1-T1, A3-T1) will add the real commands here. Until those tasks merge, no build commands exist. Do not invent them.
+CI (`.github/workflows/ci.yml`) runs every check below on each pull request and on `main`. A merge needs all of them green.
 
-<!-- A1-T1 adds: pnpm install / pnpm dev / pnpm test / pnpm lint / pnpm typecheck / pnpm e2e -->
-<!-- A3-T1 adds: ./gradlew bootRun / ./gradlew test / docker compose -f infrastructure/docker-compose.yml up -->
+**Frontend** (run from `frontend/`; Node 24, pnpm 11.28.10 from `packageManager`):
+
+| Command | What it does |
+|---|---|
+| `pnpm install` | Installs the workspace (CI uses `--frozen-lockfile`) |
+| `pnpm dev` | Dev server on `http://localhost:5173`; proxies `/api` and `/actuator` to `API_PROXY_TARGET` (default `http://localhost:8080`) |
+| `pnpm build` | Production build of `@cat/web` |
+| `pnpm lint` | ESLint (module boundaries, `--max-warnings=0`) and `prettier --check` |
+| `pnpm typecheck` | `tsc` for every package and the tooling |
+| `pnpm test` | Vitest, workspace-wide |
+| `pnpm e2e:install` | First run only: Playwright Chromium |
+| `pnpm e2e` | Playwright; starts the dev server itself |
+
+**Backend** (run from `backend/`; JDK 21 and Docker):
+
+| Command | What it does |
+|---|---|
+| `docker compose -f infrastructure/docker-compose.yml up -d` | From the repository root, after copying `infrastructure/.env.example` to `infrastructure/.env`: PostgreSQL 17 and object storage |
+| `./gradlew bootRun` | API on `http://localhost:8080` (reads `../infrastructure/.env`) |
+| `./gradlew test` | Unit and Testcontainers integration tests plus `ApplicationModules.verify()` |
+| `./gradlew build` | Spotless check, compile with `-Werror`, tests (what CI runs) |
+| `./gradlew exportOpenApi` | Regenerates `contracts/openapi/openapi.json`; CI fails if the committed file is stale |
+
+**Secret scan:** CI runs gitleaks over the full history.
