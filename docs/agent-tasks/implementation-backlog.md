@@ -58,9 +58,9 @@ Product scope: `../architecture/master-product-definition.md`. Task details: the
 
 | ID | Title | Depends on | Phase | Status |
 |---|---|---|---|---|
-| A2-T1 | Renderer spike, PixiJS vs Konva, including a low-end or IFP-class device | A1-T1 | 1 | In progress (bundle sizes measured; one preliminary run) |
+| A2-T1 | Renderer spike, PixiJS vs Konva, including a low-end or IFP-class device | A1-T1 | 1 | **D1 done** (2026-12-06; PixiJS recommended, see system-architecture §9.4). D2, memory and real-pen latency outstanding: no hardware. |
 | A2-core | Merge the renderer-independent core (CR-A2-1) | A1-T1, AR-T2 types | 1 | In review (committed `f99480a`) |
-| A2-T2 | Renderer behind the `Renderer` interface, `<CanvasView>`, React binding | ADR-004 decided | 2 | Blocked |
+| A2-T2 | Renderer behind the `Renderer` interface, `<CanvasView>`, React binding. Acceptance includes the ADR-004 conditions: a dedicated live-ink layer (latency ≤ the Konva spike figure) and zoom-aware text (crisp at 400 %) | ADR-004 decided; **hardware gate (§9.4)** | 2 | **Blocked: hardware gate. Do not start.** |
 | A2-T4 | Persistence adapter interface, autosave, save-status model, `412` handling, IndexedDB recovery, migrations on load | A2-core, A3-T3 | 2 | Blocked |
 | A2-T3 | Core tools and plugin API: `RenderContext` drawing (dashed lines), world-space DOM/WebGL overlay host, CR-A6-3 requirements | A2-T2 | 3 | Blocked |
 | A2-T5 | Background change and Improve visibility command (plan, preview overlay, one transaction) | A2-T2, A1-T2 mapping data | 3 | Blocked |
