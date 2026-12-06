@@ -9,6 +9,14 @@
  *   2. imports of a workspace package that the importing package may not depend on,
  *      with a dedicated message when one feature package imports another;
  *   3. relative imports that leave the importing package's directory.
+ *
+ * Rule `cat-boundaries/no-prototype` (A1-T12) rejects any import of the approved design
+ * prototype or of other repository docs: production code must not import
+ * `docs/modules/design-system/prototype/**` (CLAUDE.md §4, module-boundaries §1.2). It reports
+ *   - relative or absolute paths that resolve into the repository's `docs/` directory, or into
+ *     any directory named `prototype`;
+ *   - bare specifiers (aliases) with a `docs` or `prototype` path segment, such as
+ *     `@prototype/shell` or `docs/modules/design-system/prototype/src/App`.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -16,6 +24,8 @@ import { fileURLToPath } from 'node:url';
 import { ALLOWED_IMPORTS, FEATURE_PACKAGES } from './dependency-rules.js';
 
 const WORKSPACE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+/** The repository's documentation tree (frontend/../docs). */
+const DOCS_DIR = path.resolve(WORKSPACE_ROOT, '..', 'docs');
 const PACKAGE_GROUPS = ['apps', 'packages'];
 
 /** @typedef {{ name: string, dir: string, exportSubpaths: Set<string> }} WorkspacePackage */
@@ -149,31 +159,81 @@ const importsRule = {
       });
     }
 
-    /** @param {import('estree').Node | null | undefined} sourceNode @param {import('estree').Node} node */
-    function checkLiteral(sourceNode, node) {
-      if (sourceNode && sourceNode.type === 'Literal' && typeof sourceNode.value === 'string') {
-        check(node, sourceNode.value);
-      }
-    }
+    return moduleSpecifierVisitors(check);
+  },
+};
 
-    return {
-      ImportDeclaration: (node) => checkLiteral(node.source, node),
-      ExportNamedDeclaration: (node) => checkLiteral(node.source, node),
-      ExportAllDeclaration: (node) => checkLiteral(node.source, node),
-      ImportExpression: (node) => checkLiteral(node.source, node),
-      CallExpression: (node) => {
-        if (node.callee.type !== 'Identifier' || node.callee.name !== 'require') return;
-        const first = node.arguments[0];
-        checkLiteral(first && first.type !== 'SpreadElement' ? first : null, node);
-      },
-    };
+/**
+ * Calls `check(node, source)` for every module specifier in a file: static imports, re-exports,
+ * dynamic `import()` with a string literal and `require()`.
+ * @param {(node: import('estree').Node, source: string) => void} check
+ * @returns {import('eslint').Rule.RuleListener}
+ */
+function moduleSpecifierVisitors(check) {
+  /** @param {import('estree').Node | null | undefined} sourceNode @param {import('estree').Node} node */
+  function checkLiteral(sourceNode, node) {
+    if (sourceNode && sourceNode.type === 'Literal' && typeof sourceNode.value === 'string') {
+      check(node, sourceNode.value);
+    }
+  }
+  return {
+    ImportDeclaration: (node) => checkLiteral(node.source, node),
+    ExportNamedDeclaration: (node) => checkLiteral(node.source, node),
+    ExportAllDeclaration: (node) => checkLiteral(node.source, node),
+    ImportExpression: (node) => checkLiteral(node.source, node),
+    CallExpression: (node) => {
+      if (node.callee.type !== 'Identifier' || node.callee.name !== 'require') return;
+      const first = node.arguments[0];
+      checkLiteral(first && first.type !== 'SpreadElement' ? first : null, node);
+    },
+  };
+}
+
+/** A `docs` or `prototype` path segment, also as an alias such as `@prototype/x`. */
+const REFERENCE_SEGMENT = /(^|[/\\])@?(docs|prototype)([/\\]|$)/i;
+
+/**
+ * True when `source`, imported from `filename`, points at the design prototype or the docs tree.
+ * @param {string} filename @param {string} source
+ */
+export function isReferenceImport(filename, source) {
+  const isPath = source.startsWith('.') || path.isAbsolute(source) || /^[a-z]:[/\\]/i.test(source);
+  if (!isPath) return REFERENCE_SEGMENT.test(source.split('?')[0] ?? source);
+  const target = path.resolve(path.dirname(filename), source.split('?')[0] ?? source);
+  if (normalise(target) === normalise(DOCS_DIR) || isInside(target, DOCS_DIR)) return true;
+  // A prototype directory anywhere under the frontend workspace (for example a pasted copy).
+  const relative = path.relative(WORKSPACE_ROOT, target);
+  return !relative.startsWith('..') && REFERENCE_SEGMENT.test(relative);
+}
+
+/** @type {import('eslint').Rule.RuleModule} */
+const noPrototypeRule = {
+  meta: {
+    type: 'problem',
+    docs: {
+      description:
+        'Forbid importing the design prototype or repository docs from production code (A1-T12)',
+    },
+    schema: [],
+    messages: {
+      reference:
+        "Import '{{source}}' points at the design prototype or the docs tree. docs/modules/design-system/prototype is a design reference only: reproduce its layout in production code, never import it (CLAUDE.md §4, module-boundaries §1.2).",
+    },
+  },
+  create(context) {
+    const filename = context.filename;
+    return moduleSpecifierVisitors((node, source) => {
+      if (isReferenceImport(filename, source)) {
+        context.report({ node, messageId: 'reference', data: { source } });
+      }
+    });
   },
 };
 
 /** @type {import('eslint').ESLint.Plugin} */
 const plugin = {
   meta: { name: 'cat-boundaries' },
-  rules: { imports: importsRule },
+  rules: { imports: importsRule, 'no-prototype': noPrototypeRule },
 };
 
 export default plugin;

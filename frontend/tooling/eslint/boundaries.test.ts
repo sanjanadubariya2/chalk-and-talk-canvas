@@ -3,10 +3,12 @@
 // Lint boundary verification (A1-T1). Runs the real workspace ESLint config
 // (eslint.config.js) against fixture sources placed, virtually, inside each package,
 // and asserts which imports are rejected. Nothing is written to disk.
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { isReferenceImport } from './cat-boundaries.js';
 
 const workspaceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RULE = 'cat-boundaries/imports';
@@ -169,6 +171,136 @@ describe('Radix stays inside @cat/ui (ADR-011)', () => {
 
   it('allows Radix inside @cat/ui', async () => {
     expect(await radixErrors('packages/ui/src/components/fixture.tsx', imports)).toEqual([]);
+  });
+});
+
+describe('the design prototype is a reference only (A1-T12)', () => {
+  const PROTOTYPE_RULE = 'cat-boundaries/no-prototype';
+
+  async function prototypeErrors(relativePath: string, code: string): Promise<string[]> {
+    const [result] = await eslint.lintText(code, {
+      filePath: path.join(workspaceRoot, relativePath),
+      warnIgnored: true,
+    });
+    if (!result) throw new Error('ESLint returned no result');
+    expect(
+      result.messages.filter((m) => m.fatal),
+      'fixture must parse',
+    ).toEqual([]);
+    return result.messages
+      .filter((m) => m.ruleId === PROTOTYPE_RULE && m.severity === 2)
+      .map((m) => m.message);
+  }
+
+  // From apps/web/src or packages/<name>/src, four levels up is the repository root.
+  const PROTOTYPE = '../../../../docs/modules/design-system/prototype/src';
+
+  it.each([
+    'apps/web/src/fixture.tsx',
+    'packages/ui/src/fixture.tsx',
+    'packages/canvas-engine/src/fixture.ts',
+    'packages/teaching-tools/src/fixture.tsx',
+    'packages/curriculum/src/fixture.ts',
+    'packages/ai-assistant/src/fixture.tsx',
+    'packages/api-client/src/fixture.ts',
+  ])('rejects a relative import of the prototype from %s', async (file) => {
+    const errors = await prototypeErrors(
+      file,
+      `import { AppShell } from '${PROTOTYPE}/modules/shell/AppShell';\nexport { AppShell };\n`,
+    );
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(/design reference only/);
+  });
+
+  it('rejects re-exports, dynamic imports, require() and side-effect imports', async () => {
+    const errors = await prototypeErrors(
+      'apps/web/src/fixture.ts',
+      [
+        `export * from '${PROTOTYPE}/modules/ui/index';`,
+        `export { SURFACES } from '${PROTOTYPE}/modules/canvas-engine/surfaces';`,
+        `export const lazy = () => import('${PROTOTYPE}/App');`,
+        `export const data = require('${PROTOTYPE}/prototype-data');`,
+        `import '${PROTOTYPE}/modules/ui/tokens.css';`,
+      ].join('\n'),
+    );
+    expect(errors).toHaveLength(5);
+  });
+
+  it('rejects anything else under docs/, not only the prototype', async () => {
+    const errors = await prototypeErrors(
+      'packages/ui/src/fixture.ts',
+      "import notes from '../../../../docs/modules/design-system/decisions.md?raw';\nexport { notes };\n",
+    );
+    expect(errors).toHaveLength(1);
+  });
+
+  it('rejects an absolute path into docs/', async () => {
+    const absolute = path
+      .join(workspaceRoot, '..', 'docs/modules/design-system/prototype/src/App')
+      .replaceAll('\\', '/');
+    const errors = await prototypeErrors(
+      'apps/web/src/fixture.ts',
+      `import { App } from '${absolute}';\nexport { App };\n`,
+    );
+    expect(errors).toHaveLength(1);
+  });
+
+  it.each([
+    '@prototype/shell',
+    'docs/modules/design-system/prototype/src/App',
+    '~/docs/modules/design-system/prototype/src/App',
+    '@/prototype/modules/shell/store',
+  ])('rejects the alias-style specifier %s', async (specifier) => {
+    const errors = await prototypeErrors(
+      'apps/web/src/fixture.ts',
+      `import { x } from '${specifier}';\nexport { x };\n`,
+    );
+    expect(errors).toHaveLength(1);
+  });
+
+  it('rejects a pasted copy of the prototype inside the workspace', async () => {
+    const errors = await prototypeErrors(
+      'apps/web/src/fixture.ts',
+      "import { Dock } from './prototype/modules/shell/dock';\nexport { Dock };\n",
+    );
+    expect(errors).toHaveLength(1);
+  });
+
+  it('allows ordinary imports, including names that merely contain the words', async () => {
+    const errors = await prototypeErrors(
+      'apps/web/src/fixture.ts',
+      [
+        "import { a } from '@cat/ui';",
+        "import { b } from 'react';",
+        "import { c } from './prototype-notes';",
+        "import { d } from './docs-link';",
+        "import { e } from '@scope/addon-docs';",
+        'export const all = [a, b, c, d, e];',
+      ].join('\n'),
+    );
+    expect(errors).toEqual([]);
+  });
+
+  it('no stylesheet in apps or packages imports the docs tree (CSS is outside ESLint)', () => {
+    const offenders: string[] = [];
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (entry.name === 'node_modules' || entry.name === 'dist') continue;
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (entry.name.endsWith('.css')) {
+          const css = readFileSync(full, 'utf8');
+          for (const m of css.matchAll(
+            /@import\s+(?:url\()?['"]([^'"]+)['"]|url\(\s*['"]?([^'")]+)/g,
+          )) {
+            const ref = m[1] ?? m[2] ?? '';
+            if (isReferenceImport(full, ref)) offenders.push(`${full}: ${ref}`);
+          }
+        }
+      }
+    };
+    for (const group of ['apps', 'packages']) walk(path.join(workspaceRoot, group));
+    expect(offenders).toEqual([]);
   });
 });
 

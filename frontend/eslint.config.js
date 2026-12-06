@@ -38,6 +38,8 @@ export default tseslint.config(
     plugins: { 'cat-boundaries': catBoundaries },
     rules: {
       'cat-boundaries/imports': 'error',
+      // A1-T12: the design prototype under docs/ is a reference only, never imported.
+      'cat-boundaries/no-prototype': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
     },
   },
