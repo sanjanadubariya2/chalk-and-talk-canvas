@@ -32,6 +32,8 @@ export interface RendererOptions {
 export interface FrameResult {
   scene: boolean;
   overlay: boolean;
+  /** The live-ink layer was redrawn (a 2D canvas separate from the WebGL overlay). */
+  ink: boolean;
 }
 
 /**

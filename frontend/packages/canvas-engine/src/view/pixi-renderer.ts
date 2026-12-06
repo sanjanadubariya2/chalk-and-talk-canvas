@@ -20,6 +20,7 @@ import {
   type Viewport,
 } from '../viewport/viewport';
 import { patternColor, patternGeometry } from './background';
+import { InkLayer } from './ink-layer';
 import { drawElement, hexToNumber, type DrawContext, type ElementNode } from './pixi-draw';
 import type { FrameResult, RenderSize, Renderer, RendererOptions } from './renderer';
 import { strokeOutline } from './stroke-outline';
@@ -67,6 +68,8 @@ export class PixiRenderer implements Renderer {
   private readonly background = new Graphics();
   private readonly elements = new Container();
   private readonly chunks: Container[] = [];
+  /** Index of the topmost element after the last ordering pass (null: unknown or empty). */
+  private topIndex: string | null = null;
   private readonly overlayWorld = new Container({ isRenderGroup: true });
   private readonly overlayScreen = new Graphics();
   private readonly liveInk = new Graphics();
@@ -90,6 +93,8 @@ export class PixiRenderer implements Renderer {
   private sceneDirty = true;
   private orderDirty = true;
   private overlayDirty = true;
+  private ink: InkLayer | null = null;
+  private inkDirty = false;
   private mounted = false;
   private destroyed = false;
 
@@ -128,6 +133,18 @@ export class PixiRenderer implements Renderer {
       canvas.setAttribute('aria-hidden', 'true');
       host.appendChild(canvas);
     }
+    // Live ink on top, on its own low-latency 2D canvas; the WebGL overlay is the fallback.
+    this.ink = InkLayer.create(host.ownerDocument);
+    if (this.ink) {
+      const canvas = this.ink.canvas;
+      canvas.style.position = 'absolute';
+      canvas.style.inset = '0';
+      canvas.style.zIndex = '2';
+      canvas.style.pointerEvents = 'none';
+      canvas.setAttribute('aria-hidden', 'true');
+      host.appendChild(canvas);
+      this.ink.resize(size);
+    }
     this.scene.stage.addChild(this.world);
     this.overlay.stage.addChild(this.overlayWorld, this.overlayScreen);
     this.mounted = true;
@@ -140,6 +157,7 @@ export class PixiRenderer implements Renderer {
     if (!this.mounted) return;
     this.scene.renderer.resize(size.width, size.height, size.resolution);
     this.overlay.renderer.resize(size.width, size.height, size.resolution);
+    this.ink?.resize(size);
     this.updateTextResolution();
     this.markAll();
   }
@@ -171,7 +189,8 @@ export class PixiRenderer implements Renderer {
         continue;
       }
       if (prev?.el === next) continue;
-      if (!prev || prev.el.index !== next.index) this.orderDirty = true;
+      // New elements are placed by `upsert` (appended on top, or an ordering pass).
+      if (prev && prev.el.index !== next.index) this.orderDirty = true;
       this.upsert(next);
     }
     this.invalidateInView();
@@ -185,8 +204,19 @@ export class PixiRenderer implements Renderer {
   }
 
   setPreview(preview: ToolPreview | null): void {
+    const wasStroke = this.preview?.kind === 'stroke';
+    const isStroke = preview?.kind === 'stroke';
     this.preview = preview;
-    this.overlayDirty = true;
+    if (this.ink && (isStroke || wasStroke)) this.inkDirty = true;
+    // While a stroke is being drawn, only the ink layer changes.
+    if (!this.ink || !isStroke || !wasStroke) this.overlayDirty = true;
+  }
+
+  /** Whether live ink uses the low-latency 2D layer (and whether it is desynchronized). */
+  inkLayerInfo(): { layer: '2d' | 'webgl'; desynchronized: boolean } {
+    return this.ink
+      ? { layer: '2d', desynchronized: this.ink.desynchronized }
+      : { layer: 'webgl', desynchronized: false };
   }
 
   setSelection(frame: SelectionFrame | null): void {
@@ -195,7 +225,7 @@ export class PixiRenderer implements Renderer {
   }
 
   renderFrame(): FrameResult {
-    const result = { scene: false, overlay: false };
+    const result = { scene: false, overlay: false, ink: false };
     if (!this.mounted || this.destroyed) return result;
     if (this.sceneDirty) {
       this.drawScene();
@@ -209,6 +239,16 @@ export class PixiRenderer implements Renderer {
       this.overlayDirty = false;
       result.overlay = true;
     }
+    if (this.inkDirty && this.ink) {
+      const p = this.preview;
+      if (p?.kind === 'stroke') {
+        this.ink.draw(strokeOutline(p.element), p.element, this.viewport, this.size.resolution);
+      } else {
+        this.ink.draw(null, { color: '#000000', opacity: 1 }, this.viewport, 1);
+      }
+      this.inkDirty = false;
+      result.ink = true;
+    }
     return result;
   }
 
@@ -216,6 +256,8 @@ export class PixiRenderer implements Renderer {
     this.destroyed = true;
     for (const e of this.entries.values()) e.node.destroy({ children: true });
     this.entries.clear();
+    this.ink?.canvas.remove();
+    this.ink = null;
     if (this.mounted) {
       this.scene.destroy(true, { children: true });
       this.overlay.destroy(true, { children: true });
@@ -237,6 +279,7 @@ export class PixiRenderer implements Renderer {
   private markAll(): void {
     this.sceneDirty = true;
     this.overlayDirty = true;
+    this.inkDirty = this.ink !== null;
   }
 
   private drawContext(): DrawContext {
@@ -262,6 +305,10 @@ export class PixiRenderer implements Renderer {
     if (prev && parent) {
       // Replace in place: same chunk, same paint position, only that chunk is rebuilt.
       parent.addChildAt(built.node, parent.getChildIndex(prev.node));
+    } else if (!this.orderDirty && this.topIndex !== null && el.index > this.topIndex) {
+      // The common case, a new element on top of the page: append, no ordering pass.
+      this.lastChunkWithRoom().addChild(built.node);
+      this.topIndex = el.index;
     } else {
       this.chunkAt(Math.max(0, this.chunks.length - 1)).addChild(built.node);
       this.orderDirty = true;
@@ -287,6 +334,11 @@ export class PixiRenderer implements Renderer {
     if (entry.cacheRes !== null) entry.node.cacheAsTexture(false);
     entry.node.cacheAsTexture({ resolution: res, antialias: true });
     entry.cacheRes = res;
+  }
+
+  private lastChunkWithRoom(): Container {
+    const last = this.chunks.at(-1);
+    return last && last.children.length < CHUNK_SIZE ? last : this.chunkAt(this.chunks.length);
   }
 
   private chunkAt(k: number): Container {
@@ -333,9 +385,11 @@ export class PixiRenderer implements Renderer {
   private ensureOrder(): void {
     if (!this.orderDirty || !this.doc || !this.pageId) return;
     let i = 0;
+    this.topIndex = null;
     for (const el of pageElementsInOrder(this.doc.elements, this.pageId)) {
       const entry = this.entries.get(el.id);
       if (!entry) continue;
+      this.topIndex = el.index;
       const chunk = this.chunkAt(Math.floor(i / CHUNK_SIZE));
       const slot = i % CHUNK_SIZE;
       if (entry.node.parent !== chunk) {
@@ -419,7 +473,7 @@ export class PixiRenderer implements Renderer {
     }
 
     const p = this.preview;
-    if (p?.kind === 'stroke') {
+    if (p?.kind === 'stroke' && !this.ink) {
       const outline = strokeOutline(p.element);
       if (outline.length >= 6) {
         this.liveInk.poly(outline, true).fill({ color: hexToNumber(p.element.color) });

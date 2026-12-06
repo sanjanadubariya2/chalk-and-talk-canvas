@@ -3,6 +3,8 @@
 // re-measured with ADR-004 conditions 1 and 2 applied. Production code never imports this file.
 //
 // URL: ?bench=a2t2&scenario=strokes5k|strokes10k|ink5k|text&w=1920&h=1080&dpr=1&cap=0|1&zoom=4&seconds=10
+// &direct=1 (pan/zoom only): RENDERER-ONLY. Drives PixiRenderer directly with a SpatialIndex,
+// bypassing EngineCore and its 5 MiB document validation, so 10k strokes can be stress-tested.
 import { generateNKeysBetween } from 'fractional-indexing';
 import { EngineCore } from '../../src/engine-core';
 import { createUuidV7Generator } from '../../src/model/ids';
@@ -12,6 +14,8 @@ import { SelectTool } from '../../src/tools/select-tool';
 import { CanvasController, type ControllerEnv } from '../../src/view/canvas-controller';
 import { createTextLayout } from '../../src/view/dom-text';
 import { PixiRenderer } from '../../src/view/pixi-renderer';
+import { backingResolution } from '../../src/view/resolution';
+import { SpatialIndex } from '../../src/spatial/spatial-index';
 import { cameraAt, createPacer, req, SAMPLE_TEXT, WORLD } from './scene';
 
 const PALETTE = ['#1E1E1E', '#C0392B', '#2563EB', '#16A34A', '#9333EA', '#EA580C'];
@@ -159,6 +163,11 @@ export async function runA2T2(params: URLSearchParams, out: HTMLElement, stage: 
   host.style.height = `${height}px`;
   stage.appendChild(host);
 
+  if (params.get('direct') === '1') {
+    await runDirect({ strokeCount, width, height, forcedDpr, capped, seconds, nextFrame, host, out, heapBefore, nativeHz, hz });
+    return;
+  }
+
   const t0 = performance.now();
   const doc = scenario === 'demo' ? makeDemoDocument() : makeDocument(strokeCount, scenario === 'text');
   const genMs = performance.now() - t0;
@@ -190,7 +199,7 @@ export async function runA2T2(params: URLSearchParams, out: HTMLElement, stage: 
     watchDpr: () => () => undefined,
     observeResize: () => () => undefined,
   };
-  const frames: { scene: boolean; overlay: boolean; t: number; ms: number }[] = [];
+  const frames: { scene: boolean; overlay: boolean; ink: boolean; t: number; ms: number }[] = [];
   let lastRenderMs = 0;
   const renderFrame = renderer.renderFrame.bind(renderer);
   renderer.renderFrame = () => {
@@ -268,6 +277,7 @@ export async function runA2T2(params: URLSearchParams, out: HTMLElement, stage: 
     const rect = host.getBoundingClientRect();
     const stamps: number[] = [];
     const latencies: number[] = [];
+    const latenciesNoCommitFrame: number[] = [];
     let sceneFramesDuringInk = 0;
     const overlayMs: number[] = [];
     const sceneMs: number[] = [];
@@ -313,13 +323,16 @@ export async function runA2T2(params: URLSearchParams, out: HTMLElement, stage: 
       for (; seen < frames.length; seen++) {
         const f = req(frames[seen]);
         if (f.scene) sceneFramesDuringInk++;
-        if (f.overlay) {
+        if (f.overlay || f.ink) {
           overlayFrames++;
           overlayMs.push(f.ms);
           // Events are consumed by the first overlay frame rendered after them.
           let k = 0;
           while (k < stamps.length && req(stamps[k]) <= f.t) k++;
-          for (const ts of stamps.splice(0, k)) latencies.push(f.t - ts);
+          for (const ts of stamps.splice(0, k)) {
+            latencies.push(f.t - ts);
+            if (!f.scene) latenciesNoCommitFrame.push(f.t - ts);
+          }
         }
         if (f.scene) sceneMs.push(f.ms);
       }
@@ -336,7 +349,14 @@ export async function runA2T2(params: URLSearchParams, out: HTMLElement, stage: 
         overlayOnly: { p50: pct(overlayMs, 50), p95: pct(overlayMs, 95) },
         withScene: { p50: pct(sceneMs, 50), max: pct(sceneMs, 100) },
       },
+      diagnosticExcludingCommitFrames: {
+        note: 'DIAGNOSTIC ONLY, not the criterion: events consumed by frames that did not also redraw the scene (stroke commits). The Konva spike never commits.',
+        events: latenciesNoCommitFrame.length,
+        p50: pct(latenciesNoCommitFrame, 50),
+        p95: pct(latenciesNoCommitFrame, 95),
+      },
       strokesCommitted: Object.keys(engine.doc.elements).length - strokeCount,
+      inkLayer: renderer.inkLayerInfo(),
       note: 'Software proxy (synthetic pen events → after renderFrame in the consuming frame). Excludes compositor, display and digitiser latency.',
     };
   } else if (scenario === 'demo') {
@@ -357,4 +377,94 @@ export async function runA2T2(params: URLSearchParams, out: HTMLElement, stage: 
   (window as unknown as { __BENCH__: unknown }).__BENCH__ = result;
   out.textContent = JSON.stringify(result, null, 2);
   console.log('[bench]', JSON.stringify(result));
+}
+
+/**
+ * Renderer-only pan/zoom (A2-T2 review item 3): no EngineCore, no document validation, no
+ * controller. The production PixiRenderer is fed the generated document directly and queried
+ * through a SpatialIndex. Same camera path and frame loop as the engine-driven rows.
+ */
+async function runDirect(o: {
+  strokeCount: number;
+  width: number;
+  height: number;
+  forcedDpr: number;
+  capped: boolean;
+  seconds: number;
+  hz: number;
+  nextFrame: () => Promise<number>;
+  host: HTMLElement;
+  out: HTMLElement;
+  heapBefore: number | null;
+  nativeHz: number;
+}): Promise<void> {
+  const t0 = performance.now();
+  const doc = makeDocument(o.strokeCount, false);
+  const genMs = performance.now() - t0;
+  const text = createTextLayout();
+  const geometry = { measureText: text.measureText };
+  const index = new SpatialIndex(geometry);
+  index.rebuild(doc.elements);
+  const pageId = req(doc.pageOrder[0]);
+  const renderer = new PixiRenderer({
+    geometry,
+    layoutText: text.layout,
+    queryVisible: (p, b) => index.searchBox(p, b),
+  });
+  const resolution = backingResolution({
+    cssWidth: o.width,
+    cssHeight: o.height,
+    dpr: o.forcedDpr,
+    ...(o.capped ? {} : { maxBackingPixels: Number.POSITIVE_INFINITY }),
+  });
+  const size = { width: o.width, height: o.height, resolution, dpr: o.forcedDpr };
+  await renderer.mount(o.host, size);
+  renderer.setDocument(doc, pageId);
+  renderer.setViewport({ x: 0, y: 0, zoom: 1 });
+  renderer.renderFrame();
+  await o.nextFrame();
+  const setupMs = round(performance.now() - t0 - genMs);
+  const docBytes = JSON.stringify(doc).length;
+
+  const deltas: number[] = [];
+  const cpu: number[] = [];
+  const start = await o.nextFrame();
+  let last = start;
+  for (;;) {
+    const now = await o.nextFrame();
+    renderer.setViewport(cameraAt((now - start) / 1000, { width: o.width, height: o.height }));
+    const c0 = performance.now();
+    renderer.renderFrame();
+    cpu.push(performance.now() - c0);
+    if (now - start > 1000) deltas.push(now - last);
+    last = now;
+    if (now - start > 1000 + o.seconds * 1000) break;
+  }
+  const measured = deltas.reduce((a, b) => a + b, 0);
+  const result = {
+    bench: 'a2t2',
+    mode: 'renderer-only (no EngineCore, no document validation)',
+    scenario: `strokes${String(o.strokeCount)}`,
+    css: { width: o.width, height: o.height },
+    resolution,
+    backing: { width: Math.round(o.width * resolution), height: Math.round(o.height * resolution) },
+    capped: o.capped,
+    nativeHz: o.nativeHz,
+    pacedHz: o.hz || null,
+    strokes: o.strokeCount,
+    serialisedBytes: docBytes,
+    setupMs,
+    dataGenerationMs: round(genMs),
+    panZoom: {
+      frames: deltas.length,
+      avgFps: round((deltas.length / measured) * 1000),
+      frameMs: { p50: pct(deltas, 50), p95: pct(deltas, 95), p99: pct(deltas, 99), max: pct(deltas, 100) },
+      framesOver33ms: deltas.filter((d) => d > 33.4).length,
+      renderCpuMs: { avg: round(cpu.reduce((a, b) => a + b, 0) / cpu.length), p95: pct(cpu, 95) },
+    },
+    heapMB: { before: o.heapBefore, after: heapMB() },
+  };
+  renderer.destroy();
+  o.out.textContent = JSON.stringify(result, null, 2);
+  (window as unknown as { __BENCH__: unknown }).__BENCH__ = result;
 }

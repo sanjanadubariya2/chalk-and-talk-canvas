@@ -42,7 +42,7 @@ class FakeRenderer implements Renderer {
   }
   renderFrame(): FrameResult {
     this.frames++;
-    return { scene: true, overlay: true };
+    return { scene: true, overlay: true, ink: false };
   }
   destroy() {
     this.destroyed = true;

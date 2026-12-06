@@ -445,11 +445,12 @@ export class EngineCommands {
   private run(patches: Patch[], opts: CommandOptions): void {
     if (patches.length === 0) return;
     if (this.live) throw new CommandError('invalid', 'commit or cancel the live edit first');
-    const result = applyPatches(this.doc, patches);
+    const base = this.doc;
+    const result = applyPatches(base, patches);
     const issues = checkInvariants(result.doc, result.changes);
     if (issues.length > 0)
       throw new CommandError('invalid', 'command would make the document invalid', issues);
-    const inverse = this.store.apply(patches);
+    const inverse = this.store.commit(result, base);
     if (this.tx) {
       this.tx.forward.push(...patches);
       this.tx.inverse.push(inverse);
@@ -517,6 +518,17 @@ export function checkInvariants(doc: CanvasDocument, changes: ChangeSet): Valida
       issues.push({ path: '/pages', message: `at most ${LIMITS.maxPages} pages` });
   }
   if (affectedPages.size > 0 || groupsToCheck.size > 0) {
+    // A duplicate index is reported only when it involves a changed element, so only indices
+    // held by changed elements need tracking. Looking them up per page avoids building a key for
+    // every element of the page (this scan runs on every command; engine-architecture §14).
+    const changedIndices = new Map<PageId, Set<string>>();
+    for (const id of changes.elements) {
+      const el = doc.elements[id];
+      if (!el) continue;
+      let set = changedIndices.get(el.pageId);
+      if (!set) changedIndices.set(el.pageId, (set = new Set()));
+      set.add(el.index);
+    }
     const indexOwners = new Map<string, ElementId>();
     const counts = new Map<PageId, number>();
     for (const el of Object.values(doc.elements)) {
@@ -531,6 +543,7 @@ export function checkInvariants(doc: CanvasDocument, changes: ChangeSet): Valida
       }
       if (!affectedPages.has(el.pageId)) continue;
       counts.set(el.pageId, (counts.get(el.pageId) ?? 0) + 1);
+      if (!changedIndices.get(el.pageId)?.has(el.index)) continue;
       const key = `${el.pageId}\u0000${el.index}`;
       const owner = indexOwners.get(key);
       if (owner !== undefined && (changes.elements.has(el.id) || changes.elements.has(owner))) {

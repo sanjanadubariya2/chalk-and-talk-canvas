@@ -80,6 +80,32 @@ describe('PixiRenderer scene graph (chunked render groups)', () => {
     expect(paintOrder()).toHaveLength(301);
   });
 
+  it('appends a new top element without an ordering pass, and orders a middle insert', () => {
+    const { strokes, internals, paintOrder, apply, doc } = setup(300);
+    const flags = internals as unknown as { orderDirty: boolean };
+    const renderer = internals as unknown as PixiRenderer;
+    const last = strokes[strokes.length - 1] as StrokeElement;
+    // Fixture indices are plain ordered strings; a suffix sorts directly above its prefix.
+    const top = stroke(uid('top'), { index: `${last.index}z` });
+    const changes = (id: ElementId): ChangeSet => ({
+      elements: new Set([id]),
+      pages: new Set(),
+      pageOrder: false,
+    });
+    let next = { ...doc(), elements: { ...doc().elements, [top.id]: top } };
+    renderer.applyChanges(next, changes(top.id));
+    expect(flags.orderDirty).toBe(false);
+    expect(paintOrder().at(-1)).toBe(top.id);
+    expect(internals.chunks.map((c) => c.children.length)).toEqual([256, 45]);
+
+    const first = strokes[0] as StrokeElement;
+    const second = strokes[1] as StrokeElement;
+    const middle = stroke(uid('mid'), { index: `${first.index}V` });
+    next = { ...next, elements: { ...next.elements, [middle.id]: middle } };
+    apply(next, [middle.id]);
+    expect(paintOrder().slice(0, 3)).toEqual([first.id, middle.id, second.id]);
+  });
+
   it('removes deleted elements and drops empty chunks', () => {
     const { strokes, internals, paintOrder, apply, doc } = setup(300);
     const keep = strokes.slice(0, 100);
