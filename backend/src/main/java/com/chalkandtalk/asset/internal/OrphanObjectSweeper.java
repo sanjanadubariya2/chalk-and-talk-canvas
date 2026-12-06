@@ -2,7 +2,11 @@ package com.chalkandtalk.asset.internal;
 
 import com.chalkandtalk.asset.internal.AssetStore.KeyReferences;
 import com.chalkandtalk.asset.internal.storage.ObjectStorage;
+import com.chalkandtalk.asset.internal.storage.ObjectStorage.StoredObject;
 import java.io.IOException;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -12,15 +16,22 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Removes stored objects that only {@code DELETED} rows reference: the leftovers of a post-commit
- * delete in {@link AssetService#delete} that failed (for example, storage was unreachable).
+ * Removes stored objects that no live asset row references:
  *
- * <p>It walks the stored keys, so it finds every such object regardless of when the delete failed.
- * A key is removed only if at least one row references it and none of them is live; keys with no
- * row at all are left alone, because an upload in progress stores its object before inserting its
- * row. Each removal re-checks the references while holding the same advisory lock as {@code delete}
- * (and, later, Copy board), so no new reference can appear meanwhile. Running it again, or on
- * several instances at once, is harmless: deleting a missing object is not an error.
+ * <ul>
+ *   <li>objects that only {@code DELETED} rows reference: the leftovers of a post-commit delete in
+ *       {@link AssetService#delete} that failed (for example, storage was unreachable);
+ *   <li>objects that <em>no</em> row references and that were last written more than {@link
+ *       #UNREFERENCED_MIN_AGE} ago: the leftovers of an upload that stored its object and then
+ *       failed before its row committed (a crash, or a lost database connection). Younger ones are
+ *       left alone, because an upload in progress stores its object before inserting its row.
+ * </ul>
+ *
+ * <p>It walks the stored keys, so it finds every such object regardless of when it was left behind.
+ * Each removal re-checks the references while holding the same advisory lock as {@code delete},
+ * Duplicate and Copy board, so no new reference can appear meanwhile; a copy only ever adds a
+ * reference to a key that already has a live row. Running it again, or on several instances at
+ * once, is harmless: deleting a missing object is not an error.
  */
 @Component
 class OrphanObjectSweeper {
@@ -29,14 +40,20 @@ class OrphanObjectSweeper {
 
   static final int PAGE_SIZE = 500;
 
+  /** How old an object that no row references must be before it is removed. */
+  static final Duration UNREFERENCED_MIN_AGE = Duration.ofHours(24);
+
   private final ObjectStorage storage;
   private final AssetStore store;
   private final TransactionTemplate transactions;
+  private final Clock clock;
 
-  OrphanObjectSweeper(ObjectStorage storage, AssetStore store, TransactionTemplate transactions) {
+  OrphanObjectSweeper(
+      ObjectStorage storage, AssetStore store, TransactionTemplate transactions, Clock clock) {
     this.storage = storage;
     this.store = store;
     this.transactions = transactions;
+    this.clock = clock;
   }
 
   @Scheduled(cron = "${chalkandtalk.assets.orphan-sweep-cron}")
@@ -53,30 +70,48 @@ class OrphanObjectSweeper {
    * @return how many objects were removed
    */
   int sweep() throws IOException {
+    return sweep(clock.instant());
+  }
+
+  /**
+   * @param now the time against which {@link #UNREFERENCED_MIN_AGE} is measured
+   * @return how many objects were removed
+   */
+  int sweep(Instant now) throws IOException {
+    Instant unreferencedCutoff = now.minus(UNREFERENCED_MIN_AGE);
     int removed = 0;
     String after = null;
-    List<String> page;
+    List<StoredObject> page;
     do {
       page = storage.list(AssetService.KEY_PREFIX, after, PAGE_SIZE);
-      Map<String, KeyReferences> references = store.references(page);
-      for (String key : page) {
-        KeyReferences refs = references.get(key);
-        if (refs != null && refs.live() == 0 && removeIfStillOrphaned(key)) {
+      Map<String, KeyReferences> references =
+          store.references(page.stream().map(StoredObject::key).toList());
+      for (StoredObject object : page) {
+        boolean oldEnoughIfUnreferenced = object.lastModified().isBefore(unreferencedCutoff);
+        if (isOrphan(references.get(object.key()), oldEnoughIfUnreferenced)
+            && removeIfStillOrphaned(object.key(), oldEnoughIfUnreferenced)) {
           removed++;
         }
       }
-      after = page.isEmpty() ? after : page.getLast();
+      after = page.isEmpty() ? after : page.getLast().key();
     } while (page.size() == PAGE_SIZE);
     return removed;
   }
 
-  private boolean removeIfStillOrphaned(String key) {
+  /**
+   * @param refs the key's row counts; {@code null} if no row references it
+   */
+  private static boolean isOrphan(KeyReferences refs, boolean oldEnoughIfUnreferenced) {
+    return refs == null ? oldEnoughIfUnreferenced : refs.live() == 0;
+  }
+
+  private boolean removeIfStillOrphaned(String key, boolean oldEnoughIfUnreferenced) {
     try {
       return Boolean.TRUE.equals(
           transactions.execute(status -> {
             store.lockStorageKey(key);
             KeyReferences refs = store.references(List.of(key)).get(key);
-            if (refs == null || refs.live() > 0) {
+            if (!isOrphan(refs, oldEnoughIfUnreferenced)) {
               return false;
             }
             try {
