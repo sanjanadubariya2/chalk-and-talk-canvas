@@ -56,6 +56,11 @@ export interface CanvasControllerOptions {
   pageId: PageId;
   tool: Tool;
   renderer: Renderer;
+  /**
+   * The renderer was already mounted into `host` (warmed up while the board loaded, see
+   * `<CanvasView>`): `start()` resizes it instead of mounting it again.
+   */
+  rendererMounted?: boolean;
   style?: ToolStyle;
   touchPolicy?: TouchPolicy;
   zoomLimits?: ZoomLimits;
@@ -66,6 +71,23 @@ export interface CanvasControllerOptions {
   /** Called after every rendered frame (metrics, tests). */
   onFrame?(result: FrameResult, time: number): void;
   env?: ControllerEnv;
+}
+
+/** The host's CSS size, DPR and capped backing resolution (ADR-025). */
+export function measureHost(
+  host: HTMLElement,
+  env: Pick<ControllerEnv, 'devicePixelRatio'>,
+  maxBackingPixels?: number,
+): RenderSize {
+  const rect = host.getBoundingClientRect();
+  const width = Math.max(1, Math.round(rect.width));
+  const height = Math.max(1, Math.round(rect.height));
+  const dpr = env.devicePixelRatio();
+  const input = { cssWidth: width, cssHeight: height, dpr };
+  const resolution = backingResolution(
+    maxBackingPixels === undefined ? input : { ...input, maxBackingPixels },
+  );
+  return { width, height, resolution, dpr };
 }
 
 /** Keyboard pan step in screen pixels; zoom step factor. */
@@ -127,7 +149,8 @@ export class CanvasController {
     host.style.touchAction = 'none';
     host.style.userSelect = 'none';
     this.size = this.measure();
-    await renderer.mount(host, this.size);
+    if (this.options.rendererMounted) renderer.resize(this.size);
+    else await renderer.mount(host, this.size);
     if (this.destroyed) return;
     renderer.setDocument(engine.doc, this.pageId);
     renderer.setViewport(this.viewport);
@@ -217,17 +240,7 @@ export class CanvasController {
   /* --------------------------------------------------------------- resolution */
 
   private measure(): RenderSize {
-    const rect = this.options.host.getBoundingClientRect();
-    const width = Math.max(1, Math.round(rect.width));
-    const height = Math.max(1, Math.round(rect.height));
-    const dpr = this.env.devicePixelRatio();
-    const input = { cssWidth: width, cssHeight: height, dpr };
-    const resolution = backingResolution(
-      this.options.maxBackingPixels === undefined
-        ? input
-        : { ...input, maxBackingPixels: this.options.maxBackingPixels },
-    );
-    return { width, height, resolution, dpr };
+    return measureHost(this.options.host, this.env, this.options.maxBackingPixels);
   }
 
   private handleResize(): void {
