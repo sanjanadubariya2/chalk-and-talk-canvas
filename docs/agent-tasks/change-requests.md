@@ -216,3 +216,8 @@ A3-T7 (AI backend) must not start until the contract is approved.
 - **CI image pre-pull (Agent 3 → Architect, 2026-12-07): Approved and done.** The backend CI job pre-pulls `postgres:17` and the pinned Silo image with three retries before Gradle runs. This fixes the intermittent Testcontainers `ContainerFetchException`.
   - When either image tag changes, update the job too.
   - Pinning `postgres:17` to a digest in backend and infrastructure is optional; Agent 3 may do it.
+- **CR-A5-12 (Agent 5 → Architect, implementer Agent 3, 2026-12-07): Approved.** `GET /curriculum/search` (API §7), gated by `features.curriculumSearch` (§2).
+  - Agent 3 implements the endpoint after A3-T7, with `ILIKE` at v1 sizes.
+  - Agent 1 adds `curriculumSearch` to `FEATURE_FLAGS`, together with CR-A5-13.
+  - The limits are confirmed: `subject` is at most 100 characters and `gradeLevel` at most 50.
+- **CR-A5-13 (Agent 5 → Agent 1, 2026-12-07): Approved, after CR-A5-11.** Register `librarySidebarContribution` from `@cat/curriculum`. Provide `LibraryHostContext` with `{ pdfImport, board: { importDeps(), apply } }`, reusing the CR-A5-11 import dependencies; `apply` is `engine.applyOperations`, one undo step.

@@ -48,7 +48,7 @@ Owner: Lead Architect · Backend implementer: Agent 3 · Frontend consumer: `@ca
 
 ```json
 { "canvasSchemaVersion": 1,
-  "features": { "ai": false, "curriculum": false, "pdfImport": false, "revisions": false, "sharing": false },
+  "features": { "ai": false, "curriculum": false, "curriculumSearch": false, "pdfImport": false, "revisions": false, "sharing": false },
   "limits": { "maxDocumentBytes": 5242880, "maxImageBytes": 20971520, "maxPdfBytes": 52428800 } }
 ```
 
@@ -190,9 +190,38 @@ type LessonResource = { id; assetId; label; position; asset: Asset };
 - The reorder endpoints return `200` with the reordered list (`Unit[]` or `LessonSummary[]`). Clients may ignore the body.
 - `POST /lessons/{id}/board` takes no body. It creates a new board titled after the lesson, links it, and replaces any existing link (the old board is not deleted).
 - An `assetId` or `boardId` in a request body that the caller does not own returns `404 NOT_FOUND`, the same as a missing one.
-- Free-text fields (`description`, `objectives`, `notes`) are capped at 10,000 characters (`400 VALIDATION_FAILED`). Titles are 1–200 characters.
+- Free-text fields (`description`, `objectives`, `notes`) are capped at 10,000 characters (`400 VALIDATION_FAILED`). Titles are 1–200 characters. `subject` is at most 100 characters and `gradeLevel` at most 50 (CR-A5-12 review).
 - In `PATCH`, an explicit `null` clears a nullable field, and an absent field is left unchanged.
 - Everything under a soft-deleted course returns `404`. Ownership is checked through the course on every resource. The migration is `V007__curriculum_create_tables`.
+
+### Curriculum search (CR-A5-12, approved 2026-12-07)
+
+`GET /curriculum/search?q&page&size` is owner-only. It searches only the caller's own curriculum: there is no institution content and no external catalogue (MPD §4.5).
+
+- `q` is required: trimmed, 2–200 characters, otherwise `400 VALIDATION_FAILED` (field `q`). Every word must match, case-insensitively.
+- `size` is at most 50 (default 20).
+- It searches course `title` and `description`, unit `title`, lesson `title`, `objectives` and `notes`, and lesson-resource `label`.
+- It covers only rows under non-deleted courses. Resources whose asset is deleted are left out.
+- PDF text inside assets is **not** searched in v1.
+
+Response: `200` with `Page<CurriculumSearchHit>`:
+
+```ts
+type CurriculumSearchHit = {
+  kind: 'course' | 'unit' | 'lesson' | 'resource';
+  id: string;
+  title: string;
+  match: { field: 'title' | 'description' | 'objectives' | 'notes' | 'label'; excerpt: string }; // excerpt: plain text, ≤ 200 chars
+  course: { id: string; title: string };
+  unit: { id: string; title: string } | null;
+  lesson: { id: string; title: string; boardId: string | null } | null;
+  assetId: string | null; // resource hits only
+};
+```
+
+- Ordering: title matches first, then other matches. Within each group the order is the implementer's choice, and it is not part of the contract.
+- Clients render `excerpt` as text only.
+- Gate: `features.curriculumSearch` (§2) is `true` only when the endpoint is implemented. The Library tab shows "Not available yet" until then.
 
 ## 8. AI (phase 4; approved 2026-12-07, AR-T10)
 
