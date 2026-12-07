@@ -69,6 +69,26 @@ Checks: `src/i18n/catalogues.test.ts` (ICU validity, no id clash with @cat/ui, n
 
 Not extracted yet (part 2, after A1-T4): `src/board/**`, the feature catalogue (`src/catalogue/**`) and window titles opened from the board.
 
+## External services and command registry (A1-T10)
+
+**External services** (`src/external`, ADR-021, master-product-definition §4.6). These are tool windows opened through `openShellWindow(kind)` in `src/windows/open-window.ts`:
+
+- **YouTube** (category 1): the privacy-enhanced `youtube-nocookie.com` embed in a sandboxed iframe, with "Open on YouTube (opens in a new tab)" always shown.
+- **Google search**, **Translate** and **Join a meeting** (category 2): each control that leaves the app says "opens in a new tab", and opens with `noopener,noreferrer`.
+
+`links.ts` holds the pure parsers. It accepts only http(s) addresses; YouTube watch, short, embed, live and youtu.be links with start times; and Zoom, Meet, Teams or Webex https links. Offline, every window says what needs the internet and disables only that. The YouTube link stays available offline.
+
+**Command registry** (`src/commands`, CR-A1-7b): the single source of intents. The command bar, the Copilot and speech (A1-T13, which stays behind the `speech` flag) only invoke intents registered here.
+
+- **Phrase matching.** Typed phrases are matched whole against each intent's templates. The words are case-insensitive, and `{slot}` captures words. An intent's first matching template decides. The registry refuses a phrase that matches nothing, a phrase the intent's `check` rejects, and a phrase that two intents would both accept. Nothing is guessed.
+- **`effect: 'shell'`** intents open windows, trays, tabs or new tabs. These are the shell intents in `shell-intents.ts`, registered by `<ShellIntents>` in `AppProviders`.
+- **`effect: 'board'`** intents are registered by the board page and must run through canvas-engine commands, so each change is one undo step.
+- **Catalogue dispatch.** `runCatalogueAction` dispatches catalogue actions and is exhaustive over `CatalogueAction`.
+
+**Connected to the board.** The dock trays, the Toolbox and the command bar run catalogue entries through `useRunEntry` (`board/use-run-entry.ts`), which calls `runCatalogueAction`; tool and undo actions reach the canvas through the context it is given. The command bar (`board/CommandBar.tsx`) also interprets what is typed: when a phrase matches an intent, for example “search for volcanoes” or “play” and a YouTube link, that intent is offered first and Enter runs it. A phrase the registry understands but refuses (for example an unknown language) shows its reason instead of the results. The YouTube, Google search, Translate and Join a meeting entries are available.
+
+Checks: `src/external/*.test.ts(x)`, `src/commands/*.test.ts(x)`, `src/board/command-bar.test.tsx` (typed phrases, refusals, catalogue entries) and `src/board/board-workspace.test.tsx`.
+
 ## Backend proxy
 
 The dev (`pnpm dev`, port 5173) and preview (port 4173) servers forward `/api` and `/actuator` to `API_PROXY_TARGET` (default `http://localhost:8080`). Set it in `frontend/.env` (see `frontend/.env.example`) or the shell environment. It is read only by `vite.config.ts` and never reaches browser code.
