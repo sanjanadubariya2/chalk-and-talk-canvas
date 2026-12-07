@@ -3,7 +3,9 @@ import { createElement } from 'react';
 import { GROUP_INFO, type CatalogueEntry } from '../catalogue/catalogue';
 import { entryIcon } from '../catalogue/icons';
 import { NEW_TAB_LABEL, STATUS_LABEL, opensInNewTab } from '../catalogue/query';
+import { useCanvasTool } from './board-runtime';
 import { coarseTarget } from './explain-unavailable';
+import { toolOfAction } from './use-run-entry';
 
 const STATUS_CLASS: Record<CatalogueEntry['status'], string> = {
   available: 'bg-success-subtle text-success',
@@ -59,21 +61,36 @@ export function FeatureEntryItem({
         )}
         <p className="text-xs text-text-muted">{entry.description}</p>
         {entry.status === 'available' ? (
-          onRun && (
-            <Button
-              size="sm"
-              variant="secondary"
-              aria-label={`Open ${entry.label}`}
-              className={cn('justify-self-start', coarseTarget)}
-              onClick={() => onRun(entry)}
-            >
-              Open
-            </Button>
-          )
+          onRun && <RunButton entry={entry} onRun={onRun} />
         ) : (
           <p className="text-xs text-text">{entry.reason}</p>
         )}
       </div>
     </li>
+  );
+}
+
+/** "Use" for a canvas tool (pressed while it is the active tool), "Open" for anything else. */
+function RunButton({
+  entry,
+  onRun,
+}: {
+  entry: CatalogueEntry;
+  onRun: (entry: CatalogueEntry) => void;
+}) {
+  const active = useCanvasTool((s) => s.tool);
+  const tool = toolOfAction(entry.action);
+  const verb = tool ? 'Use' : entry.action === 'undo' ? 'Undo' : 'Open';
+  return (
+    <Button
+      size="sm"
+      variant="secondary"
+      aria-label={entry.action === 'undo' ? 'Undo the last change' : `${verb} ${entry.label}`}
+      {...(tool ? { 'aria-pressed': active === tool } : {})}
+      className={cn('justify-self-start aria-pressed:bg-primary-subtle', coarseTarget)}
+      onClick={() => onRun(entry)}
+    >
+      {tool && active === tool ? 'In use' : verb}
+    </Button>
   );
 }
