@@ -16,6 +16,8 @@ Owner: Lead Architect · Backend implementer: Agent 3 · Frontend consumer: `@ca
     "code": "VALIDATION_FAILED", "errors": [{ "field": "title", "message": "must not be blank" }],
     "requestId": "..." }
   ```
+  A body value of the wrong JSON type (for example a string or fraction where an integer is required) returns `400 VALIDATION_FAILED` with an `errors[]` entry naming the field as a dotted path (for example `options.questionCount`). JSON that does not parse returns `400 VALIDATION_FAILED` without `errors[]` (A3-T7 review, 2026-12-07; additive).
+
   Stable `code` values and their problem `type` slugs (`https://chalkandtalk.app/problems/<slug>`, CR-A3-2: explicit per code):
 
   | `code` | HTTP | slug |
@@ -35,7 +37,7 @@ Owner: Lead Architect · Backend implementer: Agent 3 · Frontend consumer: `@ca
   | `FEATURE_DISABLED` | 503 | `feature-disabled` |
 
   `422` has exactly one use, which is approved in §4: `422 VALIDATION_FAILED` (slug `validation`) when a document's `schemaVersion` is not the current one, so the client knows to migrate. Every other validation failure is `400 VALIDATION_FAILED` (CR-A3-3). **AI stream-only codes (CC-1, approved with the AI contract):** `AI_PROVIDER_UNAVAILABLE`, `AI_TIMEOUT`, `AI_CONTENT_BLOCKED` and `AI_OUTPUT_INVALID` appear only in SSE `error` events (AI contract §5.4, §10.2), never as HTTP problem codes. Clients treat unknown codes generically.
-- **Problem extension members (CC-2):** `429` responses carry `limit`, `retryAfterSeconds` and `resetsAt`, plus a `Retry-After` header. `409` responses carry `reason`. `412` responses carry `currentRevision`.
+- **Problem extension members (CC-2):** `429` responses carry `limit`, `retryAfterSeconds` and `resetsAt`, plus a `Retry-After` header. A concurrency limit (`CONCURRENT_STREAMS`) has no reset time, so it omits `resetsAt`; clients treat `resetsAt` as optional. `409` responses carry `reason`. `412` responses carry `currentRevision`.
 - **Pagination:** query parameters `?page=0&size=20` (size at most 100). The response looks like this:
   ```json
   { "items": [...], "page": 0, "size": 20, "totalItems": 42 }
@@ -94,6 +96,23 @@ type Board = BoardSummary & { pageCount: number };
 | `PATCH /boards/{id}` | `{ title? }` | `200` with `Board` |
 | `DELETE /boards/{id}` | — | `204` (soft delete). Publishes a `BoardDeleted` event. |
 | `POST /boards/{id}/duplicate` | `{ title? }` | `201` with `Board` (phase 2) |
+
+### Thumbnails (A3-T8, approved 2026-12-07)
+
+The server never renders documents, so the client renders the thumbnail with the engine's PNG export (A2-T7) and uploads it after a successful save, debounced.
+
+| Method and path | Request | Response |
+|---|---|---|
+| `PUT /boards/{id}/thumbnail` | Owner only. Multipart `file` (PNG or WebP, checked by magic bytes, at most 256 KB and 640×640 px) and `revision`, the board revision it was rendered from. | `200` with `Board`. The image is stored as an `IMAGE` asset owned by the board owner. Any previous thumbnail asset is soft-deleted and goes through the normal sweeper. |
+| `DELETE /boards/{id}/thumbnail` | Owner only | `204` |
+
+Errors:
+- `409 CONFLICT` with `reason: "STALE_THUMBNAIL"` when `revision` is older than the stored thumbnail's revision, so a late upload never replaces a newer thumbnail.
+- `400 VALIDATION_FAILED` (field `revision`) when `revision` is higher than the board's current revision. Otherwise a bogus high value would make every later upload stale.
+- `413` and `415` as for asset uploads (§5).
+- `404` for a board the caller does not own.
+
+`thumbnailUrl` is `/api/v1/assets/{thumbnailAssetId}/content` (owner-checked), or `null`. Shared viewers (§9) never receive it. Duplicate and Copy board do not copy the thumbnail.
 
 ### Canvas document
 
@@ -185,6 +204,21 @@ The binding detail is `docs/api-contracts/ai/ai-contract-proposal.md`, **revisio
 - `DELETE /ai/conversations/{id}` and `GET /ai/conversations` (summaries only) are exempt from the feature gate (CC-4, CR-A6-6);
 - `CanvasProposal` gains `boardId`, `pageId` and `baseRevision` (CC-3), and a message carries at most one proposal (R1);
 - problem extension members are defined once in §1 (CC-2).
+
+Clarifications from the A3-T7 review (Architect, 2026-12-07; they refine revision 4 and change no endpoint or payload shape):
+- **Deleted board.** When a conversation's board has been deleted, `POST /ai/conversations/{id}/messages` returns `409 BOARD_UNAVAILABLE` before the "different board" `400` check. The conversation stays readable and deletable.
+- **Malformed JSON.** `415 UNSUPPORTED_MEDIA_TYPE` applies when the `Content-Type` is not `application/json`. A body sent as `application/json` that does not parse returns `400 VALIDATION_FAILED`, as everywhere else in the API.
+- **Unknown intent.** An `intent` value outside the enum returns `400 VALIDATION_FAILED` with `errors[]` containing `{ field: "intent" }`, so the client can show a field message.
+- **Numbers are strict.** Integer fields such as `questionCount` reject fractions and numbers sent as strings (`400 VALIDATION_FAILED`).
+- **Explicit titles are kept.** A title is derived from the first message only when the create request had no `title`.
+
+Clarifications from the #124 review (canvas proposals; Architect, 2026-12-07; they amend revision 4 §7, §9 and §10 and change no payload shape):
+- **Table title width.** The title text box spans the table: `width = max(table width, 200)`. This replaces "fixed `width` 520" in §7.3 rule 7; the §9.9 fixture value follows from it.
+- **`done.proposalsRejected`** counts every proposal attempt the server discarded (invalid, a second proposal, or a call under an intent that allows none), plus 1 when an intent that requires a proposal produced none. It can be greater than 1. The panel tells the teacher when a board suggestion could not be used.
+- **Index keys are advisory.** The client re-keys inserts above the page's top element when the teacher applies a proposal. The server generates keys above the highest *valid* fractional-index key on the page and ignores invalid ones, so one malformed key never makes every proposal on that page fail. The canvas schema is unchanged.
+- **Text colour on filled shapes (§7.3 rule 6).** Use whichever of `#FFFFFF` and `#1A1A1A` has the higher WCAG contrast ratio against the fill, instead of a fixed luminance threshold of 0.5.
+- **Empty text.** A text element or list item whose text is empty after clean-up makes the proposal invalid (it is discarded and counted, never repaired). Empty table cells stay allowed and have no label.
+- **Token limit with no output.** A reply that stops at the token limit having produced no text and no valid proposal ends with the `error` event `AI_OUTPUT_INVALID`, not an empty `done`. A reply with some content that stops at the limit still ends with `done`.
 
 **No provider is chosen.** ADR-009 stays open (CR-AR-4). `capabilities.features.ai` is `false`, and the gated endpoints return `503 FEATURE_DISABLED`, until the product owner chooses a provider and the operator configures it through environment variables. A test-profile stub adapter is allowed in backend tests only.
 

@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { useApiClient } from '../api/api-client-context';
+import { useAppT } from '../i18n/use-app-t';
 import { describeAuthError } from './auth-errors';
 import { AuthLayout } from './AuthLayout';
 import { FormAlert } from './FormAlert';
@@ -12,6 +13,7 @@ import { setSignedIn, useCurrentUser } from './session';
 
 export function LoginPage() {
   const client = useApiClient();
+  const t = useAppT();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -31,26 +33,30 @@ export function LoginPage() {
 
   if (user && !signIn.isSuccess) return <Navigate to={returnTo} replace />;
 
-  const failure = signIn.isError ? describeAuthError(signIn.error, 'sign-in') : null;
+  const failure = signIn.isError ? describeAuthError(signIn.error, 'sign-in', t) : null;
 
   function submit(event: FormEvent) {
     event.preventDefault();
     const next = {
-      ...(email.trim() ? {} : { email: 'Enter your email address.' }),
-      ...(password ? {} : { password: 'Enter your password.' }),
+      ...(email.trim() ? {} : { email: t('auth.check.emailMissing') }),
+      ...(password ? {} : { password: t('auth.check.passwordMissing') }),
     };
     setMissing(next);
     if (Object.keys(next).length === 0) signIn.mutate();
   }
 
   return (
-    <AuthLayout title="Sign in">
+    <AuthLayout title={t('auth.signIn.title')}>
       {params.get('expired') === '1' && !failure && (
-        <FormAlert tone="info" message="Your session has ended. Sign in again to continue." />
+        <FormAlert tone="info" message={t('auth.signIn.expired')} />
       )}
       {failure && <FormAlert message={failure.message} />}
       <form noValidate onSubmit={submit} className="grid gap-4">
-        <Field label="Email" required error={missing.email ?? failure?.fields['email']}>
+        <Field
+          label={t('auth.field.email')}
+          required
+          error={missing.email ?? failure?.fields['email']}
+        >
           {(p) => (
             <Input
               {...p}
@@ -62,7 +68,11 @@ export function LoginPage() {
             />
           )}
         </Field>
-        <Field label="Password" required error={missing.password ?? failure?.fields['password']}>
+        <Field
+          label={t('auth.field.password')}
+          required
+          error={missing.password ?? failure?.fields['password']}
+        >
           {(p) => (
             <Input
               {...p}
@@ -74,16 +84,16 @@ export function LoginPage() {
           )}
         </Field>
         <Button type="submit" loading={signIn.isPending} className="w-full pointer-coarse:min-h-11">
-          Sign in
+          {t('auth.signIn.submit')}
         </Button>
       </form>
       <p className="mt-4 text-sm text-text-muted">
-        New here?{' '}
+        {t('auth.signIn.newHere')}{' '}
         <Link
           to={`/register${params.get('returnTo') ? `?returnTo=${encodeURIComponent(returnTo)}` : ''}`}
           className="font-medium text-primary-text underline underline-offset-2"
         >
-          Create an account
+          {t('auth.signIn.createAccountLink')}
         </Link>
       </p>
     </AuthLayout>
