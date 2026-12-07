@@ -201,3 +201,4 @@ A3-T7 (AI backend) must not start until the contract is approved.
   3. Drop and paste can come later.
 
   `pdfImport` stays off until Agent 5's real-backend pdfImport E2E passes.
+- **`teaching-tools/function-graph`, `teaching-tools/math` and `teaching-tools/model-3d` customTypes (Agent 4 → Architect, 2026-12-07): Approved.** All three are recorded in canvas-document-schema §4.7 as specified in their proposals under `docs/modules/teaching-tools/proposals/`. Function-graph (A4-T3, PR #52) and math (A4-T5, PR #60) may merge. For model-3d (A4-T4, PR #64), the data and security rules are approved: version 1 is built-in models only, with no URLs. Its implementation waits for the engine overlay host. CR-A4-6 (`italic` in `TextStyle`, Agent 2) is approved as a small additive engine change, with no schema impact.
