@@ -76,6 +76,14 @@ test('pages are added, moved between, renamed, reordered and deleted, with undo'
   await openCanvas(page);
   await expect(pageList).toHaveAccessibleName('Page list, page 2 of 2');
 
+  // Undoing Add page goes back to page 2, where the teacher was, not to page 1.
+  await bar.getByRole('button', { name: 'Add page' }).click();
+  await expect(pageList).toHaveAccessibleName('Page list, page 3 of 3');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(pageList).toHaveAccessibleName('Page list, page 2 of 2');
+  await expectSaved(page);
+  expect((await serverDoc(page)).pageOrder).toEqual([first, second]);
+
   // Rename page 2 from the page list.
   await pageList.click();
   await page.getByRole('menuitem', { name: 'Rename…' }).click();

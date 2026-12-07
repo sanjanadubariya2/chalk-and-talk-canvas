@@ -4,7 +4,6 @@ import {
   PersistenceSession,
   createUuidV7Generator,
   openBoard,
-  resolveActivePage,
   toPersistenceError,
   type OpenedBoard,
   type PersistenceAdapter,
@@ -34,7 +33,7 @@ import { createBoardFontStack } from './font-stack';
 import { ConflictDialog } from './ConflictDialog';
 import { createHttpPersistenceAdapter } from './http-persistence-adapter';
 import { RecoveryDialog } from './RecoveryDialog';
-import { usePages } from '../pages/pages';
+import { resolvePageOnScreen, usePages, usePageTrail } from '../pages/pages';
 import { recoveryStore } from './recovery-store';
 
 export interface BoardCanvasProps {
@@ -175,7 +174,8 @@ export default function BoardCanvas({ boardId, title, client, onRuntime }: Board
         showConflict: () => setConflictOpen(true),
         retrySave: () => void live.session.flush(),
         // The page on screen (A1-T14): the chosen page while it exists, else the first.
-        currentPageId: () => resolveActivePage(live.engine.doc, chosenPage.current),
+        currentPageId: () =>
+          resolvePageOnScreen(live.engine.doc, chosenPage.current, usePageTrail.getState().trail),
         previewVisibility: (plan) =>
           controller.current?.previewVisibility(plan) ?? (() => undefined),
         // Built when the Copilot host asks for it, never during render: previews read the canvas

@@ -13,10 +13,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PageBar } from '../BoardBottomBars';
 import { BoardRuntimeContext, type BoardRuntime } from '../board-runtime';
 import { resetBoardUi, useBoardUi } from '../board-ui-store';
+import { resetPageTrail, resolvePageOnScreen } from './pages';
 
 const PAGE = '01938a4e-0000-7000-8000-000000000001';
 
-afterEach(() => resetBoardUi());
+afterEach(() => {
+  resetBoardUi();
+  resetPageTrail();
+});
 
 function makeEngine() {
   return new EngineCore(
@@ -126,12 +130,39 @@ describe('page bar (A1-T14)', () => {
     expect(pageList()).toHaveAccessibleName('Page list, page 1 of 1');
   });
 
-  it('follows undo: undoing Add page shows the first page again', async () => {
-    const { engine, bar, pageList } = setup();
+  it('follows undo: undoing Add page goes back to the page you were on', async () => {
+    const { engine, bar, pageInUrl, pageList } = setup();
+    if (!engine) throw new Error('no engine');
+    let second = '';
+    act(() => {
+      second = engine.commands.addPage();
+      engine.commands.addPage();
+    });
+    await userEvent.keyboard(']');
+    expect(pageInUrl()).toBe(second);
+
     await userEvent.click(within(bar).getByRole('button', { name: 'Add page' }));
-    expect(pageList()).toHaveAccessibleName('Page list, page 2 of 2');
-    act(() => engine?.commands.undo());
-    expect(pageList()).toHaveAccessibleName('Page list, page 1 of 1');
+    expect(pageList()).toHaveAccessibleName('Page list, page 3 of 4');
+    act(() => engine.commands.undo());
+    // Page 2, where the teacher was, not page 1.
+    expect(pageList()).toHaveAccessibleName('Page list, page 2 of 3');
+    expect(screen.getByText('Page 2 of 3: Page 2')).toBeInTheDocument();
+
+    // Redo shows the added page again, since the URL still names it.
+    act(() => engine.commands.redo());
+    expect(pageList()).toHaveAccessibleName('Page list, page 3 of 4');
+  });
+
+  it('falls back to the most recent page left that still exists, then to the first page', () => {
+    const engine = makeEngine();
+    const a = engine.commands.addPage();
+    const b = engine.commands.addPage();
+    const doc = engine.doc;
+    expect(resolvePageOnScreen(doc, a, [b])).toBe(a);
+    expect(resolvePageOnScreen(doc, 'gone', [a, b])).toBe(b);
+    expect(resolvePageOnScreen(doc, 'gone', [a, b, 'also-gone'])).toBe(b);
+    expect(resolvePageOnScreen(doc, null, ['also-gone'])).toBe(PAGE);
+    expect(resolvePageOnScreen(doc, 'gone', [])).toBe(PAGE);
   });
 
   it('lists the pages, and renames, duplicates and moves the page on screen, each undoable', async () => {

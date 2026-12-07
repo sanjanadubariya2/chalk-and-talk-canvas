@@ -8,6 +8,7 @@ import {
 } from '@cat/canvas-engine';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { TooltipProvider, ToastProvider } from '@cat/ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resetWindows, useWindows } from '../../windows/window-store';
@@ -156,13 +157,16 @@ describe('Page background window (A1-T11)', () => {
 describe('Page background button (Pages bar)', () => {
   const bar = (runtime: BoardRuntime | null) =>
     render(
-      <TooltipProvider>
-        <ToastProvider>
-          <BoardRuntimeContext value={{ phase: runtime ? 'ready' : 'loading', runtime }}>
-            <PageBar />
-          </BoardRuntimeContext>
-        </ToastProvider>
-      </TooltipProvider>,
+      // The page controls keep the page on screen in the URL (A1-T14).
+      <MemoryRouter>
+        <TooltipProvider>
+          <ToastProvider>
+            <BoardRuntimeContext value={{ phase: runtime ? 'ready' : 'loading', runtime }}>
+              <PageBar />
+            </BoardRuntimeContext>
+          </ToastProvider>
+        </TooltipProvider>
+      </MemoryRouter>,
     );
 
   it('opens the Page background window once the board is open', async () => {
