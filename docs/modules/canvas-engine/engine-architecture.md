@@ -263,3 +263,18 @@ Open questions for the Architect's A2-T3 plugin API review (the proposed answers
 ## 15. Persistence, autosave and local recovery **[implemented in A2-T4; types approved 2026-12-06]** (`src/persistence/`, browser parts in `src/view/persistence/`)
 
 Full design: `persistence.md`. The engine owns autosave (2 s debounce, 10 s max wait), the ADR-020 save-status model (`saved`, `saving`, `unsaved`, `offline`, `error`, `conflict`), retry with backoff, `412` handling and IndexedDB recovery. It does this through a shell-supplied `PersistenceAdapter`, and the engine never calls HTTP. `openBoard` migrates on load (schema §6) and turns local recovery into an explicit offer. `PersistenceSession` subscribes to `DocumentStore` and, like the renderer, never mutates the document, except `reload()`, which is the user's explicit choice to take the server copy (`DocumentStore.replace`, undo history cleared). The adapter, error and state types were approved on 2026-12-06 as an engine-owned public interface (module-boundaries §3.2a).
+
+## 16. Page export: PNG and SVG **[implemented in A2-T7]** (`src/view/export/`, `PixiRenderer.exportImage`)
+
+Both exports only read the document. Neither changes the document, the history or the view. The default area is the page content plus 24 world units of padding (`pageContentBounds`); an empty page exports as 800 × 600. Callers may pass `bounds` instead, for example the visible viewport. One world unit is one CSS pixel, and an export is at most 32,768 units a side.
+
+- **SVG:** `exportPageSvg(engine, pageId, { layoutText, plugins, fontStack, embedAsset, loadBitmap, bounds, padding, background })` returns `{ svg, bounds }`, a standalone file.
+  - **Order and contents:** the background colour and pattern, then the elements in page order. Each element keeps its opacity and its rotation about the centre of its local box. Members of a translucent group are composited in one `<g opacity>` (CR-A2-5).
+  - **Text:** written as SVG text with the canvas's layout and font stack. Every text and attribute value is escaped, and characters XML forbids are dropped, so content is never parsed as markup.
+  - **Images:** embedded as `data:` URLs, PNG, JPEG, GIF and WebP only, and never linked. `createAssetEmbedder(resolveAsset)` fetches only `checkAssetUrl` URLs (same origin, the asset's own content route) and refuses other types and files over 32 MB. A missing image exports as the canvas's labelled placeholder.
+  - **Custom elements:** their plugin's `render` runs against an SVG `RenderContext` (plugin-api.md §6), at zoom 1. When a plugin draws a loading state or calls `invalidate()`, the element is drawn again once its assets settle, up to `timeoutMs` (default 5 s). Unknown, newer or failing types export as placeholders. `assetUrl` answers `null` during export.
+- **PNG:** `CanvasController.exportPng({ pageId, bounds, padding, pixelRatio = 2, background, timeoutMs })` returns `{ blob, width, height, pixelRatio }`.
+  - It draws the page offscreen through the mounted `PixiRenderer` (`exportImage`) with the same drawing code as the canvas. The picture therefore uses the loaded web fonts, including the bundled handwriting fonts, which an SVG rasterised in an `<img>` could not.
+  - The page's images load first, up to `timeoutMs`. Translucent elements and groups are composited once with `AlphaFilter`.
+  - The pixel ratio is lowered to stay within 8,192 px a side and 32 MP (`MAX_EXPORT_SIDE`, `MAX_EXPORT_PIXELS`).
+- **Not in this part:** the board file (serialise, validate, import; AR-T12). The File menu and Export image UI belong to A1-T14.
