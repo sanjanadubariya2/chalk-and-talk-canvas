@@ -21,6 +21,8 @@
 // Rendering fidelity (performance.md §3):
 //   --scenario fidelity --label <name>   screenshots of bench/fidelity.ts at each view, with the
 //                                        selection and a hover, to bench/results/fidelity/<name>/
+//   --scene pdf                          with --scenario fidelity: the PDF scene (bench/pdf.ts) at
+//                                        zoom 0.6, 1.2 and 2.4 instead
 //   --compare <a>,<b>                    pixel difference between two labels' screenshots
 import { build, preview, runnerImport } from 'vite';
 import { chromium } from 'playwright-core';
@@ -278,7 +280,8 @@ async function captureFidelity(base, label) {
       viewport: { width: 1280, height: 720 },
       deviceScaleFactor: 1,
     });
-    await page.goto(`${base}?scenario=fidelity&dpr=1`);
+    const scene = arg('scene', null);
+    await page.goto(`${base}?scenario=fidelity&dpr=1${scene ? `&scene=${scene}` : ''}`);
     await page.waitForFunction(() => window.__PERF__?.done === true, null, { timeout: 60_000 });
     const out = await page.evaluate(() => window.__PERF__);
     if (out.error) throw new Error(`fidelity: ${out.error}`);

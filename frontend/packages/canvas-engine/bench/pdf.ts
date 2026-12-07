@@ -112,6 +112,11 @@ export class BenchRasteriser {
     return { ready: null, fallback: this.fallback(doc, page) };
   }
 
+  /** No page render queued or running. */
+  idle(): boolean {
+    return this.running === 0 && this.queue.every((j) => j.cancelled);
+  }
+
   private pump(): void {
     while (this.running < MAX_CONCURRENT) {
       const job = this.queue.shift();

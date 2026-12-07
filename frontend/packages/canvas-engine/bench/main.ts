@@ -533,6 +533,79 @@ async function runPdf(): Promise<Record<string, unknown>> {
   };
 }
 
+/**
+ * Fidelity of the PDF scene (`?scenario=fidelity&scene=pdf`): views centred on the pages at
+ * zoom 0.6, 1.2 and 2.4, in that order, so each step crosses a zoom bucket. A view is captured
+ * once every page has a bitmap, the rasteriser is idle and the controller stops asking for frames.
+ */
+async function runPdfFidelity(): Promise<Record<string, unknown>> {
+  const stage = document.getElementById('stage');
+  if (!stage) throw new Error('bench: #stage is missing');
+  const scene = pdfScene();
+  const rasteriser = new BenchRasteriser();
+  const sharp: SharpLog = new Map();
+  const plugins = createPluginRegistry();
+  plugins.registerPlugin({ id: 'bench/pdf', elementTypes: [pdfPlugin(rasteriser, sharp)] });
+  const text = createTextLayout();
+  const engine = new EngineCore(
+    scene.doc,
+    { measureText: text.measureText, plugins },
+    createUuidV7Generator(),
+  );
+  const host = document.createElement('div');
+  host.style.width = `${String(FIDELITY_SIZE.width)}px`;
+  host.style.height = `${String(FIDELITY_SIZE.height)}px`;
+  stage.appendChild(host);
+  const renderer = new PixiRenderer({
+    geometry: engine.geometry,
+    layoutText: text.layout,
+    queryVisible: (p, b) => engine.visibleIds(p, b),
+    customStatus: (el) => engine.customStatus(el),
+    plugins,
+  });
+  const { env, flush, waiting } = manualFrames();
+  const controller = new CanvasController({
+    host,
+    engine,
+    pageId: scene.pageId,
+    tool: new SelectTool(),
+    renderer,
+    env,
+    plugins,
+  });
+  await controller.start();
+  const ids = Object.keys(scene.doc.elements);
+  const middle = { x: scene.world.width / 2, y: scene.world.height / 2 };
+  const views = [0.6, 1.2, 2.4].map((zoom) => ({
+    label: `pdf${String(zoom)}`,
+    viewport: {
+      x: middle.x - FIDELITY_SIZE.width / 2 / zoom,
+      y: middle.y - FIDELITY_SIZE.height / 2 / zoom,
+      zoom,
+    },
+    hover: { x: 0, y: 0 },
+  }));
+  const render = async () => {
+    for (let i = 0; i < 3_000; i++) {
+      flush();
+      await frame();
+      if (i >= 3 && !waiting() && rasteriser.idle() && ids.every((id) => sharp.has(id))) return;
+    }
+    throw new Error('bench: pdf fidelity did not settle');
+  };
+  perfWindow.__FID__ = {
+    async show(view) {
+      const v = views[view];
+      if (!v) throw new Error(`bench: no view ${String(view)}`);
+      controller.setViewport(v.viewport);
+      await render();
+    },
+    render,
+  };
+  await render();
+  return { scenario: 'fidelity', size: FIDELITY_SIZE, views, gpu: gpuRenderer() };
+}
+
 const scenarioName: string | null = scenario;
 if (
   scenarioName !== 'elements10k' &&
@@ -543,7 +616,9 @@ if (
   perfWindow.__PERF__ = { done: true, error: `unknown scenario: ${String(scenarioName)}` };
 } else {
   (scenarioName === 'fidelity'
-    ? runFidelity()
+    ? params.get('scene') === 'pdf'
+      ? runPdfFidelity()
+      : runFidelity()
     : scenarioName === 'pdf'
       ? runPdf()
       : run(scenarioName)
