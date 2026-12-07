@@ -309,5 +309,132 @@ describe('AssistantPanel', () => {
     expect(client.deleteConversation).toHaveBeenCalledWith('0193a0c0-5a00-7c00-8a00-000000000001');
     expect(screen.queryByRole('button', { name: /Delete conversation/ })).toBeNull();
     expect(screen.getByRole('list', { name: 'Conversation' })).toBeEmptyDOMElement();
+    expect(screen.getByRole('status')).toHaveTextContent('Conversation deleted.');
+  });
+});
+
+describe('privacy controls', () => {
+  function spyClient() {
+    const sendMessage = vi.fn(async function* (): AsyncGenerator<AiStreamItem> {
+      yield delta('Hi');
+      yield { kind: 'done', event: fixtureJson('event.done') as never };
+    });
+    const createConversation = vi.fn(
+      async () => fixtureJson('create-conversation.response') as never,
+    );
+    const client: AiAssistantClient = {
+      mode: 'live',
+      createConversation,
+      listConversations: vi.fn(),
+      getConversation: vi.fn(),
+      deleteConversation: vi.fn(async () => undefined),
+      sendMessage,
+    };
+    return { client, sendMessage, createConversation };
+  }
+  const withLesson: AssistantContext = {
+    ...context,
+    lessonId: '0193a0c0-5a00-7c00-8a00-0000000000aa',
+    lessonTitle: 'Equivalent fractions',
+  };
+
+  it('sends nothing before the teacher presses Send', async () => {
+    const { client, sendMessage, createConversation } = spyClient();
+    const flushPendingSave = vi.fn(async () => undefined);
+    render(
+      <AssistantPanel
+        client={client}
+        aiEnabled
+        context={withLesson}
+        flushPendingSave={flushPendingSave}
+      />,
+    );
+    // Everything short of sending: quick actions, chips, typing, the disclosure.
+    fireEvent.click(screen.getByRole('button', { name: 'Worked example' }));
+    fireEvent.click(screen.getByRole('button', { name: '1 selected item' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lesson “Equivalent fractions”' }));
+    fireEvent.change(screen.getByLabelText('Message to the assistant'), {
+      target: { value: 'Show 3/4 + 1/8' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'What exactly is sent?' }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(createConversation).not.toHaveBeenCalled();
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(flushPendingSave).not.toHaveBeenCalled();
+    expect(client.listConversations).not.toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    });
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(1));
+    expect(createConversation).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows exactly what is sent for the current intent and chips, and what never is', () => {
+    const { client } = spyClient();
+    render(<AssistantPanel client={client} aiEnabled context={withLesson} />);
+    const toggle = screen.getByRole('button', { name: 'What exactly is sent?' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const region = screen.getByRole('region', { name: 'What is sent with this message' });
+    expect(region).toHaveTextContent('Board “Fractions”, Page 1 of 2');
+    expect(region).toHaveTextContent('1 selected item.');
+    expect(region).toHaveTextContent('The rest of this page.');
+    expect(region).toHaveTextContent('Lesson “Equivalent fractions”.');
+    expect(region).toHaveTextContent('Never sent');
+    expect(region).toHaveTextContent('File names, image pixels and the text inside imported PDFs');
+    expect(region).not.toHaveTextContent('Earlier messages'); // no conversation yet
+
+    // Not singling out the selection: the panel says its items still go with the page.
+    fireEvent.click(screen.getByRole('button', { name: '1 selected item' }));
+    expect(
+      screen.getByRole('button', { name: '1 selected item, not singled out' }),
+    ).toHaveAttribute('aria-pressed', 'false');
+    expect(region).toHaveTextContent('Everything on this page.');
+    expect(region).toHaveTextContent('the selected items are still on this page');
+
+    // Leaving out the lesson removes it from the list.
+    fireEvent.click(screen.getByRole('button', { name: 'Lesson “Equivalent fractions”' }));
+    expect(region).not.toHaveTextContent('Lesson “Equivalent fractions”');
+
+    // Lesson notes send every page's text instead.
+    fireEvent.click(screen.getByRole('button', { name: 'Lesson notes' }));
+    expect(region).toHaveTextContent('The text of every page.');
+    expect(region).not.toHaveTextContent('Other page titles');
+  });
+
+  it('lists earlier messages once a conversation is open', async () => {
+    const { client } = spyClient();
+    render(<AssistantPanel client={client} aiEnabled context={context} />);
+    fireEvent.change(screen.getByLabelText('Message to the assistant'), {
+      target: { value: 'Hi' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    });
+    await screen.findByRole('button', { name: 'Delete conversation…' });
+    fireEvent.click(screen.getByRole('button', { name: 'What exactly is sent?' }));
+    expect(
+      screen.getByRole('region', { name: 'What is sent with this message' }),
+    ).toHaveTextContent('Earlier messages in this conversation.');
+  });
+
+  it('says when nothing is sent and that the provider may keep its own copy', async () => {
+    const { client } = spyClient();
+    render(<AssistantPanel client={client} aiEnabled context={context} />);
+    expect(screen.getByText(/Nothing is sent until you press Send/u)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Message to the assistant'), {
+      target: { value: 'Hi' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete conversation…' }));
+    expect(
+      screen.getByText(/The AI service may keep its own copy for a limited time/u),
+    ).toBeInTheDocument();
   });
 });
