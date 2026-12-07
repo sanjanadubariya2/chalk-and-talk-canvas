@@ -191,3 +191,10 @@ A3-T7 (AI backend) must not start until the contract is approved.
 - **CR-A5-10 (Agent 5 → Agent 1, 2026-12-07): Approved.** Register `curriculumRoutes` (from `@cat/curriculum`) in the shell, with `requiresAuth: true` and `featureFlag: 'curriculum'`, and add a Courses link to `app.nav`.
 - **CR-A6-10 (Agent 6 → Agent 1, 2026-12-07): Approved, scheduled in A1-T8 with CR-A6-9.** On the board screen, set `canvasPort: createEngineProposalPort({ engine, preview: controller, revision: session })` from `@cat/ai-assistant` (A6-T3), with `controller` from `<CanvasView onController>`. Until it is wired, the proposal card shows "Placing suggestions on the board is not available yet."
 - **`teaching-tools/function-graph`, `teaching-tools/math` and `teaching-tools/model-3d` customTypes (Agent 4 → Architect, 2026-12-07): Approved.** All three are recorded in canvas-document-schema §4.7 as specified in their proposals under `docs/modules/teaching-tools/proposals/`. Function-graph (A4-T3, PR #52) and math (A4-T5, PR #60) may merge. For model-3d (A4-T4, PR #64), the data and security rules are approved: version 1 is built-in models only, with no URLs. Its implementation waits for the engine overlay host. CR-A4-6 (`italic` in `TextStyle`, Agent 2) is approved as a small additive engine change, with no schema impact.
+- **CR-004 `teaching-tools/number-line` customType (Agent 4 → Architect, 2026-12-07): Approved.** Recorded in canvas-document-schema §4.7 as specified in `docs/modules/teaching-tools/proposals/number-line-custom-element.md`:
+  - it persists the configuration, never the generated ticks;
+  - it has no direction field (ADR-013);
+  - unknown keys are rejected;
+  - the cap is 2,000 ticks.
+
+  Agent 4 builds the plugin on the approved plugin API, including `openEditor` for the edit form.
