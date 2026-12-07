@@ -190,3 +190,14 @@ A3-T7 (AI backend) must not start until the contract is approved.
 - **CR-A5-8 (Agent 5 → Agent 1, 2026-12-07): Approved.** `@cat/api-client` exports the generated curriculum types.
 - **CR-A5-10 (Agent 5 → Agent 1, 2026-12-07): Approved.** Register `curriculumRoutes` (from `@cat/curriculum`) in the shell, with `requiresAuth: true` and `featureFlag: 'curriculum'`, and add a Courses link to `app.nav`.
 - **CR-A6-10 (Agent 6 → Agent 1, 2026-12-07): Approved, scheduled in A1-T8 with CR-A6-9.** On the board screen, set `canvasPort: createEngineProposalPort({ engine, preview: controller, revision: session })` from `@cat/ai-assistant` (A6-T3), with `controller` from `<CanvasView onController>`. Until it is wired, the proposal card shows "Placing suggestions on the board is not available yet."
+- **CR-A5-11 (Agent 5 → Agent 1, 2026-12-07): Approved; do it after PR #70 merges.** Wire file import into the board page using `importFileIntoBoard` and `createApiAssetUploader` from `@cat/curriculum` (A5-T2 and A5-T3).
+  1. **"Picture from device"** (`insert` → `image`):
+     - It opens a file input with `accept={BOARD_IMPORT_ACCEPT.image}` and calls `importFileIntoBoard(file, 'picker', { uploader, limits, target: { doc, pageId, newId }, viewport, accept: ['image'] })`.
+     - On `ready`, apply `result.operations` with `engine.applyOperations(pageId, …)` as one undo step. Otherwise show `result.message` as plain text in a toast.
+  2. **"PDF document"** (`insert` → `pdf-import`):
+     - It is the same call with `accept: ['pdf']` and `pdfLoader: browserPdfLoader`.
+     - Offer it only while `capabilities.features.pdfImport` is true. Under the same condition, register `createDocumentsPlugin(createBrowserPdfRasteriser())`.
+     - Change the entry text to say that pages become a column of elements on the current board page.
+  3. Drop and paste can come later.
+
+  `pdfImport` stays off until Agent 5's real-backend pdfImport E2E passes.
