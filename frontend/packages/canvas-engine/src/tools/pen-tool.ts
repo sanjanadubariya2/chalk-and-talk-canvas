@@ -1,7 +1,6 @@
 import type { CanvasPointerEvent } from '../input/pointer';
 import { round2 } from '../math/geometry';
 import { LIMITS, type ElementId, type PageId, type StrokeElement } from '../model/types';
-import { indicesOnTop } from '../ordering/fractional-order';
 import { worldTolerance, type Tool, type ToolContext } from './tool';
 import { must } from '../util/must';
 
@@ -85,7 +84,7 @@ export class PenTool implements Tool {
     if (n === 0) return;
     const chunks = strokeChunkCount(n);
     const ids = [a.id, ...Array.from({ length: chunks - 1 }, () => ctx.engine.newId())];
-    const indices = indicesOnTop(ctx.engine.doc.elements, a.pageId, chunks);
+    const indices = ctx.engine.commands.indicesOnTop(a.pageId, chunks);
     const els = buildStrokeElements(a.samples, this.styleBase(ctx, a.pageId), ids, indices);
     ctx.engine.commands.insertElements(els, { label: this.id === 'pen' ? 'Draw' : 'Highlight' });
   }

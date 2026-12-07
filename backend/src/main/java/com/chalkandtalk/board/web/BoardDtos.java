@@ -1,6 +1,7 @@
 package com.chalkandtalk.board.web;
 
 import com.chalkandtalk.board.internal.BoardView;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -35,7 +36,7 @@ final class BoardDtos {
       Instant createdAt,
       Instant updatedAt,
       long revision,
-      String thumbnailUrl) {
+      @Schema(nullable = true) String thumbnailUrl) {
 
     static BoardSummaryResponse of(BoardView view) {
       // Thumbnails arrive with A3-T8; until then the contract value is null.
@@ -51,7 +52,7 @@ final class BoardDtos {
       Instant createdAt,
       Instant updatedAt,
       long revision,
-      String thumbnailUrl,
+      @Schema(nullable = true) String thumbnailUrl,
       int pageCount) {
 
     static BoardResponse of(BoardView view) {

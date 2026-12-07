@@ -1,9 +1,13 @@
 # AI Integration Contract: v1 proposal
 
-Status: **Approved, revision 4 (AR-T10, Lead Architect, 2026-12-07).** This document is the binding AI contract that `initial-api-contracts.md` §8 refers to. Approval checks: amendments R1 to R8 are applied; Agent 3 answered all 14 questions in §15 with no blockers; the contract names no provider (CR-AR-4). Approval of the contract does **not** choose a provider: ADR-009 stays open, and `capabilities.features.ai` stays `false` until the product owner chooses a provider, an operator supplies `AI_PROVIDER`, `AI_MODEL` and `AI_API_KEY` through the environment, and the §2.2 enablement gates are met. Revision 2 was reviewed with "changes requested" (`docs/agent-tasks/change-requests.md`, 2026-11-22). Later changes need a `contract-change` PR.
+Status: **Approved, revision 4 (AR-T10, Lead Architect, 2026-12-07); revision 5 folds in the approved clarifications of `initial-api-contracts.md` §8 (2026-12-07).** This document is the binding AI contract that `initial-api-contracts.md` §8 refers to. Approval checks: amendments R1 to R8 are applied; Agent 3 answered all 14 questions in §15 with no blockers; the contract names no provider (CR-AR-4). Approval of the contract does **not** choose a provider: ADR-009 stays open, and `capabilities.features.ai` stays `false` until the product owner chooses a provider, an operator supplies `AI_PROVIDER`, `AI_MODEL` and `AI_API_KEY` through the environment, and the §2.2 enablement gates are met. Revision 2 was reviewed with "changes requested" (`docs/agent-tasks/change-requests.md`, 2026-11-22). Later changes need a `contract-change` PR.
 Author: Agent 6 · Backend implementer: Agent 3 (A3-T7) · Frontend consumer: `@cat/ai-assistant` (A6-T0, A6-T2, A6-T3)
 Companion documents: [`provider-comparison.md`](./provider-comparison.md) (A6-T5, the provider-independent comparison that feeds ADR-009) and [`provider-recommendation.md`](./provider-recommendation.md) (configuration, cost model, privacy, prompt injection, evaluation; its §8 recommendation is superseded by CR-AR-4 and is one input to A6-T5)
-Last updated: 2026-11-22 (revision 4)
+Last updated: 2026-12-07 (revision 5)
+
+**Revision 5 (2026-12-07).** Folds in the clarifications that the Lead Architect approved in `initial-api-contracts.md` §8 after the A3-T7 reviews (#116 and #121). They refine revision 4 and change no endpoint, DTO, event shape or fixture. Where this document and API §8 differ, API §8 wins.
+- From the #113 review (#116): a deleted board returns `409 BOARD_UNAVAILABLE` before the "different board" `400` (§2.3, §10.1); `415` only for a `Content-Type` other than `application/json`, so a body that does not parse is `400 VALIDATION_FAILED` (§2.3, §10.1); an unknown `intent` is a field error on `intent` (§3.4, §10.1); integer fields are strict (§3.4, §10.1); an explicit title is kept (§3.4).
+- From the #124 review (#121): the table title width is `max(table width, 200)` (§7.3 rule 7, §9.9); `done.proposalsRejected` is a count and can exceed 1, and the panel tells the teacher when a board suggestion could not be used (§5.4, §9.2, §9.10); index keys are advisory and the server ignores invalid keys on the page (§7.3 rule 3, §7.5); text colour is chosen by WCAG contrast instead of a 0.5 luminance threshold (§7.3 rule 6); empty text makes a proposal invalid, empty table cells stay allowed (§7.3 rule 8, §9.9); a reply that stops at the token limit with no text and no valid proposal ends with `AI_OUTPUT_INVALID` (§7.3 rule 9, §9.10, §10.2).
 
 **Revision 4 (2026-11-22), still a proposal.** Applies only decisions recorded in `docs/agent-tasks/change-requests.md`; it adds no new amendment and changes no DTO, event or fixture.
 - CR-A6-6: `GET /ai/conversations` (summaries only) is exempt from the feature gate, like `DELETE`, so teachers can find and delete conversations while AI is off (§2.2, §2.3, §4.2, §16).
@@ -67,11 +71,11 @@ For every endpoint the server evaluates the following in order and returns the f
 1. Authentication: `401 UNAUTHENTICATED`.
 2. CSRF (state-changing requests): `403`, the existing Spring Security behaviour.
 3. Feature gate: `503 FEATURE_DISABLED` (skipped for `DELETE /ai/conversations/{id}` and `GET /ai/conversations`, §2.2).
-4. Media type and size: `415 UNSUPPORTED_MEDIA_TYPE`, `413 PAYLOAD_TOO_LARGE` (request bodies over 64 KiB).
-5. DTO validation: `400 VALIDATION_FAILED`.
+4. Media type and size: `415 UNSUPPORTED_MEDIA_TYPE` (the `Content-Type` is not `application/json`), `413 PAYLOAD_TOO_LARGE` (request bodies over 64 KiB).
+5. DTO validation: `400 VALIDATION_FAILED`. This includes a body sent as `application/json` that does not parse (revision 5).
 6. Ownership and existence: `404 NOT_FOUND`.
 7. Context validation against the stored document (page and selection): `400 VALIDATION_FAILED`.
-8. State conflicts: `409 CONFLICT`.
+8. State conflicts: `409 CONFLICT`. Exception (revision 5): when the conversation's board has been deleted, `POST /ai/conversations/{id}/messages` returns `409 BOARD_UNAVAILABLE` before the "different board" `400` of step 7. The conversation stays readable and deletable.
 9. Rate limits and quotas: `429 RATE_LIMITED`.
 
 Only requests that pass all nine checks count toward rate limits (§11).
@@ -182,9 +186,9 @@ type AiMessageOptions = {
 };
 ```
 
-Unknown fields in request bodies are rejected with `400 VALIDATION_FAILED`, so that a client cannot believe it sent something the server ignored. `questionCount` with any intent other than `PRACTICE_QUESTIONS` or `WORKSHEET`, or outside that intent's range, is also a `400`.
+Unknown fields in request bodies are rejected with `400 VALIDATION_FAILED`, so that a client cannot believe it sent something the server ignored. `questionCount` with any intent other than `PRACTICE_QUESTIONS` or `WORKSHEET`, or outside that intent's range, is also a `400`. Integer fields such as `questionCount` are strict: a fraction or a number sent as a string is a `400` (revision 5). An `intent` value outside the enum is a `400` with `errors[]` containing `{ field: "intent" }`, so the client can show a field message (revision 5).
 
-If no `title` is given, the server sets the title to the first 80 characters of the first user message, trimmed to a word boundary, or `"New conversation"` until there is one. Titles are never model-generated in v1.
+If no `title` is given, and only then, the server sets the title to the first 80 characters of the first user message, trimmed to a word boundary, or `"New conversation"` until there is one. Titles are never model-generated in v1. An explicit title is kept as sent (revision 5).
 
 ## 4. Endpoints
 
@@ -502,7 +506,7 @@ type DoneEvent = {                // event: done (terminal)
   finishReason: AiFinishReason;   // MAX_TOKENS means the text was cut at AI_MAX_OUTPUT_TOKENS
   usage: AiUsage;
   contextRevision: number;        // document revision the context was read from
-  proposalsRejected: number;      // model proposals the server discarded as invalid (§7.3)
+  proposalsRejected: number;      // count of discarded proposal attempts, plus 1 for a missing required proposal; can exceed 1 (§7.3, §9.10)
   quota: AiQuota;
 };
 
@@ -731,13 +735,13 @@ The model does not write canvas JSON. It calls one provider tool (for example `p
 
 1. `id`, every element `id`: new UUID v7 values, checked for collisions with the base document.
 2. `pageId`: the request's `context.pageId`.
-3. `index`: increasing fractional-index keys after the highest `index` on the page at `baseRevision` (the equivalent of `generateNKeysBetween(maxIndex, null, n)` in the `fractional-indexing` package), in the reading order of the content.
+3. `index`: increasing fractional-index keys after the highest valid fractional-index key on the page at `baseRevision` (the equivalent of `generateNKeysBetween(maxIndex, null, n)` in the `fractional-indexing` package), in the reading order of the content. Invalid keys on the page are ignored, so one malformed key never makes every proposal on that page fail. The keys are advisory: the client re-keys inserts on apply (§7.5). (Revision 5.)
 4. Position: the top-left of the content is `options.placement` if given. Otherwise it is 40 world units to the right of the selection's bounding box, or 40 units below the bounding box of all elements on the page, or `(0, 0)` on an empty page. Server-side bounds are approximate (§15 Q9). Coordinates are rounded to 2 decimal places.
 5. Defaults: `rotation: 0`, `opacity: 1`, `locked: false`, no `groupId`.
-6. Colours: text and line colours contrast with the page background. With background relative luminance below 0.5 the text colour is `#FFFFFF`, otherwise `#1A1A1A`. Accent colours come from a fixed server palette. All colours match `^#[0-9A-Fa-f]{6}$`.
-7. Typography: `fontFamily: "sans"`, heading `fontSize` 32, body 24, fixed `width` 520 (no auto-width, so layout is predictable), `align: "left"`.
-8. Text: the model's text is placed into runs as plain text. Markdown syntax is not interpreted on the canvas. Control characters other than `\n` are removed. Each element's text is at most 2,000 characters.
-9. Validation: each element is validated against the canvas v1 JSON Schema element definition and the invariants, applied to the base document plus the proposal (unique IDs, unique indexes per page, page element limit). A proposal that fails is **discarded**, not repaired. It is counted in `done.proposalsRejected`. If the reply then has no text and no valid proposal, the stream ends with `error` `AI_OUTPUT_INVALID`.
+6. Colours: text and line colours contrast with the page background. The text colour is whichever of `#FFFFFF` and `#1A1A1A` has the higher WCAG contrast ratio against what it is drawn on: the page background, or the fill of a filled shape (revision 5; this replaces the fixed relative-luminance threshold of 0.5). Accent colours come from a fixed server palette. All colours match `^#[0-9A-Fa-f]{6}$`.
+7. Typography: `fontFamily: "sans"`, heading `fontSize` 32, body 24, fixed `width` 520 (no auto-width, so layout is predictable), `align: "left"`. Exception (revision 5): a table title spans the table, `width = max(table width, 200)` (§9.9).
+8. Text: the model's text is placed into runs as plain text. Markdown syntax is not interpreted on the canvas. Control characters other than `\n` are removed. Each element's text is at most 2,000 characters. A text element or list item whose text is empty after this clean-up makes the proposal invalid (rule 9; revision 5). Empty table cells are allowed and have no `label` (§9.9).
+9. Validation: each element is validated against the canvas v1 JSON Schema element definition and the invariants, applied to the base document plus the proposal (unique IDs, unique indexes per page, page element limit). A proposal that fails is **discarded**, not repaired. It is counted in `done.proposalsRejected`. If the reply then has no text and no valid proposal, the stream ends with `error` `AI_OUTPUT_INVALID`. This also applies when the reply stops at the token limit (`MAX_TOKENS`) having produced no text and no valid proposal (revision 5).
 
 ### 7.4 `update` patches
 
@@ -772,7 +776,7 @@ The client validates every proposal with Zod **when it arrives** and again **whe
 
 **On apply (A6-T3):**
 - All accepted operations are applied in one engine `transaction`, which is one undo step.
-- Insert indexes are re-keyed **above the current top element** of the page, keeping the proposal's relative order. This prevents index collisions with content added after `baseRevision`. The server's `index` values guarantee only valid relative order.
+- Insert indexes are re-keyed **above the current top element** of the page, keeping the proposal's relative order. This prevents index collisions with content added after `baseRevision`. The server's `index` values are advisory and guarantee only valid relative order (revision 5).
 - When the current document revision is greater than `baseRevision`, the preview says "The board changed since this suggestion was made" and the user can still accept after re-validation.
 
 ### 7.6 Text and Markdown safety
@@ -1095,7 +1099,7 @@ Each use case is a value of `intent`. The intent selects the system instructions
 
 - **Input:** a problem, either selected on the board or typed.
 - **Output:** a short text block that introduces the example and states any assumptions, followed by **exactly one** proposal: a title and numbered steps as `text` elements, optionally with a highlight box around the answer and arrows (§7.7 `proposal.worked-example`). At most 40 operations.
-- If the model cannot produce a valid proposal, the user gets the steps as text and `done.proposalsRejected` is 1. That is an honest fallback, not an error.
+- If the model cannot produce a valid proposal, the user gets the steps as text and `done.proposalsRejected` is at least 1 (revision 5: it is a count). The panel tells the teacher that the board suggestion couldn't be used. That is an honest fallback, not an error.
 
 ### 9.3 Create practice questions (`PRACTICE_QUESTIONS`)
 
@@ -1260,7 +1264,7 @@ A free-form turn in an existing conversation, such as "make step 2 simpler". The
 
 - **Input:** the source text in §8.4 priority order, and the user's description of the columns ("a table of fraction, decimal and percentage").
 - **Output:** a text block that contains the same table as a Markdown (GFM) table, so the teacher can copy it, followed by **exactly one** proposal:
-  - an optional title `text` element above the table;
+  - an optional title `text` element above the table, as wide as the table: `width = max(table width, 200)` (revision 5; §7.3 rule 7);
   - one `rectangle` shape per cell, all cells in a row the same height and all cells in a column the same width, with the cell text as the `label`;
   - header cells have bold labels and a fill from the server palette.
   - At most 12 rows including the header, at most 6 columns, and at most 200 characters per cell. At most 80 operations.
@@ -1306,14 +1310,16 @@ A free-form turn in an existing conversation, such as "make step 2 simpler". The
 | Intent | Proposals per reply | Max operations | Answers on the board |
 |---|---|---|---|
 | `EXPLAIN`, `LESSON_NOTES`, `SUMMARIZE` | 0 | — | — |
-| `WORKED_EXAMPLE` | exactly 1 (or 0 with `proposalsRejected: 1`) | 40 | n/a |
-| `PRACTICE_QUESTIONS` | exactly 1 (or 0 with `proposalsRejected: 1`) | 40 | never |
-| `WORKSHEET` | exactly 1 (or 0 with `proposalsRejected: 1`) | 60 | never |
-| `MIND_MAP` | exactly 1 (or 0 with `proposalsRejected: 1`) | 100 | n/a |
-| `TABLE` | exactly 1 (or 0 with `proposalsRejected: 1`) | 80 | n/a |
+| `WORKED_EXAMPLE` | exactly 1 (or 0 with `proposalsRejected` ≥ 1) | 40 | n/a |
+| `PRACTICE_QUESTIONS` | exactly 1 (or 0 with `proposalsRejected` ≥ 1) | 40 | never |
+| `WORKSHEET` | exactly 1 (or 0 with `proposalsRejected` ≥ 1) | 60 | never |
+| `MIND_MAP` | exactly 1 (or 0 with `proposalsRejected` ≥ 1) | 100 | n/a |
+| `TABLE` | exactly 1 (or 0 with `proposalsRejected` ≥ 1) | 80 | n/a |
 | `GENERAL` | at most 1 | 40 | n/a |
 
-"Exactly 1" also allows **0** when the reply ends with `finishReason: "MAX_TOKENS"` before the proposal, ends with an `error` event, or is cancelled before the proposal is sent (revision 3, R5). The client never requires a proposal; it only enforces the maximum.
+"Exactly 1" also allows **0** when the reply ends with `finishReason: "MAX_TOKENS"` before the proposal, ends with an `error` event, or is cancelled before the proposal is sent (revision 3, R5). A reply that stops at `MAX_TOKENS` with no text and no valid proposal ends with `AI_OUTPUT_INVALID` instead (§7.3 rule 9, revision 5). The client never requires a proposal; it only enforces the maximum.
+
+`done.proposalsRejected` is a count (revision 5): every proposal attempt the server discarded (invalid, a second proposal, or a call under an intent that allows none), plus 1 when an intent that requires a proposal produced none. It can be greater than 1. When it is greater than 0, the panel shows the teacher a short note, for example "The board suggestion couldn't be used."
 
 The client uses this table as a guard: a proposal for an intent that allows none, or over its operation cap, is rejected as `PROPOSAL_INVALID` (§7.5). This keeps one wrong server behaviour from reaching the canvas.
 
@@ -1341,15 +1347,15 @@ The client uses this table as a guard: a proposal for an intent that allows none
 | Not signed in | 401 | `UNAUTHENTICATED` | Shell handles it: redirect to sign-in. |
 | CSRF token missing or invalid | 403 | `CSRF_INVALID` (CR-A3-1, R6) | "Your session expired. Reload the page and try again." (`@cat/api-client` first re-primes the token and retries once.) |
 | AI disabled or not configured | 503 | `FEATURE_DISABLED` | "AI assistant is not configured on this server." (The panel shows this from capabilities without making a request.) |
-| Body is not JSON | 415 | `UNSUPPORTED_MEDIA_TYPE` | "Something went wrong sending your message." |
+| `Content-Type` is not `application/json` | 415 | `UNSUPPORTED_MEDIA_TYPE` | "Something went wrong sending your message." |
 | Body over 64 KiB | 413 | `PAYLOAD_TOO_LARGE` | "That message is too long." |
-| Empty or over-long text, bad intent, unknown field, more than 200 selected IDs | 400 | `VALIDATION_FAILED` | Field message, for example "Messages can be at most 4,000 characters." |
+| Body sent as `application/json` that does not parse; empty or over-long text; an `intent` outside the enum (`errors[].field: "intent"`); an integer field sent as a fraction or a string; unknown field; more than 200 selected IDs (revision 5) | 400 | `VALIDATION_FAILED` | Field message, for example "Messages can be at most 4,000 characters." |
 | Conversation, board or lesson not found or not owned (including a lesson of a soft-deleted course, R4) | 404 | `NOT_FOUND` | "This conversation or board is no longer available." |
 | `context.boardId` differs from the conversation's board | 400 | `VALIDATION_FAILED` | "This conversation belongs to a different board." |
 | `pageId` not in the document, or selected IDs missing or on another page | 400 | `VALIDATION_FAILED` (`errors[].field` such as `context.selectedElementIds[0]`) | "Your selection changed before it was sent. Please try again." |
 | A reply is already streaming in this conversation | 409 | `CONFLICT`, `reason: "STREAM_IN_PROGRESS"` | "Wait for the current answer to finish, or stop it." On `DELETE` (§4.5): "Stop the current answer before deleting this conversation." |
 | Conversation has 100 messages | 409 | `CONFLICT`, `reason: "CONVERSATION_FULL"` | "This conversation is full. Start a new one to continue." |
-| Board deleted after the conversation was created | 409 | `CONFLICT`, `reason: "BOARD_UNAVAILABLE"` | "The board for this conversation was deleted. You can still read it." |
+| Board deleted after the conversation was created (checked before the "different board" `400`; revision 5) | 409 | `CONFLICT`, `reason: "BOARD_UNAVAILABLE"` | "The board for this conversation was deleted. You can still read it." |
 | Too many requests per minute | 429 | `RATE_LIMITED`, `limit: "REQUESTS_PER_MINUTE"` | "You're sending messages quickly. Try again in {n} seconds." |
 | Too many concurrent streams | 429 | `RATE_LIMITED`, `limit: "CONCURRENT_STREAMS"` | "Another answer is still being written in a different tab." |
 | Daily token quota used up | 429 | `RATE_LIMITED`, `limit: "DAILY_TOKENS"` | "You've reached today's AI limit. It resets at {local time}." |
@@ -1468,14 +1474,14 @@ type AiStreamErrorCode =
 | Provider rejected the credentials or model (configuration error; logged at ERROR, alert operators) | `AI_PROVIDER_UNAVAILABLE` | false | "The AI assistant is not working right now. Please tell your administrator." |
 | Generation or idle timeout (§6.2) | `AI_TIMEOUT` | true | "The answer took too long. Try a shorter or simpler request." |
 | Provider safety system declined the request or the output | `AI_CONTENT_BLOCKED` | false | "The assistant can't help with this request. Try rephrasing it." |
-| Model produced neither usable text nor a valid proposal | `AI_OUTPUT_INVALID` | true | "The assistant's answer couldn't be used. Please try again." |
+| Model produced neither usable text nor a valid proposal, including a reply that stopped at the token limit with neither (revision 5) | `AI_OUTPUT_INVALID` | true | "The assistant's answer couldn't be used. Please try again." |
 | Anything else | `INTERNAL_ERROR` | true | "Something went wrong. Please try again." |
 
 Rules for errors:
 - The `message` is always one of the fixed strings above. Provider error text, stack traces and prompts are never sent to the client. They are logged with the `requestId`.
 - The server does not retry inside a stream after it has sent any `delta`. Before the first `delta` it may retry the provider call once for `AI_PROVIDER_UNAVAILABLE` with `retryable: true`.
 - The ASSISTANT message is stored with status `FAILED`, its partial content, `error` and usage.
-- `MAX_TOKENS` is not an error. It ends with `done` and `finishReason: "MAX_TOKENS"`, and the panel shows "The answer was cut short."
+- `MAX_TOKENS` is not an error when the reply has some content. It ends with `done` and `finishReason: "MAX_TOKENS"`, and the panel shows "The answer was cut short."
 
 ## 11. Rate limits and quotas
 

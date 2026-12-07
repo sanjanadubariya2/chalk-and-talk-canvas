@@ -161,10 +161,9 @@ describe('context chips', () => {
     renderTab({ capabilities: ready, client, context });
     fireEvent.click(screen.getByRole('button', { name: '1 selected item' }));
     fireEvent.click(screen.getByRole('button', { name: 'Lesson “Equivalent fractions”' }));
-    expect(screen.getByRole('button', { name: '1 selected item, left out' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
+    expect(
+      screen.getByRole('button', { name: '1 selected item, not singled out' }),
+    ).toHaveAttribute('aria-pressed', 'false');
     fireEvent.change(screen.getByLabelText('Message to the assistant'), {
       target: { value: 'Explain this page' },
     });

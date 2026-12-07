@@ -2,6 +2,7 @@ package com.chalkandtalk.shared.internal;
 
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
+import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -19,5 +20,11 @@ class OpenApiConfiguration {
                 .description(
                     "Generated from the backend by springdoc. The approval source is"
                         + " docs/api-contracts/initial-api-contracts.md."));
+  }
+
+  /** Lists every response property as required (CR-A1-9); see {@link RequiredResponseFields}. */
+  @Bean
+  OpenApiCustomizer requiredResponseFields() {
+    return new RequiredResponseFields();
   }
 }
