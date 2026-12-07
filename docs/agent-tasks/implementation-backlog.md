@@ -29,7 +29,7 @@ Product scope: `../architecture/master-product-definition.md`. Task details: the
 | AR-T8 | Change-request consolidation | — | 0 | Done (2026-11-22) |
 | AR-T1 | CI: frontend install, lint, typecheck, test, build, e2e; backend test; OpenAPI freshness; secret scan | A1-T1, A3-T1 | 1 | **Done** (merged 2026-12-06, `.github/workflows/ci.yml`, PR #1 green) |
 | AR-T2 | `@cat/contracts` canvas types and Zod schemas, `canvas-document.schema.json` with `$defs/Element`, plus approved schema changes (CR-A1-4, CR-A1-5, CR-A2-2, CR-A3-5) | A1-T1 | 1 | **Done** (merged 2026-12-06, PR #2 green) |
-| AR-T10 | Approve the AI contract (revision 3 plus CR-A6-6 and CR-A6-7) and merge it into API §8; API §1 and DB §3.5 follow-ups | Agent 3 confirmation | 1 | In progress (Architect, 2026-12-07) |
+| AR-T10 | Approve the AI contract (revision 3 plus CR-A6-6 and CR-A6-7) and merge it into API §8; API §1 and DB §3.5 follow-ups | Agent 3 confirmation | 1 | **Done** (PR for AR-T10, 2026-12-07: revision 4 binding; no provider chosen) |
 | AR-T11 | Speech audio-processing, retention and privacy assessment, for product-owner approval (ADR-024) | — | 3 | Ready |
 | AR-T9 | E2E acceptance suite S1 to S8 in CI | Per scenario | 2 to 5 | Blocked |
 | AR-T3 | Cross-module integration E2E (full lesson flow) | M3 | 5 | Blocked |
