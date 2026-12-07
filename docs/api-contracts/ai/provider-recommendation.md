@@ -1,12 +1,13 @@
 # AI Provider Recommendation (input to ADR-009)
 
-Status: **Input to A6-T5; §8 superseded.** Under CR-AR-4 (product owner, 2026-11-22), ADR-009 is provider-independent and no provider is recommended until the comparison in [`provider-comparison.md`](./provider-comparison.md) (A6-T5) is complete. The §8 recommendation below is kept for traceability only and is **not** a proposal. §1, §2, §4, §5, §6 and §7 still apply as provider-neutral inputs.
+Status: **Input to A6-T5; §8 superseded.** Under CR-AR-4 (product owner, 2026-11-22), ADR-009 is provider-independent. The current recommendation, for the product owner to decide (ADR-009), is in [`provider-comparison.md`](./provider-comparison.md) §5 (A6-T5, refreshed 2026-12-07). The §8 recommendation below is kept for traceability only and is **not** a proposal. §1, §2, §4, §5, §6 and §7 still apply as provider-neutral inputs.
 Author: Agent 6 · Companions: [`ai-contract-proposal.md`](./ai-contract-proposal.md), [`provider-comparison.md`](./provider-comparison.md)
-Last updated: 2026-11-23 (supersession note, CR-AR-4); content otherwise as of 2026-11-21
+Last updated: 2026-12-07 (Anthropic figures re-checked; pointers to the refreshed comparison); content otherwise as of 2026-11-21
 
 ## 0. How current this is, and a disclosure
 
 - **Prices, model names and limits change often.** Anthropic figures in this document come from a reference snapshot dated **2026-11-03**, which I could consult while writing. I did **not** verify figures for other providers during this task, so for them this document gives no prices or limits, only what to check. **Every number must be re-verified on the provider's official pricing and documentation pages on the day ADR-009 is decided** (checklist in §9).
+- **Re-check on 2026-12-07.** The Anthropic prices in §3.2 and §4.1 were re-read on `https://platform.claude.com/docs/en/about-claude/pricing` on 2026-12-07 and are unchanged. Current published figures for every candidate, with sources and dates, are in `provider-comparison.md` §3. That document, not this one, is the place to look for other providers.
 - Latency figures are **targets to measure**, not measurements. No benchmark was run for this task.
 - **Disclosure:** this document was drafted by an AI agent running on an Anthropic model, and it recommends an Anthropic model first. The Architect should weigh that possible bias. The evaluation gate in §7 is designed so that the final choice rests on measured results on our own test set, not on this recommendation.
 
@@ -68,9 +69,9 @@ AI_API_KEY=<your-provider-api-key>
 
 | Option | Strengths for us | Weaknesses and risks | Status of facts |
 |---|---|---|---|
-| **Anthropic API (first-party)** | Streaming; strict tool use (`strict: true`) with streamed tool input; an explicit `refusal` stop reason (R3); official Java SDK (`com.anthropic`); prompt caching; per-request `inference_geo` for data location on recent models; the same models are also offered through Amazon Bedrock, Google Vertex AI and Microsoft Foundry, which keeps a cloud route open. | Forced tool choice (`tool_choice` `any` or `tool`) is rejected on the current Sonnet and Opus models, so the adapter uses `auto` plus a strict tool and prompt instructions, and the canvas tool is optional anyway. On the current Opus model, thinking cannot be turned off (effort is the only control), which adds latency. Single-vendor dependency. | From the 2026-11-03 reference snapshot. Re-verify. |
-| **OpenAI API** | Widely used; streaming; structured outputs and tool calling; official Java SDK. | Not evaluated in this task. Terms, prices and data residency must be checked. | **Not verified in this task.** |
-| **Google Gemini (Gemini API or Vertex AI)** | Streaming; function calling and structured output; Vertex AI offers regional processing and Google Cloud contracts; Java client libraries. | Not evaluated in this task. Vertex uses IAM authentication (see §2.2 note). | **Not verified in this task.** |
+| **Anthropic API (first-party)** | Streaming; strict tool use (`strict: true`) with streamed tool input; an explicit `refusal` stop reason (R3); official Java SDK (`com.anthropic`); prompt caching; per-request `inference_geo` for data location on recent models; the same models are also offered through Amazon Bedrock, Google Vertex AI and Microsoft Foundry, which keeps a cloud route open. | Forced tool choice (`tool_choice` `any` or `tool`) is rejected on the current Sonnet and Opus models, so the adapter uses `auto` plus a strict tool and prompt instructions, and the canvas tool is optional anyway. On the current Opus model, thinking cannot be turned off (effort is the only control), which adds latency. Single-vendor dependency. | Prices, regions, retention and rate limits re-read on 2026-12-07: `provider-comparison.md` §3. |
+| **OpenAI API** | Widely used; streaming; structured outputs and tool calling; official Java SDK. | Terms, prices and data residency are compared in `provider-comparison.md` §3 (C2). | Published figures read on 2026-12-07 (`provider-comparison.md`). |
+| **Google Gemini (Gemini API or Vertex AI)** | Streaming; function calling and structured output; Vertex AI offers regional processing and Google Cloud contracts; Java client libraries. | Vertex uses IAM authentication (see §2.2 note). The Vertex price list and SLA could not be read; see `provider-comparison.md` §2.4 (C5). | Partly verified on 2026-12-07 (`provider-comparison.md`). |
 | **Azure OpenAI / Microsoft Foundry** | Enterprise agreements and regions that many school districts and education authorities already have. | Separate deployment and quota model; IAM or keys per deployment. | **Not verified in this task.** |
 | **Amazon Bedrock** | Several vendors' models behind one AWS contract; regional processing. | IAM authentication; model availability and limits vary by region. | **Not verified in this task.** |
 | **Self-hosted open-weight model** (for example served with vLLM or Ollama) | Data never leaves our infrastructure; no per-token fees. | GPU hosting and operations cost; we would own uptime and scaling; quality on our tasks unproven; strict tool calling depends on the serving stack. Poor fit for a small team in v1. | General knowledge, not specific to our tasks. |
@@ -79,7 +80,7 @@ The `AiProvider` port (ADR-009) keeps a later switch cheap. The contract exposes
 
 ### 3.2 Model tier options (Anthropic, as an example of tiers)
 
-From the 2026-11-03 reference snapshot. **Prices in USD per million tokens. Re-verify before deciding.**
+From the 2026-11-03 reference snapshot, re-checked against the official pricing page on 2026-12-07 (unchanged). **Prices in USD per million tokens. Re-verify before deciding.**
 
 | Model (ID) | Input | Output | Cache read | Notes for us |
 |---|---|---|---|---|
@@ -87,7 +88,7 @@ From the 2026-11-03 reference snapshot. **Prices in USD per million tokens. Re-v
 | Claude Sonnet 5.5 (`claude-sonnet-5-5`) | $2.00 | $10.00 | $0.10 | Middle tier. Thinking can be limited (low effort, or `between_tools` mode) to reduce latency. |
 | Claude Opus 5.5 (`claude-opus-5-5`) | $4.00 | $20.00 | $0.20 | Highest quality of the three. Thinking is always on (effort default `medium`), so expect more latency and output tokens. |
 
-Other providers have similar tiers. Fill in their rows at decision time.
+Other providers' tiers are in `provider-comparison.md` §1 and §3.1.
 
 ## 4. Cost and latency model
 
@@ -246,7 +247,7 @@ Among the candidates that pass every threshold, choose the **cheapest per comple
 
 ## 8. Recommendation (superseded by CR-AR-4; kept for traceability)
 
-> **Superseded on 2026-11-22.** This section is not a proposal. ADR-009 stays provider-independent, and any recommendation comes only from the completed comparison in `provider-comparison.md` (A6-T5). The text below is one input to that comparison.
+> **Superseded on 2026-11-22.** This section is not a proposal. ADR-009 stays provider-independent. The current recommendation, for the product owner to decide (ADR-009), is `provider-comparison.md` §5. The text below is one input to that comparison.
 
 ### 8.1 Recommended decision for ADR-009
 

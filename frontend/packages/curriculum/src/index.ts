@@ -1,8 +1,10 @@
 /**
  * @cat/curriculum: public entry point. Other packages import only from here.
  *
- * A5-T0 foundations (catalogue, PDF, annotations, import) and the A5-T1 courses, units and
- * lessons UI, which talks to the server through @cat/api-client. See README.md.
+ * A5-T0 foundations (catalogue, PDF, annotations, import), the A5-T3 `curriculum/pdf-page`
+ * element and PDF import batch, and the A5-T1 courses, units and lessons UI, which talks to the
+ * server through @cat/api-client. The package builds insert batches but never applies them: the
+ * shell does (A1-T4). See README.md.
  */
 
 // Catalogue: structures, sources, validation
@@ -54,6 +56,34 @@ export * from './annotations/repository';
 // Document import interface
 export * from './import/fileType';
 export * from './import/importer';
+
+// Canvas elements and imports (A5-T3). Registered by the shell only when
+// `capabilities.features.pdfImport` is true; the backend keeps it false until the UI exists.
+export {
+  buildInsertBatch,
+  DocumentImportError,
+  type DocumentImportErrorCode,
+  type ElementDraft,
+  type InsertOperation,
+  type InsertTarget,
+} from './canvas/insertBatch';
+export * from './canvas/pdfPageData';
+export {
+  createBrowserPdfRasteriser,
+  DEFAULT_PDF_CACHE_BYTES,
+  PdfPageRasteriser,
+  type PageBitmap,
+  type PageLookup,
+  type PageRequest,
+  type PdfPageFailure,
+  type PdfRasteriserOptions,
+} from './canvas/pdfRasteriser';
+export {
+  createDocumentsPlugin,
+  createPdfPageDefinition,
+  DOCUMENTS_PLUGIN_ID,
+} from './canvas/pdfPagePlugin';
+export * from './canvas/pdfImport';
 
 // Courses, units and lessons (A5-T1): API, query hooks, pages and route contributions
 export * from './courses/types';

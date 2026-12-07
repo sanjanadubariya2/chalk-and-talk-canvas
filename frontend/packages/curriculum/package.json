@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@cat/api-client": "workspace:*",
+    "@cat/canvas-engine": "workspace:*",
     "@cat/contracts": "workspace:*",
     "@cat/ui": "workspace:*",
     "pdfjs-dist": "6.5.438",

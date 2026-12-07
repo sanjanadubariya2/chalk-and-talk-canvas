@@ -1,6 +1,6 @@
 # @cat/curriculum
 
-Owner: **Agent 5 (Curriculum and Documents)** · Tasks: **A5-T0** (foundations), **A5-T1** (courses, units and lessons UI)
+Owner: **Agent 5 (Curriculum and Documents)** · Tasks: **A5-T0** (foundations), **A5-T1** (courses, units and lessons UI), **A5-T3** (PDF page element and import batch)
 
 This package holds the curriculum library and textbook catalogue model, faceted filtering, book and chapter navigation, the PDF reader foundations, the document import pipeline, and highlights, notes and bookmarks.
 
@@ -8,7 +8,7 @@ This package holds the curriculum library and textbook catalogue model, faceted 
 
 - **CR-001:** v1 works with **teacher-uploaded PDFs and institution-provided documents** whose usage rights are confirmed. External textbook catalogue integration is **out of scope** until a source and licence are approved. The catalogue code below is kept as tested groundwork. It ships empty, and no catalogue UI should be exposed in v1.
 - **CR-002:** annotation persistence has a proposal only (`docs/modules/curriculum/proposals/CR-002-document-annotations-api.md`). Nothing is implemented against it.
-- **The PDF browser Worker path is UNVERIFIED** (`BROWSER_PDF_WORKER_STATUS = 'unverified'`) until a Playwright spec under `frontend/e2e/specs/curriculum/` passes in the real Vite app. No such spec is committed yet.
+- **The PDF browser Worker path is UNVERIFIED** (`BROWSER_PDF_WORKER_STATUS = 'unverified'`) until `frontend/e2e/specs/curriculum/pdf-worker.spec.ts` (committed as `test.fixme`) passes in the real Vite app.
 
 ## Honesty rules this package enforces
 
@@ -76,10 +76,18 @@ corepack pnpm exec vitest run packages/curriculum  # this package only
 
 Tests live in `src/__tests__/` (the workspace collects `packages/*/src/**/*.test.ts`). The PDF and catalogue test files opt into the Node environment with `// @vitest-environment node`, because the PDF tests run pdf.js's legacy build in Node with `@napi-rs/canvas`. All dependencies are pinned exactly: `pdfjs-dist` 6.5.438, `zod` 4.6.7 (the same as `@cat/contracts`), and the dev dependencies `@napi-rs/canvas` 1.2.1 and `pdf-lib` 1.17.1. The package imports `Vec2` from `@cat/contracts`.
 
+## PDF pages on the canvas (A5-T3)
+
+- **`curriculum/pdf-page`** (`createDocumentsPlugin(rasteriser)`, plugin id `curriculum/documents`). The data is `{ assetId, pageNumber, pageSize: { width, height } }` in PDF points, strictly validated: no URL and no other field. `render` is synchronous and never touches the DOM. It draws a cached bitmap, or a loading frame, and asks the rasteriser for a render at `zoom × resolution` (`zoomDependent: true`). The PDF is fetched only through `ctx.assetUrl(assetId)`, so the engine's asset URL check applies. The work is tied to `ctx.signal`, and `ctx.invalidate()` is called when it is done. Missing, deleted or foreign assets (`null` URL or HTTP 404), unreadable files and out-of-range pages are drawn as labelled placeholders.
+- **`PdfPageRasteriser`** (`createBrowserPdfRasteriser()` in the browser). pdf.js parses in a module Worker and fetches byte ranges on demand. Parsing is bounded: no XFA, and embedded images are capped at 50 MP. Renders are capped at 4096 × 4096 pixels. Bitmaps live in a byte-budgeted LRU cache (192 MiB by default) and are released on eviction. At most 2 renders run at once and at most 4 documents stay open. A job shared by several renders is cancelled when none of them wants it any more.
+- **`importPdfAsset({ asset, bytes, loader, doc, pageId, newId, pages?, origin?, targetWidth? })`** turns an uploaded PDF asset into `InsertOperation[]`. It produces one element per selected page, in a vertical column at printed size (1 pt = 4/3 world units) or at `targetWidth`. The elements are keyed above the page's top element and validated. It imports at most 100 pages per call and refuses a batch that would exceed `LIMITS` (`DocumentImportError`). Page sizes are read from the uploaded bytes, so no URL is needed. `buildPdfPageInserts` is the pure core.
+- **Applying the batch is the shell's job** (A1-T4): `engine.applyOperations(pageId, ops)` once the engine exports it, or `engine.commands.insertElements(ops.map((o) => o.element))` until then. Both are one undo step.
+- **Feature flag.** The shell registers the plugin and offers import only when `capabilities.features.pdfImport` is true. The backend keeps that flag false until the upload UI exists.
+
 ## Not in this package yet
 
 - **React UI** for the library, book details, reader and import.
-- **Canvas insertion** (A5-T2 and A5-T3). It waits for the plugin API (A2-T3).
+- **Upload UI and board insertion** for PDFs (A5-T3) and images (A5-T2). They need the board page (A1-T4).
 - **Real catalogue data.** It waits for the textbook metadata source decision (backlog "Open decisions", CR-001).
 - **Annotation persistence** (CR-002).
-- **The browser Worker path** (`loadBrowserPdfJs`) is written but **unverified**. The Node path of pdf.js is covered by unit and integration tests (`src/__tests__/integration/`: loading, rendering, navigation, errors, large documents). A browser spec draft exists only as an uncommitted local file. It needs the A1-T5 routing, a dev-only harness route that exposes `window.__catPdfHarness`, and `pdf-lib` available to `@cat/e2e`.
+- **The browser Worker path** (`loadBrowserPdfJs`) is written but **unverified**. The Node path of pdf.js is covered by unit and integration tests (`src/__tests__/integration/`: loading, rendering, navigation, errors, large documents). The browser spec `frontend/e2e/specs/curriculum/pdf-worker.spec.ts` is `test.fixme` until the A1-T4 board page and a dev-only harness route that exposes `window.__catPdfHarness` exist.

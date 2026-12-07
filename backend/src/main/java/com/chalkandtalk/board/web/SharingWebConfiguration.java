@@ -1,6 +1,7 @@
 package com.chalkandtalk.board.web;
 
 import com.chalkandtalk.board.internal.SharingProperties;
+import com.chalkandtalk.shared.api.ClientAddresses;
 import java.time.Clock;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -19,10 +20,11 @@ class SharingWebConfiguration {
   FilterRegistrationBean<SharedResponseFilter> sharedResponseFilter(
       SharingProperties properties,
       Clock clock,
+      ClientAddresses clientAddresses,
       @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) {
     FilterRegistrationBean<SharedResponseFilter> registration =
         new FilterRegistrationBean<>(
-            new SharedResponseFilter(properties, clock, exceptionResolver));
+            new SharedResponseFilter(properties, clock, clientAddresses, exceptionResolver));
     registration.addUrlPatterns(SharedBoardController.BASE_PATH + "/*");
     registration.setOrder(FILTER_ORDER);
     return registration;
