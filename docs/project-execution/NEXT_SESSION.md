@@ -21,6 +21,8 @@ Owner: Lead Architect. Last updated: 2026-12-07 (end of session-3 segment).
 
 ## Next actions, in priority order
 
+0. **CI speed-up in progress (2026-12-07).** #117 adds the light runner jobs, limits PR CI to PRs into `main`, and drops the pnpm actions cache (a 214 s restore per frontend job). All other queued PR runs were cancelled so #117 runs alone. After #117 merges, run `gh pr update-branch` on the queued PRs, one per package (#77, #71, #50, #92, #93, #94, #110, #112, #121, #123), so they re-run on the faster workflow. Runs shown as failed with every job cancelled are those cancellations, not test failures.
+
 1. **Main CI on `3c084ef`.** Confirm it passes. If it fails, fix `main` before merging anything else.
 2. **Round 1.** Merge each round-1 PR whose checks are all green on its current head. For a failure, read the job log (`gh api .../actions/jobs/<id>/logs`), send the owning agent the failing test name and error, and move to the next package.
 3. **Round 2.** Next PR per package from the queue in AGENT_HANDOFF. After #84 merges: redeploy the 8081 backend from `main` and tell Agent 5.
