@@ -55,6 +55,7 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | A2-T7 | PNG/SVG export, board-file import/export | PR | #71 (CI running) |
 | A2-T1 | Renderer spike | D1 done | D2, memory and real-pen latency need **hardware** |
 | A2-T8 | Ink behaviours | Blocked | D1 |
+| — | Label text colour on fills (WCAG rule, from #124 review) | Queued | Agent 2, after text re-rasterisation |
 
 ## Agent 3 — backend and database
 
@@ -64,7 +65,7 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | — | CR-A1-9 | PR | #77 (CI running) |
 | A3-T5 | Curriculum API (V007) | PR | #84 (stacked on #77) |
 | A3-T8 | Board thumbnails (V008) | PR | Contract #87 done; implementation #99 (stacked on #84) |
-| A3-T7 | AI backend (V009), test stub | PR | #113 (stacked on #99); AI off without a provider. Agent 6 contract review fixed in bafb4e8 (agent-reported: 102 + 349 scoped backend tests pass); decisions #116 (merged), records #121. §7 proposals in #124 (stacked on #113; 262 scoped tests agent-reported; Agent 6 reviewing) |
+| A3-T7 | AI backend (V009), test stub | PR | #113 (stacked on #99); AI off without a provider. Agent 6 contract review fixed in bafb4e8 (agent-reported: 102 + 349 scoped backend tests pass); decisions #116 (merged), records #121. §7 proposals in #124 (stacked on #113); Agent 6 review fixes in ace2676 (agent-reported) |
 
 ## Agent 4 — teaching tools
 
