@@ -1,11 +1,7 @@
-import {
-  apiClient,
-  capabilitiesQueryKey,
-  fetchCapabilities,
-  type ApiClient,
-} from '@cat/api-client';
+import { capabilitiesQueryKey, fetchCapabilities, type ApiClient } from '@cat/api-client';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, type ReactNode } from 'react';
+import { useApiClient } from '../api/api-client-context';
 import {
   FeaturesContext,
   clientFlagsFromEnv,
@@ -16,7 +12,7 @@ import {
 
 export interface FeaturesProviderProps {
   children: ReactNode;
-  /** Defaults to the app's API client. */
+  /** Defaults to the shell's API client (ApiClientContext). */
   client?: ApiClient;
   /** Defaults to the VITE_FEATURE_* build variables. */
   clientFlags?: ClientFlags;
@@ -25,9 +21,11 @@ export interface FeaturesProviderProps {
 /** Reads `GET /system/capabilities` once per session and exposes the feature flags. */
 export function FeaturesProvider({
   children,
-  client = apiClient,
+  client: clientProp,
   clientFlags,
 }: FeaturesProviderProps) {
+  const contextClient = useApiClient();
+  const client = clientProp ?? contextClient;
   const query = useQuery({
     queryKey: capabilitiesQueryKey,
     queryFn: ({ signal }) => fetchCapabilities(client, signal),

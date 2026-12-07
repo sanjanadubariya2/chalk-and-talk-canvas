@@ -16,6 +16,8 @@ export interface ToolDescriptor {
   readonly availability: ToolAvailability;
   /** Backlog task that delivers the UI or canvas integration. */
   readonly uiTask: string;
+  /** ADR-022 kind of 3D: 1 = 2D drawing of a solid, 2 = interactive model, 3 = simulation. */
+  readonly threeDType?: 1 | 2 | 3;
 }
 
 export const TEACHING_TOOLS_FEATURE_FLAG = 'teachingTools';
@@ -102,12 +104,23 @@ export const TOOL_CATALOGUE: readonly ToolDescriptor[] = [
     uiTask: 'A4-T3',
   },
   {
+    // The canvas plugin is implemented (A4-T7); nothing in the shell inserts it yet.
+    id: 'teaching-tools/solid',
+    name: '3D solid drawing and net',
+    kind: 'custom-element',
+    persisted: true,
+    availability: 'engine-only',
+    uiTask: 'Insert UI in the toolbox (A1-T6 tool windows)',
+    threeDType: 1,
+  },
+  {
     id: 'teaching-tools/model-3d',
     name: '3D model',
     kind: 'custom-element',
     persisted: true,
     availability: 'planned',
     uiTask: 'A4-T4',
+    threeDType: 2,
   },
   {
     id: 'teaching-tools/math',

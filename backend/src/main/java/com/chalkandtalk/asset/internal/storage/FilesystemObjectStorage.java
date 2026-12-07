@@ -11,6 +11,7 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -57,20 +58,34 @@ public final class FilesystemObjectStorage implements ObjectStorage {
     return new LimitedInputStream(Channels.newInputStream(channel), length);
   }
 
-  /** Walks the whole tree on every call: fine for development, not meant for large stores. */
+  /**
+   * Walks the whole tree on every call: fine for development, not meant for large stores. An object
+   * deleted while the page is being built is left out of it.
+   */
   @Override
-  public List<String> list(String prefix, String startAfter, int limit) throws IOException {
+  public List<StoredObject> list(String prefix, String startAfter, int limit) throws IOException {
+    List<String> keys;
     try (Stream<Path> files = Files.walk(root)) {
-      return files
-          .filter(Files::isRegularFile)
-          .map(file -> root.relativize(file).toString().replace(File.separatorChar, '/'))
-          .filter(key -> KEY_PATTERN.matcher(key).matches()) // skips in-progress temp files
-          .filter(key -> key.startsWith(prefix))
-          .filter(key -> startAfter == null || key.compareTo(startAfter) > 0)
-          .sorted()
-          .limit(limit)
-          .toList();
+      keys =
+          files
+              .filter(Files::isRegularFile)
+              .map(file -> root.relativize(file).toString().replace(File.separatorChar, '/'))
+              .filter(key -> KEY_PATTERN.matcher(key).matches()) // skips in-progress temp files
+              .filter(key -> key.startsWith(prefix))
+              .filter(key -> startAfter == null || key.compareTo(startAfter) > 0)
+              .sorted()
+              .limit(limit)
+              .toList();
     }
+    List<StoredObject> objects = new ArrayList<>(keys.size());
+    for (String key : keys) {
+      try {
+        objects.add(new StoredObject(key, Files.getLastModifiedTime(resolve(key)).toInstant()));
+      } catch (NoSuchFileException e) {
+        // Deleted since the walk.
+      }
+    }
+    return objects;
   }
 
   @Override

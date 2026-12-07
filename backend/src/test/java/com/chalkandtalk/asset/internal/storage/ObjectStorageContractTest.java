@@ -3,11 +3,15 @@ package com.chalkandtalk.asset.internal.storage;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.chalkandtalk.asset.internal.storage.ObjectStorage.StoredObject;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Random;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -92,12 +96,31 @@ abstract class ObjectStorageContractTest {
     }
     storage().put(newKey(), file(randomBytes(4)), "image/png"); // another prefix
 
-    assertThat(storage().list(prefix, null, 10))
+    assertThat(keys(storage().list(prefix, null, 10)))
         .containsExactly(prefix + "a", prefix + "b", prefix + "c", prefix + "d", prefix + "e");
-    assertThat(storage().list(prefix, null, 2)).containsExactly(prefix + "a", prefix + "b");
-    assertThat(storage().list(prefix, prefix + "b", 2)).containsExactly(prefix + "c", prefix + "d");
+    assertThat(keys(storage().list(prefix, null, 2))).containsExactly(prefix + "a", prefix + "b");
+    assertThat(keys(storage().list(prefix, prefix + "b", 2)))
+        .containsExactly(prefix + "c", prefix + "d");
     assertThat(storage().list(prefix, prefix + "e", 2)).isEmpty();
     assertThat(storage().list("list-" + UUID.randomUUID() + "/", null, 10)).isEmpty();
+  }
+
+  @Test
+  void listingReportsWhenEachObjectWasWritten() throws IOException {
+    String prefix = "listed-at-" + UUID.randomUUID() + "/";
+    Instant before = Instant.now().minus(Duration.ofMinutes(5)); // allows for storage clock skew
+    storage().put(prefix + "a", file(randomBytes(4)), "image/png");
+    Instant after = Instant.now().plus(Duration.ofMinutes(5));
+
+    List<StoredObject> listed = storage().list(prefix, null, 10);
+
+    assertThat(listed).hasSize(1);
+    assertThat(listed.getFirst().key()).isEqualTo(prefix + "a");
+    assertThat(listed.getFirst().lastModified()).isBetween(before, after);
+  }
+
+  private static List<String> keys(List<StoredObject> objects) {
+    return objects.stream().map(StoredObject::key).toList();
   }
 
   @Test

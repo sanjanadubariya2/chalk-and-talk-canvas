@@ -2,14 +2,16 @@
  * @cat/teaching-tools — public entry point. Import only from here.
  *
  * Current scope: pure, DOM-free engines (calculators, geometry instruments,
- * number line, timers) and headless keyboard/pointer controllers. UI widgets
- * arrive with A1-T2 (@cat/ui); canvas placement with A2-T3 (plugin API).
+ * number line, timers) and headless keyboard/pointer controllers, plus the
+ * `teaching-tools/solid` canvas plugin (A4-T7, ADR-022 Type 1). UI widgets
+ * arrive with A1-T2 (@cat/ui).
  */
 export * from './calculator';
 export * from './catalogue';
 export * from './geometry';
 export * from './interaction/instrument-pose';
 export * from './number-line/number-line';
+export * from './solids';
 export * from './timer/timer';
 export {
   formatNumber,

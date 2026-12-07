@@ -43,8 +43,7 @@ server:
   error:
     include-message: never
     include-stacktrace: never
-  # Behind a trusted reverse proxy, enable this so the login rate limit sees real client IPs:
-  # forward-headers-strategy: native
+  # Client IPs behind a reverse proxy: see chalkandtalk.http.trusted-proxies (TRUSTED_PROXIES).
 
 management:
   endpoints:
@@ -75,6 +74,10 @@ logging:
       console: logstash
 
 chalkandtalk:
+  http:
+    # Comma-separated proxy addresses or CIDR ranges whose X-Forwarded-For is honoured for
+    # per-IP rate limits. Empty (default): the header is ignored and the TCP peer is the client.
+    trusted-proxies: ${TRUSTED_PROXIES:}
   limits:
     max-document-bytes: 5242880
     max-image-bytes: 20971520

@@ -145,8 +145,8 @@ interface EntryBase {
   group: CatalogueGroupId;
   integration: IntegrationCategory;
   /**
-   * Backlog task that delivers it (for example A4-T6), or 'unassigned' when no backlog row exists
-   * yet. Internal tracking only: never rendered.
+   * Backlog task that delivers it (for example A4-T6), or 'deferred' when out of v1. Entries
+   * written as 'unassigned' get their owner from CATALOGUE_OWNERSHIP. Internal only: never rendered.
    */
   owner: string;
   /** Extra internal tracking reference, such as a change request. Never rendered. */
@@ -1217,24 +1217,95 @@ const APPEARANCE_ACCESS: CatalogueEntry[] = [
   ),
 ];
 
-export const CATALOGUE: readonly CatalogueEntry[] = Object.freeze([
-  ...DRAW,
-  ...TEXT,
-  ...SHAPES,
-  ...INSERT,
-  ...MATHS,
-  ...GEOMETRY,
-  ...SCIENCE,
-  ...GEOGRAPHY,
-  ...CLASSROOM,
-  ...MEDIA_WEB,
-  ...LIVE_LESSON,
-  ...PAGES_WORKSPACE,
-  ...SHARE_EXPORT,
-  ...CURRICULUM,
-  ...AI_VOICE,
-  ...APPEARANCE_ACCESS,
-]);
+/**
+ * Owners for the entries A1-T6 left unassigned, as decided in implementation-backlog.md
+ * § Catalogue ownership (PR #34). `deferred` means out of v1; `tracking` keeps the detail.
+ * Status is unchanged: D1-scoped entries stay not available, (d) entries stay deferred.
+ */
+const A4_T11 = [
+  'number-line',
+  'solver',
+  'fractions',
+  'units',
+  'stats',
+  'hundred',
+  'clock',
+  'practice',
+  'factors',
+  'sequence',
+  'probtree',
+  'written',
+  'triangle',
+  'mensuration',
+  'coordinates',
+  'periodic',
+  'solar',
+  'molar',
+  'lab',
+  'equation-balancer',
+  'atom',
+  'world-map',
+  'world-clock',
+] as const;
+
+export const CATALOGUE_OWNERSHIP: Readonly<Record<string, { owner: string; tracking?: string }>> = {
+  ...Object.fromEntries(
+    ['find', 'present', 'replay', 'split', 'export-pdf'].map((id) => [id, { owner: 'A1-T14' }]),
+  ),
+  'export-image': { owner: 'A2-T7', tracking: 'A1-T14 (menu), AR-T12 (format)' },
+  'board-file': { owner: 'A2-T7', tracking: 'A1-T14 (menu), AR-T12 (format)' },
+  note: { owner: 'A2-T6' },
+  snap: { owner: 'A2-T8', tracking: 'D1' },
+  ...Object.fromEntries(
+    ['smart-shapes', 'handwriting-recognition', 'partial-erase', 'custom-shapes', 'hand-drawn'].map(
+      (id) => [id, { owner: 'deferred', tracking: 'Agent 2 when un-deferred' }],
+    ),
+  ),
+  'media-file': { owner: 'A4-T9' },
+  'screen-capture': { owner: 'A4-T9' },
+  ...Object.fromEntries(
+    A4_T11.map((id) => [id, { owner: 'A4-T11', tracking: 'D1 for the 2026-12-06 additions' }]),
+  ),
+  'number-line': { owner: 'A4-T11', tracking: 'CR-003 d; D1 for the 2026-12-06 additions' },
+  simulations: { owner: 'A4-T8', tracking: 'Deferred in the catalogue until A4-T8' },
+  ...Object.fromEntries(
+    ['ink-aware', 'low-power', 'easy-read', 'high-contrast', 'reduce-motion'].map((id) => [
+      id,
+      { owner: 'A1-T18' },
+    ]),
+  ),
+  ...Object.fromEntries(
+    ['office-files', 'web-page', 'attendance', 'student-devices', 'remote', 'custom-surface'].map(
+      (id) => [id, { owner: 'deferred', tracking: 'Not in v1' }],
+    ),
+  ),
+};
+
+function withOwnership(entry: CatalogueEntry): CatalogueEntry {
+  const assigned = CATALOGUE_OWNERSHIP[entry.id];
+  return assigned ? { ...entry, ...assigned } : entry;
+}
+
+export const CATALOGUE: readonly CatalogueEntry[] = Object.freeze(
+  [
+    ...DRAW,
+    ...TEXT,
+    ...SHAPES,
+    ...INSERT,
+    ...MATHS,
+    ...GEOMETRY,
+    ...SCIENCE,
+    ...GEOGRAPHY,
+    ...CLASSROOM,
+    ...MEDIA_WEB,
+    ...LIVE_LESSON,
+    ...PAGES_WORKSPACE,
+    ...SHARE_EXPORT,
+    ...CURRICULUM,
+    ...AI_VOICE,
+    ...APPEARANCE_ACCESS,
+  ].map(withOwnership),
+);
 
 /** The number of entries in feature-inventory.md. The catalogue test keeps the two in step. */
 export const INVENTORY_COUNT = 151;

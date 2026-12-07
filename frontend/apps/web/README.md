@@ -21,30 +21,15 @@ Checks: `src/**/*.test.ts(x)` (registry, flags, provider failure path, routing, 
 
 **Canvas host.** The element that will host the canvas is `role="region"` named "Board canvas" with `data-testid="board-canvas"` (`BOARD_CANVAS_TEST_ID` in `src/board/CanvasPlaceholder.tsx`), inside the `Board` main landmark. A1-T4 mounts `CanvasView` into it and canvas e2e specs locate it with `getByTestId('board-canvas')`. The "can't be opened yet" notice is a sibling overlay, not a child, so mounting the canvas replaces nothing else.
 
-- **Catalogue** (`src/catalogue`): one frozen list of the 151 entries in `docs/modules/design-system/feature-inventory.md`, each with tray or group, ADR-021 integration category, owner, optional feature flag and a production status (`available`, `not-available` or `deferred`) with a reason. Reasons, labels and descriptions are plain teacher-facing language: they never contain backlog, ADR or change-request ids (a catalogue test enforces this). Tracking lives in `owner` (the backlog task, or `unassigned`) and the optional `tracking` field, neither of which is rendered. Currently 3 available, 136 not available yet, 12 deferred. `query.ts` searches it (case- and accent-insensitive, every word must match); `catalogue.test.ts` checks it against the inventory and `@cat/teaching-tools`. The dock trays, the Toolbox tab and the command bar all read this list, so a status changes in one place.
+- **Catalogue** (`src/catalogue`): one frozen list of the 151 entries in `docs/modules/design-system/feature-inventory.md`, each with tray or group, ADR-021 integration category, owner, optional feature flag and a production status (`available`, `not-available` or `deferred`) with a reason. Reasons, labels and descriptions are plain teacher-facing language: they never contain backlog, ADR or change-request ids (a catalogue test enforces this). Tracking lives in `owner` (the backlog task, or `deferred`) and the optional `tracking` field, neither of which is rendered. Currently 3 available, 136 not available yet, 12 deferred. `query.ts` searches it (case- and accent-insensitive, every word must match); `catalogue.test.ts` checks it against the inventory and `@cat/teaching-tools`. The dock trays, the Toolbox tab and the command bar all read this list, so a status changes in one place.
 - **Layout** (`src/board`): the dock (a toolbar with roving focus: Select, Pan, the eight trays, the Toolbox button) sits left by default, right or bottom per settings, and at the bottom below 1024 px; trays list available entries and fold the rest under "Not available yet" (open by default when nothing in the tray is available, still collapsible). Top bars hold the identity group and the action bar; bottom bars hold zoom and pages, with no fake numbers. The right sidebar has the four fixed tabs (ADR-023); below 1280 px it overlays the canvas and on phones it is a bottom sheet. At touch density the action bar moves to the bottom row and the sidebar starts lower. Ctrl/Cmd+K (or the find button) opens the command bar over the catalogue and the shell actions.
 - **UI store** (`src/board/board-ui-store.ts`, Zustand): open tray, Tools tab, sidebar open state and tab, command bar, dock side. Only the dock side is persisted (`cat.ui.board`, guarded storage access). No server data lives here.
 - **Window manager** (`src/windows`, Zustand): non-modal tool windows that open centred and cascade, raise on focus, move by pointer drag or with the arrow keys on the move handle, minimise and close (returning focus), and stay inside the board area. Settings (appearance, UI size, dock position, server feature status, planned settings marked "Not available yet") is the first window.
 - `@cat/ui` `Dialog` gained `initialFocusRef`, used by the command bar to focus its search field.
 
-### Entries without a backlog row (`owner: 'unassigned'`)
+### Catalogue ownership
 
-For the Lead Architect to assign. 51 entries; deferred ones are marked (d).
-
-- Draw: `find`, `smart-shapes` (d), `handwriting-recognition` (d), `partial-erase` (d).
-- Text: `note`.
-- Shapes: `custom-shapes` (d), `hand-drawn` (d).
-- Insert: `office-files` (d), `media-file`.
-- Maths: `number-line` (tracking: CR-003 d), `solver`, `fractions`, `units`, `stats`, `hundred`, `clock`, `practice`, `factors`, `sequence`, `probtree`, `written`.
-- Geometry: `triangle`, `mensuration`, `coordinates`.
-- Science: `periodic`, `solar`, `simulations` (d), `molar`, `lab`, `equation-balancer`, `atom`.
-- Geography: `world-map`, `world-clock`.
-- Classroom: `attendance` (d), `student-devices` (d).
-- Media and web: `web-page` (d).
-- Live lesson: `present`, `remote` (d), `replay`, `screen-capture`.
-- Pages and workspace: `split`, `snap`, `custom-surface` (d).
-- Share and export: `export-image`, `board-file`, `export-pdf`.
-- Appearance and access: `ink-aware`, `low-power`, `easy-read`, `high-contrast`, `reduce-motion`.
+The 51 entries A1-T6 left without an owner are assigned in `docs/agent-tasks/implementation-backlog.md` § Catalogue ownership. `CATALOGUE_OWNERSHIP` in `src/catalogue/catalogue.ts` mirrors that table (owner `deferred` means out of v1), and a test keeps every entry assigned. Statuses did not change: D1-scoped entries stay not available, (d) entries stay deferred.
 
 Checks: `src/catalogue/catalogue.test.ts`, `src/board/*.test.tsx`, `src/windows/window-manager.test.tsx`, `src/settings/settings.test.tsx`, and `e2e/specs/shell/board-workspace.spec.ts` (1440 px laptop light and dark, 1920 px touch panel, 1180 and 820 px touch tablets, 360 px phone: layout, target sizes, keyboard, axe). Set `CAT_CAPTURE_SCREENSHOTS=1` to write review screenshots to `docs/modules/design-system/review/a1-t6-2026-12-06/`.
 
