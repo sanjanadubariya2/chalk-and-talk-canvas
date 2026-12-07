@@ -485,7 +485,7 @@ async function runPdf(): Promise<Record<string, unknown>> {
       width: width / to,
       height: height / to,
     });
-    const rendered0 = rasteriser.rendered;
+    const rendered0 = rasteriser.order.length;
     const cpu: number[] = [];
     const dts: number[] = [];
     const t0 = performance.now();
@@ -508,6 +508,15 @@ async function runPdf(): Promise<Record<string, unknown>> {
       onScreenSharpMs: after(onScreen.map((id) => sharpAt(id, to))),
       allSharpMs: after(ids.map((id) => sharpAt(id, to))),
       pageRenders: rasteriser.rendered - rendered0,
+      // Page renders, counted from the zoom change, up to and including the last on-screen
+      // page's: with a slower rasteriser (pdf.js), on-screen pages wait for all of them.
+      onScreenRenderRank: Math.max(
+        ...onScreen.map((id) => {
+          const el = scene.doc.elements[id] as { data?: { doc: number; page: number } };
+          const key = `${String(el.data?.doc)}#${String(el.data?.page)}`;
+          return rasteriser.order.indexOf(key, rendered0) - rendered0 + 1;
+        }),
+      ),
     });
   }
   controller.destroy();

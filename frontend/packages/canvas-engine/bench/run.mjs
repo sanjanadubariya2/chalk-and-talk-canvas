@@ -110,6 +110,7 @@ const PDF_KEY = [
       [`${name} on-screen pages sharp ms`, `pdf.${step}.onScreenSharpMs`],
       [`${name} all pages sharp ms`, `pdf.${step}.allSharpMs`],
       [`${name} page renders`, `pdf.${step}.pageRenders`],
+      [`${name} renders up to the last on-screen page`, `pdf.${step}.onScreenRenderRank`],
     ];
   }),
 ];

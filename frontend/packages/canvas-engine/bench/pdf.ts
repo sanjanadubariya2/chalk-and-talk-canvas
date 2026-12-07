@@ -54,8 +54,10 @@ export class BenchRasteriser {
   private readonly jobs = new Map<string, Job>();
   private readonly queue: Job[] = [];
   private running = 0;
-  /** Page renders started, by request order (for the result). */
+  /** Page renders done so far. */
   rendered = 0;
+  /** `doc#page` of every page render, in the order they ran (for the result). */
+  readonly order: string[] = [];
 
   request(
     doc: number,
@@ -129,6 +131,7 @@ export class BenchRasteriser {
     this.jobs.delete(job.key);
     if (job.cancelled) return;
     this.rendered++;
+    this.order.push(`${String(job.doc)}#${String(job.page)}`);
     const canvas = drawPage(job.doc, job.page, job.scale);
     const bytes = canvas.width * canvas.height * 4;
     this.cache.set(job.key, { canvas, scale: job.scale, bytes });
