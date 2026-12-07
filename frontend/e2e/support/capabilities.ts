@@ -32,6 +32,19 @@ export const SIGNED_IN_USER = {
   createdAt: '2026-12-06T09:00:00Z',
 };
 
+/**
+ * The fixture teacher has no boards. Without this, a running backend would answer the board list
+ * with 401 (the fixture session is not real) and send the shell specs to sign-in.
+ */
+export const EMPTY_BOARD_LIST = { items: [], page: 0, size: 48, totalItems: 0 };
+
 export async function stubSignedIn(page: Page) {
   await page.route('**/api/v1/auth/me', (route) => route.fulfill({ json: SIGNED_IN_USER }));
+  await page.route(
+    (url) => url.pathname === '/api/v1/boards',
+    (route) =>
+      route.request().method() === 'GET'
+        ? route.fulfill({ json: EMPTY_BOARD_LIST })
+        : route.fallback(),
+  );
 }

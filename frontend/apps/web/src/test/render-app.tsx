@@ -38,6 +38,11 @@ export interface BackendOptions {
   login?: (body: Record<string, unknown>) => Response;
   register?: (body: Record<string, unknown>) => Response;
   logout?: () => Response;
+  /**
+   * What `GET /boards` lists (A1-T4); `[]` by default, so the board list shows its empty state.
+   * Search and paging are not scripted: every page answers with these.
+   */
+  boards?: readonly Record<string, unknown>[];
   /** Any other path. Defaults to 404. */
   other?: (path: string, method: string) => Response;
 }
@@ -101,6 +106,10 @@ export function scriptedBackend(options: BackendOptions = {}) {
       const response = options.logout?.() ?? new Response(null, { status: 204 });
       if (response.ok) state.session = null;
       return response;
+    }
+    if (method === 'GET' && /^\/boards(\?|$)/.test(path) && !options.other) {
+      const items = options.boards ?? [];
+      return jsonResponse({ items, page: 0, size: 48, totalItems: items.length });
     }
     return options.other?.(path, method) ?? problemResponse(404, { code: 'NOT_FOUND' });
   };
