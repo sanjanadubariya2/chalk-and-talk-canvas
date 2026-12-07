@@ -277,4 +277,24 @@ Both exports only read the document. Neither changes the document, the history o
   - It draws the page offscreen through the mounted `PixiRenderer` (`exportImage`) with the same drawing code as the canvas. The picture therefore uses the loaded web fonts, including the bundled handwriting fonts, which an SVG rasterised in an `<img>` could not.
   - The page's images load first, up to `timeoutMs`. Translucent elements and groups are composited once with `AlphaFilter`.
   - The pixel ratio is lowered to stay within 8,192 px a side and 32 MP (`MAX_EXPORT_SIDE`, `MAX_EXPORT_PIXELS`).
-- **Not in this part:** the board file (serialise, validate, import; AR-T12). The File menu and Export image UI belong to A1-T14.
+- The File menu and Export image UI belong to A1-T14.
+
+## 17. Board files **[implemented in A2-T7]** (`src/board-file/`, board-file-format.md, AR-T12)
+
+The engine side is pure: no `fetch`, no storage. Agent 1 makes the network calls in board-file-format §4 step 6 and §6: `POST /assets`, `POST /boards`, `PUT` the document, and fetching asset bytes for export.
+
+- **Export:**
+  - `boardFileAssetIds(doc, plugins)` returns the assets to embed: every `ImageElement.assetId`, plus custom element ids through the plugin's `assetRefs` on its current-version data.
+  - `embedAssetBytes(bytes, { mimeType, originalFilename })` builds an `EmbeddedAsset`: byte size, SHA-256 and base64.
+  - `serializeBoardFile(doc, { title, exportedAt, assets })` validates the document and the envelope (`BoardFileSchema`). It throws `BoardFileError` (`too-many-assets`, `too-large`, `invalid`) instead of writing a file that import would refuse, so the UI can offer "without pictures and documents".
+- **Import, step 1: `planImport(text, { plugins, newId, migrations })` returns `{ title, document, assetsToUpload, unresolved, pageIds, elementIds }`.**
+  - It checks the size and envelope (`parseBoardFile`), then migrates and validates the document. The canvas limits apply here: 5 MB, 100 pages and 10,000 elements per page.
+  - It checks each referenced embedded asset's decoded size and SHA-256. A mismatch drops only that asset (`size-mismatch`, `hash-mismatch`). Referenced assets that are not embedded are `not-embedded`.
+  - It gives every page and element a fresh UUID v7 and rewrites the keys, `pageId`, `groupId` and `pageOrder`. Element `index` values are kept.
+  - Failures throw `BoardFileError` with the `parseBoardFile` reasons. A `schemaVersion` newer than the app supports gives `newer-version`.
+  - The SHA-256 and base64 code is pure (`util/bytes.ts`), so planning stays synchronous.
+- **Import, step 2: `applyAssetMap(plan, uploaded, { plugins })` returns `{ document, unresolved, remapFailures }`.**
+  - It rewrites image `assetId`s, and custom element data through `remapRefs` with the asset and element id maps. The result must pass `dataSchema` again; otherwise the element keeps its data and is listed in `remapFailures`.
+  - Unregistered types, and types without `remapRefs`, are kept unchanged.
+  - Assets that were not uploaded become `not-uploaded`. Elements with unresolved assets keep their reference and render the missing-asset placeholder.
+  - The caller then sets `document.boardId` from `POST /boards`.
