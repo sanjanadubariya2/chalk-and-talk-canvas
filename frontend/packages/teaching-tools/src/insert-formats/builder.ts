@@ -6,7 +6,7 @@
  * element types. Builders are pure: no engine, no DOM, no randomness (ids come from `newId`).
  * Layout specification: docs/modules/teaching-tools/insert-formats.md.
  */
-import { indexBetween, plainTextToRichText } from '@cat/canvas-engine';
+import { indexBetween, plainTextToRichText, type ElementOperation } from '@cat/canvas-engine';
 import {
   LIMITS,
   type Element,
@@ -20,14 +20,8 @@ import {
 } from '@cat/contracts';
 import { err, ok, type Result } from '../shared/result';
 
-/**
- * One `insert` operation. Structurally the insert case of the engine's `ElementOperation`
- * (plugin-api.md §7), which is not exported yet; the engine's type accepts it unchanged.
- */
-export interface InsertOperation {
-  readonly op: 'insert';
-  readonly element: Element;
-}
+/** One `insert` operation: the insert case of the engine's `ElementOperation` (plugin-api.md §7). */
+export type InsertOperation = Extract<ElementOperation, { readonly op: 'insert' }>;
 
 export interface FormatPlacement {
   readonly pageId: string;

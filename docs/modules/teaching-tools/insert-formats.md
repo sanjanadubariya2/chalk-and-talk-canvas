@@ -8,8 +8,8 @@ This specification is published so AI layouts (Agent 3 and Agent 6 proposals) ca
 
 - **Pure functions.** `buildTable`, `buildMindMap`, `buildTree`, `buildTimeline`, `buildTChart`, `buildVenn`, `buildProcessFlow` and `buildCycle` take an input and a placement `{ pageId, origin, newId, above? }`.
 - **Never throws.** Each returns a `Result`. On success it gives `{ operations, groupId, bounds }`. On failure it gives a typed error `{ kind: 'invalid' | 'too-large', message }`.
-- **One batch.** `operations` are `{ op: 'insert', element }` items, the insert case of the engine's `ElementOperation` (plugin-api.md §7). They form one `applyOperations(pageId, operations)` batch, which is one undo step.
-  - Until `applyOperations` lands (plugin-api.md §12), the same elements can go through `commands.insertElements(...)` in one call, which is also one undo step. Pass `above` (the page's top index) so the indices are already above existing elements.
+- **One batch.** `operations` are `InsertOperation` items: `Extract<ElementOperation, { op: 'insert' }>`, the engine's own type (plugin-api.md §7). Pass them to `engine.applyOperations(pageId, operations)`: one batch, one undo step. The engine re-keys them above the page's top element and selects the group. The tests apply every format this way.
+  - `commands.insertElements(...)` with the elements also works in one call. In that case, pass `above` (the page's top index) so the indices are already above existing elements.
 - **One group.** The first operation is a `group`. Every other element is a `shape`, `line` or `text` with `groupId` set to it, so the format moves as one and can be ungrouped to edit.
   - Indices ascend in operation order, with the group just below its members (as the `group` command does).
   - No new element types and no custom elements.
