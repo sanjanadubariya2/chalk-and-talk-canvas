@@ -70,6 +70,7 @@ export const WEB_MESSAGES_EN = {
   'layout.skipToContent': 'Skip to content',
   'layout.mainNav': 'Main',
   'layout.boards': 'Boards',
+  'layout.courses': 'Courses',
 
   'theme.light': 'Light',
   'theme.dark': 'Dark',
