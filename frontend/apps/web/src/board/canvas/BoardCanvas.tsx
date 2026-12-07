@@ -18,6 +18,7 @@ import {
   createTextLayout,
 } from '@cat/canvas-engine/view';
 import { Spinner } from '@cat/ui';
+import '@cat/ui/handwriting-fonts.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   useCanvasTool,
@@ -27,6 +28,7 @@ import {
 } from '../board-runtime';
 import { BoardOpenFailed } from './BoardOpenFailed';
 import { createCanvasTools, styleForTool } from './canvas-tools';
+import { createBoardFontStack } from './font-stack';
 import { ConflictDialog } from './ConflictDialog';
 import { createHttpPersistenceAdapter } from './http-persistence-adapter';
 import { RecoveryDialog } from './RecoveryDialog';
@@ -69,7 +71,9 @@ function resolveAsset(assetId: string): Promise<string | null> {
  */
 export default function BoardCanvas({ boardId, title, client, onRuntime }: BoardCanvasProps) {
   const adapter = useMemo(() => createHttpPersistenceAdapter(client), [client]);
-  const text = useMemo(() => createTextLayout(), []);
+  // Stable for the board's lifetime: a new text layout would recreate the editing session.
+  const fontStack = useMemo(() => createBoardFontStack(), []);
+  const text = useMemo(() => createTextLayout(undefined, { fontStack }), [fontStack]);
   const toolFor = useMemo(() => createCanvasTools(), []);
   const controller = useRef<CanvasController | null>(null);
   const onController = useCallback((c: CanvasController | null) => {
@@ -195,6 +199,8 @@ export default function BoardCanvas({ boardId, title, client, onRuntime }: Board
         style={styleForTool(toolId)}
         onController={onController}
         layoutText={text.layout}
+        fontStack={fontStack}
+        textLayout={text}
         resolveAsset={resolveAsset}
         debugLongFrames={DEBUG_LONG_FRAMES}
         aria-label="Lesson board"

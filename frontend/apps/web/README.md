@@ -97,6 +97,10 @@ When content would be below 3:1 on the new surface, `engine.planVisibility` plan
 
 A plan made before the content changed is never applied. The window says so instead. Pages are not navigable yet (A1-T14), so "this page" is the board's first page.
 
+## Board text fonts (A2-T6)
+
+`src/board/canvas/font-stack.ts` builds the board's `FontStackResolver`. Text in the `handwriting` and `cursive` families resolves through the `@cat/ui` `handwritingRegistry`: the element's `handwritingStyle` if it names a registered font of that style, else the default. Other families keep the engine's stacks. `BoardCanvas` passes the resolver to `createTextLayout` (measuring and hit-testing) and to `CanvasView` (drawing), and passes `textLayout` so measurements are redone once the fonts load. It imports `@cat/ui/handwriting-fonts.css`, which bundles Playpen Sans and Playwrite GB J, so the fonts load only with the board chunk. Locale defaults are not used yet, because the built-in registry has none. The shared (view-only) board gets the same wiring once A1-T7 merges.
+
 ## Backend proxy
 
 The dev (`pnpm dev`, port 5173) and preview (port 4173) servers forward `/api` and `/actuator` to `API_PROXY_TARGET` (default `http://localhost:8080`). Set it in `frontend/.env` (see `frontend/.env.example`) or the shell environment. It is read only by `vite.config.ts` and never reaches browser code.
