@@ -79,15 +79,20 @@ const IN_VIEW_MARGIN = 0.5;
 const CHUNK_SIZE = 256;
 const RECULL_ZOOM_IN = 2;
 /**
- * Texels re-rasterised per frame after the text resolution changes (zoom bucket, DPR) or new text
- * comes into view: text glyphs and opacity caches, counted at the new resolution, plus
- * {@link RASTER_TEXELS_PER_ITEM} per item for its fixed cost. The rest follows on the next frames,
- * what is on screen first; until then an element keeps its previous texture, drawn scaled.
- * Re-rasterising everything in one frame made 30–80 ms frames at 1,000 texts on D1
- * (performance.md §6).
+ * Re-rasterisation after the text resolution changes (zoom bucket, DPR) or text comes into view is
+ * spread over frames: each frame takes queued elements until their estimated cost reaches
+ * {@link RASTER_BUDGET_US}, what is on screen first, grouped by render-group chunk. Until its turn
+ * an element keeps its previous texture, drawn scaled. Re-rasterising everything at once made
+ * 30–180 ms frames at 1,000 texts on D1 (performance.md §6).
+ *
+ * Estimated costs, fitted on D1 (Chrome, `elements10k`): a new texture invalidates its chunk's
+ * instruction set, so the first element re-rasterised in a chunk costs about 3 ms; each text or
+ * opacity cache adds about 0.15 ms plus 0.03 µs per texel at the new resolution.
  */
-const RASTER_TEXELS_PER_FRAME = 1_000_000;
-const RASTER_TEXELS_PER_ITEM = 20_000;
+const RASTER_BUDGET_US = 8_000;
+const RASTER_CHUNK_US = 3_000;
+const RASTER_ITEM_US = 150;
+const RASTER_TEXEL_US = 0.03;
 
 /**
  * PixiJS v8 renderer (ADR-004, Provisional). Two WebGL canvases stacked in the host:
@@ -156,7 +161,7 @@ export class PixiRenderer implements Renderer {
   private inViewIds = new Set<ElementId>();
   private appliedTextRes = 0;
   /** Elements in view still to re-rasterise at `textRes`, on screen first. */
-  private readonly raster = new RasterQueue<ElementId>(RASTER_TEXELS_PER_FRAME);
+  private readonly raster = new RasterQueue<ElementId>(RASTER_BUDGET_US);
   private backgroundKey: { zoom: number; cull: Box; bg: unknown } | null = null;
   private preview: ToolPreview | null = null;
   private selection: SelectionFrame | null = null;
@@ -569,6 +574,7 @@ export class PixiRenderer implements Renderer {
    * elements are therefore rendered once into a texture at the zoom-aware resolution and the
    * texture is drawn with the element's alpha. Re-cached when the zoom bucket changes, like text.
    */
+  /** Returns the texels re-cached (0 when the cache was already at the current resolution). */
   private applyOpacityCache(entry: Entry): number {
     if (entry.el.opacity >= 1) return 0;
     const bounds = entry.node.getLocalBounds();
@@ -578,7 +584,7 @@ export class PixiRenderer implements Renderer {
     if (entry.cacheRes !== null) entry.node.cacheAsTexture(false);
     entry.node.cacheAsTexture({ resolution: res, antialias: true });
     entry.cacheRes = res;
-    return bounds.width * bounds.height * res * res + RASTER_TEXELS_PER_ITEM;
+    return bounds.width * bounds.height * res * res;
   }
 
   private lastChunkWithRoom(): Container {
@@ -752,7 +758,10 @@ export class PixiRenderer implements Renderer {
     return this.raster.pending > 0;
   }
 
-  /** Queues the in-view elements whose text or opacity cache is not at `textRes`, visible first. */
+  /**
+   * Queues the in-view elements whose text or opacity cache is not at `textRes`: those on screen
+   * first, each part in chunk order so a frame's work touches few chunks.
+   */
   private queueRaster(visible: Box): void {
     const onScreen = new Set(this.pageId ? this.options.queryVisible(this.pageId, visible) : []);
     const first: ElementId[] = [];
@@ -764,24 +773,37 @@ export class PixiRenderer implements Renderer {
         (entry.texts.length > 0 && entry.textRes !== this.textRes) || entry.el.opacity < 1;
       if (stale) (onScreen.has(id) ? first : later).push(id);
     }
-    this.raster.reset(first, later);
+    const chunkIndex = new Map<Container, number>(this.chunks.map((c, i) => [c, i]));
+    const chunkOf = (id: ElementId): number => {
+      const parent = this.entries.get(id)?.node.parent;
+      return parent ? (chunkIndex.get(parent) ?? -1) : -1;
+    };
+    const byChunk = (a: ElementId, b: ElementId) => chunkOf(a) - chunkOf(b);
+    this.raster.reset(first.sort(byChunk), later.sort(byChunk));
   }
 
-  /** Re-rasterises queued elements, up to {@link RASTER_TEXELS_PER_FRAME} for this frame. */
+  /** Re-rasterises queued elements up to this frame's budget ({@link RASTER_BUDGET_US}). */
   private drainRaster(): void {
+    const touched = new Set<Container | null>();
     this.raster.drain((id) => {
       const entry = this.entries.get(id);
       if (!entry) return 0;
-      let spent = 0;
+      let cost = 0;
       if (entry.texts.length > 0 && entry.textRes !== this.textRes) {
         for (const t of entry.texts) {
           const res = clampTextResolution(this.textRes, { width: t.width, height: t.height });
           t.resolution = res;
-          spent += t.width * t.height * res * res + RASTER_TEXELS_PER_ITEM;
+          cost += RASTER_ITEM_US + t.width * t.height * res * res * RASTER_TEXEL_US;
         }
         entry.textRes = this.textRes;
       }
-      return spent + this.applyOpacityCache(entry);
+      const cached = this.applyOpacityCache(entry);
+      if (cached > 0) cost += RASTER_ITEM_US + cached * RASTER_TEXEL_US;
+      if (cost > 0 && !touched.has(entry.node.parent)) {
+        touched.add(entry.node.parent);
+        cost += RASTER_CHUNK_US;
+      }
+      return cost;
     });
   }
 

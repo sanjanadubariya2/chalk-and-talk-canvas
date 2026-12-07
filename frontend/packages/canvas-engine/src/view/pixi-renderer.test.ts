@@ -4,6 +4,7 @@ import type { Box } from '../math/geometry';
 import type { CanvasDocument, Element, ElementId, StrokeElement } from '../model/types';
 import { indexBetween } from '../ordering/fractional-order';
 import { docWith, PAGE_ID, stroke, testGeometry, uid } from '../test-support/fixtures';
+import { must } from '../util/must';
 import { PixiRenderer, warmUpPipelines } from './pixi-renderer';
 import type { OperationGhost } from './renderer';
 import type { ChangeSet } from '../store/patches';
@@ -330,6 +331,8 @@ describe('PixiRenderer re-rasterisation over frames (performance.md §6)', () =>
     textRes: number;
     queueRaster(visible: Box): void;
     drainRaster(): void;
+    chunks: Container[];
+    ensureOrder(): void;
   }
 
   it('re-caches what is on screen first and spreads the rest over frames', () => {
@@ -351,22 +354,58 @@ describe('PixiRenderer re-rasterisation over frames (performance.md §6)', () =>
     internals.textRes = 4;
     internals.inViewIds = new Set(strokes.map((s) => s.id));
     internals.queueRaster({ x: 0, y: 0, width: 100, height: 100 });
-    internals.drainRaster();
-    expect(onScreen.every((id) => res(id) === 4)).toBe(true);
-    const firstFrame = strokes.filter((s) => res(s.id) === 4).length;
-    expect(firstFrame).toBeLessThan(strokes.length);
-    expect(renderer.rasterPending()).toBe(true);
-
-    let frames = 1;
-    while (renderer.rasterPending()) {
+    const doneAt = new Map<ElementId, number>();
+    let frames = 0;
+    do {
       internals.drainRaster();
       frames++;
-    }
-    expect(frames).toBeGreaterThan(1);
+      for (const s of strokes) if (res(s.id) === 4 && !doneAt.has(s.id)) doneAt.set(s.id, frames);
+    } while (renderer.rasterPending() && frames < 1_000);
     expect(strokes.every((s) => res(s.id) === 4)).toBe(true);
+    // Spread over frames, and everything on screen is done before anything off screen starts.
+    expect(frames).toBeGreaterThan(2);
+    const lastOnScreen = Math.max(...onScreen.map((id) => doneAt.get(id) ?? Infinity));
+    const firstOffScreen = Math.min(
+      ...strokes.filter((s) => !onScreen.includes(s.id)).map((s) => doneAt.get(s.id) ?? 0),
+    );
+    expect(lastOnScreen).toBeLessThanOrEqual(firstOffScreen);
+    expect(doneAt.get(must(onScreen[0]))).toBe(1);
     // Settled: a new pass finds nothing to re-cache.
     internals.queueRaster({ x: 0, y: 0, width: 100, height: 100 });
     internals.drainRaster();
     expect(renderer.rasterPending()).toBe(false);
+  });
+
+  it('works chunk by chunk, so one frame invalidates few chunks', () => {
+    const strokes = Array.from({ length: 600 }, (_, i) =>
+      stroke(uid(`u${i.toString(36)}`), { opacity: 0.5 }),
+    );
+    const renderer = new PixiRenderer({
+      geometry: testGeometry,
+      layoutText: () => ({ width: 0, height: 0, lineHeight: 0, lines: [] }),
+      queryVisible: () => [],
+    });
+    const internals = renderer as unknown as RasterInternals;
+    renderer.setDocument(docWith(...strokes), PAGE_ID);
+    internals.ensureOrder();
+    expect(internals.chunks).toHaveLength(3);
+    internals.textRes = 4;
+    // In-view order interleaves the chunks; the queue regroups them.
+    internals.inViewIds = new Set(
+      strokes.map((s, i) => strokes[(i * 257) % strokes.length]?.id ?? s.id),
+    );
+    internals.queueRaster({ x: 0, y: 0, width: 1, height: 1 });
+    const parentsPerFrame: number[] = [];
+    while (true) {
+      const before = new Set(strokes.filter((s) => internals.entries.get(s.id)?.cacheRes === 4));
+      internals.drainRaster();
+      const now = strokes.filter(
+        (s) => !before.has(s) && internals.entries.get(s.id)?.cacheRes === 4,
+      );
+      parentsPerFrame.push(new Set(now.map((s) => internals.entries.get(s.id)?.node.parent)).size);
+      if (!renderer.rasterPending()) break;
+    }
+    expect(Math.max(...parentsPerFrame)).toBeLessThanOrEqual(2);
+    expect(strokes.every((s) => internals.entries.get(s.id)?.cacheRes === 4)).toBe(true);
   });
 });
