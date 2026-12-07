@@ -11,7 +11,7 @@ import {
 } from '../math/geometry';
 import type { CanvasDocument, CustomElement, Element, ElementId, PageId } from '../model/types';
 import { pageElementsInOrder } from '../ordering/fractional-order';
-import { handlePositions, RESIZE_HANDLES, type SelectionFrame } from '../selection/transform';
+import { handlePositions, resizeHandlesFor, type SelectionFrame } from '../selection/transform';
 import type { ChangeSet } from '../store/patches';
 import type { ToolPreview } from '../tools/tool';
 import { SELECT_UI } from '../tools/select-tool';
@@ -101,6 +101,8 @@ export class PixiRenderer implements Renderer {
   private readonly ghostContent = new Container();
   private readonly ghostOutline = new Graphics();
   private ghosts: readonly OperationGhost[] = [];
+  /** Elements an editor overlay shows instead of the scene (`setHidden`). */
+  private hidden: ReadonlySet<ElementId> = new Set();
   /** What the ghost layer was last built for; rebuilt when any of it changes. */
   private ghostKey: {
     ghosts: readonly OperationGhost[];
@@ -307,6 +309,16 @@ export class PixiRenderer implements Renderer {
     this.overlayDirty = true;
   }
 
+  setHidden(ids: ReadonlySet<ElementId>): void {
+    const prev = this.hidden;
+    this.hidden = new Set(ids);
+    for (const id of new Set([...prev, ...this.hidden])) {
+      const entry = this.entries.get(id);
+      if (entry) entry.node.visible = !this.hidden.has(id);
+    }
+    this.sceneDirty = true;
+  }
+
   setGhosts(ghosts: readonly OperationGhost[]): void {
     this.ghosts = ghosts;
     this.overlayDirty = true;
@@ -504,6 +516,7 @@ export class PixiRenderer implements Renderer {
       return;
     }
     const entry: Entry = { ...built, el, textRes: this.textRes, cacheRes: null };
+    if (this.hidden.has(el.id)) built.node.visible = false;
     this.entries.set(el.id, entry);
     const parent = prev?.node.parent;
     if (prev && parent) {
@@ -876,7 +889,7 @@ export class PixiRenderer implements Renderer {
 
     const handles = handlePositions(frame, SELECT_UI.rotateHandleOffsetPx / vp.zoom);
     const r = SELECT_UI.handleDrawPx;
-    for (const h of RESIZE_HANDLES) {
+    for (const h of resizeHandlesFor(frame)) {
       const q = worldToScreen(vp, handles[h]);
       this.overlayScreen
         .rect(q.x - r, q.y - r, r * 2, r * 2)
