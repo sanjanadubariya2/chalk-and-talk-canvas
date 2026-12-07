@@ -22,8 +22,11 @@ async function serverElements(page: Page): Promise<ServerElement[]> {
 }
 
 async function useFromTray(page: Page, tray: string, entry: string) {
-  await page.getByRole('button', { name: tray, exact: true }).click();
-  await page.getByRole('region', { name: tray }).getByRole('button', { name: entry }).click();
+  const region = page.getByRole('region', { name: tray });
+  if (!(await region.isVisible())) {
+    await page.getByRole('button', { name: tray, exact: true }).click();
+  }
+  await region.getByRole('button', { name: entry }).click();
 }
 
 test('text, a sticky note and shapes are placed, moved and saved', async ({ page }) => {
@@ -46,12 +49,18 @@ test('text, a sticky note and shapes are placed, moved and saved', async ({ page
   await canvas.click({ position: { x: 420, y: 160 } });
   await expectSaved(page);
 
-  // A star and a hexagon from the Shapes window.
-  await useFromTray(page, 'Shapes', 'Open 2D shape library');
-  const shapes = page.getByRole('dialog', { name: 'Shapes' });
-  await shapes.getByRole('button', { name: 'Star' }).click();
+  // A star and a hexagon from the Shapes window. The chosen shape stays the tool once the window
+  // is closed, so the drags land on the board and not on the floating window.
+  const pickShape = async (name: string) => {
+    await useFromTray(page, 'Shapes', 'Open 2D shape library');
+    const shapes = page.getByRole('dialog', { name: 'Shapes' });
+    await shapes.getByRole('button', { name, exact: true }).click();
+    await shapes.getByRole('button', { name: 'Close Shapes' }).click();
+    await expect(shapes).toBeHidden();
+  };
+  await pickShape('Star');
   await drag(page, canvas, [160, 300], [260, 400]);
-  await shapes.getByRole('button', { name: 'Regular polygon' }).click();
+  await pickShape('Regular polygon');
   await drag(page, canvas, [320, 300], [420, 400]);
   await expectSaved(page);
 
@@ -66,7 +75,9 @@ test('text, a sticky note and shapes are placed, moved and saved', async ({ page
   // Select and move the star.
   const starX = elements.find((e) => e.shape === 'star')?.x ?? NaN;
   await page.getByRole('button', { name: 'Select', exact: true }).click();
-  await drag(page, canvas, [210, 350], [290, 350]);
+  // Shapes are unfilled by default, and an unfilled outline is hit on its line, not inside it:
+  // take hold just below the star's top point.
+  await drag(page, canvas, [210, 303], [290, 303]);
   await expectSaved(page);
   elements = await serverElements(page);
   expect(elements.find((e) => e.shape === 'star')?.x).toBeGreaterThan(starX + 40);
