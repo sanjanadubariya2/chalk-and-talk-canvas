@@ -47,7 +47,7 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 
 | ID | Item | Status | Evidence / remaining |
 |---|---|---|---|
-| A2-T2 | PixiJS renderer | Done | #3, #4, #12, #20. Fix #114: 10k elements 25.1 → 79.6 fps on D1, 0-pixel fidelity diff (agent-reported) |
+| A2-T2 | PixiJS renderer | Done | #3, #4, #12, #20. Fix #114: 10k elements 25.1 → 79.6 fps on D1, 0-pixel fidelity diff. Fix #122: command p95 13.4 → 7.8 ms at 10k (target ≤ 10 ms; agent-reported) |
 | A2-T3 | Core tools and plugin API | Done | #25, #26, #29, #51, #61, #62, #78 |
 | A2-T4 | Persistence adapter | Done | #14 |
 | A2-T5 | Improve visibility command | Done | #65 |
