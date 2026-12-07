@@ -1,0 +1,42 @@
+{
+  "about": "Proposed budgets for AR-T4 (performance.md §5). Each is a maximum for the median of the runs. Set from D1 after the batching fix (#114) with about 3x headroom, so they catch regressions such as the unbatched-Graphics defect (render CPU p95 15 ms) without failing on a slower runner. headedOnly budgets need a real GPU and display and are skipped with --headless.",
+  "budgets": [
+    { "scenario": "elements10k", "path": "openMs", "max": 1000 },
+    { "scenario": "elements10k", "path": "panZoom.renderCpuMs.p50", "max": 6 },
+    { "scenario": "elements10k", "path": "panZoom.renderCpuMs.p95", "max": 12 },
+    {
+      "scenario": "elements10k",
+      "path": "panZoom.frameMs.p50",
+      "max": 22.2,
+      "headedOnly": true,
+      "note": "45 fps (MPD, S8)"
+    },
+    { "scenario": "elements10k", "path": "panZoom.frameMs.p95", "max": 33.4, "headedOnly": true },
+    { "scenario": "elements10k", "path": "hitTest.pointUs.p95", "max": 100 },
+    { "scenario": "elements10k", "path": "hitTest.marqueeUs.p95", "max": 1000 },
+    { "scenario": "elements10k", "path": "saveSerialiseMs.p95", "max": 250 },
+    { "scenario": "elements10k", "path": "commit.append.frameMs.p95", "max": 25 },
+    { "scenario": "elements10k", "path": "commit.move.frameMs.p95", "max": 25 },
+    {
+      "scenario": "elements10k",
+      "path": "commit.append.totalMs.p95",
+      "max": 60,
+      "note": "dominated by the engine command (performance.md §6)"
+    },
+    { "scenario": "handwriting2k", "path": "openMs", "max": 400 },
+    { "scenario": "handwriting2k", "path": "panZoom.renderCpuMs.p50", "max": 2 },
+    { "scenario": "handwriting2k", "path": "panZoom.renderCpuMs.p95", "max": 5 },
+    {
+      "scenario": "handwriting2k",
+      "path": "panZoom.frameMs.p50",
+      "max": 16.7,
+      "headedOnly": true,
+      "note": "60 fps"
+    },
+    { "scenario": "handwriting2k", "path": "hitTest.pointUs.p95", "max": 50 },
+    { "scenario": "handwriting2k", "path": "hitTest.marqueeUs.p95", "max": 1500 },
+    { "scenario": "handwriting2k", "path": "saveSerialiseMs.p95", "max": 100 },
+    { "scenario": "handwriting2k", "path": "commit.append.totalMs.p95", "max": 20 },
+    { "scenario": "handwriting2k", "path": "commit.move.totalMs.p95", "max": 20 }
+  ]
+}
