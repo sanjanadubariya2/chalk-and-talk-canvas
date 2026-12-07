@@ -1093,7 +1093,7 @@ const SHARE_EXPORT: CatalogueEntry[] = notAvailable(
         owner: 'A1-T7',
         featureFlag: 'sharing',
         reason:
-          'Share links aren’t available yet. No link is created, and nobody else can open this board.',
+          'This shortcut isn’t connected yet. Use Share in the board’s top bar to create and revoke view links.',
       },
     ],
     [

@@ -142,6 +142,23 @@ export const WEB_MESSAGES_EN = {
   'boards.error.rateLimited': 'Too many requests. Try again in a moment.',
   'boards.error.server': 'Something went wrong on the server. Try again in a moment.',
 
+  'shared.gone.title': 'This link doesn’t work',
+  'shared.gone.body':
+    'The board isn’t shared at this address. Check that the link is complete, or ask the teacher who sent it for a new one.',
+  'shared.gone.boards': 'Go to my boards',
+  'shared.opening': 'Opening the shared board',
+  'shared.openingBoard': 'Opening the board',
+  'shared.failed': 'The shared board couldn’t be opened',
+  'shared.viewOnly': 'View only',
+  'shared.copy': 'Copy to my boards',
+  'shared.copy.signIn':
+    'To copy this board, sign in or create an account. Looking needs no account.',
+  'shared.copy.gone': 'This board is no longer shared, so it can’t be copied.',
+  'shared.copy.rateLimitedFor':
+    '{minutes, plural, one {You have copied a lot of boards recently. Try again in # minute.} other {You have copied a lot of boards recently. Try again in # minutes.}}',
+  'shared.copy.rateLimited': 'You have copied a lot of boards recently. Try again later.',
+  'shared.region': 'Shared board',
+
   'feature.checking': 'Checking which features are available',
   'feature.unreachable': 'This feature needs the server, which could not be reached.',
   'feature.off': 'This feature is turned off on this server.',

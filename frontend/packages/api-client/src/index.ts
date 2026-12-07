@@ -79,6 +79,27 @@ export {
   type RegisterRequest,
   type User,
 } from './auth';
+export {
+  SHARING_LIMITS,
+  copySharedBoard,
+  createShareLink,
+  fetchSharedBoard,
+  fetchSharedDocument,
+  isShareToken,
+  listShareLinks,
+  parseShareLink,
+  revokeAllShareLinks,
+  revokeShareLink,
+  shareLinksQueryKey,
+  sharedAssetContentPath,
+  sharedBoardQueryKey,
+  sharedDocumentQueryKey,
+  type CopiedBoard,
+  type CreatedShareLink,
+  type ShareLink,
+  type ShareLinkStatus,
+  type SharedBoardView,
+} from './sharing';
 export type { Schemas, components, paths } from './schema';
 
 import { createApiClient } from './client';

@@ -69,6 +69,16 @@ Checks: `src/i18n/catalogues.test.ts` (ICU validity, no id clash with @cat/ui, n
 
 Not extracted yet (part 2, after A1-T4): `src/board/**`, the feature catalogue (`src/catalogue/**`) and window titles opened from the board.
 
+## Sharing (A1-T7)
+
+View links follow `docs/api-contracts/sharing.md`. They appear only while the server reports `sharing: true`.
+
+- **Share dialog** (`src/board/share/ShareDialog.tsx`): opened from Share in the board's top bar, and only for a board saved on the server. The teacher picks an expiry (never, 1, 7, 30 or 90 days) and creates a link. The full URL is shown once, with a Copy button, because the server never returns it again. The list shows each link's status and when it was last opened. Revoke and Revoke all end links. Errors come from `describe-sharing-error.ts`, for example the 20-active-links limit (409).
+- **Viewer** (`/s/:token`, `src/pages/SharedBoardPage.tsx`): a public, full-screen route. The board renders read-only in the lazy `SharedBoardCanvas`, which uses a no-op tool and loads assets through `/shared/{token}/assets/{id}/content`. The page never shows who shared the board. An unknown, revoked or expired link, or a deleted board, shows the same "This link doesn’t work" page.
+- **Copy to my boards**: when signed out, it goes to sign-in and then returns to the link. When signed in, it copies the board (`POST /shared/{token}/copy`) and opens the copy.
+- Requests use `@cat/api-client` `sharing.ts`: owner endpoints, `fetchSharedDocument` (404 becomes `null`; no sign-in redirect) and `sharedAssetContentPath`.
+- Checks: `share-dialog.test.tsx`, `shared-board-page.test.tsx` and `@cat/api-client` sharing tests. E2E S5 against the real backend: `CAT_E2E_BACKEND=1 pnpm e2e specs/shell/sharing`.
+
 ## Backend proxy
 
 The dev (`pnpm dev`, port 5173) and preview (port 4173) servers forward `/api` and `/actuator` to `API_PROXY_TARGET` (default `http://localhost:8080`). Set it in `frontend/.env` (see `frontend/.env.example`) or the shell environment. It is read only by `vite.config.ts` and never reaches browser code.
