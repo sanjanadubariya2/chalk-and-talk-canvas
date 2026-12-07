@@ -3,7 +3,8 @@
  *
  * Current scope: pure, DOM-free engines (calculators, geometry instruments,
  * number line, timers) and headless keyboard/pointer controllers, plus the
- * `teaching-tools/solid` canvas plugin (A4-T7, ADR-022 Type 1). UI widgets
+ * `teaching-tools/solid` canvas plugin (A4-T7, ADR-022 Type 1) and the
+ * `teaching-tools/number-line` plugin (CR-004). UI widgets
  * arrive with A1-T2 (@cat/ui).
  */
 export * from './calculator';
@@ -11,7 +12,7 @@ export * from './catalogue';
 export * from './geometry';
 export * from './insert-formats';
 export * from './interaction/instrument-pose';
-export * from './number-line/number-line';
+export * from './number-line';
 export * from './solids';
 export * from './timer/timer';
 export {

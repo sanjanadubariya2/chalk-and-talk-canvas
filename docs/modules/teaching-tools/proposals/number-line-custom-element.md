@@ -1,6 +1,6 @@
 # Proposal: `teaching-tools/number-line` custom element (CR-004)
 
-Status: **Proposed, awaiting Architect approval** (`contract-change`). Owner: Agent 4. Ownership is approved (ADR-012).
+Status: **Approved (CR-004, Architect, 2026-12-07; schema §4.7).** Implemented in `src/number-line/` (see `../number-line.md`). Owner: Agent 4. Ownership is approved (ADR-012).
 
 ## Constraints (Lead Architect, 2026-11-22)
 
@@ -65,4 +65,4 @@ Example:
 
 ## Implementation status
 
-The draft is implemented and tested **package-locally only** in `src/number-line/element-data.draft.ts`, with 27 tests in `element-data.draft.test.ts`. It is not exported from the package index (coordination protocol §6, enforced by `public-api.test.ts`). It has no persistence, rendering or plugin code. If this proposal is approved, the Architect adds the row to schema §4.7 through a `contract-change` PR, and the plugin is built after A2-T3 is approved.
+Implemented: `src/number-line/element-data.ts` (the validator is the plugin's `dataSchema`), `layout.ts`, `element.ts` and `editor.ts`. The editor is an `openEditor` form panel rather than an edit overlay drawn on the line. See `../number-line.md`.

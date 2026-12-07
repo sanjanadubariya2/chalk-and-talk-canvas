@@ -88,12 +88,14 @@ export const TOOL_CATALOGUE: readonly ToolDescriptor[] = [
     uiTask: 'Needs backlog task (CR-003 d)',
   },
   {
+    // The canvas plugin and its editor are implemented (CR-004); nothing in the shell inserts it
+    // yet (CR-A4-10).
     id: 'teaching-tools/number-line',
     name: 'Number line',
     kind: 'custom-element',
     persisted: true,
     availability: 'engine-only',
-    uiTask: 'Needs backlog task (CR-003 d)',
+    uiTask: 'CR-004 (plugin built; shell registration and insert entry needed, CR-A4-10)',
   },
   {
     id: 'teaching-tools/function-graph',

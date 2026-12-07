@@ -80,8 +80,14 @@ describe('public API respects the geometry ownership split', () => {
     expect(typeof (api as Record<string, unknown>)[name]).toBe('function');
   });
 
-  it('does not export the draft number-line element data (CR-004 not yet approved)', () => {
-    for (const name of ['validateNumberLineData', 'numberLineConfigFromData'])
-      expect(api).not.toHaveProperty(name);
+  it('exports the approved number-line element (CR-004)', () => {
+    for (const name of [
+      'validateNumberLineData',
+      'numberLineConfigFromData',
+      'createNumberLineElement',
+      'describeNumberLine',
+    ])
+      expect(typeof (api as Record<string, unknown>)[name]).toBe('function');
+    expect(api).toHaveProperty('numberLinePlugin');
   });
 });
