@@ -87,7 +87,7 @@ host time-zone names such as `Asia/Calcutta`.
 |---|---|---|
 | System | `GET /api/v1/system/capabilities` *(public)*, `GET /actuator/health` *(public)*, `GET /actuator/info` *(public)* | A feature is `true` only once implemented (curriculum, revisions, sharing) |
 | Auth (identity) | `GET /auth/csrf`, `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | Argon2id hashing (`{argon2}` delegating format), Spring Session JDBC, session-ID and CSRF-token rotation on login, login rate limit |
-| Boards | `GET/POST /boards`, `GET/PATCH/DELETE /boards/{id}` | Owner-only (404 otherwise), soft delete, `BoardDeleted` event, `q` search |
+| Boards | `GET/POST /boards`, `GET/PATCH/DELETE /boards/{id}`, `PUT/DELETE /boards/{id}/thumbnail` | Owner-only (404 otherwise), soft delete, `BoardDeleted` event, `q` search. See "Board thumbnails" below |
 | Revisions and duplicate | `GET /boards/{id}/revisions`, `GET /boards/{id}/revisions/{rev}`, `POST /boards/{id}/revisions/{rev}/restore`, `POST /boards/{id}/duplicate` | Owner-only. See "Revisions and duplicate" below |
 | Sharing | `GET/POST/DELETE /boards/{id}/share-links`, `DELETE /boards/{id}/share-links/{linkId}`, `GET /shared/{token}` *(public)*, `GET /shared/{token}/document` *(public)*, `GET /shared/{token}/assets/{assetId}/content` *(public)*, `POST /shared/{token}/copy` | See "Sharing" below |
 | Assets | `POST /assets`, `GET /assets/{id}`, `GET /assets/{id}/content`, `DELETE /assets/{id}` | Owner-only (404 otherwise). See "Assets" below |
@@ -228,6 +228,18 @@ Evaluation stops early on hostile input, and the validator's error lists are bou
   `durationMinutes` > 0. In a `PATCH`, an absent field is unchanged and an explicit `null` clears a
   nullable field (`subject`, `gradeLevel`, `durationMinutes`).
 - `capabilities.features.curriculum` is now `true`.
+
+## Board thumbnails (A3-T8, API §4 "Thumbnails")
+
+- **Columns** (`V008__board_thumbnail`): `board.thumbnail_asset_id` (FK to `asset`, `ON DELETE SET NULL`) and `board.thumbnail_revision`, the board revision the image was rendered from. They are written with plain SQL and are not mapped on the `Board` entity, so a rename or a document save never overwrites them and setting a thumbnail does not change `updatedAt`.
+- **`PUT /boards/{id}/thumbnail`** (multipart `file` and `revision`): the board row is locked `FOR UPDATE`, so concurrent uploads are serialised. Then:
+  - a revision the board has not reached is `400` (field `revision`; approved, contract PR #91);
+  - a revision older than the stored thumbnail's is `409` with `reason: "STALE_THUMBNAIL"`; the same revision replaces it;
+  - the file goes through the normal asset pipeline with a restriction (`asset.api.ThumbnailAssets`): PNG or WebP by magic bytes (`415` otherwise), at most 256 KB and 640 px on each side (`413`);
+  - it is stored as a `READY` `IMAGE` asset of the board owner, and the previous thumbnail asset is marked `DELETED` in the same transaction (its object is removed after commit when no live row needs it, otherwise by the sweeper). If the transaction rolls back after the object was stored, the object is removed after the rollback.
+  - The response is `200` with `Board`.
+- **`DELETE /boards/{id}/thumbnail`**: `204`, idempotent; clears both columns and discards the asset.
+- **`thumbnailUrl`** is `/api/v1/assets/{thumbnailAssetId}/content` in `Board` and `BoardSummary`, or `null`. If the owner deletes the asset through `DELETE /assets/{id}`, the row is only marked deleted, so the board reads check the IDs through `AssetLookup` (one query per list page) and report `null`. Shared-board responses never include it. Duplicate and Copy board do not copy it.
 
 ## Client IP behind a proxy
 

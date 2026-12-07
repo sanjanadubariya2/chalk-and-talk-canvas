@@ -1,6 +1,7 @@
 package com.chalkandtalk.board.internal;
 
 import com.chalkandtalk.asset.api.AssetCopier;
+import com.chalkandtalk.asset.api.AssetLookup;
 import com.chalkandtalk.board.api.BoardDeleted;
 import com.chalkandtalk.board.internal.BoardDocumentStore.StoredDocument;
 import com.chalkandtalk.shared.api.ApiException;
@@ -12,7 +13,9 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -57,6 +60,7 @@ public class BoardService {
   private final RevisionStore revisions;
   private final BoardRevisionProperties revisionProperties;
   private final AssetCopier assetCopier;
+  private final AssetLookup assetLookup;
   private final ShareLinkStore shareLinks;
   private final ApplicationEventPublisher events;
   private final Clock clock;
@@ -69,6 +73,7 @@ public class BoardService {
       RevisionStore revisions,
       BoardRevisionProperties revisionProperties,
       AssetCopier assetCopier,
+      AssetLookup assetLookup,
       ShareLinkStore shareLinks,
       ApplicationEventPublisher events,
       Clock clock) {
@@ -79,6 +84,7 @@ public class BoardService {
     this.revisions = revisions;
     this.revisionProperties = revisionProperties;
     this.assetCopier = assetCopier;
+    this.assetLookup = assetLookup;
     this.shareLinks = shareLinks;
     this.events = events;
     this.clock = clock;
@@ -90,7 +96,7 @@ public class BoardService {
   @Transactional(readOnly = true)
   public PageResponse<BoardView> list(UUID ownerId, String titleFilter, int page, int size) {
     return new PageResponse<>(
-        queries.list(ownerId, titleFilter, page, size),
+        withLiveThumbnails(ownerId, queries.list(ownerId, titleFilter, page, size)),
         page,
         size,
         queries.count(ownerId, titleFilter));
@@ -114,7 +120,28 @@ public class BoardService {
 
   @Transactional(readOnly = true)
   public BoardView get(UUID ownerId, UUID boardId) {
-    return queries.find(boardId, ownerId).orElseThrow(BoardService::boardNotFound);
+    BoardView view = queries.find(boardId, ownerId).orElseThrow(BoardService::boardNotFound);
+    return withLiveThumbnails(ownerId, List.of(view)).getFirst();
+  }
+
+  /**
+   * Drops thumbnail references to assets that are gone: the owner can delete the thumbnail asset
+   * through {@code DELETE /assets/{id}}, which only marks the row deleted, so the board column is
+   * not cleared by the foreign key. One lookup per call, not per board.
+   */
+  private List<BoardView> withLiveThumbnails(UUID ownerId, List<BoardView> views) {
+    List<UUID> ids =
+        views.stream().map(BoardView::thumbnailAssetId).filter(Objects::nonNull).toList();
+    if (ids.isEmpty()) {
+      return views;
+    }
+    var live = assetLookup.findOwned(ownerId, ids);
+    return views.stream()
+        .map(view ->
+            view.thumbnailAssetId() == null || live.containsKey(view.thumbnailAssetId())
+                ? view
+                : view.withoutThumbnail())
+        .toList();
   }
 
   @Transactional

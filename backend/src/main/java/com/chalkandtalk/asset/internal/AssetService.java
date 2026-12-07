@@ -14,6 +14,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
+import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -61,14 +62,34 @@ public class AssetService {
     this.clock = clock;
   }
 
+  /**
+   * Extra limits on top of the per-kind limits, for uploads with a narrower purpose (board
+   * thumbnails, A3-T8).
+   *
+   * @param types the only accepted types; anything else is {@code 415} with {@code typeMessage}
+   * @param maxBytes the size limit, applied when lower than the per-kind limit
+   * @param maxWidth the largest accepted image width; larger is {@code 413}
+   * @param maxHeight the largest accepted image height; larger is {@code 413}
+   */
+  record Restriction(
+      Set<DetectedType> types, String typeMessage, long maxBytes, int maxWidth, int maxHeight) {}
+
   /** Validates and stores an uploaded file, then records it as a {@code READY} asset. */
   public AssetView upload(UUID ownerId, MultipartFile file) {
+    return upload(ownerId, file, null);
+  }
+
+  /**
+   * As {@link #upload(UUID, MultipartFile)}, with {@code restriction} applied when it is not {@code
+   * null}.
+   */
+  AssetView upload(UUID ownerId, MultipartFile file, Restriction restriction) {
     Path temp = null;
     try {
       temp = Files.createTempFile("cat-asset-", ".upload");
       // A part that Tomcat spooled to disk is moved, not copied through memory.
       file.transferTo(temp);
-      return store(ownerId, temp, file.getOriginalFilename());
+      return store(ownerId, temp, file.getOriginalFilename(), restriction);
     } catch (IOException e) {
       throw new UncheckedIOException("Could not process the upload", e);
     } finally {
@@ -76,11 +97,18 @@ public class AssetService {
     }
   }
 
-  private AssetView store(UUID ownerId, Path file, String clientFilename) throws IOException {
+  private AssetView store(UUID ownerId, Path file, String clientFilename, Restriction restriction)
+      throws IOException {
     long size = Files.size(file);
     DetectedType type =
         ContentSniffer.sniff(readHead(file), size).orElseThrow(AssetService::unsupportedType);
+    if (restriction != null && !restriction.types().contains(type)) {
+      throw unsupported(restriction.typeMessage());
+    }
     long max = limits.maxBytes(type.kind());
+    if (restriction != null) {
+      max = Math.min(max, restriction.maxBytes());
+    }
     if (size > max) {
       throw new ApiException(
           ErrorCode.PAYLOAD_TOO_LARGE,
@@ -105,6 +133,21 @@ public class AssetService {
                   + dimensions.height()
                   + " pixels; the limit is "
                   + limits.maxImagePixels()
+                  + " pixels.");
+        }
+        if (restriction != null
+            && (dimensions.width() > restriction.maxWidth()
+                || dimensions.height() > restriction.maxHeight())) {
+          throw new ApiException(
+              ErrorCode.PAYLOAD_TOO_LARGE,
+              "The image is "
+                  + dimensions.width()
+                  + " x "
+                  + dimensions.height()
+                  + " pixels; the limit is "
+                  + restriction.maxWidth()
+                  + " x "
+                  + restriction.maxHeight()
                   + " pixels.");
         }
         width = dimensions.width();
@@ -186,7 +229,21 @@ public class AssetService {
    */
   @Transactional
   public void delete(UUID ownerId, UUID id) {
-    AssetView asset = store.findOwnedForUpdate(id, ownerId).orElseThrow(AssetService::notFound);
+    if (!deleteIfOwned(ownerId, id)) {
+      throw notFound();
+    }
+  }
+
+  /**
+   * As {@link #delete}, but reports an unknown, foreign or already deleted asset by returning
+   * {@code false} instead of throwing.
+   */
+  @Transactional
+  boolean deleteIfOwned(UUID ownerId, UUID id) {
+    AssetView asset = store.findOwnedForUpdate(id, ownerId).orElse(null);
+    if (asset == null) {
+      return false;
+    }
     store.lockStorageKey(asset.storageKey());
     store.markDeleted(id);
     if (store.countLiveReferences(asset.storageKey()) == 0) {
@@ -199,6 +256,23 @@ public class AssetService {
             }
           });
     }
+    return true;
+  }
+
+  /**
+   * Removes the stored object {@code key} if the current transaction rolls back, so an object whose
+   * row was rolled back does not wait for the orphan sweeper.
+   */
+  void deleteObjectOnRollback(String key) {
+    TransactionSynchronizationManager.registerSynchronization(
+        new TransactionSynchronization() {
+          @Override
+          public void afterCompletion(int status) {
+            if (status == STATUS_ROLLED_BACK) {
+              deleteObjectQuietly(key);
+            }
+          }
+        });
   }
 
   private void deleteObjectQuietly(String key) {

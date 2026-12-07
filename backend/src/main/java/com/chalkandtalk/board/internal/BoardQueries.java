@@ -23,7 +23,8 @@ class BoardQueries {
               instant(rs, "created_at"),
               instant(rs, "updated_at"),
               rs.getLong("revision"),
-              null);
+              null,
+              rs.getObject("thumbnail_asset_id", UUID.class));
 
   private final JdbcClient jdbc;
 
@@ -35,7 +36,7 @@ class BoardQueries {
   List<BoardView> list(UUID ownerId, String titleFilter, int page, int size) {
     return jdbc.sql(
             """
-            SELECT b.id, b.title, b.created_at, b.updated_at, d.revision
+            SELECT b.id, b.title, b.created_at, b.updated_at, d.revision, b.thumbnail_asset_id
               FROM board b JOIN board_document d ON d.board_id = b.id
              WHERE b.owner_id = :ownerId AND b.deleted_at IS NULL
                AND (CAST(:pattern AS text) IS NULL OR b.title ILIKE CAST(:pattern AS text) ESCAPE '\\')
@@ -67,7 +68,7 @@ class BoardQueries {
   Optional<BoardView> find(UUID boardId, UUID ownerId) {
     return jdbc.sql(
             """
-            SELECT b.id, b.title, b.created_at, b.updated_at, d.revision,
+            SELECT b.id, b.title, b.created_at, b.updated_at, d.revision, b.thumbnail_asset_id,
                    jsonb_array_length(d.content -> 'pageOrder') AS page_count
               FROM board b JOIN board_document d ON d.board_id = b.id
              WHERE b.id = :boardId AND b.owner_id = :ownerId AND b.deleted_at IS NULL
@@ -81,7 +82,8 @@ class BoardQueries {
                 instant(rs, "created_at"),
                 instant(rs, "updated_at"),
                 rs.getLong("revision"),
-                rs.getInt("page_count")))
+                rs.getInt("page_count"),
+                rs.getObject("thumbnail_asset_id", UUID.class)))
         .optional();
   }
 
