@@ -94,13 +94,17 @@ const delta = (text: string, blockIndex = 0): AiStreamItem => ({
 describe('AssistantPanel', () => {
   it('disabled: says AI is not configured and offers no composer', () => {
     render(<AssistantPanel client={liveClient(noEvents)} aiEnabled={false} context={context} />);
-    expect(screen.getByText('AI assistant is not configured on this server.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'AI assistant is not configured on this server.',
+    );
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 
   it('disabled when there is no client at all', () => {
     render(<AssistantPanel client={null} aiEnabled context={context} />);
-    expect(screen.getByText('AI assistant is not configured on this server.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'AI assistant is not configured on this server.',
+    );
   });
 
   it('empty: shows quick actions, the context chip and the composer', () => {
@@ -117,9 +121,13 @@ describe('AssistantPanel', () => {
     ]) {
       expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
     }
-    expect(
-      screen.getByText(/Sent with your message: Board “Fractions” · Page 1 of 2 · 1 selected item/),
-    ).toBeInTheDocument();
+    const chips = screen.getByRole('group', { name: 'Sent with your message' });
+    expect(chips).toHaveTextContent('Board “Fractions”');
+    expect(chips).toHaveTextContent('Page 1 of 2');
+    expect(screen.getByRole('button', { name: '1 selected item' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     expect(screen.getByLabelText('Message to the assistant')).toBeInTheDocument();
     expect(screen.queryByRole('note')).toBeNull(); // no demo banner in live mode
   });
@@ -217,7 +225,9 @@ describe('AssistantPanel', () => {
         context={context}
       />,
     );
-    expect(screen.getByText('AI assistant is not configured on this server.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'AI assistant is not configured on this server.',
+    );
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByText(/Demo mode/)).toBeNull();
   });
