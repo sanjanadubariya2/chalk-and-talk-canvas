@@ -8,7 +8,8 @@ import { SelectTool } from '../tools/select-tool';
 import type { ToolPreview } from '../tools/tool';
 import { CanvasController, KEY_PAN_PX, type ControllerEnv } from './canvas-controller';
 import { CanvasView } from './CanvasView';
-import type { FrameResult, RenderSize, Renderer } from './renderer';
+import { CommandError } from '../commands/commands';
+import type { FrameResult, OperationGhost, RenderSize, Renderer } from './renderer';
 
 class FakeRenderer implements Renderer {
   mounted: RenderSize | null = null;
@@ -42,6 +43,10 @@ class FakeRenderer implements Renderer {
   }
   setSelection(frame: unknown) {
     this.selection = frame;
+  }
+  ghosts: (readonly OperationGhost[])[] = [];
+  setGhosts(ghosts: readonly OperationGhost[]) {
+    this.ghosts.push(ghosts);
   }
   renderFrame(): FrameResult {
     this.frames++;
@@ -282,6 +287,54 @@ describe('CanvasController', () => {
     pointer(host, 'pointerdown', 10, 10);
     pointer(host, 'pointerup', 30, 10);
     expect(Object.values(engine.doc.elements).some((e) => e.type === 'stroke')).toBe(false);
+  });
+});
+
+describe('CanvasController.previewOperations (plugin-api.md §7)', () => {
+  it('shows a ghost without touching the document or the history, and cancels it', async () => {
+    const { engine, renderer, env, controller } = await setup();
+    env.flush();
+    const doc = engine.doc;
+    const cancel = controller.previewOperations(PAGE_ID, [
+      { op: 'insert', element: rect(uid('n'), { x: 10 }) },
+      { op: 'update', id: uid('r'), patch: { x: 5 } },
+    ]);
+    expect(engine.doc).toBe(doc);
+    expect(engine.commands.history.canUndo()).toBe(false);
+    expect(engine.selection.get().size).toBe(0);
+    const shown = renderer.ghosts.at(-1) ?? [];
+    expect(shown).toHaveLength(1);
+    expect(shown[0]?.shown.map((e) => [e.id, e.x])).toEqual([
+      [uid('n'), 10],
+      [uid('r'), 5],
+    ]);
+    expect(env.pending()).toBe(1); // a frame is scheduled to draw it
+
+    cancel();
+    expect(renderer.ghosts.at(-1)).toEqual([]);
+    const calls = renderer.ghosts.length;
+    cancel(); // idempotent
+    expect(renderer.ghosts).toHaveLength(calls);
+    expect(engine.doc).toBe(doc);
+  });
+
+  it('marks deletions, keeps ghosts independent, and rejects an invalid batch with CommandError', async () => {
+    const { engine, renderer, controller } = await setup();
+    const a = controller.previewOperations(PAGE_ID, [{ op: 'delete', id: uid('r') }]);
+    const b = controller.previewOperations(PAGE_ID, [{ op: 'insert', element: rect(uid('n')) }]);
+    expect(renderer.ghosts.at(-1)?.map((g) => g.deleted.length)).toEqual([1, 0]);
+    a();
+    expect(renderer.ghosts.at(-1)?.map((g) => g.shown[0]?.id)).toEqual([uid('n')]);
+    b();
+
+    const calls = renderer.ghosts.length;
+    expect(() =>
+      controller.previewOperations(PAGE_ID, [
+        { op: 'insert', element: rect(uid('n'), { pageId: uid('other') }) },
+      ]),
+    ).toThrow(CommandError);
+    expect(renderer.ghosts).toHaveLength(calls);
+    expect(engine.commands.history.canUndo()).toBe(false);
   });
 });
 
