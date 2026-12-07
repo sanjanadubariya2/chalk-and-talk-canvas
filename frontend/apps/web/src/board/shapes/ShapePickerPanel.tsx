@@ -9,6 +9,7 @@ import {
   useCanvasTool,
   type CanvasToolId,
 } from '../board-runtime';
+import { useBoardUi } from '../board-ui-store';
 
 const SIDE_OPTIONS = Array.from({ length: POLYGON_SIDES.max - POLYGON_SIDES.min + 1 }, (_, i) => {
   const n = POLYGON_SIDES.min + i;
@@ -23,12 +24,18 @@ const LINE_TOOLS: { id: CanvasToolId; icon: ReactNode }[] = [
 /**
  * The Shapes window (A1-T4 core tools): every 2D shape the canvas draws, plus lines and arrows.
  * Choosing one makes it the board tool; click on the board to place it at the standard size, or
- * drag to size it (Shift keeps it square). The window stays open for the next shape.
+ * drag to size it (Shift keeps it square). The window stays open for the next shape; the dock tray
+ * that opened it closes, so it does not cover the board.
  */
 export function ShapePickerPanel() {
   const { runtime } = useBoardRuntime();
   const tool = useCanvasTool((s) => s.tool);
-  const setTool = useCanvasTool((s) => s.setTool);
+  const pickTool = useCanvasTool((s) => s.setTool);
+  const closeTray = useBoardUi((s) => s.closeTray);
+  const setTool = (id: CanvasToolId) => {
+    pickTool(id);
+    closeTray();
+  };
   const sides = useCanvasTool((s) => s.polygonSides);
   const setSides = useCanvasTool((s) => s.setPolygonSides);
 

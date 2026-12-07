@@ -9,6 +9,7 @@ import {
   useCanvasTool,
   type BoardRuntime,
 } from '../board-runtime';
+import { useBoardUi } from '../board-ui-store';
 import { ShapePickerPanel } from './ShapePickerPanel';
 
 afterEach(() => resetCanvasTool());
@@ -31,8 +32,11 @@ describe('Shapes window', () => {
 
     const star = screen.getByRole('button', { name: 'Star' });
     expect(star).toHaveAttribute('aria-pressed', 'false');
+    useBoardUi.getState().openTrayAt('shapes');
     await userEvent.click(star);
     expect(useCanvasTool.getState().tool).toBe('shape:star');
+    // The tray that opened the window gets out of the way of the board.
+    expect(useBoardUi.getState().openTray).toBeNull();
     expect(star).toHaveAttribute('aria-pressed', 'true');
 
     await userEvent.click(screen.getByRole('button', { name: 'Arrow' }));
