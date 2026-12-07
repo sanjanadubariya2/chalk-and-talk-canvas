@@ -17,6 +17,7 @@ export const SHELL_WINDOWS: Record<WindowKind, { title: string; width: number }>
   search: { title: 'Google search', width: 420 },
   translate: { title: 'Translate', width: 420 },
   meeting: { title: 'Join a meeting', width: 420 },
+  shapes: { title: 'Shapes', width: 380 },
 };
 
 export interface OpenShellWindowOptions {

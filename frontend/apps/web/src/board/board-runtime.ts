@@ -1,4 +1,5 @@
 import type { EngineCore, PersistenceSession, SaveState } from '@cat/canvas-engine';
+import type { ShapeKind } from '@cat/contracts';
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 
@@ -71,28 +72,109 @@ export function useHistoryState(runtime: BoardRuntime | null): HistoryState {
 }
 
 /** Canvas tools the engine provides and the board offers (persistence of the choice: none). */
-export const CANVAS_TOOLS = ['select', 'pen', 'highlighter', 'eraser', 'line'] as const;
-export type CanvasToolId = (typeof CANVAS_TOOLS)[number];
+export const CANVAS_TOOLS = [
+  'select',
+  'pen',
+  'highlighter',
+  'eraser',
+  'line',
+  'arrow',
+  'text',
+  'sticky-note',
+] as const;
 
-export const CANVAS_TOOL_LABEL: Readonly<Record<CanvasToolId, string>> = {
+/**
+ * The 2D shapes the shape picker offers, in picker order: every schema shape except the sticky
+ * note, which has its own tool. Listed here (type-checked against the schema, and compared with
+ * `SHAPE_KINDS` in a test) so the main chunk does not load the schema module.
+ */
+export const PICKER_SHAPES = [
+  'rectangle',
+  'rounded-rectangle',
+  'ellipse',
+  'triangle',
+  'right-triangle',
+  'diamond',
+  'parallelogram',
+  'trapezium',
+  'kite',
+  'polygon',
+  'semicircle',
+  'sector',
+  'ring',
+  'star',
+  'heart',
+  'cross',
+  'block-arrow',
+  'cloud',
+  'speech-bubble',
+] as const satisfies readonly Exclude<ShapeKind, 'sticky-note'>[];
+export type PickerShape = (typeof PICKER_SHAPES)[number];
+
+export type CanvasToolId = (typeof CANVAS_TOOLS)[number] | `shape:${PickerShape}`;
+
+export const CANVAS_TOOL_LABEL: Readonly<Record<(typeof CANVAS_TOOLS)[number], string>> = {
   select: 'Select',
   pen: 'Pen',
   highlighter: 'Highlighter',
   eraser: 'Eraser',
   line: 'Line',
+  arrow: 'Arrow',
+  text: 'Text',
+  'sticky-note': 'Sticky note',
 };
+
+export const SHAPE_LABEL: Readonly<Record<PickerShape, string>> = {
+  rectangle: 'Rectangle',
+  'rounded-rectangle': 'Rounded rectangle',
+  ellipse: 'Circle or ellipse',
+  triangle: 'Triangle',
+  'right-triangle': 'Right-angled triangle',
+  diamond: 'Rhombus',
+  parallelogram: 'Parallelogram',
+  trapezium: 'Trapezium',
+  kite: 'Kite',
+  polygon: 'Regular polygon',
+  semicircle: 'Semicircle',
+  sector: 'Sector',
+  ring: 'Ring',
+  star: 'Star',
+  heart: 'Heart',
+  cross: 'Cross',
+  'block-arrow': 'Block arrow',
+  cloud: 'Cloud',
+  'speech-bubble': 'Speech bubble',
+};
+
+/** The tool's name, as buttons and the status line say it. */
+export function canvasToolLabel(id: CanvasToolId): string {
+  return id.startsWith('shape:')
+    ? SHAPE_LABEL[id.slice('shape:'.length) as PickerShape]
+    : CANVAS_TOOL_LABEL[id as (typeof CANVAS_TOOLS)[number]];
+}
+
+/** Sides of a regular polygon, as the schema allows (3 to 12). */
+export const POLYGON_SIDES = { min: 3, max: 12, initial: 6 } as const;
 
 interface CanvasToolState {
   tool: CanvasToolId;
+  /** Sides for the regular polygon tool. */
+  polygonSides: number;
   setTool(tool: CanvasToolId): void;
+  setPolygonSides(sides: number): void;
 }
 
 /** The active canvas tool: ephemeral UI state (CLAUDE.md §4). A board opens with the pen. */
 export const useCanvasTool = create<CanvasToolState>()((set) => ({
   tool: 'pen',
+  polygonSides: POLYGON_SIDES.initial,
   setTool: (tool) => set({ tool }),
+  setPolygonSides: (sides) =>
+    set({
+      polygonSides: Math.min(POLYGON_SIDES.max, Math.max(POLYGON_SIDES.min, Math.round(sides))),
+    }),
 }));
 
 export function resetCanvasTool(): void {
-  useCanvasTool.setState({ tool: 'pen' });
+  useCanvasTool.setState({ tool: 'pen', polygonSides: POLYGON_SIDES.initial });
 }

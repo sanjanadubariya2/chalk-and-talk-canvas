@@ -147,6 +147,9 @@ export type CatalogueAction =
   | 'tool:highlighter'
   | 'tool:eraser'
   | 'tool:line'
+  | 'tool:text'
+  | 'tool:sticky-note'
+  | 'open-shapes'
   | 'undo';
 
 interface EntryBase {
@@ -186,6 +189,7 @@ const UNSCHEDULED_SETTING = 'This setting isn’t built yet.';
 const SPEECH = 'Speech features stay off until their privacy review is complete.';
 const LAUNCHER = 'Opening outside services isn’t available yet.';
 const INSERT_BUILDERS = CANVAS_ENGINE('the insert builders');
+const PROPERTIES = 'The Properties tab for changing a selected item isn’t built yet.';
 const CLASSROOM_WIDGETS = 'Classroom widgets aren’t available yet.';
 const MODEL_3D = 'Interactive 3D models aren’t available yet.';
 const INSTRUMENTS = CANVAS_ENGINE('the instruments');
@@ -364,12 +368,23 @@ const DRAW: CatalogueEntry[] = [
 ];
 
 const TEXT: CatalogueEntry[] = [
+  available(
+    'text',
+    'A1-T4',
+    'text',
+    'Typed text',
+    'Click to type, or click a text box to edit it. Enter adds a line; Escape, Ctrl Enter or clicking away finishes.',
+    'tool:text',
+  ),
+  available(
+    'text',
+    'A1-T4',
+    'note',
+    'Sticky notes',
+    'Click for a yellow note, or drag to size it. Type on it with the Text tool.',
+    'tool:sticky-note',
+  ),
   ...notAvailable('text', { integration: 1, owner: 'A2-T3', reason: REASON_CANVAS }, [
-    [
-      'text',
-      'Typed text',
-      'Click to type. Enter finishes, Shift Enter adds a line. Select a text box to edit its style.',
-    ],
     [
       'text-styles',
       'Regular, Print and Cursive styles',
@@ -380,17 +395,12 @@ const TEXT: CatalogueEntry[] = [
       'text-format',
       'Size, colour, alignment, bold, italic, underline',
       'Formatting for typed text, from the text tray or the Properties tab.',
+      { owner: 'A1-T6', reason: PROPERTIES },
     ],
     [
       'symbols',
       'Maths and science symbols',
       'Insert √ π ± × ÷ ≤ ≥ ≠ ≈ ∞ ° ² ³ ½ θ Δ Σ → and more while typing.',
-    ],
-    [
-      'note',
-      'Sticky notes',
-      'Coloured notes for ideas, questions and exit tickets.',
-      { owner: 'unassigned' },
     ],
     [
       'equation',
@@ -423,22 +433,34 @@ const SHAPES: CatalogueEntry[] = [
     'A1-T4',
     'lines',
     'Lines and arrows',
-    'Straight lines. Arrows aren’t available yet.',
+    'Straight lines. The Shapes window also has an arrow. Shift snaps to 15° steps.',
     'tool:line',
   ),
+  available(
+    'shapes',
+    'A1-T4',
+    'shapes-2d',
+    '2D shape library',
+    'Rectangle, circle, triangles, rhombus, parallelogram, trapezium, kite, semicircle, sector, ring, star, heart, cloud, speech bubble and more. Click to place, or drag to size; Shift keeps it square.',
+    'open-shapes',
+  ),
+  available(
+    'shapes',
+    'A1-T4',
+    'polygons',
+    'Regular polygons',
+    'Any number of sides from 3 to 12, from the Shapes window.',
+    'open-shapes',
+  ),
+  available(
+    'shapes',
+    'A1-T4',
+    'shape-transform',
+    'Resize, rotate and edit shapes',
+    'Choose Select, then drag a shape to move it, its corner handles to resize and the round handle to rotate.',
+    'tool:select',
+  ),
   ...notAvailable('shapes', { integration: 1, owner: 'A2-T6', reason: REASON_CANVAS }, [
-    [
-      'shapes-2d',
-      '2D shape library',
-      'Square, rectangle, circle, ellipse, triangles, rhombus, parallelogram, trapezium, kite, semicircle, sector, star, heart and more, with search.',
-      { reason: CANVAS_ENGINE('more shape types') },
-    ],
-    [
-      'polygons',
-      'Regular polygons',
-      'Pentagon to decagon, or any number of sides from 3 to 12.',
-      { reason: CANVAS_ENGINE('more shape types') },
-    ],
     [
       'shapes-3d',
       '3D shape library',
@@ -449,13 +471,7 @@ const SHAPES: CatalogueEntry[] = [
       'shape-style',
       'Fill, outline and dashed styles',
       'Set outline colour, fill, line width and dashes from the Properties tab.',
-      { owner: 'A2-T3' },
-    ],
-    [
-      'shape-transform',
-      'Resize, rotate and edit shapes',
-      'Every shape can be moved, resized and rotated; exact sizes and angles in Properties.',
-      { owner: 'A2-T3' },
+      { owner: 'A1-T6', reason: PROPERTIES },
     ],
   ]),
   deferred(

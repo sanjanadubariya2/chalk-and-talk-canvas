@@ -55,8 +55,10 @@ describe('runCatalogueAction on the board', () => {
     const ctx = { showSidebarTab, selectTool: pick, undo: undoLast };
     runCatalogueAction('tool:pen', ctx);
     runCatalogueAction('tool:eraser', ctx);
+    runCatalogueAction('tool:text', ctx);
+    runCatalogueAction('tool:sticky-note', ctx);
     runCatalogueAction('undo', ctx);
-    expect(pick.mock.calls).toEqual([['pen'], ['eraser']]);
+    expect(pick.mock.calls).toEqual([['pen'], ['eraser'], ['text'], ['sticky-note']]);
     expect(undoLast).toHaveBeenCalledTimes(1);
     expect(useWindows.getState().windows).toEqual([]);
   });
@@ -82,5 +84,16 @@ describe('shell windows with initial text', () => {
     );
     expect(screen.getByRole('dialog', { name: 'YouTube video' })).toBeInTheDocument();
     expect(screen.getByTitle('YouTube video player')).toBeInTheDocument();
+  });
+});
+
+describe('runCatalogueAction for shapes', () => {
+  it('opens the Shapes window for the 2D shape library and regular polygons', () => {
+    const ctx = { showSidebarTab: vi.fn(), selectTool, undo };
+    runCatalogueAction('open-shapes', ctx);
+    runCatalogueAction('open-shapes', ctx);
+    expect(useWindows.getState().windows.map((w) => [w.kind, w.title])).toEqual([
+      ['shapes', 'Shapes'],
+    ]);
   });
 });
