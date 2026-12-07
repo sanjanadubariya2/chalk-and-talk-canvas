@@ -102,6 +102,22 @@ export {
 } from './components/Popover';
 export { ToastProvider } from './components/Toast';
 export {
+  DEFAULT_LOCALE,
+  checkCatalogue,
+  createTranslator,
+  detectLocale,
+  textDirection,
+  type Catalogues,
+  type MessageValues,
+  type Messages,
+  type TextDirection,
+  type Translator,
+  type TranslatorOptions,
+} from './i18n/translator';
+export { I18nProvider, type I18nProviderProps } from './i18n/I18nProvider';
+export { useI18n, useOptionalI18n, useT } from './i18n/i18n-context';
+export { UI_MESSAGES_EN } from './i18n/messages.en';
+export {
   useToast,
   type ShowToast,
   type ToastOptions,
