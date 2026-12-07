@@ -41,7 +41,7 @@ export function validateDocument(doc: CanvasDocument): ValidationResult {
   const issues: ValidationIssue[] = parsed.success
     ? []
     : parsed.issues.map((i) => ({ path: pointer(i.path), message: i.message }));
-  const bytes = utf8Length(JSON.stringify(doc));
+  const bytes = documentByteLength(doc);
   if (bytes > LIMITS.maxDocumentBytes) {
     issues.push({
       path: '',
@@ -63,6 +63,11 @@ export function validateElement(el: Element): ValidationIssue[] {
 
 export function formatIssues(issues: readonly ValidationIssue[]): string {
   return issues.map((i) => `${i.path || '/'}: ${i.message}`).join('\n');
+}
+
+/** Serialised size of `doc` in UTF-8 bytes, as invariant 6 measures it. */
+export function documentByteLength(doc: CanvasDocument): number {
+  return utf8Length(JSON.stringify(doc));
 }
 
 /** UTF-8 byte length without `TextEncoder` (the core has no DOM lib). Lone surrogates count as 3. */
