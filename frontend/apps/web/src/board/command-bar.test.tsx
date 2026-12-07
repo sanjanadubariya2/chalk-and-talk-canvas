@@ -3,8 +3,10 @@ import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../test/render-app';
 import { defined } from '../test/defined';
+import { resetWindows } from '../windows/window-store';
 
 afterEach(() => {
+  resetWindows();
   vi.restoreAllMocks();
   localStorage.clear();
   document.documentElement.removeAttribute('data-theme');
@@ -16,6 +18,15 @@ async function renderBoard() {
 }
 
 describe('command bar', () => {
+  it('Ctrl F opens Find on board instead of the browser’s find, which can’t see the canvas', async () => {
+    await renderBoard();
+    await userEvent.keyboard('{Control>}f{/Control}');
+    const win = await screen.findByRole('dialog', { name: 'Find on board' });
+    expect(
+      within(win).getByText('Not available yet. Find on board works once the board has opened.'),
+    ).toBeVisible();
+  });
+
   it('opens with Ctrl K, focuses the search, and closes with Escape', async () => {
     await renderBoard();
     const dock = screen.getByRole('toolbar', { name: 'Board dock' });

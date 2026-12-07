@@ -9,6 +9,7 @@ import {
 } from '../external/ExternalPanels';
 import { BackgroundPanel } from '../board/background/BackgroundPanel';
 import { InsertFormatPanel } from '../board/insert/InsertFormatPanel';
+import { FindPanel } from '../board/find/FindPanel';
 import { ShapePickerPanel } from '../board/shapes/ShapePickerPanel';
 import { SettingsPanel } from '../settings/SettingsPanel';
 import { ToolWindow } from './ToolWindow';
@@ -27,6 +28,7 @@ const WINDOW_CONTENT: Record<
   shapes: { icon: <Icons.Shapes />, Content: ShapePickerPanel },
   background: { icon: <Icons.PaintBucket />, Content: BackgroundPanel },
   'insert-format': { icon: <Icons.Table2 />, Content: InsertFormatPanel },
+  find: { icon: <Icons.TextSearch />, Content: FindPanel },
 };
 
 /** The layer that holds the open tool windows, above the board chrome and below menus. */

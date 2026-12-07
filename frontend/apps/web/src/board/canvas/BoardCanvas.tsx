@@ -4,6 +4,8 @@ import {
   PersistenceSession,
   createUuidV7Generator,
   openBoard,
+  worldBounds,
+  DEFAULT_ZOOM_LIMITS,
   toPersistenceError,
   type OpenedBoard,
   type PersistenceAdapter,
@@ -189,6 +191,30 @@ export default function BoardCanvas({ boardId, title, client, onRuntime }: Board
             },
             revision: live.session,
           });
+        },
+        reveal: (elementId) => {
+          const view = controller.current;
+          const el = live.engine.doc.elements[elementId];
+          if (!view || !el) return;
+          view.setPage(el.pageId);
+          const box = worldBounds(el, live.engine.geometry, live.engine.doc.elements);
+          if (box) {
+            const { zoom } = view.getViewport();
+            const { width, height } = view.getSize();
+            // Keep the zoom unless the element is too big for 80% of the screen.
+            const fit = Math.min(
+              zoom,
+              (width * 0.8) / Math.max(box.width, 1),
+              (height * 0.8) / Math.max(box.height, 1),
+            );
+            const z = Math.max(fit, DEFAULT_ZOOM_LIMITS.min);
+            view.setViewport({
+              x: box.x + box.width / 2 - width / 2 / z,
+              y: box.y + box.height / 2 - height / 2 / z,
+              zoom: z,
+            });
+          }
+          live.engine.selection.set(new Set([elementId]));
         },
         visibleCentre: () => {
           const view = controller.current;

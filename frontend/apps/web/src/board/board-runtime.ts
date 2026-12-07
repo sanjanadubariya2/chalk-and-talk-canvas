@@ -32,6 +32,11 @@ export interface BoardRuntime {
   readonly proposalPort: ProposalCanvasPort;
   /** The world point at the middle of the visible board, where inserted content goes. */
   visibleCentre(): { x: number; y: number };
+  /**
+   * Shows an element (Find on board): draws its page, centres it on screen (zooming out only if
+   * it does not fit) and selects it. The shell chooses the page in the URL as well.
+   */
+  reveal(elementId: string): void;
 }
 
 /** Where opening the board has got to; drives the chrome while the canvas chunk loads. */

@@ -125,6 +125,7 @@ describe('feature catalogue', () => {
       'devices',
       'easy-read',
       'eraser',
+      'find',
       'high-contrast',
       'highlighter',
       'lines',
@@ -148,7 +149,7 @@ describe('feature catalogue', () => {
       'undo',
       'youtube',
     ]);
-    expect(countByStatus()).toEqual({ available: 35, 'not-available': 104, deferred: 12 });
+    expect(countByStatus()).toEqual({ available: 36, 'not-available': 103, deferred: 12 });
   });
 
   it('fills every dock tray, and the Tools tray from its four subjects', () => {

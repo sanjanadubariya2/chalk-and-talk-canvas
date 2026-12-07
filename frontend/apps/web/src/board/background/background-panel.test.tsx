@@ -70,6 +70,7 @@ function setup() {
     currentPageId: () => PAGE,
     previewVisibility,
     visibleCentre: () => ({ x: 0, y: 0 }),
+    reveal: vi.fn(),
     proposalPort: {} as BoardRuntime['proposalPort'],
   };
   const view = render(
