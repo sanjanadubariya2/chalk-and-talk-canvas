@@ -8,7 +8,8 @@
     "./view": "./src/view/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.view.json && tsc -p tsconfig.node-tests.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.view.json && tsc -p tsconfig.node-tests.json && tsc -p tsconfig.bench.json",
+    "bench": "node bench/run.mjs",
     "spike:build": "vite build spike",
     "spike:preview": "vite preview spike --port 4789 --strictPort --host 127.0.0.1",
     "spike:bundle-size": "node spike/scripts/bundle-size.mjs",

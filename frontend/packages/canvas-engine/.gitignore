@@ -1,0 +1,3 @@
+# Performance harness output (bench/run.mjs): the build and per-run results.
+bench/dist/
+bench/results/
