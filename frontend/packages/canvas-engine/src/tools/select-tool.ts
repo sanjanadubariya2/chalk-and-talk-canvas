@@ -114,7 +114,9 @@ export class SelectTool implements Tool {
           live: engine.commands.beginLiveEdit({ label: 'Resize' }),
           forceAspect:
             !textWidthOnly &&
-            (!supportsFreeAspect(frame, leaves) || leaves.some((l) => l.type === 'text')),
+            (frame.resize === 'keep-aspect' ||
+              !supportsFreeAspect(frame, leaves) ||
+              leaves.some((l) => l.type === 'text')),
           textWidthOnly,
         };
         return;
@@ -223,11 +225,11 @@ export class SelectTool implements Tool {
         const el = ctx.engine.doc.elements[s.hit];
         const now = e.time;
         if (
-          el?.type === 'text' &&
+          el &&
           this.lastClick?.id === s.hit &&
-          now - this.lastClick.time <= SELECT_UI.doubleClickMs
+          now - this.lastClick.time <= SELECT_UI.doubleClickMs &&
+          requestEdit(el, ctx)
         ) {
-          ctx.requestTextEdit?.({ mode: 'edit', element: el });
           this.lastClick = null;
         } else {
           this.lastClick = { id: s.hit, time: now };
@@ -268,6 +270,10 @@ export class SelectTool implements Tool {
       return true;
     }
     if (this.state.kind !== 'idle') return false;
+    if (key === 'Enter' && !mods.mod && sel.length === 1) {
+      const el = engine.doc.elements[must(sel[0])];
+      return el !== undefined && !el.locked && requestEdit(el, ctx);
+    }
     if ((key === 'Delete' || key === 'Backspace') && sel.length > 0) {
       engine.commands.deleteElements(sel, { label: 'Delete' });
       engine.selection.clear();
@@ -321,4 +327,21 @@ export class SelectTool implements Tool {
   private selectedLeaves(ctx: ToolContext): Element[] {
     return resolveLeaves(ctx.engine.doc, ctx.engine.selection.get()).filter((el) => !el.locked);
   }
+}
+
+/**
+ * Opens the editor for `el` (double-click, or Enter with one element selected): the text editor
+ * overlay for text, the plugin's `openEditor` for custom elements (plugin-api.md §8). Returns
+ * whether an editor was requested.
+ */
+function requestEdit(el: Element, ctx: ToolContext): boolean {
+  if (el.type === 'text' && ctx.requestTextEdit) {
+    ctx.requestTextEdit({ mode: 'edit', element: el });
+    return true;
+  }
+  if (el.type === 'custom' && ctx.requestElementEdit) {
+    ctx.requestElementEdit(el);
+    return true;
+  }
+  return false;
 }
