@@ -1,5 +1,7 @@
 /**
- * Importing a file into an open board (A5-T2, A5-T3): check → upload → build the insert batch.
+ * Importing into an open board (A5-T2, A5-T3). `importFileIntoBoard`: check → upload → build
+ * the insert batch. `importAssetIntoBoard`: the same placement for an asset the teacher already
+ * uploaded (for example a lesson resource), read back from the server without uploading it again.
  *
  * The shell calls `importFileIntoBoard` from its insert menu, drop and paste handlers and applies
  * the returned operations with `engine.applyOperations(pageId, operations)` (one undo step). This
@@ -7,7 +9,13 @@
  * plugin (`createDocumentsPlugin`) registered in the engine, which the shell does only while
  * `capabilities.features.pdfImport` is true.
  */
-import { PdfLoadError, createPdfLoader, loadBrowserPdfJs, type PdfLoader } from '../pdf/loader';
+import {
+  PdfLoadError,
+  createPdfLoader,
+  loadBrowserPdfJs,
+  type PdfLoader,
+  type PdfSource,
+} from '../pdf/loader';
 import { buildImageInsert, IMAGE_VIEWPORT_FILL } from '../canvas/imageImport';
 import {
   DocumentImportError,
@@ -18,11 +26,13 @@ import { importPdfAsset } from '../canvas/pdfImport';
 import type { ImportKind, ImportLimits } from '../import/fileType';
 import {
   importFile,
+  UploadError,
   type AssetUploader,
   type ImportEvent,
   type ImportedAsset,
   type ImportOrigin,
 } from '../import/importer';
+import type { AssetSource } from './assetSource';
 
 /** `accept` values for the shell's file inputs. The server checks magic bytes again. */
 export const BOARD_IMPORT_ACCEPT: Readonly<Record<ImportKind, string>> = {
@@ -100,37 +110,35 @@ function pdfPlacement(viewport: BoardViewport | undefined) {
 
 const KIND_LABEL: Readonly<Record<ImportKind, string>> = { image: 'a picture', pdf: 'a PDF' };
 
-/**
- * Imports one picked, dropped or pasted file into the board. Never throws for expected failures;
- * it returns `rejected` (refused before upload), `failed` (upload or placement failed) or
- * `cancelled`. If placement fails after a successful upload, the asset stays on the server unused.
- */
-export async function importFileIntoBoard(
-  file: Blob & { name?: string },
-  origin: ImportOrigin,
-  deps: BoardImportDeps,
-): Promise<BoardImportResult> {
+/** Where and how an asset is placed: shared by both import paths. */
+interface PlacementDeps {
+  readonly target: InsertTarget;
+  readonly viewport?: BoardViewport;
+  readonly accept?: readonly ImportKind[];
+  readonly pdfLoader?: () => Promise<PdfLoader>;
+  readonly pages?: string;
+  readonly signal?: AbortSignal;
+}
+
+/** Why `kind` is refused here, or `null` when it is accepted. */
+function kindRefusal(kind: ImportKind, deps: PlacementDeps): string | null {
   const accept = deps.accept ?? (deps.pdfLoader ? ['image', 'pdf'] : ['image']);
-  const kindAllowed = (kind: ImportKind) =>
-    accept.includes(kind) && (kind !== 'pdf' || !!deps.pdfLoader);
+  if (accept.includes(kind) && (kind !== 'pdf' || !!deps.pdfLoader)) return null;
+  return accept.length === 1 && accept[0]
+    ? `Choose ${KIND_LABEL[accept[0]]}.`
+    : 'This kind of file cannot be added to the board here.';
+}
 
-  const outcome = await importFile(file, origin, {
-    uploader: deps.uploader,
-    limits: deps.limits,
-    ...(deps.onEvent ? { onEvent: deps.onEvent } : {}),
-    ...(deps.signal ? { signal: deps.signal } : {}),
-    allowKind: (kind) => {
-      if (kindAllowed(kind)) return null;
-      return accept.length === 1 && accept[0]
-        ? `Choose ${KIND_LABEL[accept[0]]}.`
-        : 'This kind of file cannot be added to the board here.';
-    },
-  });
-  if (outcome.status !== 'uploaded') return outcome;
-
-  const { filename, asset, detected } = outcome;
+/** Builds the insert batch for an asset that is on the server. Never throws for expected failures. */
+async function placeAsset(
+  asset: ImportedAsset,
+  kind: ImportKind,
+  filename: string,
+  pdfSource: () => Promise<PdfSource> | PdfSource,
+  deps: PlacementDeps,
+): Promise<BoardImportResult> {
   try {
-    if (detected.kind === 'image') {
+    if (kind === 'image') {
       const operations = buildImageInsert({
         ...deps.target,
         asset,
@@ -144,7 +152,7 @@ export async function importFileIntoBoard(
       ...deps.target,
       ...pdfPlacement(deps.viewport),
       asset,
-      bytes: await file.arrayBuffer(),
+      bytes: await pdfSource(),
       loader: await loader(),
       ...(deps.pages !== undefined ? { pages: deps.pages } : {}),
       ...(deps.signal ? { signal: deps.signal } : {}),
@@ -153,6 +161,9 @@ export async function importFileIntoBoard(
   } catch (error) {
     if (deps.signal?.aborted) return { status: 'cancelled', filename };
     if (error instanceof DocumentImportError) {
+      return { status: 'failed', filename, code: error.code, message: error.message };
+    }
+    if (error instanceof UploadError) {
       return { status: 'failed', filename, code: error.code, message: error.message };
     }
     if (error instanceof PdfLoadError) {
@@ -165,4 +176,90 @@ export async function importFileIntoBoard(
       message: 'The file was uploaded but could not be placed on the board.',
     };
   }
+}
+
+/**
+ * Imports one picked, dropped or pasted file into the board. Never throws for expected failures;
+ * it returns `rejected` (refused before upload), `failed` (upload or placement failed) or
+ * `cancelled`. If placement fails after a successful upload, the asset stays on the server unused.
+ */
+export async function importFileIntoBoard(
+  file: Blob & { name?: string },
+  origin: ImportOrigin,
+  deps: BoardImportDeps,
+): Promise<BoardImportResult> {
+  const outcome = await importFile(file, origin, {
+    uploader: deps.uploader,
+    limits: deps.limits,
+    ...(deps.onEvent ? { onEvent: deps.onEvent } : {}),
+    ...(deps.signal ? { signal: deps.signal } : {}),
+    allowKind: (kind) => kindRefusal(kind, deps),
+  });
+  if (outcome.status !== 'uploaded') return outcome;
+  return placeAsset(
+    outcome.asset,
+    outcome.detected.kind,
+    outcome.filename,
+    () => file.arrayBuffer(),
+    deps,
+  );
+}
+
+export interface AssetImportDeps extends PlacementDeps {
+  /** Reads the asset back: `createApiAssetSource(apiClient)` in the app. */
+  readonly source: AssetSource;
+}
+
+const ASSET_KIND: Readonly<Partial<Record<ImportedAsset['kind'], ImportKind>>> = {
+  IMAGE: 'image',
+  PDF: 'pdf',
+};
+
+/**
+ * Places an asset the teacher already uploaded, such as a lesson resource, without uploading it
+ * again. The checks and the placement are the same as `importFileIntoBoard` after its upload:
+ * `accept`, a `READY` status, the 50 MP rule, at most 100 PDF pages, and `LIMITS`. A PDF is read
+ * from the owner-checked content endpoint. Never throws for expected failures: a missing,
+ * deleted or foreign asset is `rejected` with code `NOT_FOUND`.
+ */
+export async function importAssetIntoBoard(
+  assetId: string,
+  deps: AssetImportDeps,
+): Promise<BoardImportResult> {
+  let asset: ImportedAsset;
+  try {
+    deps.signal?.throwIfAborted();
+    asset = await deps.source.get(assetId, deps.signal);
+  } catch (error) {
+    if (deps.signal?.aborted) return { status: 'cancelled', filename: '' };
+    if (error instanceof UploadError) {
+      return {
+        status: error.code === 'NOT_FOUND' ? 'rejected' : 'failed',
+        filename: '',
+        code: error.code,
+        message: error.message,
+      };
+    }
+    return {
+      status: 'failed',
+      filename: '',
+      code: undefined,
+      message: 'The file could not be read. Try again.',
+    };
+  }
+
+  const filename = asset.originalFilename;
+  const kind = ASSET_KIND[asset.kind];
+  const refusal = kind
+    ? kindRefusal(kind, deps)
+    : 'This kind of file cannot be added to the board.';
+  if (!kind || refusal) {
+    return {
+      status: 'rejected',
+      filename,
+      code: 'KIND_NOT_ALLOWED',
+      message: refusal ?? 'This kind of file cannot be added to the board.',
+    };
+  }
+  return placeAsset(asset, kind, filename, () => deps.source.pdfSource(asset.id), deps);
 }

@@ -102,3 +102,12 @@ export { curriculumRoutes } from './courses/routes';
 // Importing files into an open board (A5-T2, A5-T3): the real uploader and the board import call
 export * from './board/assetUploader';
 export * from './board/boardImport';
+export * from './board/assetSource';
+
+// The right sidebar's Library tab: the teacher's courses, the PDF reader and notebook search
+export * from './library/libraryHost';
+export { readPageSelection, togglePage, type PageSelectionState } from './library/pageSelection';
+export { LibraryTab, NotebookSearch } from './library/LibraryTab';
+export { LibraryCourses } from './library/LibraryCourses';
+export { PdfReaderPanel } from './library/PdfReaderPanel';
+export { librarySidebarContribution } from './library/contribution';
