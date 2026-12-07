@@ -216,6 +216,18 @@ A3-T7 (AI backend) must not start until the contract is approved.
 - **CI image pre-pull (Agent 3 → Architect, 2026-12-07): Approved and done.** The backend CI job pre-pulls `postgres:17` and the pinned Silo image with three retries before Gradle runs. This fixes the intermittent Testcontainers `ContainerFetchException`.
   - When either image tag changes, update the job too.
   - Pinning `postgres:17` to a digest in backend and infrastructure is optional; Agent 3 may do it.
+- **CR-A4-8 (Agent 4 → Agent 1, 2026-12-07): Approved, after the core board tools (#95).** Register `createInstrumentsPlugin()` from `@cat/teaching-tools` (A4-T2) behind the `teachingTools` flag. Add the ruler, protractor, set square and compass tools to the toolbar.
+- **CR-A4-9 (Agent 4 → Agent 1, 2026-12-07): Approved, after CR-A4-8.**
+  - Register `model3dPlugin` and add an insert picker.
+  - Add a web-build check that Three.js is not in the initial chunk.
+  - Call `closeLiveView()` when leaving the board.
+- **Model-3d WebGL context (Agent 4 proposal question 2, Architect decision, 2026-12-07): Approved, with conditions.**
+  - There is at most one Three.js WebGL context per tab, in addition to PixiJS, shared by the stills and the live view where feasible.
+  - It is created lazily on first render, and disposed on board unmount or when no model-3d elements remain.
+  - `webglcontextlost` falls back to the labelled outline.
+  - A test checks the disposal.
+- **CR-A6-1 implementation (Architect, ownership exception, 2026-12-07).** Agent 6 implements the raw streaming helper in `frontend/packages/api-client/**`: the helper, its tests and its index export only, built on the existing `apiFetch` plumbing with no second fetch stack. Agent 1 is named reviewer. The reason is that Agent 1's queue is the critical path.
+- **AI evaluation runner (Agent 6 → Agent 3, 2026-12-07): Approved, after A3-T7.** A runner in the backend test sources behind the `AiProvider` port that runs the eval set (`docs/modules/ai-assistant/eval/`). It is manual only and never runs in CI, and keys are held by the operator.
 - **CR-A5-12 (Agent 5 → Architect, implementer Agent 3, 2026-12-07): Approved.** `GET /curriculum/search` (API §7), gated by `features.curriculumSearch` (§2).
   - Agent 3 implements the endpoint after A3-T7, with `ILIKE` at v1 sizes.
   - Agent 1 adds `curriculumSearch` to `FEATURE_FLAGS`, together with CR-A5-13.

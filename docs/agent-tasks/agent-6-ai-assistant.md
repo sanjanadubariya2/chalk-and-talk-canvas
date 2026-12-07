@@ -132,7 +132,7 @@ You do **not** write Java. Agent 3 implements the backend `ai` module from your 
     - **availability** (published SLAs, regions, rate limits)
     - **privacy** (training use, retention, DPA, processing regions, suitability for schools)
   - Separate *measured* figures from *published* ones, with sources and dates. Measured runs need explicit cost approval and keys held by the operator; no keys in the repository.
-- **Output:** `docs/api-contracts/ai/provider-comparison.md`. It recommends only after the comparison is complete.
+- **Output:** `docs/api-contracts/ai/provider-comparison.md`. It makes no recommendation. It sets out the decision questions and trade-offs, and the product owner and the Architect choose (delivery plan §4, 2026-12-07).
 - **Acceptance:** every criterion is covered for every candidate, or marked "not available"; the Architect and the product owner review it before ADR-009 is decided.
 
 ### A6-T2 (revised)
