@@ -147,6 +147,9 @@ importers:
       '@cat/api-client':
         specifier: workspace:*
         version: link:../api-client
+      '@cat/canvas-engine':
+        specifier: workspace:*
+        version: link:../canvas-engine
       '@cat/contracts':
         specifier: workspace:*
         version: link:../contracts
