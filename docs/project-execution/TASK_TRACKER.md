@@ -63,7 +63,7 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | — | CR-A1-9 | PR | #77 (CI running) |
 | A3-T5 | Curriculum API (V007) | PR | #84 (stacked on #77) |
 | A3-T8 | Board thumbnails (V008) | PR | Contract #87 done; implementation #99 (stacked on #84) |
-| A3-T7 | AI backend (V009), test stub | Active | Agent 3 |
+| A3-T7 | AI backend (V009), test stub | PR | #113 (stacked on #99); AI off without a provider. Missing: §7.3 layout proposals (Agent 3 follow-up PR) |
 
 ## Agent 4 — teaching tools
 

@@ -26,7 +26,7 @@ Owner: Lead Architect. Last updated: 2026-12-07 (session 3). The repository is t
 ## In progress
 
 - Round 1 of the merge queue: #91, #77, #70, #49, #71, #50, #83 (CI running). Order and rules: [AGENT_HANDOFF.md](AGENT_HANDOFF.md).
-- Agent 3: A3-T7 AI backend (migration V009).
+- Agent 3: A3-T7 is in #113; §7.3 layout proposals next, then the seeded E2E test profile.
 - Agent 2: PixiJS `batchMode` performance fix for 10k-element scenes, with paired before/after measurements.
 - Agent 1: insert-formats window (stacked on #102).
 - Agent 4: number-line, editors, spotlight and shade (PRs open).
@@ -58,6 +58,7 @@ AR-T9 (S1–S8 in CI against the real backend; S1 spec exists, #88), AR-T3 (full
 
 - `gh pr checks --json bucket` is the reliable CI query; `statusCheckRollup.conclusion` can be an empty string.
 - Agents must never run `gradlew --stop`: it kills the shared backend on port 8081.
+- Testcontainers once failed to start Ryuk (Docker 500) locally; the Docker daemon is shared with `cat-ci-runner`. A rerun passed.
 - `git fetch` in worktrees prints "failed to delete .git/worktrees/cat-a1t1, wt-t2: Permission denied". It is harmless (stale worktree metadata).
 - Heavy commands go through `bash C:/Users/psanj/.cat-tools/heavy.sh` (two machine-wide slots). The machine has about 15 GB RAM and little headroom.
 - A PR that changes `openapi.json` must also commit the regenerated `frontend/packages/api-client/src/generated/openapi.ts` (standing exception, #86).
