@@ -1,6 +1,7 @@
 import { BOARD_TITLE_MAX, type BoardSummary } from '@cat/api-client';
 import { Button, Dialog, Field, Input } from '@cat/ui';
 import { useState, type FormEvent } from 'react';
+import { useAppT } from '../../i18n/use-app-t';
 import { checkBoardTitle } from './board-title';
 import { describeBoardsError } from './describe-boards-error';
 
@@ -62,11 +63,12 @@ function TitleForm({
   onCancel: () => void;
   onSubmit: (title: string) => void;
 }) {
+  const t = useAppT();
   const [value, setValue] = useState(initialValue);
   const [problem, setProblem] = useState<string | null>(null);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const checked = checkBoardTitle(value);
+    const checked = checkBoardTitle(value, t);
     if ('problem' in checked) {
       setProblem(checked.problem);
       return;
@@ -74,10 +76,10 @@ function TitleForm({
     setProblem(null);
     onSubmit(checked.title);
   };
-  const shown = problem ?? (error ? describeBoardsError(error) : null);
+  const shown = problem ?? (error ? describeBoardsError(error, t) : null);
   return (
     <form noValidate onSubmit={submit} className="grid gap-5">
-      <Field label="Board name" required {...(shown ? { error: shown } : {})}>
+      <Field label={t('boards.titleField')} required {...(shown ? { error: shown } : {})}>
         {(p) => (
           <Input
             {...p}
@@ -90,7 +92,7 @@ function TitleForm({
       </Field>
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="secondary" disabled={pending} onClick={onCancel}>
-          Cancel
+          {t('boards.cancel')}
         </Button>
         <Button type="submit" loading={pending}>
           {submitLabel}
@@ -114,19 +116,24 @@ export function ConfirmDeleteDialog({
   error: unknown;
   onConfirm: (board: BoardSummary) => void;
 }) {
+  const t = useAppT();
   return (
     <Dialog
       open={board !== null}
       onOpenChange={(next) => {
         if (!next && !pending) onClose();
       }}
-      title={board ? `Delete “${board.title}”?` : 'Delete board?'}
-      description="The board and everything on it will be removed from your boards."
+      title={
+        board
+          ? t('boards.deleteDialog.title', { title: board.title })
+          : t('boards.deleteDialog.titleUnknown')
+      }
+      description={t('boards.deleteDialog.body')}
       size="sm"
       footer={
         <>
           <Button variant="secondary" disabled={pending} onClick={onClose}>
-            Cancel
+            {t('boards.cancel')}
           </Button>
           <Button
             variant="danger"
@@ -135,14 +142,14 @@ export function ConfirmDeleteDialog({
               if (board) onConfirm(board);
             }}
           >
-            Delete board
+            {t('boards.deleteDialog.confirm')}
           </Button>
         </>
       }
     >
       {error ? (
         <p role="alert" className="text-sm font-medium text-danger">
-          {describeBoardsError(error)}
+          {describeBoardsError(error, t)}
         </p>
       ) : null}
     </Dialog>
