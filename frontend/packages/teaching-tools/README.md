@@ -18,6 +18,7 @@ Owner: **Agent 4 (Teaching tools)**. Import only from the package entry point (`
 | Stopwatch and timer                         | ✅ `src/timer/`                                                                                | ⏳ Wave 3                          | not persisted                                                            |
 | Pointer and keyboard control of instruments | ✅ `src/interaction/`                                                                          | —                                  | ⏳ A2-T3                                                                 |
 | 3D solid drawings and nets (ADR-022 Type 1) | ✅ `src/solids/`                                                                               | ⏳ insert UI needs A1-T6           | ✅ `solidsPlugin` (`teaching-tools/solid`; customType awaiting approval) |
+| Function graph                              | ✅ `src/function-graph/` (safe parser, sampling, clipping)                                     | ⏳ insert UI needs the shell       | ✅ `functionGraphPlugin` (customType awaiting approval)                  |
 
 Nothing in this package has a UI yet, and `TOOL_CATALOGUE` marks every tool `availability: 'engine-only'` or `'planned'`. The shell must not offer these tools to users until their widgets ship behind the `teachingTools` flag.
 
