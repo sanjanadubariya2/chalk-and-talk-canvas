@@ -193,9 +193,9 @@ Registered `customType` values form part of the contract. Each one is listed her
 | customType | Owner | Data (summary) | Status |
 |---|---|---|---|
 | `curriculum/pdf-page` | Agent 5 | `{ assetId, pageNumber, pageSize: { width, height } }` (page size in PDF points, used for layout before the page is rasterised; CR-A5-7) | Approved for A5-T3 |
-| `teaching-tools/function-graph` | Agent 4 | `{ expressions: {expr, color}[], xRange, yRange, showGrid }` | Proposed |
-| `teaching-tools/model-3d` | Agent 4 | `{ assetId \| builtinModelId, cameraState }` | Proposed |
-| `teaching-tools/math` | Agent 4 | `{ latex, fontSize, color }` | Proposed |
+| `teaching-tools/function-graph` | Agent 4 | `{ expressions: {expr, color}[] (1–6; expr 1–200 chars, must compile with the package's own parser, no `eval`), xRange: {min,max}, yRange: {min,max}, showGrid }`; spec `docs/modules/teaching-tools/proposals/function-graph-custom-element.md` | Approved for A4-T3 (2026-12-07) |
+| `teaching-tools/model-3d` | Agent 4 | `{ model: {source:'builtin', id}, camera: {yaw, pitch, distance}, background: '#RRGGBB' \| null, autoRotate }`; v1 is built-in models only, with no URLs (`source:'asset'` needs separate approval); spec `docs/modules/teaching-tools/proposals/model-3d-custom-element.md` | Data approved for A4-T4 (2026-12-07); implementation waits for the engine overlay host (plugin-api §8) |
+| `teaching-tools/math` | Agent 4 | `{ latex (1–500 chars, closed TeX subset parsed by the package, no HTML or TeX engine), fontSize (8–200), color }`; spec `docs/modules/teaching-tools/proposals/math-custom-element.md` | Approved for A4-T5 (2026-12-07) |
 | `teaching-tools/solid` | Agent 4 | `{ shape: {kind, …dimensions}, view: 'solid' \| 'net', projection: 'oblique' \| 'isometric' \| 'elevated', showHiddenEdges, strokeColor, strokeWidth, fillColor \| null }`; spec in `docs/modules/teaching-tools/proposals/solid-custom-element.md` | Approved for A4-T7 (ADR-022 Type 1, 2026-12-07) |
 
 Teaching instruments such as the ruler, protractor and compass are **tools and overlays, not persisted elements**. The marks a user makes with them persist as normal `stroke` or `line` elements. The timer is a widget and is not persisted in the document.
