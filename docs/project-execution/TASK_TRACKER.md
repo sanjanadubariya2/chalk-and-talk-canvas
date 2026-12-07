@@ -18,7 +18,7 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | AR-T3 | Full lesson-flow E2E | Not started | Needs curriculum, import and AI merged |
 | AR-T4 | Performance budgets in CI | Not started | Harness and budgets in #118 (20 budgets OK on D1, agent-reported); CI wiring is Architect work after it merges |
 | AR-T5 | Security and accessibility review | Not started | After feature merges |
-| — | Contract PRs | PR | #91 thumbnail revision 400; #94 CR-A5-12 search (merged); #98 CR batch 4; #103 CR-A4-7 board overlays; #116 AI contract clarifications (merged); #121 A3-T7 records (merged); #129 AI contract revision 5 (Agent 6); #132 operational-readiness decisions |
+| — | Contract PRs | PR | #91 thumbnail revision 400; #94 CR-A5-12 search (merged); #98 CR batch 4 (merged); #103 CR-A4-7 board overlays (merged); #116 AI contract clarifications (merged); #121 A3-T7 records (merged); #129 AI contract revision 5 (Agent 6); #132 operational-readiness decisions (merged) |
 
 ## Agent 1 — shell and design system
 

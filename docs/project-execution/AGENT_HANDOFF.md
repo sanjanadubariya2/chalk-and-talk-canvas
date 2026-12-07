@@ -15,7 +15,7 @@ One PR per package per round. After a merge, run `gh pr update-branch` on the ne
 
 | Package | Queue in order |
 |---|---|
-| Architect docs | #98 → #103 → #112 → #132 (#117, #91, #94, #116, #121 merged; each may conflict in `change-requests.md`; keep both sides) |
+| Architect docs | #112 → #129 (Agent 6, rev 5) → #134 (Agent 1 gap list) (#117, #91, #94, #98, #103, #116, #121, #132 merged; each may conflict in `change-requests.md`; keep both sides) |
 | Agent 1 (`apps/web`) | #110 → #89 → #95 → #96 → #46 → #102 → #115 → #120 → #125 → #126 → #128 and #133 (stacked on #125) → #123 (#49 merged) |
 | Agent 2 (`canvas-engine`) | #71 → #114 (batchMode) → #122 (command cost; merge main after #71) → #127 (text re-rasterisation) → #131 (label contrast, stacked on #71) → #118 (harness) |
 | Agent 3 (`backend`) | #77 → #84 → #99 → #113 → #124 → #130 (E2E profile). **After #84: redeploy the 8081 backend and tell Agent 5** |
