@@ -31,13 +31,16 @@ import { createPixiRenderContext, type RenderHooks } from './plugins/pixi-render
 import type { CustomElementDefinition } from './plugins/plugin-api';
 import { measureLabel } from './line-label';
 import { strokeOutline } from './stroke-outline';
-import { FONT_STACKS, type TextLayout } from './text-layout';
+import { defaultFontStack, FONT_STACKS, type TextLayout } from './text-layout';
 
 export const hexToNumber = (hex: string): number => Number.parseInt(hex.slice(1), 16);
 
 /** Split a CSS font stack into the family list Pixi expects. */
 export function familyList(stack: string): string[] {
-  return stack.split(',').map((f) => f.trim().replace(/^"|"$/gu, ''));
+  return stack
+    .split(',')
+    .map((f) => f.trim().replace(/^(["'])(.*)\1$/u, '$2'))
+    .filter((f) => f.length > 0);
 }
 
 export interface DrawContext {
@@ -206,7 +209,7 @@ function addTextLayout(
     for (const seg of line.segments) {
       if (!seg.text) continue;
       const style: TextStyleOptions = {
-        fontFamily: familyList(FONT_STACKS[el.fontFamily] ?? FONT_STACKS.handwriting),
+        fontFamily: familyList(layout.fontStack ?? defaultFontStack(el.fontFamily)),
         fontSize: el.fontSize,
         fontWeight: seg.bold ? 'bold' : 'normal',
         fontStyle: seg.italic ? 'italic' : 'normal',

@@ -1,6 +1,6 @@
 # @cat/ai-assistant
 
-**Owner:** Agent 6 (AI frontend and AI contracts) · **Status:** A6-T0 done; A6-T2 package side done (Copilot tab built on `@cat/ui`, not mounted until the shell registers it, CR-A6-9)
+**Owner:** Agent 6 (AI frontend and AI contracts) · **Status:** A6-T0 done; A6-T2 package side done (Copilot tab built on `@cat/ui`, not mounted until the shell registers it, CR-A6-9); A6-T3 package side done (proposal preview and apply through the engine, one undo step; the shell creates the port where it mounts the tab)
 
 > **Draft protocol.** Every type and schema in `src/protocol/` mirrors
 > `docs/api-contracts/ai/ai-contract-proposal.md` **revision 4** (DTOs, events and fixtures unchanged since revision 3), which is a proposal awaiting
@@ -20,6 +20,7 @@ Agent 3). No API keys exist anywhere in the frontend.
 | Streaming                | `src/sse/sse-parser.ts`, `stream-decoder.ts`             | Incremental WHATWG SSE parser, then AI-level ordering and validation (§5)                                                                                                                                                             |
 | Validation               | `src/validation/`                                        | Pre-send request validation (same rules as the server's `400`); proposal validation in two stages (§7.5)                                                                                                                              |
 | Preview                  | `src/proposal/proposal-review.ts`                        | Preview-before-insert: operation descriptions, "board changed" warning, partial accept, re-validated apply plan, `ProposalCanvasPort`                                                                                                 |
+| Engine port              | `src/proposal/engine-port.ts`                            | `createEngineProposalPort`: ghost preview through `previewOperations`, apply through `applyOperations` (one undo step), engine refusals as `ProposalCanvasError` (plugin-api.md §7)                                                   |
 | Client                   | `src/client/`                                            | `AiAssistantClient` interface; `createHttpAiClient` over an injected `AiHttpTransport`                                                                                                                                                |
 | Demo (test fixture only) | `src/test-support/demo/`                                 | `createDemoAiClient`: **replays contract fixtures, not AI**. Always `mode: 'demo'`. Used only by tests; not exported from the package (CR-A6-2(b))                                                                                    |
 | State                    | `src/state/`                                             | Pure panel reducer (disabled, idle, sending, streaming, done, cancelled, error) and the session controller (flush before send, abort on cancel)                                                                                       |
@@ -44,9 +45,13 @@ Agent 3). No API keys exist anywhere in the frontend.
 ## Safety rules the code enforces
 
 - **AI canvas changes are previewed before insertion.** A proposal is validated when it arrives
-  and again when the user presses "Place on board". Only a `ProposalCanvasPort` can apply it, as
-  one transaction and one undo step. Without a port (today) the card shows the preview list only
-  and says placing is not available yet.
+  and again when the user presses "Place on board", and the engine checks it a third time as it
+  applies it. Only a `ProposalCanvasPort` can apply it, as one transaction and one undo step
+  (`createEngineProposalPort`, A6-T3). "Preview on board" draws a ghost through the engine; the
+  ghost follows unticked changes and is removed when the card is placed, dismissed or unmounted.
+  If the engine refuses to preview or apply, the card says so and nothing changes. Without a port
+  (until the shell mounts the tab with one) the card shows the preview list only and says placing
+  is not available yet.
 - **AI text is untrusted.** `SafeMarkdown` builds React elements and never uses
   `dangerouslySetInnerHTML`. Raw HTML is shown as text, only absolute `http(s)` links are kept,
   and images never load.
@@ -85,12 +90,12 @@ Agent 3). No API keys exist anywhere in the frontend.
 
 ## Integration points still owned by other agents
 
-| Needed                                                                                                     | Owner                                           | Until then                                |
-| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------- |
-| `AiHttpTransport` implementation with streaming (`/api/v1` prefix, cookie, `X-XSRF-TOKEN`, raw `Response`) | Agent 1, `@cat/api-client` (CR-A6-1)            | No live client yet (tests use fakes)      |
-| Register `copilotSidebarContribution` and provide `CopilotHostContext` on the board screen (CR-A6-9)       | Agent 1, shell (A1-T8)                          | The shell's own fallback shows in the tab |
-| `ProposalCanvasPort` through the engine plugin API (ghost overlay, transaction, index re-keying)           | Agent 2 (A2-T3), then Agent 6 (A6-T3) (CR-A6-3) | Preview list only                         |
-| The `/api/v1/ai/**` backend                                                                                | Agent 3 (A3-T7), after contract approval        | No live AI                                |
+| Needed                                                                                                     | Owner                                    | Until then                                |
+| ---------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------- |
+| `AiHttpTransport` implementation with streaming (`/api/v1` prefix, cookie, `X-XSRF-TOKEN`, raw `Response`) | Agent 1, `@cat/api-client` (CR-A6-1)     | No live client yet (tests use fakes)      |
+| Register `copilotSidebarContribution` and provide `CopilotHostContext` on the board screen (CR-A6-9)       | Agent 1, shell (A1-T8)                   | The shell's own fallback shows in the tab |
+| Create the `ProposalCanvasPort` on the board screen and pass it as `CopilotHost.canvasPort` (CR-A6-10)     | Agent 1, shell (A1-T8)                   | Preview list only                         |
+| The `/api/v1/ai/**` backend                                                                                | Agent 3 (A3-T7), after contract approval | No live AI                                |
 
 ## Design (product owner, 2026-11-22)
 
@@ -102,6 +107,7 @@ The Copilot is a tab in the collapsible right sidebar, beside Properties and Too
 import {
   CopilotHostContext,
   copilotSidebarContribution,
+  createEngineProposalPort,
   type CopilotHost,
 } from '@cat/ai-assistant';
 
@@ -111,11 +117,18 @@ const host: CopilotHost = {
   capabilities: { status, aiEnabled: flags.ai }, // from the shell's capabilities query
   client, // createHttpAiClient over the @cat/api-client raw transport (CR-A6-1); null until then
   context, // board, page, selection and lesson; null while no board is open
+  // A6-T3: lets the Copilot preview and place suggestions. `controller` comes from
+  // <CanvasView onController>, `session` is the board's PersistenceSession.
+  canvasPort: createEngineProposalPort({ engine, preview: controller, revision: session }),
 };
 <CopilotHostContext value={host}>{/* board screen */}</CopilotHostContext>;
 ```
 
 The tab must sit under the app's `QueryClientProvider` (past conversations are server data).
+
+The engine draws the ghost only while the proposal's page is the current page (plugin-api.md §7).
+Suggestions target the page that was open when the message was sent; the card does not switch
+pages.
 
 ## Commands
 

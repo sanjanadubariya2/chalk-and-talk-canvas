@@ -23,27 +23,29 @@ import {
   useToast,
 } from '@cat/ui';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useDeferredValue, useId, useRef, useState } from 'react';
+import { useDeferredValue, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useApiClient } from '../api/api-client-context';
 import { loginPathFor } from '../auth/return-to';
+import type { AppT } from '../i18n/catalogues';
+import { useAppI18n, useAppT } from '../i18n/use-app-t';
 import { BoardTitleDialog, ConfirmDeleteDialog } from './boards/board-dialogs';
 import { describeBoardsError } from './boards/describe-boards-error';
 import { linkButtonClass } from './link-button-class';
 
 const PAGE_SIZE = 48;
 
-const editedFormat = new Intl.DateTimeFormat(undefined, {
+const EDITED_FORMAT: Intl.DateTimeFormatOptions = {
   day: 'numeric',
   month: 'short',
   year: 'numeric',
   hour: '2-digit',
   minute: '2-digit',
-});
+};
 
-function edited(iso: string): string {
+function edited(iso: string, t: AppT, format: Intl.DateTimeFormat): string {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? '' : `Edited ${editedFormat.format(date)}`;
+  return Number.isNaN(date.getTime()) ? '' : t('boards.edited', { date: format.format(date) });
 }
 
 type OpenDialog =
@@ -58,6 +60,8 @@ type OpenDialog =
  * happening; nothing is shown that the server did not return.
  */
 export function BoardsPage() {
+  const { t, locale } = useAppI18n();
+  const editedFormat = useMemo(() => new Intl.DateTimeFormat(locale, EDITED_FORMAT), [locale]);
   const client = useApiClient();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -92,7 +96,10 @@ export function BoardsPage() {
       queryClient.setQueryData(boardQueryKey(board.id), board);
       void invalidate();
       setDialog(null);
-      toast({ title: 'Board renamed', description: `It is now called “${board.title}”.` });
+      toast({
+        title: t('boards.renamed.title'),
+        description: t('boards.renamed.body', { title: board.title }),
+      });
     },
   });
   const remove = useMutation({
@@ -101,7 +108,10 @@ export function BoardsPage() {
       queryClient.removeQueries({ queryKey: boardQueryKey(board.id) });
       void invalidate();
       setDialog(null);
-      toast({ title: 'Board deleted', description: `“${board.title}” was deleted.` });
+      toast({
+        title: t('boards.deleted.title'),
+        description: t('boards.deleted.body', { title: board.title }),
+      });
     },
   });
 
@@ -120,14 +130,14 @@ export function BoardsPage() {
         className="mt-6"
         tone="unavailable"
         icon={<Icons.LogIn />}
-        title="Sign in to see your boards"
-        description="Boards are kept in your account, so they are there on any device you sign in on."
+        title={t('boards.signedOut.title')}
+        description={t('boards.signedOut.body')}
         action={
           <Link
             to={loginPathFor({ pathname: '/boards', search: '', hash: '' })}
             className={linkButtonClass}
           >
-            Sign in
+            {t('boards.signIn')}
           </Link>
         }
       />
@@ -136,7 +146,7 @@ export function BoardsPage() {
     body = (
       <div aria-busy="true" className="mt-6">
         <span role="status" className="sr-only">
-          Loading your boards
+          {t('boards.loading')}
         </span>
         <ul aria-hidden className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
@@ -154,11 +164,11 @@ export function BoardsPage() {
         <EmptyState
           tone="unavailable"
           icon={<Icons.CloudOff />}
-          title="Your boards couldn’t be loaded"
-          description={describeBoardsError(boards.error)}
+          title={t('boards.loadFailed')}
+          description={describeBoardsError(boards.error, t)}
           action={
             <Button loading={boards.isFetching} onClick={() => void boards.refetch()}>
-              Try again
+              {t('common.tryAgain')}
             </Button>
           }
         />
@@ -169,11 +179,11 @@ export function BoardsPage() {
       <EmptyState
         className="mt-6"
         icon={<Icons.SearchX />}
-        title="No boards match"
-        description={`No board title contains “${q}”.`}
+        title={t('boards.noMatch.title')}
+        description={t('boards.noMatch.body', { query: q })}
         action={
           <Button variant="secondary" onClick={() => setSearch('')}>
-            Clear the search
+            {t('boards.clearSearch')}
           </Button>
         }
       />
@@ -181,11 +191,11 @@ export function BoardsPage() {
       <EmptyState
         className="mt-6"
         icon={<Icons.LayoutGrid />}
-        title="No boards yet"
-        description="Create a board to start drawing, writing and teaching."
+        title={t('boards.empty.title')}
+        description={t('boards.empty.body')}
         action={
           <Button icon={<Icons.Plus />} onClick={() => openDialog({ kind: 'create' })}>
-            Create your first board
+            {t('boards.createFirst')}
           </Button>
         }
       />
@@ -196,7 +206,7 @@ export function BoardsPage() {
     body = (
       <>
         <ul
-          aria-label="Your boards"
+          aria-label={t('boards.list')}
           aria-busy={boards.isPlaceholderData}
           className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
         >
@@ -212,7 +222,9 @@ export function BoardsPage() {
                 >
                   {board.title}
                 </Link>
-                <span className="text-xs text-text-muted">{edited(board.updatedAt)}</span>
+                <span className="text-xs text-text-muted">
+                  {edited(board.updatedAt, t, editedFormat)}
+                </span>
               </div>
               <BoardMenu
                 board={board}
@@ -223,23 +235,26 @@ export function BoardsPage() {
           ))}
         </ul>
         {pages > 1 && (
-          <nav aria-label="Board pages" className="mt-6 flex items-center justify-center gap-3">
+          <nav
+            aria-label={t('boards.pages')}
+            className="mt-6 flex items-center justify-center gap-3"
+          >
             <Button
               variant="secondary"
               disabled={page === 0}
               onClick={() => setPage((p) => Math.max(0, p - 1))}
             >
-              Previous
+              {t('boards.previous')}
             </Button>
             <span className="text-sm text-text-muted">
-              Page {page + 1} of {pages}
+              {t('boards.pageOf', { page: page + 1, pages })}
             </span>
             <Button
               variant="secondary"
               disabled={page + 1 >= pages}
               onClick={() => setPage((p) => p + 1)}
             >
-              Next
+              {t('boards.next')}
             </Button>
           </nav>
         )}
@@ -251,25 +266,25 @@ export function BoardsPage() {
     <div className="mx-auto w-full max-w-5xl px-4 py-6 md:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-heading text-2xl font-bold">Boards</h1>
-          <p className="mt-1 text-text-muted">Your teaching boards, most recently edited first.</p>
+          <h1 className="font-heading text-2xl font-bold">{t('boards.title')}</h1>
+          <p className="mt-1 text-text-muted">{t('boards.intro')}</p>
         </div>
         {!signedOut && (
           <Button icon={<Icons.Plus />} onClick={() => openDialog({ kind: 'create' })}>
-            New board
+            {t('boards.new')}
           </Button>
         )}
       </div>
       {!signedOut && (
         <div className="mt-4 grid max-w-sm gap-1.5">
           <label htmlFor={searchId} className="text-sm font-medium text-text">
-            Search boards
+            {t('boards.search.label')}
           </label>
           <Input
             id={searchId}
             type="search"
             value={search}
-            placeholder="Board title"
+            placeholder={t('boards.search.placeholder')}
             onChange={(e) => {
               setSearch(e.target.value);
               setPage(0);
@@ -282,8 +297,8 @@ export function BoardsPage() {
       <BoardTitleDialog
         open={dialog?.kind === 'create'}
         onClose={() => setDialog(null)}
-        title="New board"
-        submitLabel="Create board"
+        title={t('boards.new')}
+        submitLabel={t('boards.createDialog.submit')}
         initialValue=""
         pending={create.isPending}
         error={create.error}
@@ -292,8 +307,8 @@ export function BoardsPage() {
       <BoardTitleDialog
         open={dialog?.kind === 'rename'}
         onClose={() => setDialog(null)}
-        title="Rename board"
-        submitLabel="Save name"
+        title={t('boards.renameDialog.title')}
+        submitLabel={t('boards.renameDialog.submit')}
         initialValue={dialog?.kind === 'rename' ? dialog.board.title : ''}
         pending={rename.isPending}
         error={rename.error}
@@ -322,12 +337,13 @@ function BoardMenu({
   onRename: () => void;
   onDelete: () => void;
 }) {
+  const t = useAppT();
   const afterClose = useRef<(() => void) | null>(null);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <IconButton
-          label={`Options for ${board.title}`}
+          label={t('boards.options', { title: board.title })}
           icon={<Icons.Ellipsis />}
           tooltip={false}
           className="relative z-10 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
@@ -343,11 +359,11 @@ function BoardMenu({
       >
         <DropdownMenuItem onSelect={() => (afterClose.current = onRename)}>
           <Icons.Pencil />
-          Rename
+          {t('boards.rename')}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => (afterClose.current = onDelete)}>
           <Icons.Trash2 />
-          Delete
+          {t('boards.delete')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
