@@ -70,8 +70,23 @@ Agent 3). No API keys exist anywhere in the frontend.
 - **Errors** always show fixed messages from contract §5.6, §10.1 and §10.2. Server detail and
   provider text are never shown.
 - **Context is visible and controllable.** The composer's chips show the board, page, selection
-  and lesson that go with the message. The selection and lesson can be left out; the request then
-  sends `selectedElementIds: []` or `lessonId: null`. Board and page are always sent (contract §8.1).
+  and lesson that go with the message. The lesson can be left out (`lessonId: null`). The selection
+  can be "not singled out" (`selectedElementIds: []`); its items are then still sent as part of the
+  page, and the panel says so. Board and page are always sent (contract §8.1).
+- **Exactly what is sent.** "What exactly is sent?" lists, for the current quick action and chips,
+  every source the server extracts and its cap (contract §8.2–§8.5: message, board and page header,
+  selection, rest of page or every page for lesson notes, other page titles, lesson, earlier
+  messages) and what is never sent (§8.6). The rules live in `src/ui/sent-context.ts`; a change to
+  contract §8 changes that file and its tests.
+- **Nothing is sent before the teacher acts.** Choosing a quick action, toggling chips, typing and
+  opening the disclosure make no request; only Send (or Enter, or "Try again") does. Tested in
+  `ui.test.tsx` ("privacy controls").
+- **No HTML sinks.** `src/no-html-sinks.test.ts` fails if any source file uses
+  `dangerouslySetInnerHTML`, `innerHTML`/`outerHTML` assignment, `insertAdjacentHTML`,
+  `document.write`, `DOMParser`, `eval`, `new Function` or `srcdoc`.
+- **Delete is honest about scope.** Deleting removes Chalk-and-Talk's stored copy; the confirmation
+  says the AI service may keep its own copy for a limited time under its terms (provider retention
+  differs: `docs/api-contracts/ai/provider-comparison.md` §3.6). A deletion is announced.
 
 ## Integration points still owned by other agents
 
