@@ -30,6 +30,6 @@ There are three widgets in `src/classroom/`, built from `@cat/ui`. None is persi
 
 ## Not in this PR
 
-- **Screen recording and document camera:** the next A4-T9 PR.
+- **Screen recording and document camera:** see `media.md`.
 - **Spotlight and screen shade (CR-A4-7):** these darken or cover the board itself, so they need a host that draws above the board viewport, either an engine screen-space overlay (plugin-api.md §8) or a shell layer. A tool window can't do it. The catalogue lists them as `planned`.
 - The shell's `classroom` catalogue also lists quiz cards, the show-of-hands poll, spin the wheel and word guess with owner A4-T9. They are not in the A4-T9 backlog scope. The Architect needs to assign them, or confirm they belong to a later task.
