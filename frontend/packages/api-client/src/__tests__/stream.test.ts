@@ -106,6 +106,33 @@ describe('requestStream (CR-A6-1): raw streaming helper', () => {
     expect(calls[2]?.headers.get('X-XSRF-TOKEN')).toBe('fresh');
   });
 
+  it('does not retry a second CSRF_INVALID', async () => {
+    const { jar, readCookie } = cookieJar({ 'XSRF-TOKEN': 'stale' });
+    const { fetch, calls } = scriptedFetch(
+      () => problem(403, { code: 'CSRF_INVALID' }),
+      () => {
+        jar.set('XSRF-TOKEN', 'fresh');
+        return new Response(null, { status: 204 });
+      },
+      () => problem(403, { code: 'CSRF_INVALID' }),
+    );
+    const client = createApiClient({ fetch, readCookie });
+    const error = await client
+      .requestStream('/ai/x', { method: 'POST', json: {} })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 403, code: 'CSRF_INVALID' });
+    expect(calls.map((c) => c.url)).toEqual(['/api/v1/ai/x', '/api/v1/auth/csrf', '/api/v1/ai/x']);
+  });
+
+  it('sends the default JSON Accept header when the caller sets none', async () => {
+    const { fetch, calls } = scriptedFetch(() => eventStream(['data: x\n\n']));
+    const client = createApiClient({ fetch, readCookie: () => 'tok' });
+    const response = await client.requestStream('/ai/x');
+    await response.body?.cancel();
+    expect(calls[0]?.headers.get('Accept')).toBe('application/json, application/problem+json');
+  });
+
   it('notifies the 401 handlers', async () => {
     const { fetch } = scriptedFetch(() => problem(401, { code: 'UNAUTHENTICATED' }));
     const client = createApiClient({ fetch, readCookie: () => 'tok' });
