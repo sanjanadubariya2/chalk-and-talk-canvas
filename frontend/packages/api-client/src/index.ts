@@ -40,6 +40,20 @@ export {
   type CapabilityFeature,
 } from './system';
 
+export {
+  AUTH_LIMITS,
+  currentUserQueryKey,
+  fetchCurrentUser,
+  login,
+  logout,
+  parseUser,
+  register,
+  type LoginRequest,
+  type RegisterRequest,
+  type User,
+} from './auth';
+export type { Schemas, components, paths } from './schema';
+
 import { createApiClient } from './client';
 
 /** The app's API client. Packages use `apiFetch`; only the shell registers 401 handlers. */

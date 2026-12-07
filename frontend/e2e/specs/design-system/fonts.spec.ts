@@ -11,7 +11,7 @@ test('the app uses only the ADR-015 typefaces, self-hosted', async ({ page }) =>
     if (url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') external.push(req.url());
   });
 
-  await page.goto('/');
+  await page.goto('/login');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
   const fonts = await page.evaluate(async () => {

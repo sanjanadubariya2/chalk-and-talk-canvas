@@ -7,9 +7,13 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "gen:api": "openapi-typescript ../../../contracts/openapi/openapi.json -o src/generated/openapi.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "@tanstack/query-core": "5.108.4"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0"
   }
 }
