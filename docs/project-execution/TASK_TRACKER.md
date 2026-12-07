@@ -35,7 +35,8 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | — | Curriculum wiring (CR-A5-8/9/10) | PR | #89 |
 | — | Font resolver | PR (draft) | #102 |
 | — | Test time limits (flake fix) | PR | #110 |
-| A1-T8 | Copilot tab host and context wiring | Not started | Verify against #47 (package side done) |
+| — | Insert formats window (8 formats, unflagged) | PR | #115 (stacked on #102); agent-reported E2E pass |
+| A1-T8 | Copilot tab host and context wiring | Active | Agent 1; #47 package side done |
 | A1-T14 | Pages bar, present mode, find, print, File menu | Not started | Needs A2-T7 (#71) |
 | A1-T17 | Device layouts (ADR-025) | Not verified | Check status with Agent 1 |
 | A1-T13 | Speech | Blocked | Product-owner choice A/B/C |
