@@ -37,7 +37,7 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | — | Test time limits (flake fix) | PR | #110 |
 | — | Insert formats window (8 formats, unflagged) | PR | #115 (stacked on #102); agent-reported E2E pass |
 | A1-T8 | Copilot tab host and context wiring | PR | #120 (stacked on #115); agent-reported E2E: AI-off state, no AI requests. Client set after #100 |
-| A1-T14 | Pages bar, present mode, find, print, File menu | Active | Agent 1; File menu after #71 |
+| A1-T14 | Pages bar, present mode, find, print, File menu | Part 1 PR | #125 pages (stacked on #120; agent-reported E2E pass; undo-of-Add-page fix requested). Part 2 active; File menu after #71 |
 | A1-T17 | Device layouts (ADR-025) | PR | #123: 8 emulation projects (device spec only, about 1.5 min), @cat/ui 44 px coarse minimum, hover-only check, phone pen/pan/pinch E2E. Emulation only; hardware is A1-T9 |
 | A1-T13 | Speech | Blocked | Product-owner choice A/B/C |
 | A1-T9 | Real IFP validation | Blocked | **Hardware** |
