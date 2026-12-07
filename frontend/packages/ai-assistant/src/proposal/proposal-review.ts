@@ -51,20 +51,24 @@ export interface DocumentSnapshot {
 }
 
 /**
- * Implemented by the shell or the canvas plugin once the engine plugin API exists (A2-T3).
- * Until then the panel has no port, shows the textual preview only, and says that placing
- * suggestions on the board is not available yet.
+ * What the panel needs from the open board. `createEngineProposalPort` (./engine-port) builds
+ * one over the canvas engine (A6-T3); the shell creates it where it mounts the Copilot. Without
+ * a port the panel shows the textual preview only and says that placing suggestions on the
+ * board is not available yet.
  */
 export interface ProposalCanvasPort {
   /** The board open in the editor. */
   readonly boardId: string;
   getSnapshot(): DocumentSnapshot;
-  /** Shows the ghost overlay for the operations. Returns a function that removes it. */
+  /**
+   * Shows the ghost overlay for the operations. Returns a function that removes it. Throws
+   * when the engine refuses to draw the batch; nothing is shown then.
+   */
   showPreview(plan: ApplyPlan): () => void;
   /**
    * Applies the plan in one engine transaction (one undo step), re-keying insert indexes above
    * the page's current top element while keeping their relative order, then selects the
-   * inserted elements.
+   * inserted elements. Rejects, with nothing changed, when the engine refuses the batch.
    */
   apply(plan: ApplyPlan): Promise<void>;
 }
