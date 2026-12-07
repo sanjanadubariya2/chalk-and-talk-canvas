@@ -47,7 +47,7 @@ export function Select({
         {...(id ? { id } : {})}
         {...aria}
         className={cn(
-          'flex h-control w-full items-center justify-between gap-2 rounded-sm border border-border-strong bg-surface px-3 text-left text-sm text-text',
+          'flex h-control w-full items-center justify-between gap-2 rounded-sm border border-border-strong bg-surface px-3 text-start text-sm text-text',
           'focus:border-primary focus:ring-3 focus:ring-primary-subtle focus:outline-none',
           'disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger data-placeholder:text-text-subtle',
           className,
@@ -71,10 +71,10 @@ export function Select({
                 key={o.value}
                 value={o.value}
                 {...(o.disabled ? { disabled: true } : {})}
-                className="relative flex min-h-control-sm cursor-default items-center rounded-sm py-1.5 pr-8 pl-2.5 text-sm text-text outline-none select-none data-disabled:opacity-50 data-highlighted:bg-hover"
+                className="relative flex min-h-control-sm cursor-default items-center rounded-sm py-1.5 pe-8 ps-2.5 text-sm text-text outline-none select-none data-disabled:opacity-50 data-highlighted:bg-hover"
               >
                 <R.ItemText>{o.label}</R.ItemText>
-                <R.ItemIndicator className="absolute right-2.5 text-primary-text">
+                <R.ItemIndicator className="absolute end-2.5 text-primary-text">
                   <Check className="size-4" />
                 </R.ItemIndicator>
               </R.Item>

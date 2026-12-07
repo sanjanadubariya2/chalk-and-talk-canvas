@@ -1,4 +1,14 @@
-import { Application, Assets, Container, Graphics, RenderTexture, type Texture } from 'pixi.js';
+import {
+  AlphaFilter,
+  Application,
+  Assets,
+  Container,
+  Graphics,
+  Rectangle,
+  RenderTexture,
+  type ICanvas,
+  type Texture,
+} from 'pixi.js';
 import { localBox } from '../geometry/element-geometry';
 import {
   boxCenter,
@@ -36,6 +46,8 @@ import type { AssetState, BitmapSource } from './plugins/plugin-api';
 import { dashPolyline } from './dash';
 import type {
   FrameResult,
+  ImageExportRequest,
+  ImageExportResult,
   OperationGhost,
   RenderSize,
   Renderer,
@@ -43,6 +55,7 @@ import type {
 } from './renderer';
 import { strokeOutline } from './stroke-outline';
 import { clampTextResolution, nextTextResolution } from './text-resolution';
+import { resolveFontStack } from './text-layout';
 
 interface Entry extends ElementNode {
   el: Element;
@@ -367,6 +380,94 @@ export class PixiRenderer implements Renderer {
     this.sceneDirty = true;
   }
 
+  /**
+   * PNG export (A2-T7): draws the page offscreen with the same drawing code as the canvas, so the
+   * picture uses the loaded web fonts (bundled handwriting fonts included). Images on the page
+   * are loaded first, up to `timeoutMs`; the rest show the canvas's placeholder. Translucent
+   * elements and groups are composited once (`AlphaFilter`), as on the canvas.
+   */
+  async exportImage(request: ImageExportRequest): Promise<ImageExportResult> {
+    if (this.destroyed) throw new Error('the renderer was destroyed');
+    const { doc, pageId, bounds, background } = request;
+    const page = doc.pages[pageId];
+    if (!page) throw new Error(`page "${pageId}" does not exist`);
+    const pixelRatio = exportPixelRatio(bounds, request.pixelRatio);
+    const elements = pageElementsInOrder(doc.elements, pageId);
+
+    // Load the page's images through the canvas's own texture cache.
+    const deadline = Date.now() + request.timeoutMs;
+    const assets = elements.flatMap((el) => (el.type === 'image' ? [el.assetId] : []));
+    for (const id of assets) this.imageTexture(id);
+    while (assets.some((id) => this.pendingAssets.has(id)) && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 25));
+      if (this.destroyed) throw new Error('the renderer was destroyed');
+    }
+
+    const root = new Container();
+    if (background) {
+      const g = new Graphics();
+      g.rect(bounds.x, bounds.y, bounds.width, bounds.height).fill({
+        color: hexToNumber(page.background.color),
+      });
+      const geo = patternGeometry(page.background, bounds, 1);
+      const { color, alpha } = patternColor(page.background);
+      for (const [x1, y1, x2, y2] of geo.lines) g.moveTo(x1, y1).lineTo(x2, y2);
+      if (geo.lines.length > 0) g.stroke({ width: geo.weight, color: hexToNumber(color), alpha });
+      for (const d of geo.dots) g.circle(d.x, d.y, geo.weight);
+      if (geo.dots.length > 0) g.fill({ color: hexToNumber(color), alpha });
+      root.addChild(g);
+    }
+    const ctx: DrawContext = { ...this.drawContext(), textResolution: pixelRatio };
+    const filters: AlphaFilter[] = [];
+    const composite = (node: Container, alpha: number) => {
+      if (alpha >= 1) return;
+      node.alpha = 1;
+      const f = new AlphaFilter({ alpha });
+      filters.push(f);
+      node.filters = [f];
+    };
+    // The open composited layer of a translucent group (its members are contiguous).
+    const layer: { groupId: ElementId | null; node: Container | null } = {
+      groupId: null,
+      node: null,
+    };
+    for (const el of elements) {
+      if (el.type === 'group') continue;
+      const built = drawElement(el, ctx);
+      if (!built) continue;
+      composite(built.node, el.opacity);
+      const group = el.groupId ? doc.elements[el.groupId] : undefined;
+      if (group?.type === 'group' && group.opacity < 1) {
+        if (layer.groupId !== group.id || !layer.node) {
+          layer.groupId = group.id;
+          layer.node = new Container();
+          composite(layer.node, group.opacity);
+          root.addChild(layer.node);
+        }
+        layer.node.addChild(built.node);
+      } else {
+        layer.groupId = null;
+        layer.node = null;
+        root.addChild(built.node);
+      }
+    }
+
+    try {
+      const canvas = this.scene.renderer.extract.canvas({
+        target: root,
+        frame: new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height),
+        resolution: pixelRatio,
+        antialias: true,
+      });
+      const blob = await canvasToPng(canvas);
+      return { blob, width: canvas.width, height: canvas.height, pixelRatio };
+    } finally {
+      // Shared image textures stay in the cache; only this export's objects go.
+      root.destroy({ children: true, texture: false, textureSource: false });
+      for (const f of filters) f.destroy();
+    }
+  }
+
   destroy(): void {
     this.destroyed = true;
     for (const id of [...this.customRuntime.keys()]) this.dropRuntime(id);
@@ -437,6 +538,7 @@ export class PixiRenderer implements Renderer {
       zoom: this.viewport.zoom,
       resolution: this.size.resolution,
       textResolution: this.textRes,
+      fontStack: (family) => resolveFontStack(this.options.fontStack, family),
       signal: abort.signal,
       asset: (assetId) => {
         runtime.assets.add(assetId);
@@ -926,4 +1028,30 @@ export function warmUpPipelines(app: Pick<Application, 'renderer'>): void {
     container.destroy({ children: true });
     target.destroy(true);
   }
+}
+
+/** Largest PNG side and area: within every WebGL2 GPU's texture limit, and memory-safe. */
+export const MAX_EXPORT_SIDE = 8192;
+export const MAX_EXPORT_PIXELS = 33_554_432;
+
+/** The requested pixel ratio, lowered so the image stays within the export caps. */
+export function exportPixelRatio(bounds: Box, requested: number): number {
+  const want = Number.isFinite(requested) && requested > 0 ? requested : 1;
+  const fit = Math.min(
+    MAX_EXPORT_SIDE / bounds.width,
+    MAX_EXPORT_SIDE / bounds.height,
+    Math.sqrt(MAX_EXPORT_PIXELS / (bounds.width * bounds.height)),
+  );
+  return Math.min(want, fit);
+}
+
+async function canvasToPng(canvas: ICanvas): Promise<Blob> {
+  if (canvas.convertToBlob) return canvas.convertToBlob({ type: 'image/png' });
+  const html = canvas as unknown as HTMLCanvasElement;
+  return new Promise<Blob>((resolve, reject) => {
+    html.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error('the PNG could not be encoded'))),
+      'image/png',
+    );
+  });
 }

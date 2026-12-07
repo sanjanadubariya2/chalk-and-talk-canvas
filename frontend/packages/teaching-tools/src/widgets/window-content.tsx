@@ -1,0 +1,10 @@
+import { CalculatorWidget } from './CalculatorWidget';
+import { ScientificCalculatorWidget } from './ScientificCalculatorWidget';
+import { StopwatchWidget } from './StopwatchWidget';
+import { TimerWidget } from './TimerWidget';
+
+/** Zero-prop, unframed forms of the widgets, for a host with its own title bar (A1-T6 windows). */
+export const CalculatorContent = () => <CalculatorWidget framed={false} />;
+export const ScientificCalculatorContent = () => <ScientificCalculatorWidget framed={false} />;
+export const TimerContent = () => <TimerWidget framed={false} />;
+export const StopwatchContent = () => <StopwatchWidget framed={false} />;

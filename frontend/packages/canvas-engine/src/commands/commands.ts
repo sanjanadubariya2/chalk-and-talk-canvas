@@ -20,7 +20,9 @@ import { pageElementsInOrder, reorderIndices, type ReorderOp } from '../ordering
 import type { DocumentStore } from '../store/document-store';
 import type { CustomElementResolver } from '../plugins/custom-elements';
 import { applyPatches, type ApplyResult, type ChangeSet, type Patch } from '../store/patches';
+import type { PageKeys } from '../store/page-keys';
 import { must } from '../util/must';
+import { changesById, currentColour, recolour, type VisibilityPlan } from './visibility';
 import { CommandError } from './command-error';
 import { planOperations, type ElementOperation, type OperationPlan } from './operations';
 
@@ -85,6 +87,15 @@ export class EngineCommands {
 
   get doc(): CanvasDocument {
     return this.store.getState();
+  }
+
+  /**
+   * `n` fresh `index` keys above everything on `pageId`, for new elements on top. Same result as
+   * `indicesOnTop(doc.elements, pageId, n)`, without scanning the page (the store keeps the top
+   * key; `DocumentStore.pageKeys`).
+   */
+  indicesOnTop(pageId: PageId, n: number): string[] {
+    return generateNKeysBetween(this.store.pageKeys().top(pageId), null, n);
   }
 
   // ---------------------------------------------------------------- elements
@@ -354,6 +365,53 @@ export class EngineCommands {
     });
   }
 
+  /**
+   * Changes a page's background (ADR-018). Only the page changes: content is never recoloured,
+   * whatever its contrast on the new surface. Improve visibility is a separate, optional step
+   * (`applyVisibility`). One undo step.
+   */
+  setPageBackground(id: PageId, background: Page['background'], opts: CommandOptions = {}): void {
+    const prev = this.doc.pages[id];
+    if (!prev) throw new CommandError('not-found', `page "${id}" does not exist`);
+    if (typeof background !== 'object' || background === null)
+      throw new CommandError('invalid', 'background must be an object');
+    this.run([{ kind: 'page', id, value: { ...prev, background: { ...background } } }], {
+      label: 'Change background',
+      ...opts,
+    });
+  }
+
+  /**
+   * Applies an Improve visibility plan (`planVisibility`) as one transaction and one undo step
+   * (ADR-018). The whole plan applies or nothing does: if any planned colour is no longer the
+   * one stored (the content changed since planning), it throws `CommandError('conflict')`, and
+   * an invalid colour or page throws `invalid` or `not-found`. Returns the ids it recoloured.
+   */
+  applyVisibility(plan: VisibilityPlan, opts: CommandOptions = {}): ElementId[] {
+    const doc = this.doc;
+    if (!plan || typeof plan !== 'object' || !Array.isArray(plan.changes))
+      throw new CommandError('invalid', 'not a visibility plan');
+    if (!doc.pages[plan.pageId])
+      throw new CommandError('not-found', `page "${plan.pageId}" does not exist`);
+    const patches: Patch[] = [];
+    const ids: ElementId[] = [];
+    for (const [id, changes] of changesById(plan)) {
+      const el = doc.elements[id];
+      if (!el || el.pageId !== plan.pageId)
+        throw new CommandError('conflict', `element "${id}" is no longer on the page`);
+      for (const c of changes) {
+        if (typeof c.to !== 'string' || !/^#[0-9a-fA-F]{6}$/u.test(c.to))
+          throw new CommandError('invalid', `"${String(c.to)}" is not a #RRGGBB colour`);
+        if (currentColour(el, c.target) !== c.from)
+          throw new CommandError('conflict', `element "${id}" changed since the plan was made`);
+      }
+      patches.push({ kind: 'element', id, value: recolour(el, changes) });
+      ids.push(id);
+    }
+    this.run(patches, { label: 'Improve visibility', ...opts });
+    return ids;
+  }
+
   /** Deletes a page and every element on it. The last page cannot be deleted. */
   deletePage(id: PageId, opts: CommandOptions = {}): void {
     const doc = this.doc;
@@ -474,7 +532,10 @@ export class EngineCommands {
   // ---------------------------------------------------------------- internals
 
   private issuesFor(result: ApplyResult, base: CanvasDocument): ValidationIssue[] {
-    const issues = checkInvariants(result.doc, result.changes);
+    const issues = checkInvariants(result.doc, result.changes, {
+      doc: base,
+      keys: this.store.pageKeys(),
+    });
     if (this.custom) {
       for (const id of result.changes.elements) {
         const el = result.doc.elements[id];
@@ -556,11 +617,28 @@ function assertDocumentSize(doc: CanvasDocument): void {
 }
 
 /**
- * Invariant checks limited to what `changes` touched (schema §5). Full-document validation
- * runs on load (`validateDocument`); this keeps per-command cost proportional to the change
- * plus one scan of each affected page.
+ * What `checkInvariants` may use to avoid scanning the whole document: the document the changes
+ * were applied to, and its per-page key bookkeeping (`DocumentStore.pageKeys`).
  */
-export function checkInvariants(doc: CanvasDocument, changes: ChangeSet): ValidationIssue[] {
+export interface InvariantBase {
+  readonly doc: CanvasDocument;
+  readonly keys: PageKeys;
+}
+
+/**
+ * Invariant checks limited to what `changes` touched (schema §5). Full-document validation
+ * runs on load (`validateDocument`); this keeps per-command cost proportional to the change.
+ *
+ * Without `base`, the page checks (element count, duplicate `index`) scan the document once.
+ * With `base` (the document `changes` were applied to, and its `PageKeys`), they cost
+ * O(changed elements); only a change that adds or removes a group still scans, to check its
+ * members (engine-architecture §14).
+ */
+export function checkInvariants(
+  doc: CanvasDocument,
+  changes: ChangeSet,
+  base?: InvariantBase,
+): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const affectedPages = new Set<PageId>();
   const groupsToCheck = new Set<ElementId>();
@@ -574,21 +652,21 @@ export function checkInvariants(doc: CanvasDocument, changes: ChangeSet): Valida
       removed.add(id);
       continue;
     }
-    const base = `/elements/${id}`;
+    const at = `/elements/${id}`;
     if (el.id !== id)
-      issues.push({ path: `${base}/id`, message: 'element id does not match its key' });
-    for (const i of validateElement(el)) issues.push({ path: base + i.path, message: i.message });
+      issues.push({ path: `${at}/id`, message: 'element id does not match its key' });
+    for (const i of validateElement(el)) issues.push({ path: at + i.path, message: i.message });
     if (!doc.pages[el.pageId])
-      issues.push({ path: `${base}/pageId`, message: `unknown page "${el.pageId}"` });
+      issues.push({ path: `${at}/pageId`, message: `unknown page "${el.pageId}"` });
     affectedPages.add(el.pageId);
     if (el.groupId !== undefined) {
       const g = doc.elements[el.groupId];
       if (!g || g.type !== 'group')
-        issues.push({ path: `${base}/groupId`, message: `"${el.groupId}" is not a group` });
+        issues.push({ path: `${at}/groupId`, message: `"${el.groupId}" is not a group` });
       else if (g.pageId !== el.pageId)
-        issues.push({ path: `${base}/groupId`, message: 'group is on a different page' });
+        issues.push({ path: `${at}/groupId`, message: 'group is on a different page' });
       if (el.type === 'group')
-        issues.push({ path: `${base}/groupId`, message: 'groups do not nest in v1' });
+        issues.push({ path: `${at}/groupId`, message: 'groups do not nest in v1' });
     }
     if (el.type === 'group') groupsToCheck.add(el.id);
   }
@@ -613,57 +691,125 @@ export function checkInvariants(doc: CanvasDocument, changes: ChangeSet): Valida
     if (keys.length > LIMITS.maxPages)
       issues.push({ path: '/pages', message: `at most ${LIMITS.maxPages} pages` });
   }
-  if (affectedPages.size > 0 || groupsToCheck.size > 0 || removed.size > 0) {
-    // A duplicate index is reported only when it involves a changed element, so only indices
-    // held by changed elements need tracking. Looking them up per page avoids building a key for
-    // every element of the page (this scan runs on every command; engine-architecture §14).
-    const changedIndices = new Map<PageId, Set<string>>();
-    for (const id of changes.elements) {
-      const el = doc.elements[id];
-      if (!el) continue;
-      let set = changedIndices.get(el.pageId);
-      if (!set) changedIndices.set(el.pageId, (set = new Set()));
-      set.add(el.index);
+  if (affectedPages.size === 0 && groupsToCheck.size === 0 && removed.size === 0) return issues;
+
+  // The fast path needs bookkeeping of the base document, and no group added or removed: a
+  // removed group's members and a changed group's members are found by a scan.
+  const fast =
+    base !== undefined &&
+    base.keys.source === base.doc.elements &&
+    groupsToCheck.size === 0 &&
+    ![...removed].some((id) => base.doc.elements[id]?.type === 'group');
+  if (fast) issues.push(...pageIssuesFromKeys(doc, changes, base));
+  else issues.push(...pageIssuesByScan(doc, changes, affectedPages, groupsToCheck, removed));
+  return issues;
+}
+
+/** Element count and duplicate `index` on the affected pages, from the base's `PageKeys`. */
+function pageIssuesFromKeys(
+  doc: CanvasDocument,
+  changes: ChangeSet,
+  base: InvariantBase,
+): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  const counts = new Map<PageId, number>();
+  const pageCount = (pid: PageId) => counts.get(pid) ?? base.keys.count(pid);
+  /** Changed elements by the page and key they hold after the change. */
+  const claimed = new Map<string, ElementId>();
+  for (const id of changes.elements) {
+    const before = base.doc.elements[id];
+    const el = doc.elements[id];
+    if (before) counts.set(before.pageId, pageCount(before.pageId) - 1);
+    if (!el) continue;
+    counts.set(el.pageId, pageCount(el.pageId) + 1);
+    // Another holder of the key: an unchanged element that holds it in the base, or a changed
+    // element that took it earlier in this change set.
+    const key = `${el.pageId}\u0000${el.index}`;
+    const owner =
+      base.keys.owners(el.pageId, el.index).find((o) => !changes.elements.has(o)) ??
+      claimed.get(key);
+    if (owner !== undefined) {
+      issues.push({
+        path: `/elements/${el.id}/index`,
+        message: `index "${el.index}" is already used by "${owner}"`,
+      });
     }
-    const indexOwners = new Map<string, ElementId>();
-    const counts = new Map<PageId, number>();
-    for (const el of Object.values(doc.elements)) {
-      // Invariant 2 after a delete: a member must not outlive its group.
-      if (el.groupId !== undefined && removed.has(el.groupId)) {
-        issues.push({
-          path: `/elements/${el.id}/groupId`,
-          message: `"${el.groupId}" is not a group`,
-        });
-      }
-      if (
-        groupsToCheck.has(el.groupId ?? '') &&
-        must(doc.elements[must(el.groupId)]).pageId !== el.pageId
-      ) {
-        issues.push({
-          path: `/elements/${el.id}/groupId`,
-          message: 'group is on a different page',
-        });
-      }
-      if (!affectedPages.has(el.pageId)) continue;
-      counts.set(el.pageId, (counts.get(el.pageId) ?? 0) + 1);
-      if (!changedIndices.get(el.pageId)?.has(el.index)) continue;
-      const key = `${el.pageId}\u0000${el.index}`;
-      const owner = indexOwners.get(key);
-      if (owner !== undefined && (changes.elements.has(el.id) || changes.elements.has(owner))) {
-        issues.push({
-          path: `/elements/${el.id}/index`,
-          message: `index "${el.index}" is already used by "${owner}"`,
-        });
-      }
-      indexOwners.set(key, el.id);
+    if (!claimed.has(key)) claimed.set(key, el.id);
+  }
+  const pages = new Set<PageId>();
+  for (const id of changes.elements) {
+    const pid = doc.elements[id]?.pageId;
+    if (pid !== undefined) pages.add(pid);
+  }
+  for (const pid of pages) {
+    if (pageCount(pid) > LIMITS.maxElementsPerPage) {
+      issues.push({
+        path: `/pages/${pid}`,
+        message: `a page holds at most ${LIMITS.maxElementsPerPage} elements`,
+      });
     }
-    for (const [pid, n] of counts) {
-      if (n > LIMITS.maxElementsPerPage) {
-        issues.push({
-          path: `/pages/${pid}`,
-          message: `a page holds at most ${LIMITS.maxElementsPerPage} elements`,
-        });
-      }
+  }
+  return issues;
+}
+
+/** The page and group checks by one scan of every element. */
+function pageIssuesByScan(
+  doc: CanvasDocument,
+  changes: ChangeSet,
+  affectedPages: ReadonlySet<PageId>,
+  groupsToCheck: ReadonlySet<ElementId>,
+  removed: ReadonlySet<ElementId>,
+): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  // A duplicate index is reported only when it involves a changed element, so only indices
+  // held by changed elements need tracking. Looking them up per page avoids building a key for
+  // every element of the page.
+  const changedIndices = new Map<PageId, Set<string>>();
+  for (const id of changes.elements) {
+    const el = doc.elements[id];
+    if (!el) continue;
+    let set = changedIndices.get(el.pageId);
+    if (!set) changedIndices.set(el.pageId, (set = new Set()));
+    set.add(el.index);
+  }
+  const indexOwners = new Map<string, ElementId>();
+  const counts = new Map<PageId, number>();
+  for (const el of Object.values(doc.elements)) {
+    // Invariant 2 after a delete: a member must not outlive its group.
+    if (el.groupId !== undefined && removed.has(el.groupId)) {
+      issues.push({
+        path: `/elements/${el.id}/groupId`,
+        message: `"${el.groupId}" is not a group`,
+      });
+    }
+    if (
+      groupsToCheck.has(el.groupId ?? '') &&
+      must(doc.elements[must(el.groupId)]).pageId !== el.pageId
+    ) {
+      issues.push({
+        path: `/elements/${el.id}/groupId`,
+        message: 'group is on a different page',
+      });
+    }
+    if (!affectedPages.has(el.pageId)) continue;
+    counts.set(el.pageId, (counts.get(el.pageId) ?? 0) + 1);
+    if (!changedIndices.get(el.pageId)?.has(el.index)) continue;
+    const key = `${el.pageId}\u0000${el.index}`;
+    const owner = indexOwners.get(key);
+    if (owner !== undefined && (changes.elements.has(el.id) || changes.elements.has(owner))) {
+      issues.push({
+        path: `/elements/${el.id}/index`,
+        message: `index "${el.index}" is already used by "${owner}"`,
+      });
+    }
+    indexOwners.set(key, el.id);
+  }
+  for (const [pid, n] of counts) {
+    if (n > LIMITS.maxElementsPerPage) {
+      issues.push({
+        path: `/pages/${pid}`,
+        message: `a page holds at most ${LIMITS.maxElementsPerPage} elements`,
+      });
     }
   }
   return issues;

@@ -209,3 +209,40 @@ A3-T7 (AI backend) must not start until the contract is approved.
   - the cap is 2,000 ticks.
 
   Agent 4 builds the plugin on the approved plugin API, including `openEditor` for the edit form.
+- **Generated API types travel with the contract (Architect, standing exception to ownership, 2026-12-07).** A PR that changes `contracts/openapi/openapi.json` must also commit the regenerated `frontend/packages/api-client/src/generated/openapi.ts`, produced only by `pnpm gen:api` from `frontend/`. Otherwise `generated.test.ts` fails CI.
+  - The PR author may commit this one generated file even though Agent 1 owns the package. No hand edits are allowed.
+  - Any consumer code change that the new types require still belongs to its owner.
+  - First use: #77 (CR-A1-9) and #84 (A3-T5).
+- **CI image pre-pull (Agent 3 → Architect, 2026-12-07): Approved and done.** The backend CI job pre-pulls `postgres:17` and the pinned Silo image with three retries before Gradle runs. This fixes the intermittent Testcontainers `ContainerFetchException`.
+  - When either image tag changes, update the job too.
+  - Pinning `postgres:17` to a digest in backend and infrastructure is optional; Agent 3 may do it.
+- **CR-A4-10 (Agent 4 → Agent 1, 2026-12-07): Approved.** Register `numberLinePlugin` from the `@cat/teaching-tools` index behind the `teachingTools` flag, and add a "Number line" insert entry that calls `createNumberLineElement({ id, pageId, index, centre })`. This completes CR-004 on the shell side; it needs #106 merged first. No contract change.
+- **CR-A1-10 (Agent 1 → Agent 2, 2026-12-07): Approved.** Replay (A1-T14) needs the controller to draw a page as it was at step *k*. Engine previews cannot hide elements, so the shell cannot do this honestly. Agent 2 adds a view-only filter to the canvas engine's public API, for example `CanvasController.setDisplayFilter(filter | null)`, where the filter limits the drawn elements on the current page to a given set (Agent 1 passes the first *k* elements in creation order; UUID v7 ids give that order). While a filter is active, the controller accepts no editing input, and nothing is persisted or written to the document. Export and hit-testing are unaffected. Not a canvas schema or plugin-API change. A separate in-memory replay engine was rejected: it duplicates the engine and risks drawing on a copy that is never saved.
+- **A1-T14 print and save as PDF (Architect, 2026-12-07).** These wait for A2-T7 (#71), which provides page-to-image rendering. No separate renderer in the shell.
+- **Catalogue gap-list decisions (Architect, 2026-12-07; input #134).**
+  - `screen-capture` is V1 as an extension of A4-T9: Agent 4's screen-share widget produces a still image, and Agent 1 inserts it through the picture-import path (#133). No contract change.
+  - `media-file` (video or audio on a board) needs a new canvas element type and new asset kinds, so it is a contract change and new scope. Not V1 unless the product owner adds it.
+  - `versions` (version history UI): the MPD lists it as "Planned later (A3-T6)", so it is not V1 unless the product owner adds it. The backend (A3-T6) is done.
+  - `number-line` is V1 under CR-004 (Agent 4, #106); the backlog's D1 mention is superseded for this entry.
+  - The 24 catalogue entries that no MPD or backlog line names stay "Not available yet" and are not V1 unless the product owner adds them.
+  - Catalogue text that presents unavailable features as working (for example `office-files` on CSV and PDF import) and out-of-date reasons (`stylus-only`, `zoom`, `text-styles`) are fixed by Agent 1 now. Owners of `marker`, `fading`, `two-colour` and `palm-eraser` follow the backlog (A2-T8).
+- **CR-A4-7 (Agent 4 → Architect and Agent 1, 2026-12-07): Approved.** A board overlay extension point, recorded in module-boundaries §3.2.
+  - Agent 4 builds the spotlight and screen-shade components against it.
+  - Agent 1 builds the host, after CR-A4-9.
+- **CR-A4-8 (Agent 4 → Agent 1, 2026-12-07): Approved, after the core board tools (#95).** Register `createInstrumentsPlugin()` from `@cat/teaching-tools` (A4-T2) behind the `teachingTools` flag. Add the ruler, protractor, set square and compass tools to the toolbar.
+- **CR-A4-9 (Agent 4 → Agent 1, 2026-12-07): Approved, after CR-A4-8.**
+  - Register `model3dPlugin` and add an insert picker.
+  - Add a web-build check that Three.js is not in the initial chunk.
+  - Call `closeLiveView()` when leaving the board.
+- **Model-3d WebGL context (Agent 4 proposal question 2, Architect decision, 2026-12-07): Approved, with conditions.**
+  - There is at most one Three.js WebGL context per tab, in addition to PixiJS, shared by the stills and the live view where feasible.
+  - It is created lazily on first render, and disposed on board unmount or when no model-3d elements remain.
+  - `webglcontextlost` falls back to the labelled outline.
+  - A test checks the disposal.
+- **CR-A6-1 implementation (Architect, ownership exception, 2026-12-07).** Agent 6 implements the raw streaming helper in `frontend/packages/api-client/**`: the helper, its tests and its index export only, built on the existing `apiFetch` plumbing with no second fetch stack. Agent 1 is named reviewer. The reason is that Agent 1's queue is the critical path.
+- **AI evaluation runner (Agent 6 → Agent 3, 2026-12-07): Approved, after A3-T7.** A runner in the backend test sources behind the `AiProvider` port that runs the eval set (`docs/modules/ai-assistant/eval/`). It is manual only and never runs in CI, and keys are held by the operator.
+- **CR-A5-12 (Agent 5 → Architect, implementer Agent 3, 2026-12-07): Approved.** `GET /curriculum/search` (API §7), gated by `features.curriculumSearch` (§2).
+  - Agent 3 implements the endpoint after A3-T7, with `ILIKE` at v1 sizes.
+  - Agent 1 adds `curriculumSearch` to `FEATURE_FLAGS`, together with CR-A5-13.
+  - The limits are confirmed: `subject` is at most 100 characters and `gradeLevel` at most 50.
+- **CR-A5-13 (Agent 5 → Agent 1, 2026-12-07): Approved, after CR-A5-11.** Register `librarySidebarContribution` from `@cat/curriculum`. Provide `LibraryHostContext` with `{ pdfImport, board: { importDeps(), apply } }`, reusing the CR-A5-11 import dependencies; `apply` is `engine.applyOperations`, one undo step.

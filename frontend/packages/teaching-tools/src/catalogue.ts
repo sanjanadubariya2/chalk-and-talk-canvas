@@ -3,10 +3,13 @@
  *
  * `availability` is the honest state of each tool. 'engine-only' means the pure
  * logic is implemented and tested but there is no UI yet, so the shell must not
- * offer it to users (CLAUDE.md §4, "No fake functionality").
+ * offer it to users (CLAUDE.md §4, "No fake functionality"). 'component' means the
+ * widget is built and tested (RTL, axe) and exported as a flagged slot contribution
+ * (`TEACHING_TOOL_WIDGETS`), but the shell does not mount it yet, so it is still
+ * not offered as working until the shell integration and its E2E test land.
  */
 export type ToolKind = 'widget' | 'overlay' | 'custom-element';
-export type ToolAvailability = 'engine-only' | 'planned';
+export type ToolAvailability = 'component' | 'engine-only' | 'planned';
 
 export interface ToolDescriptor {
   readonly id: `teaching-tools/${string}`;
@@ -28,32 +31,32 @@ export const TOOL_CATALOGUE: readonly ToolDescriptor[] = [
     name: 'Calculator',
     kind: 'widget',
     persisted: false,
-    availability: 'engine-only',
-    uiTask: 'A4-T6 (Wave 3)',
+    availability: 'component',
+    uiTask: 'A4-T6 (widget built; shell mounting A1-T6)',
   },
   {
     id: 'teaching-tools/scientific-calculator',
     name: 'Scientific calculator',
     kind: 'widget',
     persisted: false,
-    availability: 'engine-only',
-    uiTask: 'A4-T6 (Wave 3)',
+    availability: 'component',
+    uiTask: 'A4-T6 (widget built; shell mounting A1-T6)',
   },
   {
     id: 'teaching-tools/stopwatch',
     name: 'Stopwatch',
     kind: 'widget',
     persisted: false,
-    availability: 'engine-only',
-    uiTask: 'A4-T1 (Wave 3)',
+    availability: 'component',
+    uiTask: 'A4-T1 (widget built; shell mounting A1-T6)',
   },
   {
     id: 'teaching-tools/timer',
     name: 'Timer',
     kind: 'widget',
     persisted: false,
-    availability: 'engine-only',
-    uiTask: 'A4-T1 (Wave 3)',
+    availability: 'component',
+    uiTask: 'A4-T1 (widget built; shell mounting A1-T6)',
   },
   {
     id: 'teaching-tools/ruler',
@@ -96,12 +99,13 @@ export const TOOL_CATALOGUE: readonly ToolDescriptor[] = [
     uiTask: 'Needs backlog task (CR-003 d)',
   },
   {
+    // The canvas plugin is implemented (A4-T3); nothing in the shell inserts it yet.
     id: 'teaching-tools/function-graph',
     name: 'Function graph',
     kind: 'custom-element',
     persisted: true,
-    availability: 'planned',
-    uiTask: 'A4-T3',
+    availability: 'engine-only',
+    uiTask: 'A4-T3 (plugin built; insert and edit UI need the shell)',
   },
   {
     // The canvas plugin is implemented (A4-T7); nothing in the shell inserts it yet.
