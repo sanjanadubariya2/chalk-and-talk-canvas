@@ -33,6 +33,26 @@ The 51 entries A1-T6 left without an owner are assigned in `docs/agent-tasks/imp
 
 Checks: `src/catalogue/catalogue.test.ts`, `src/board/*.test.tsx`, `src/windows/window-manager.test.tsx`, `src/settings/settings.test.tsx`, and `e2e/specs/shell/board-workspace.spec.ts` (1440 px laptop light and dark, 1920 px touch panel, 1180 and 820 px touch tablets, 360 px phone: layout, target sizes, keyboard, axe). Set `CAT_CAPTURE_SCREENSHOTS=1` to write review screenshots to `docs/modules/design-system/review/a1-t6-2026-12-06/`.
 
+## External services and command registry (A1-T10)
+
+**External services** (`src/external`, ADR-021, master-product-definition §4.6). These are tool windows opened through `openShellWindow(kind)` in `src/windows/open-window.ts`:
+
+- **YouTube** (category 1): the privacy-enhanced `youtube-nocookie.com` embed in a sandboxed iframe, with "Open on YouTube (opens in a new tab)" always shown.
+- **Google search**, **Translate** and **Join a meeting** (category 2): each control that leaves the app says "opens in a new tab", and opens with `noopener,noreferrer`.
+
+`links.ts` holds the pure parsers. It accepts only http(s) addresses; YouTube watch, short, embed, live and youtu.be links with start times; and Zoom, Meet, Teams or Webex https links. Offline, every window says what needs the internet and disables only that. The YouTube link stays available offline.
+
+**Command registry** (`src/commands`, CR-A1-7b): the single source of intents. The command bar, the Copilot and speech (A1-T13, which stays behind the `speech` flag) only invoke intents registered here.
+
+- **Phrase matching.** Typed phrases are matched whole against each intent's templates. The words are case-insensitive, and `{slot}` captures words. An intent's first matching template decides. The registry refuses a phrase that matches nothing, a phrase the intent's `check` rejects, and a phrase that two intents would both accept. Nothing is guessed.
+- **`effect: 'shell'`** intents open windows, trays, tabs or new tabs. These are the shell intents in `shell-intents.ts`, registered by `<ShellIntents>` in `AppProviders`.
+- **`effect: 'board'`** intents are registered by the board page and must run through canvas-engine commands, so each change is one undo step.
+- **Catalogue dispatch.** `runCatalogueAction` dispatches catalogue actions and is exhaustive over `CatalogueAction`.
+
+**Not connected yet.** The dock's `board/use-run-entry.ts` and the command bar `board/CommandBar.tsx` belong to the board page, which A1-T4 is changing. They switch to `runCatalogueAction` and the registry once A1-T4 merges. Until then the YouTube, search, translate and meeting entries stay "Not available yet".
+
+Checks: `src/external/*.test.ts(x)`, `src/commands/*.test.ts(x)`.
+
 ## Backend proxy
 
 The dev (`pnpm dev`, port 5173) and preview (port 4173) servers forward `/api` and `/actuator` to `API_PROXY_TARGET` (default `http://localhost:8080`). Set it in `frontend/.env` (see `frontend/.env.example`) or the shell environment. It is read only by `vite.config.ts` and never reaches browser code.

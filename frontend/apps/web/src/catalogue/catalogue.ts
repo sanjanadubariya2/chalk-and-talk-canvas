@@ -135,7 +135,13 @@ export type IntegrationCategory = 1 | 2 | 3 | 4;
 export type ProductionStatus = 'available' | 'not-available' | 'deferred';
 
 /** What an available entry does when chosen. Only actions that work in this build exist. */
-export type CatalogueAction = 'open-settings' | 'open-copilot-tab';
+export type CatalogueAction =
+  | 'open-settings'
+  | 'open-copilot-tab'
+  | 'open-youtube'
+  | 'open-search'
+  | 'open-translate'
+  | 'open-meeting';
 
 interface EntryBase {
   /** Stable id, as in the design inventory. */
