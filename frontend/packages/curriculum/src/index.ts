@@ -103,3 +103,11 @@ export { curriculumRoutes } from './courses/routes';
 export * from './board/assetUploader';
 export * from './board/boardImport';
 export * from './board/assetSource';
+
+// The right sidebar's Library tab: the teacher's courses, the PDF reader and notebook search
+export * from './library/libraryHost';
+export { readPageSelection, togglePage, type PageSelectionState } from './library/pageSelection';
+export { LibraryTab, NotebookSearch } from './library/LibraryTab';
+export { LibraryCourses } from './library/LibraryCourses';
+export { PdfReaderPanel } from './library/PdfReaderPanel';
+export { librarySidebarContribution } from './library/contribution';

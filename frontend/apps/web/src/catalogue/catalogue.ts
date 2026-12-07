@@ -138,6 +138,10 @@ export type ProductionStatus = 'available' | 'not-available' | 'deferred';
 export type CatalogueAction =
   | 'open-settings'
   | 'open-copilot-tab'
+  | 'open-youtube'
+  | 'open-search'
+  | 'open-translate'
+  | 'open-meeting'
   | 'tool:select'
   | 'tool:pen'
   | 'tool:highlighter'
@@ -913,26 +917,38 @@ const MEDIA_WEB: CatalogueEntry[] = [
         'Worksheets and PDFs',
         'Open a PDF from the library, choose pages and insert them to write on.',
       ],
-      [
-        'youtube',
-        'YouTube video',
-        'Paste a YouTube link to play it in a window next to the board, with "Open on YouTube" always available.',
-        { integration: 1, owner: 'A1-T10', reason: 'The YouTube window isn’t available yet.' },
-      ],
-      [
-        'search',
-        'Google search',
-        'Search the web or images for the topic you are teaching.',
-        { integration: 2, owner: 'A1-T10', reason: LAUNCHER },
-      ],
-      [
-        'translate',
-        'Translate',
-        'Hand a phrase to Google Translate to translate it into another language.',
-        { integration: 2, owner: 'A1-T10', reason: LAUNCHER },
-      ],
     ],
   ),
+  available(
+    'media-web',
+    'A1-T10',
+    'youtube',
+    'YouTube video',
+    'Paste a YouTube link to play it in a window next to the board, with "Open on YouTube" always available.',
+    'open-youtube',
+  ),
+  {
+    ...available(
+      'media-web',
+      'A1-T10',
+      'search',
+      'Google search',
+      'Search the web or images for the topic you are teaching.',
+      'open-search',
+    ),
+    integration: 2,
+  },
+  {
+    ...available(
+      'media-web',
+      'A1-T10',
+      'translate',
+      'Translate',
+      'Hand a phrase to Google Translate to translate it into another language.',
+      'open-translate',
+    ),
+    integration: 2,
+  },
   deferred(
     'media-web',
     'web-page',
@@ -944,6 +960,17 @@ const MEDIA_WEB: CatalogueEntry[] = [
 ];
 
 const LIVE_LESSON: CatalogueEntry[] = [
+  {
+    ...available(
+      'live-lesson',
+      'A1-T10',
+      'meeting',
+      'Join a meeting',
+      'Paste a Zoom, Google Meet, Teams or Webex link and join it in a new tab, then share this board window.',
+      'open-meeting',
+    ),
+    integration: 2,
+  },
   ...notAvailable(
     'live-lesson',
     {
@@ -952,12 +979,6 @@ const LIVE_LESSON: CatalogueEntry[] = [
       reason: 'Screen recording and the document camera aren’t available yet.',
     },
     [
-      [
-        'meeting',
-        'Join a meeting',
-        'Paste a Zoom, Google Meet, Teams or Webex link and join it in a new tab, then share this board window.',
-        { integration: 2, owner: 'A1-T10', reason: LAUNCHER },
-      ],
       [
         'record',
         'Screen recording',
