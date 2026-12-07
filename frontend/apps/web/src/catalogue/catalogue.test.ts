@@ -136,6 +136,7 @@ describe('feature catalogue', () => {
       'patterns',
       'pen',
       'polygons',
+      'present',
       'reduce-motion',
       'search',
       'select',
@@ -147,7 +148,7 @@ describe('feature catalogue', () => {
       'undo',
       'youtube',
     ]);
-    expect(countByStatus()).toEqual({ available: 34, 'not-available': 105, deferred: 12 });
+    expect(countByStatus()).toEqual({ available: 35, 'not-available': 104, deferred: 12 });
   });
 
   it('fills every dock tray, and the Tools tray from its four subjects', () => {

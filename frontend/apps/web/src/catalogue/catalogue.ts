@@ -160,6 +160,7 @@ export type CatalogueAction =
   | 'insert:venn'
   | 'insert:tchart'
   | 'open-page-list'
+  | 'start-teaching'
   | 'undo';
 
 interface EntryBase {
@@ -1041,6 +1042,14 @@ const LIVE_LESSON: CatalogueEntry[] = [
     ),
     integration: 2,
   },
+  available(
+    'live-lesson',
+    'A1-T14',
+    'present',
+    'Present (Teach mode)',
+    'Hide everything except pen, highlighter, eraser and big page arrows. [ and ], or a clicker’s page keys, change page; Escape ends it.',
+    'start-teaching',
+  ),
   ...notAvailable(
     'live-lesson',
     {
@@ -1058,12 +1067,6 @@ const LIVE_LESSON: CatalogueEntry[] = [
         'doccam',
         'Document camera',
         'Show a camera feed (for example a visualiser) and capture a still onto the board.',
-      ],
-      [
-        'present',
-        'Present (Teach mode)',
-        'Hide everything except pen, highlighter, eraser and big page arrows.',
-        { owner: 'unassigned', reason: REASON_CANVAS },
       ],
     ],
   ),

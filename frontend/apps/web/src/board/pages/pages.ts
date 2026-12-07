@@ -1,5 +1,5 @@
 import { resolveActivePage, type CanvasDocument, type EngineCore } from '@cat/canvas-engine';
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'react-router';
 import { create } from 'zustand';
 
@@ -112,6 +112,37 @@ export function usePages(engine: EngineCore | null): PagesView | null {
       show(pageId);
     },
   };
+}
+
+/**
+ * `[` and `]` move to the previous and next page. With `clicker`, so do Page Up and Page Down,
+ * which presentation clickers send (Teach mode). Keys that belong to what has focus are left
+ * alone (`handlesOwnKeys`).
+ */
+export function usePageKeys(pages: PagesView | null, { clicker = false } = {}): void {
+  const order = pages?.order;
+  const index = pages?.index ?? 0;
+  const choose = pages?.choose;
+  useEffect(() => {
+    if (!order || !choose) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const step =
+        e.key === '[' || (clicker && e.key === 'PageUp')
+          ? -1
+          : e.key === ']' || (clicker && e.key === 'PageDown')
+            ? 1
+            : 0;
+      if (step === 0) return;
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (handlesOwnKeys(e.target)) return;
+      const next = order[index + step];
+      if (next === undefined) return;
+      e.preventDefault();
+      choose(next);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [order, index, choose, clicker]);
 }
 
 /**

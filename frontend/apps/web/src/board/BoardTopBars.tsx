@@ -20,7 +20,7 @@ import { barClass } from './bar-class';
 import { useBoardRuntime, useHistoryState, useSaveState } from './board-runtime';
 import { useBoardUi } from './board-ui-store';
 import { coarseTarget, unavailableClass } from './explain-unavailable';
-import { MORE_BUTTON_ID, SIDEBAR_TOGGLE_ID } from './ids';
+import { MORE_BUTTON_ID, SIDEBAR_TOGGLE_ID, TEACH_BUTTON_ID } from './ids';
 import { SaveStatus } from './SaveStatus';
 import { UnavailableButton, UnavailableIconButton } from './Unavailable';
 import type { BoardLayout } from './use-board-layout';
@@ -194,6 +194,44 @@ function MoreMenu({ side }: { side: Side }) {
   );
 }
 
+/** Starts Teach mode (A1-T14) once the board is open. */
+function TeachButton({ phone, side }: { phone: boolean; side: Side }) {
+  const { runtime } = useBoardRuntime();
+  const setTeaching = useBoardUi((s) => s.setTeaching);
+  if (!runtime) {
+    return (
+      <UnavailableButton
+        label="Teach"
+        variant="primary"
+        icon={<Icons.MonitorPlay />}
+        reason={REASON_BOARD_NOT_OPEN}
+        tooltipSide={side}
+        {...(phone ? { text: null } : {})}
+      />
+    );
+  }
+  return phone ? (
+    <IconButton
+      id={TEACH_BUTTON_ID}
+      label="Teach"
+      icon={<Icons.MonitorPlay />}
+      tooltipSide={side}
+      className={coarseTarget}
+      onClick={() => setTeaching(true)}
+    />
+  ) : (
+    <Button
+      id={TEACH_BUTTON_ID}
+      variant="primary"
+      icon={<Icons.MonitorPlay />}
+      className={coarseTarget}
+      onClick={() => setTeaching(true)}
+    >
+      Teach
+    </Button>
+  );
+}
+
 /**
  * The board action bar: undo and redo, find, split screen, the microphone (only with the `speech`
  * flag, ADR-024), the sidebar toggle, Share, Teach and More. At the top on laptops and tablets;
@@ -249,14 +287,7 @@ export function BoardActions({ layout }: { layout: BoardLayout }) {
         onClick={() => setSidebarOpen(!sidebarOpen)}
       />
       <ShareButton compact={phone} side={side} />
-      <UnavailableButton
-        label="Teach"
-        variant="primary"
-        icon={<Icons.MonitorPlay />}
-        reason="Teach mode needs the board canvas, which isn’t connected yet."
-        tooltipSide={side}
-        {...(phone ? { text: null } : {})}
-      />
+      <TeachButton phone={phone} side={side} />
       <MoreMenu side={side} />
     </div>
   );

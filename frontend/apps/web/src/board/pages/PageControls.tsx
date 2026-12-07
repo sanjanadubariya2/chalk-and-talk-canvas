@@ -21,9 +21,9 @@ import {
   Icons,
   Input,
 } from '@cat/ui';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useBoardUi } from '../board-ui-store';
-import { handlesOwnKeys, usePages } from './pages';
+import { usePageKeys, usePages } from './pages';
 
 const PAGE_LIST_BUTTON_ID = 'page-list-button';
 
@@ -42,26 +42,10 @@ export function PageControls({ engine }: { engine: EngineCore }) {
   // Dialogs open once the menu has handed focus back to its trigger.
   const afterClose = useRef<(() => void) | null>(null);
 
-  const order = pages?.order;
-  const index = pages?.index ?? 0;
-  const choose = pages?.choose;
-  useEffect(() => {
-    if (!order || !choose) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== '[' && e.key !== ']') return;
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (handlesOwnKeys(e.target)) return;
-      const next = order[index + (e.key === '[' ? -1 : 1)];
-      if (next === undefined) return;
-      e.preventDefault();
-      choose(next);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [order, index, choose]);
+  usePageKeys(pages);
 
   if (!pages) return null;
-  const { current, label } = pages;
+  const { current, label, index } = pages;
   const count = pages.order.length;
   const previous = pages.order[index - 1];
   const next = pages.order[index + 1];

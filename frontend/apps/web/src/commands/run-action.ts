@@ -44,6 +44,8 @@ export interface RunActionContext {
   undo: () => void;
   /** Opens the page list in the page bar (board page only). */
   openPageList: () => void;
+  /** Starts Teach mode (board page only). */
+  startTeaching: () => void;
   /** Element id that gets focus back when an opened window closes. */
   returnFocusId?: string;
 }
@@ -103,6 +105,9 @@ export function runCatalogueAction(action: CatalogueAction, context: RunActionCo
       return;
     case 'open-page-list':
       context.openPageList();
+      return;
+    case 'start-teaching':
+      context.startTeaching();
       return;
     default: {
       const unhandled: never = action;

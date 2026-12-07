@@ -16,6 +16,7 @@ import { BoardCopilotHost } from './copilot/BoardCopilotHost';
 import { BoardNotFound } from './BoardNotFound';
 import { CategoryTray } from './CategoryTray';
 import { CommandBar } from './CommandBar';
+import { TeachMode } from './teach/TeachMode';
 import { Dock } from './Dock';
 import { useBoardLayout } from './use-board-layout';
 
@@ -63,11 +64,18 @@ export function BoardWorkspace() {
   const openTray = useBoardUi((s) => s.openTray);
   const setCommandBarOpen = useBoardUi((s) => s.setCommandBarOpen);
   const closeTray = useBoardUi((s) => s.closeTray);
-  const { phone, dockSide, reach, sidebarDocked } = layout;
+  const setTeaching = useBoardUi((s) => s.setTeaching);
+  const openRuntime = valid ? runtime.runtime : null;
+  // Teach mode (A1-T14) replaces the chrome once the board is open.
+  const teaching = useBoardUi((s) => s.teaching) && openRuntime !== null;
+  const { phone, dockSide, reach } = layout;
+  const sidebarDocked = layout.sidebarDocked && !teaching;
   const vertical = dockSide !== 'bottom';
 
-  // Ctrl K (Cmd K on a Mac) opens the command bar from anywhere on the board screen.
+  // Ctrl K (Cmd K on a Mac) opens the command bar from anywhere on the board screen, except in
+  // Teach mode, which shows nothing but the teaching tools.
   useEffect(() => {
+    if (teaching) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -76,16 +84,17 @@ export function BoardWorkspace() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [setCommandBarOpen]);
+  }, [setCommandBarOpen, teaching]);
 
   // Trays, the command bar and the tool belong to this visit of the board screen.
   useEffect(
     () => () => {
       closeTray();
       setCommandBarOpen(false);
+      setTeaching(false);
       resetCanvasTool();
     },
-    [closeTray, setCommandBarOpen],
+    [closeTray, setCommandBarOpen, setTeaching],
   );
 
   const title = !valid
@@ -127,7 +136,7 @@ export function BoardWorkspace() {
           data-dock-side={dockSide}
           data-reach={reach || undefined}
         >
-          <CapabilitiesNotice />
+          {!teaching && <CapabilitiesNotice />}
           <div id={BOARD_AREA_ID} className="relative min-h-0 flex-1 overflow-hidden">
             <main aria-label="Board" className="absolute inset-y-0" style={canvasArea}>
               <div
@@ -156,53 +165,59 @@ export function BoardWorkspace() {
               </div>
             </main>
 
-            <div
-              className="pointer-events-none absolute z-20 flex max-w-[calc(100%-1.5rem)] items-center gap-2 md:max-w-[calc(50%-1.5rem)]"
-              style={{ top: GAP.top, left: leftInset }}
-            >
-              <BoardIdentity title={title} />
-            </div>
+            {teaching && openRuntime ? (
+              <TeachMode engine={openRuntime.engine} />
+            ) : (
+              <>
+                <div
+                  className="pointer-events-none absolute z-20 flex max-w-[calc(100%-1.5rem)] items-center gap-2 md:max-w-[calc(50%-1.5rem)]"
+                  style={{ top: GAP.top, left: leftInset }}
+                >
+                  <BoardIdentity title={title} />
+                </div>
 
-            {!reach && (
-              <div
-                className="pointer-events-none absolute z-20 flex max-w-[calc(100%-1.5rem)] justify-end"
-                style={{
-                  top: phone ? `calc(${GAP.top} + var(--cat-control-h) + 1.5rem)` : GAP.top,
-                  right: rightInset,
-                }}
-              >
-                <BoardActions layout={layout} />
-              </div>
+                {!reach && (
+                  <div
+                    className="pointer-events-none absolute z-20 flex max-w-[calc(100%-1.5rem)] justify-end"
+                    style={{
+                      top: phone ? `calc(${GAP.top} + var(--cat-control-h) + 1.5rem)` : GAP.top,
+                      right: rightInset,
+                    }}
+                  >
+                    <BoardActions layout={layout} />
+                  </div>
+                )}
+
+                <div
+                  className={cn(
+                    'pointer-events-none absolute z-[22] flex gap-2',
+                    vertical
+                      ? dockSide === 'left'
+                        ? 'flex-row items-start'
+                        : 'flex-row-reverse items-start'
+                      : 'left-1/2 max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-col-reverse items-center',
+                  )}
+                  style={dockArea}
+                >
+                  <Dock side={dockSide} phone={phone} />
+                  {openTray && <CategoryTray tray={openTray} side={dockSide} />}
+                </div>
+
+                <div
+                  className={cn(
+                    'pointer-events-none absolute z-20 flex flex-wrap items-end gap-2',
+                    reach ? 'justify-between' : 'justify-center',
+                  )}
+                  style={bottomBars}
+                >
+                  <BoardBottomBars layout={layout} />
+                </div>
+
+                <BoardSidebar layout={layout} />
+                <WindowHost />
+                <CommandBar />
+              </>
             )}
-
-            <div
-              className={cn(
-                'pointer-events-none absolute z-[22] flex gap-2',
-                vertical
-                  ? dockSide === 'left'
-                    ? 'flex-row items-start'
-                    : 'flex-row-reverse items-start'
-                  : 'left-1/2 max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-col-reverse items-center',
-              )}
-              style={dockArea}
-            >
-              <Dock side={dockSide} phone={phone} />
-              {openTray && <CategoryTray tray={openTray} side={dockSide} />}
-            </div>
-
-            <div
-              className={cn(
-                'pointer-events-none absolute z-20 flex flex-wrap items-end gap-2',
-                reach ? 'justify-between' : 'justify-center',
-              )}
-              style={bottomBars}
-            >
-              <BoardBottomBars layout={layout} />
-            </div>
-
-            <BoardSidebar layout={layout} />
-            <WindowHost />
-            <CommandBar />
           </div>
         </div>
       </BoardCopilotHost>
