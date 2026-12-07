@@ -83,7 +83,7 @@ export function fidelityScene(): {
   const newId = ids();
   const r = seededRandom(5);
   const els: Element[] = [];
-  const keys = generateNKeysBetween(null, null, 340);
+  const keys = generateNKeysBetween(null, null, 360);
   let k = 0;
   const base = () => ({
     id: newId(),
@@ -327,6 +327,23 @@ export function fidelityScene(): {
     },
     group,
   );
+  // Shape labels on fills (AI contract §7.3 rule 6, #121): dark, mid and light fills either side of
+  // the #FFFFFF / #1A1A1A crossover, and no fill. Far below the other views (outside zoom0.6).
+  const fills = ['#1E3A8A', '#2563EB', '#767676', '#808080', '#A0A0A0', '#FDE68A', null];
+  fills.forEach((fill, i) => {
+    els.push({
+      ...base(),
+      type: 'shape',
+      shape: 'rectangle',
+      x: 30 + i * 175,
+      y: 1420,
+      width: 160,
+      height: 100,
+      stroke: ink,
+      fill: fill === null ? null : { color: fill },
+      label: { paragraphs: [{ runs: [{ text: fill ?? 'no fill', bold: true }] }] },
+    });
+  });
   const at = '2026-01-01T00:00:00.000Z';
   return {
     doc: {
@@ -350,6 +367,7 @@ export function fidelityScene(): {
       { label: 'zoom2.5-ink', viewport: { x: 880, y: 420, zoom: 2.5 }, hover: { x: 640, y: 500 } },
       { label: 'zoom0.6', viewport: { x: -100, y: -60, zoom: 0.6 }, hover: { x: 140, y: 60 } },
       { label: 'zoom4-chunks', viewport: { x: 150, y: 100, zoom: 4 }, hover: { x: 10, y: 10 } },
+      { label: 'labels', viewport: { x: 0, y: 1360, zoom: 1 }, hover: { x: 10, y: 10 } },
     ],
   };
 }

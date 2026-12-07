@@ -188,6 +188,32 @@ async function run(name: PerfSceneName): Promise<Record<string, unknown>> {
   }
   const measuredMs = deltas.reduce((a, b) => a + b, 0);
 
+  // Settle after a zoom bucket change (performance.md §2): from a settled view centred on the
+  // content, zoom in by 2 across a text bucket, then count frames and ms until the controller
+  // stops asking for frames (deferred re-rasterisation has finished). Steps: 0.6 → 1.2, 1.2 → 2.4.
+  const middle = { x: scene.world.width / 2, y: scene.world.height / 2 };
+  const view = (zoom: number) => ({
+    x: middle.x - width / 2 / zoom,
+    y: middle.y - height / 2 / zoom,
+    zoom,
+  });
+  const settleSteps: { from: number; to: number; frames: number; ms: number }[] = [];
+  for (const [from, to] of [
+    [0.6, 1.2],
+    [1.2, 2.4],
+  ] as const) {
+    controller.setViewport(view(from));
+    await settle();
+    controller.setViewport(view(to));
+    const s0 = performance.now();
+    let frames = 0;
+    for (; frames < 1 || (waiting() && frames < 600); frames++) {
+      flush();
+      await frame();
+    }
+    settleSteps.push({ from, to, frames, ms: round2(performance.now() - s0) });
+  }
+
   // Hit-testing at zoom 1: 2,000 point picks (4 px tolerance, as the select tool uses at zoom 1)
   // and 200 marquee queries of 600 × 400, at seeded positions over the content. Microseconds.
   const r = seededRandom(97);
@@ -297,6 +323,10 @@ async function run(name: PerfSceneName): Promise<Record<string, unknown>> {
       frameMs: summarise(deltas),
       framesOver33ms: deltas.filter((d) => d > 33.4).length,
       renderCpuMs: summarise(cpu),
+    },
+    settle: {
+      zoomIn12: settleSteps[0],
+      zoomIn24: settleSteps[1],
     },
     hitTest: {
       pointUs: summarise(point),

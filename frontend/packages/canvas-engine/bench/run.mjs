@@ -79,6 +79,8 @@ const KEY = [
   ['pan/zoom frames > 33 ms', 'panZoom.framesOver33ms'],
   ['render CPU p50 ms', 'panZoom.renderCpuMs.p50'],
   ['render CPU p95 ms', 'panZoom.renderCpuMs.p95'],
+  ['settle zoom 0.6→1.2 ms', 'settle.zoomIn12.ms'],
+  ['settle zoom 1.2→2.4 ms', 'settle.zoomIn24.ms'],
   ['hit-test point p50 µs', 'hitTest.pointUs.p50'],
   ['hit-test point p95 µs', 'hitTest.pointUs.p95'],
   ['marquee p50 µs', 'hitTest.marqueeUs.p50'],
