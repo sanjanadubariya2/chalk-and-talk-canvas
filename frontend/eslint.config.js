@@ -7,6 +7,7 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import catBoundaries from './tooling/eslint/cat-boundaries.js';
+import catI18n from './tooling/eslint/cat-i18n.js';
 
 const HTML_SINK_HINT =
   'Render text, DOM nodes or React elements instead; ask Agent 1 for a sanitised helper in @cat/ui if HTML is unavoidable.';
@@ -148,6 +149,24 @@ export default tseslint.config(
           message: `srcdoc is an HTML sink (CR-A2-6). ${HTML_SINK_HINT}`,
         },
       ],
+    },
+  },
+  {
+    // A1-T15: shell UI text comes from the message catalogue, and layout classes use logical sides
+    // so the interface mirrors in right-to-left languages. board/** joins once A1-T4 has merged
+    // (its strings are extracted then); dev/** is the internal component gallery.
+    files: ['apps/web/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'],
+    ignores: [
+      'apps/web/src/board/**',
+      'apps/web/src/dev/**',
+      'apps/web/src/test/**',
+      '**/*.test.{ts,tsx}',
+      '**/__tests__/**',
+    ],
+    plugins: { 'cat-i18n': catI18n },
+    rules: {
+      'cat-i18n/no-literal-ui-text': 'error',
+      'cat-i18n/logical-classes': 'error',
     },
   },
   {
