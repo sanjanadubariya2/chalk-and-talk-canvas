@@ -1,6 +1,6 @@
 # Initial API Contracts: v1
 
-Status: §2–§6 **Approved**. §7 Curriculum is **Approved (draft for phase 3)**. §8 AI is a **Placeholder**: revision 3 of the proposal is under review. §9 Sharing is **Approved** (2026-11-22).
+Status: §2–§6 **Approved**. §7 Curriculum is **Approved (draft for phase 3)**. §8 AI is **Approved** (AR-T10, 2026-12-07; detail in `ai/ai-contract-proposal.md` revision 4). §9 Sharing is **Approved** (2026-11-22).
 Owner: Lead Architect · Backend implementer: Agent 3 · Frontend consumer: `@cat/api-client` plus the feature packages
 
 ## 1. Conventions
@@ -34,7 +34,7 @@ Owner: Lead Architect · Backend implementer: Agent 3 · Frontend consumer: `@ca
   | `INTERNAL_ERROR` | 500 | `internal` |
   | `FEATURE_DISABLED` | 503 | `feature-disabled` |
 
-  `422` has exactly one use, which is approved in §4: `422 VALIDATION_FAILED` (slug `validation`) when a document's `schemaVersion` is not the current one, so the client knows to migrate. Every other validation failure is `400 VALIDATION_FAILED` (CR-A3-3). AI stream-only codes are added when the AI contract is approved (CC-1).
+  `422` has exactly one use, which is approved in §4: `422 VALIDATION_FAILED` (slug `validation`) when a document's `schemaVersion` is not the current one, so the client knows to migrate. Every other validation failure is `400 VALIDATION_FAILED` (CR-A3-3). **AI stream-only codes (CC-1, approved with the AI contract):** `AI_PROVIDER_UNAVAILABLE`, `AI_TIMEOUT`, `AI_CONTENT_BLOCKED` and `AI_OUTPUT_INVALID` appear only in SSE `error` events (AI contract §5.4, §10.2), never as HTTP problem codes. Clients treat unknown codes generically.
 - **Problem extension members (CC-2):** `429` responses carry `limit`, `retryAfterSeconds` and `resetsAt`, plus a `Retry-After` header. `409` responses carry `reason`. `412` responses carry `currentRevision`.
 - **Pagination:** query parameters `?page=0&size=20` (size at most 100). The response looks like this:
   ```json
@@ -170,9 +170,17 @@ type LessonResource = { id; assetId; label; position; asset: Asset };
 | `PUT /lessons/{id}/board` with `{ boardId \| null }` | Link or unlink an existing board |
 | `POST /lessons/{id}/resources` with `{ assetId, label }` · `DELETE /lessons/{id}/resources/{resourceId}` | Lesson resources |
 
-## 8. AI (phase 4; placeholder, not approved)
+## 8. AI (phase 4; approved 2026-12-07, AR-T10)
 
-Agent 6 proposes this section in `docs/api-contracts/ai/ai-contract-proposal.md` (A6-T1). The Architect approves it before Agent 3 implements it. The constraints the proposal must satisfy:
+The binding detail is `docs/api-contracts/ai/ai-contract-proposal.md`, **revision 4**, approved by the Lead Architect on 2026-12-07: endpoints, DTOs, the SSE protocol, `CanvasProposal`, context assembly, intents, failure modes, quotas and persistence. Agent 3 implements it in A3-T7 and Agent 6 consumes it in A6-T2 to A6-T4. Amendments to the original constraints, all approved:
+- a fifth endpoint, `DELETE /ai/conversations/{id}` (CC-4);
+- `DELETE /ai/conversations/{id}` and `GET /ai/conversations` (summaries only) are exempt from the feature gate (CC-4, CR-A6-6);
+- `CanvasProposal` gains `boardId`, `pageId` and `baseRevision` (CC-3), and a message carries at most one proposal (R1);
+- problem extension members are defined once in §1 (CC-2).
+
+**No provider is chosen.** ADR-009 stays open (CR-AR-4). `capabilities.features.ai` is `false`, and the gated endpoints return `503 FEATURE_DISABLED`, until the product owner chooses a provider and the operator configures it through environment variables. A test-profile stub adapter is allowed in backend tests only.
+
+The original constraints, all satisfied by the approved contract:
 
 - Use the shape `POST /ai/conversations`, `GET /ai/conversations`, `GET /ai/conversations/{id}` and `POST /ai/conversations/{id}/messages`. The last one streams the response as `text/event-stream` with typed events (`delta`, `proposal`, `done` and `error`).
 - Requests carry an explicit, user-visible context: board ID, page ID, an optional selection of element IDs and an optional lesson ID. The server fetches the context and never trusts client-sent document content for authorisation.
