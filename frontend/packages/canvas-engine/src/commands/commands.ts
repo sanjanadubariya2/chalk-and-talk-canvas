@@ -10,12 +10,21 @@ import {
   type Page,
   type PageId,
 } from '../model/types';
-import { validateElement, validatePage, type ValidationIssue } from '../model/validate';
+import {
+  documentByteLength,
+  validateElement,
+  validatePage,
+  type ValidationIssue,
+} from '../model/validate';
 import { pageElementsInOrder, reorderIndices, type ReorderOp } from '../ordering/fractional-order';
 import type { DocumentStore } from '../store/document-store';
 import type { CustomElementResolver } from '../plugins/custom-elements';
 import { applyPatches, type ApplyResult, type ChangeSet, type Patch } from '../store/patches';
 import { must } from '../util/must';
+import { CommandError } from './command-error';
+import { planOperations, type ElementOperation, type OperationPlan } from './operations';
+
+export { CommandError };
 
 /** Distributive "changes" type: any subset of one element variant's fields except id/type. */
 export type ElementChanges = {
@@ -39,21 +48,6 @@ export interface CommandOptions {
    * one key per gesture, e.g. `move:<gestureId>`.
    */
   coalesceKey?: string;
-}
-
-export class CommandError extends Error {
-  constructor(
-    readonly code: 'invalid' | 'not-found' | 'conflict' | 'limit',
-    message: string,
-    readonly issues: ValidationIssue[] = [],
-  ) {
-    super(
-      issues.length
-        ? `${message}\n${issues.map((i) => `  ${i.path}: ${i.message}`).join('\n')}`
-        : message,
-    );
-    this.name = 'CommandError';
-  }
 }
 
 export interface LiveEdit {
@@ -305,6 +299,28 @@ export class EngineCommands {
     );
   }
 
+  /**
+   * Apply a batch of element operations to one page as one undo step (plugin-api.md §7,
+   * CR-A6-3). Inserts are re-keyed above the page's top element in operation order; an inserted
+   * group's members follow it contiguously. The result must validate (schemas, invariants
+   * including invariant 2, custom `data`) and stay within `LIMITS` (elements per page, document
+   * size). Any failure throws `CommandError` and changes nothing; operations are untrusted, so
+   * malformed input of any shape fails the same way. Returns the surviving inserted elements in
+   * operation order. Selection is `EngineCore.applyOperations`'s job.
+   */
+  applyOperations(
+    pageId: PageId,
+    operations: readonly ElementOperation[],
+    opts: CommandOptions = {},
+  ): readonly Element[] {
+    if (this.live) throw new CommandError('invalid', 'commit or cancel the live edit first');
+    return typedRejection(() => {
+      const plan = planOperations(this.doc, pageId, operations);
+      this.run(plan.patches, { label: 'Apply changes', ...opts }, assertDocumentSize);
+      return plan.inserted;
+    });
+  }
+
   // ---------------------------------------------------------------- pages
 
   addPage(
@@ -468,7 +484,8 @@ export class EngineCommands {
     return issues;
   }
 
-  private run(patches: Patch[], opts: CommandOptions): void {
+  /** `check` may throw a `CommandError` for the would-be document; nothing is committed then. */
+  private run(patches: Patch[], opts: CommandOptions, check?: (doc: CanvasDocument) => void): void {
     if (patches.length === 0) return;
     if (this.live) throw new CommandError('invalid', 'commit or cancel the live edit first');
     const base = this.doc;
@@ -476,6 +493,7 @@ export class EngineCommands {
     const issues = this.issuesFor(result, base);
     if (issues.length > 0)
       throw new CommandError('invalid', 'command would make the document invalid', issues);
+    check?.(result.doc);
     const inverse = this.store.commit(result, base);
     if (this.tx) {
       this.tx.forward.push(...patches);
@@ -492,6 +510,52 @@ export class EngineCommands {
 }
 
 /**
+ * Dry run of `EngineCommands.applyOperations` against `doc`: the same planning, schema,
+ * invariant and `LIMITS` checks, without a store or history. Plugin `data` is not validated (the
+ * caller has no plugin catalog); the ghost preview draws custom elements as placeholders. Throws
+ * `CommandError`.
+ */
+export function checkOperations(
+  doc: CanvasDocument,
+  pageId: PageId,
+  operations: readonly ElementOperation[],
+): OperationPlan {
+  return typedRejection(() => {
+    const plan = planOperations(doc, pageId, operations);
+    const result = applyPatches(doc, plan.patches);
+    const issues = checkInvariants(result.doc, result.changes);
+    if (issues.length > 0) throw new CommandError('invalid', 'operations rejected', issues);
+    assertDocumentSize(result.doc);
+    return plan;
+  });
+}
+
+/** Operations are untrusted: anything thrown while handling them becomes a `CommandError`. */
+function typedRejection<T>(fn: () => T): T {
+  try {
+    return fn();
+  } catch (err) {
+    if (err instanceof CommandError) throw err;
+    // For example a plugin validator or getter threw: still a typed rejection, never a crash.
+    throw new CommandError('invalid', 'operations rejected', [
+      { path: '', message: err instanceof Error ? err.message : String(err) },
+    ]);
+  }
+}
+
+function assertDocumentSize(doc: CanvasDocument): void {
+  const bytes = documentByteLength(doc);
+  if (bytes > LIMITS.maxDocumentBytes) {
+    throw new CommandError('limit', 'operations rejected', [
+      {
+        path: '',
+        message: `the document would be ${bytes} bytes; the limit is ${LIMITS.maxDocumentBytes}`,
+      },
+    ]);
+  }
+}
+
+/**
  * Invariant checks limited to what `changes` touched (schema §5). Full-document validation
  * runs on load (`validateDocument`); this keeps per-command cost proportional to the change
  * plus one scan of each affected page.
@@ -501,9 +565,15 @@ export function checkInvariants(doc: CanvasDocument, changes: ChangeSet): Valida
   const affectedPages = new Set<PageId>();
   const groupsToCheck = new Set<ElementId>();
 
+  /** Elements removed by the change: no remaining element may still name one as its group. */
+  const removed = new Set<ElementId>();
+
   for (const id of changes.elements) {
     const el = doc.elements[id];
-    if (!el) continue;
+    if (!el) {
+      removed.add(id);
+      continue;
+    }
     const base = `/elements/${id}`;
     if (el.id !== id)
       issues.push({ path: `${base}/id`, message: 'element id does not match its key' });
@@ -543,7 +613,7 @@ export function checkInvariants(doc: CanvasDocument, changes: ChangeSet): Valida
     if (keys.length > LIMITS.maxPages)
       issues.push({ path: '/pages', message: `at most ${LIMITS.maxPages} pages` });
   }
-  if (affectedPages.size > 0 || groupsToCheck.size > 0) {
+  if (affectedPages.size > 0 || groupsToCheck.size > 0 || removed.size > 0) {
     // A duplicate index is reported only when it involves a changed element, so only indices
     // held by changed elements need tracking. Looking them up per page avoids building a key for
     // every element of the page (this scan runs on every command; engine-architecture §14).
@@ -558,6 +628,13 @@ export function checkInvariants(doc: CanvasDocument, changes: ChangeSet): Valida
     const indexOwners = new Map<string, ElementId>();
     const counts = new Map<PageId, number>();
     for (const el of Object.values(doc.elements)) {
+      // Invariant 2 after a delete: a member must not outlive its group.
+      if (el.groupId !== undefined && removed.has(el.groupId)) {
+        issues.push({
+          path: `/elements/${el.id}/groupId`,
+          message: `"${el.groupId}" is not a group`,
+        });
+      }
       if (
         groupsToCheck.has(el.groupId ?? '') &&
         must(doc.elements[must(el.groupId)]).pageId !== el.pageId

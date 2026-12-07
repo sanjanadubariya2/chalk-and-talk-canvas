@@ -39,6 +39,33 @@ export {
   type Capabilities,
   type CapabilityFeature,
 } from './system';
+export {
+  BOARDS_PATH,
+  BOARD_TITLE_MAX,
+  assetContentPath,
+  boardListQueryKey,
+  boardQueryKey,
+  boardsQueryKey,
+  createBoard,
+  deleteBoard,
+  fetchBoard,
+  fetchBoardDocument,
+  fetchBoards,
+  isUuid,
+  parseBoard,
+  parseBoardSummary,
+  parseRevisionEtag,
+  putBoardDocument,
+  renameBoard,
+  type Board,
+  type BoardDocumentResponse,
+  type BoardListParams,
+  type BoardSummary,
+  type CreateBoardRequest,
+  type DocumentSaveResult,
+  type PageOf,
+  type UpdateBoardRequest,
+} from './boards';
 
 export {
   AUTH_LIMITS,
