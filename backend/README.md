@@ -99,7 +99,7 @@ host time-zone names such as `Asia/Calcutta`.
 
 | Area | Endpoints | Notes |
 |---|---|---|
-| System | `GET /api/v1/system/capabilities` *(public)*, `GET /actuator/health` *(public)*, `GET /actuator/info` *(public; not exposed when `MANAGEMENT_PORT` is set)* | A feature is `true` only once implemented (curriculum, revisions, sharing). `ai` is `true` only while a supported AI provider is configured |
+| System | `GET /api/v1/system/capabilities` *(public)*, `GET /actuator/health` *(public)* | A feature is `true` only once implemented (curriculum, revisions, sharing). `ai` is `true` only while a supported AI provider is configured |
 | Auth (identity) | `GET /auth/csrf`, `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | Argon2id hashing (`{argon2}` delegating format), Spring Session JDBC, session-ID and CSRF-token rotation on login, login rate limit |
 | Boards | `GET/POST /boards`, `GET/PATCH/DELETE /boards/{id}`, `PUT/DELETE /boards/{id}/thumbnail` | Owner-only (404 otherwise), soft delete, `BoardDeleted` event, `q` search. See "Board thumbnails" below |
 | Revisions and duplicate | `GET /boards/{id}/revisions`, `GET /boards/{id}/revisions/{rev}`, `POST /boards/{id}/revisions/{rev}/restore`, `POST /boards/{id}/duplicate` | Owner-only. See "Revisions and duplicate" below |

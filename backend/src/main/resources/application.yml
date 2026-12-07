@@ -73,7 +73,8 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        # Only health; /actuator/info is not exposed (architect decision on #140).
+        include: health
       # No /actuator links page: it would list what is exposed.
       discovery:
         enabled: false
@@ -83,9 +84,6 @@ management:
       # The contract body is exactly {"status":"UP"} (API contract section 2).
       probes:
         enabled: false
-  info:
-    build:
-      enabled: true
 
 springdoc:
   paths-to-match: /api/**

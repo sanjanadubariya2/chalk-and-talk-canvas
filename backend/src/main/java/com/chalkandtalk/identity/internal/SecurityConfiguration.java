@@ -54,7 +54,6 @@ class SecurityConfiguration {
   /** Anonymous GET allow-list. Adding to it is a security decision. */
   static final String[] PUBLIC_GET_PATHS = {
     "/actuator/health",
-    "/actuator/info",
     "/api/v1/system/capabilities",
     "/api/v1/auth/csrf",
     // View links (sharing section 4): the token is the credential. Copy board is a POST and

@@ -82,11 +82,6 @@ tasks.processResources {
     }
 }
 
-springBoot {
-    // Feeds /actuator/info with build metadata.
-    buildInfo()
-}
-
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     options.compilerArgs.addAll(listOf("-Xlint:all,-processing,-serial", "-Werror"))

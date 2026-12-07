@@ -35,7 +35,6 @@ class SecurityBaselineTest {
     assertThat(SecurityConfiguration.PUBLIC_GET_PATHS)
         .containsExactlyInAnyOrder(
             "/actuator/health",
-            "/actuator/info",
             "/api/v1/system/capabilities",
             "/api/v1/auth/csrf",
             "/api/v1/shared/**"); // view links, sharing section 4
@@ -44,7 +43,7 @@ class SecurityBaselineTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"/actuator/health", "/actuator/info", "/api/v1/system/capabilities"})
+  @ValueSource(strings = {"/actuator/health", "/api/v1/system/capabilities"})
   void publicPathsAreReachableAnonymously(String path) throws Exception {
     mvc.perform(get(path)).andExpect(status().isOk());
   }

@@ -133,7 +133,7 @@ Metrics are off unless `MANAGEMENT_PORT` is set. With it set (for example `9090`
 - `GET /actuator/health`
 - `GET /actuator/prometheus`, in Prometheus text format: JVM, HTTP server requests (`http_server_requests_seconds`), the Hikari pool (`hikaricp_*`), process and system metrics.
 
-`env`, `heapdump`, `configprops` and every other endpoint are not exposed on either port. The public `/actuator/health` stays on the main port. `/actuator/info` (build information) is public on the main port only while metrics are off. Actuator exposure applies to both ports, so with `MANAGEMENT_PORT` set `info` is not exposed at all; see §11. **Never publish the management port.** Scrape it from inside the compose network:
+`env`, `heapdump`, `configprops` and every other endpoint are not exposed on either port. The public `/actuator/health` stays on the main port. **Never publish the management port.** Scrape it from inside the compose network:
 
 ```yaml
 # prometheus.yml (Prometheus attached to the "edge" network of the compose project)
@@ -290,5 +290,4 @@ Run `backup.sh` daily, for example from cron at a quiet hour. Then:
 2. **`'unsafe-eval'` in the CSP.** It is needed until the canvas engine imports `pixi.js/unsafe-eval` (§7, change request to Agent 2).
 3. **CI does not build the image.** The workflows belong to the Lead Architect. The image was built and run locally (the drill in §9 and the browser check in §7).
 4. **The login `429` lacks the CC-2 members.** Its problem has no `limit`, `retryAfterSeconds` or `resetsAt` and no `Retry-After` header, unlike the other limits. It predates this work and is reported as a follow-up.
-5. **`/actuator/info` disappears when metrics are on.** System architecture lists it as public. Exposing it again would also put it on the management port, which may expose only `health` and `prometheus` (ops decision Q3). Nothing in the web app uses it. The Lead Architect decides which rule wins.
-6. **springdoc serves `/v3/api-docs` in production.** It requires a session (it is not on the anonymous allow-list), and springdoc logs a startup warning. Turning it off in production (`SPRINGDOC_APIDOCS_ENABLED=false`) is a deployment choice; `exportOpenApi` needs it on.
+5. **springdoc serves `/v3/api-docs` in production.** It requires a session (it is not on the anonymous allow-list), and springdoc logs a startup warning. Turning it off in production (`SPRINGDOC_APIDOCS_ENABLED=false`) is a deployment choice; `exportOpenApi` needs it on.
