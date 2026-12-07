@@ -20,7 +20,7 @@ Owner: Lead Architect. Last updated: 2026-12-07 (session 3). The repository is t
 ## CI
 
 - Hosted runners are blocked by a GitHub billing error, so CI runs on the self-hosted runner `cat-ci-1` (Docker container `cat-ci-runner` on the product owner's machine; see [ci-runner.md](../agent-tasks/ci-runner.md)).
-- It runs one job at a time and needs the machine awake. On 2026-12-07 the container froze from 10:09 to 11:31 UTC (most likely sleep), so GitHub failed the job. The fix was to re-run the job. The repository must stay private while the runner is registered.
+- It runs one job at a time and needs the machine awake. On 2026-12-07 the product owner approved "never sleep on AC power" (`powercfg` standby and hibernate timeouts on AC set to 0); battery settings are unchanged. On 2026-12-07 the container froze from 10:09 to 11:31 UTC (most likely sleep), so GitHub failed the job. The fix was to re-run the job. The repository must stay private while the runner is registered.
 - Change detection skips the frontend or backend suites when a PR does not touch them.
 - #117 also limits PR CI to PRs whose base is `main`; stacked PRs get CI when retargeted.
 - A second runner, `cat-ci-light-1` (container `cat-ci-light`, 1 GB, no Docker socket), is registered for the change-detection and secret-scan jobs. The workflow change that routes them there is #117.
