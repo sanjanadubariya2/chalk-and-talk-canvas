@@ -147,7 +147,7 @@ describe('board workspace', () => {
     renderApp({ path: BOARD });
     const sidebar = await screen.findByRole('complementary', { name: 'Sidebar' });
     await userEvent.click(within(sidebar).getByRole('tab', { name: 'Toolbox' }));
-    expect(within(sidebar).getByText(/151 features: 3 available/)).toBeVisible();
+    expect(within(sidebar).getByText(/151 features: 7 available/)).toBeVisible();
     await userEvent.type(
       within(sidebar).getByRole('searchbox', { name: 'Search the Toolbox' }),
       'protractor',
