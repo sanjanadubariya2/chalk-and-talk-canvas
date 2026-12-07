@@ -27,6 +27,7 @@ import {
 import type { ContentViolation } from './overlay/content-guard';
 import { CanvasOverlays } from './overlay/overlay-host';
 import { openTextEditor } from './overlay/text-editor';
+import type { FontStackResolver } from './text-layout';
 import type { CustomElementDefinition, OverlayDefinition, OverlayHost } from './plugins/plugin-api';
 import type { AssetResolver, FrameResult, OperationGhost, RenderSize, Renderer } from './renderer';
 import { backingResolution } from './resolution';
@@ -90,6 +91,8 @@ export interface CanvasControllerOptions {
   origin?: string;
   /** Receives blocked world-layer content (plugin-api.md §8). Default: reported as an error. */
   onContentViolation?(error: ContentViolation): void;
+  /** The app's font stacks (A2-T6) for the text editor overlay; same as the text layout's. */
+  fontStack?: FontStackResolver;
   /** Called after every rendered frame (metrics, tests). */
   onFrame?(result: FrameResult, time: number): void;
   env?: ControllerEnv;
@@ -263,6 +266,19 @@ export class CanvasController {
     this.schedule();
   }
 
+  /**
+   * Lays out and redraws all text again, for example after a web font finished loading (call the
+   * text layout's `invalidate()` first). Rebuilds the spatial index, since text bounds change.
+   */
+  refreshText(): void {
+    if (!this.started || this.destroyed) return;
+    const { engine, renderer } = this.options;
+    engine.index.rebuild(engine.doc.elements);
+    renderer.setDocument(engine.doc, this.pageId);
+    this.syncSelection();
+    this.schedule();
+  }
+
   /** The overlay host of this canvas (plugin-api.md §8), once started. */
   get overlayHost(): OverlayHost | null {
     return this.overlays?.api ?? null;
@@ -290,6 +306,7 @@ export class CanvasController {
       onClose: () => {
         if (this.editor === entry) this.editor = null;
       },
+      ...(this.options.fontStack ? { fontStack: this.options.fontStack } : {}),
     });
   }
 

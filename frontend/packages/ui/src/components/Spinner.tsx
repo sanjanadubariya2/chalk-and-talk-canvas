@@ -1,16 +1,19 @@
 import type { HTMLAttributes } from 'react';
 import { cn } from '../cn';
+import { useT } from '../i18n/i18n-context';
 
 export interface SpinnerProps {
   size?: 'sm' | 'md' | 'lg';
-  /** Accessible status text. Pass null when the parent already announces the busy state. */
+  /** Accessible status text (default: "Loading"). Pass null when the parent already announces it. */
   label?: string | null;
   className?: string;
 }
 
 const px = { sm: 14, md: 20, lg: 28 } as const;
 
-export function Spinner({ size = 'md', label = 'Loading', className }: SpinnerProps) {
+export function Spinner({ size = 'md', label: given, className }: SpinnerProps) {
+  const t = useT();
+  const label = given === undefined ? t('ui.spinner.loading') : given;
   const s = px[size];
   return (
     <span role={label ? 'status' : undefined} className={cn('inline-flex', className)}>

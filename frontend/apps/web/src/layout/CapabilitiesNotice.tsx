@@ -1,5 +1,6 @@
 import { Button, Icons } from '@cat/ui';
 import { useFeatures } from '../features/features';
+import { useAppT } from '../i18n/use-app-t';
 import { describeCapabilitiesError } from './describe-capabilities-error';
 
 /**
@@ -8,6 +9,7 @@ import { describeCapabilitiesError } from './describe-capabilities-error';
  */
 export function CapabilitiesNotice() {
   const { status, error, retry, checking } = useFeatures();
+  const t = useAppT();
   if (status !== 'error') return null;
   return (
     <div
@@ -16,9 +18,8 @@ export function CapabilitiesNotice() {
     >
       <Icons.TriangleAlert aria-hidden className="size-icon shrink-0 text-warning" />
       <p className="min-w-0 flex-1">
-        <strong className="font-semibold">Server features are unavailable.</strong>{' '}
-        {describeCapabilitiesError(error)} Features that need the server are turned off until it
-        responds.
+        <strong className="font-semibold">{t('capabilities.unavailable')}</strong>{' '}
+        {describeCapabilitiesError(error, t)} {t('capabilities.offUntilResponds')}
       </p>
       <Button
         size="sm"
@@ -27,7 +28,7 @@ export function CapabilitiesNotice() {
         onClick={retry}
         className="pointer-coarse:min-h-11"
       >
-        Try again
+        {t('common.tryAgain')}
       </Button>
     </div>
   );

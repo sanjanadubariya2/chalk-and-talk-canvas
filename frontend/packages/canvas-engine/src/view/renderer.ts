@@ -14,7 +14,7 @@ import type { ChangeSet } from '../store/patches';
 import type { ToolPreview } from '../tools/tool';
 import type { Viewport } from '../viewport/viewport';
 import type { CustomElementDefinition } from './plugins/plugin-api';
-import type { TextLayout } from './text-layout';
+import type { FontStackResolver, TextLayout } from './text-layout';
 
 /** CSS size of the view plus the backing resolution chosen by `backingResolution`. */
 export interface RenderSize {
@@ -44,6 +44,8 @@ export interface RendererOptions {
   customStatus?: (el: CustomElement) => CustomStatus;
   /** Page origin for the asset URL check (`checkAssetUrl`). Default `location.origin`. */
   origin?: string;
+  /** Font stacks for `RenderContext.text` (A2-T6); text elements use their layout's stack. */
+  fontStack?: FontStackResolver;
 }
 
 /**

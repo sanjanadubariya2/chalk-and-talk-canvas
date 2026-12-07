@@ -11,6 +11,7 @@ import {
 } from '@cat/ui';
 import { isApiError } from '@cat/api-client';
 import { Link, useNavigate } from 'react-router';
+import { useAppT } from '../i18n/use-app-t';
 import { useCurrentUser, useSignOut } from './session';
 
 /** Account menu in the top bar: who is signed in, and sign out. */
@@ -19,6 +20,7 @@ export function UserMenu() {
   const signOut = useSignOut();
   const navigate = useNavigate();
   const toast = useToast();
+  const t = useAppT();
 
   if (user === undefined) return null;
   if (user === null) {
@@ -27,7 +29,7 @@ export function UserMenu() {
         to="/login"
         className="inline-flex h-control items-center rounded-md px-3 text-sm font-medium text-primary-text hover:bg-hover pointer-coarse:min-h-11"
       >
-        Sign in
+        {t('auth.menu.signIn')}
       </Link>
     );
   }
@@ -37,7 +39,7 @@ export function UserMenu() {
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          aria-label={`Account: ${user.displayName}`}
+          aria-label={t('auth.menu.account', { name: user.displayName })}
           className="max-w-48 pointer-coarse:min-h-11"
           icon={<Icons.CircleUser />}
         >
@@ -58,16 +60,19 @@ export function UserMenu() {
               onError: (error) =>
                 toast({
                   tone: 'danger',
-                  title: 'Could not sign out',
+                  title: t('auth.signOut.failedTitle'),
                   description: isApiError(error)
-                    ? `The server answered with ${error.code} (status ${error.status}). You are still signed in.`
-                    : 'You are still signed in.',
+                    ? t('auth.signOut.failedServer', {
+                        code: error.code,
+                        status: String(error.status),
+                      })
+                    : t('auth.signOut.failed'),
                 }),
             })
           }
         >
           <Icons.LogOut aria-hidden />
-          Sign out
+          {t('auth.menu.signOut')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
