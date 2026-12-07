@@ -39,6 +39,8 @@ All settings are optional. None of them is a credential that belongs in a reposi
 | `E2E_SEED_PASSWORD` | random per run (24 characters) | The seeded teacher's password. It is never logged. |
 | `E2E_AI_PROVIDER` | `stub` | Set it empty (`E2E_AI_PROVIDER=`) to start with the assistant disabled (`features.ai: false`) for the "AI unavailable" scenario |
 | `E2E_AI_RATE_LIMIT_PER_MINUTE` | `120` | Per-user message limit. Lower it to exercise `429 RATE_LIMITED`. |
+| `E2E_REGISTER_PER_HOUR_PER_IP` | `1000` | Registrations per client IP per hour (production default 50); every worker registers from `127.0.0.1` |
+| `E2E_ASSET_UPLOADS_PER_HOUR` | `600` | Uploads per user per hour (production default 60) |
 
 Other limits are raised so that parallel workers sharing one backend do not trip them: 1000 conversations per hour and 8 concurrent streams. Assets go to `${java.io.tmpdir}/chalkandtalk-e2e-assets` on the filesystem, and the session cookie is not `Secure`, because this runs on plain-HTTP localhost.
 

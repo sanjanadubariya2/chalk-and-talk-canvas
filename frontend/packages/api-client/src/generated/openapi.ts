@@ -215,7 +215,7 @@ export interface paths {
         put?: never;
         /**
          * Register and start a session
-         * @description Public. 409 if taken.
+         * @description Public. 409 if taken. 429 after 50 attempts per hour from one client IP (every attempt counts).
          */
         post: operations["register"];
         delete?: never;
@@ -1336,6 +1336,15 @@ export interface operations {
             };
             /** @description The file is not an allow-listed type */
             415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetResponse"];
+                };
+            };
+            /** @description Over the per-user upload limit (uploads per hour or bytes per UTC day) */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

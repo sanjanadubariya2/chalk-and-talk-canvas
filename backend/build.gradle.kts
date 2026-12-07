@@ -58,6 +58,8 @@ dependencies {
     implementation("org.springframework.modulith:spring-modulith-starter-core")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:$springdocVersion")
     runtimeOnly("org.postgresql:postgresql")
+    // Prometheus metrics, served only on MANAGEMENT_PORT (application-metrics.yml). Managed by the BOM.
+    runtimeOnly("io.micrometer:micrometer-registry-prometheus")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
@@ -78,11 +80,6 @@ tasks.processResources {
     from(canvasSchemaFile) {
         into("contracts/canvas")
     }
-}
-
-springBoot {
-    // Feeds /actuator/info with build metadata.
-    buildInfo()
 }
 
 tasks.withType<JavaCompile>().configureEach {

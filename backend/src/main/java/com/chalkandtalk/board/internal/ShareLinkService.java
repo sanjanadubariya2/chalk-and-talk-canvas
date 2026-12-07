@@ -174,7 +174,7 @@ public class ShareLinkService {
   public BoardView copy(String token, UUID callerId) {
     FixedWindowRateLimiter.Decision decision = copyLimiter.tryAcquire(callerId.toString());
     if (!decision.allowed()) {
-      throw rateLimited(decision, "Too many board copies. Try again later.");
+      throw decision.rejection("Too many board copies. Try again later.");
     }
     ResolvedLink link = resolve(token);
     BoardView source =
@@ -186,16 +186,6 @@ public class ShareLinkService {
   }
 
   /** The CC-2 {@code 429} problem for {@code decision}. */
-  public static ApiException rateLimited(FixedWindowRateLimiter.Decision decision, String detail) {
-    return new ApiException(
-        ErrorCode.RATE_LIMITED,
-        detail,
-        Map.of(
-            "limit", decision.limit(),
-            "retryAfterSeconds", decision.retryAfterSeconds(),
-            "resetsAt", decision.resetsAt().toString()));
-  }
-
   private ResolvedLink resolve(String token) {
     if (!ShareTokens.isWellFormed(token)) {
       throw linkNotFound();

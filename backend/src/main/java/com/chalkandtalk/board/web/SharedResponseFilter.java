@@ -1,6 +1,5 @@
 package com.chalkandtalk.board.web;
 
-import com.chalkandtalk.board.internal.ShareLinkService;
 import com.chalkandtalk.board.internal.SharingProperties;
 import com.chalkandtalk.shared.api.ClientAddresses;
 import com.chalkandtalk.shared.api.FixedWindowRateLimiter;
@@ -58,10 +57,7 @@ class SharedResponseFilter extends OncePerRequestFilter {
     FixedWindowRateLimiter.Decision decision = limiter.tryAcquire(clientAddresses.resolve(request));
     if (!decision.allowed()) {
       exceptionResolver.resolveException(
-          request,
-          response,
-          null,
-          ShareLinkService.rateLimited(decision, "Too many requests. Try again later."));
+          request, response, null, decision.rejection("Too many requests. Try again later."));
       return;
     }
     chain.doFilter(request, response);

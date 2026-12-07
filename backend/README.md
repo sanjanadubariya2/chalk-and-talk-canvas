@@ -85,6 +85,12 @@ credentials, so the app refuses to start without them.
 | `AI_REQUEST_TIMEOUT_SECONDS` / `AI_PROVIDER_IDLE_TIMEOUT_SECONDS` | `120` / `30` | Total generation time; longest gap in provider output |
 | `AI_CONVERSATION_RETENTION_DAYS` | empty (keep) | Purge AI conversations not updated for this many days (daily job) |
 | `TRUSTED_PROXIES` | empty | Comma-separated reverse-proxy addresses or CIDR ranges whose `X-Forwarded-For` is honoured for per-IP rate limits. Empty ignores the header. |
+| `AUTH_REGISTER_PER_HOUR_PER_IP` | `50` | Registration attempts per client IP per hour; every attempt counts (API §3) |
+| `ASSET_UPLOADS_PER_HOUR` / `ASSET_UPLOAD_BYTES_PER_DAY` | `60` / `1GB` (1 GiB) | Per-user upload limits on `POST /assets` (API §5) |
+| `SPA_ROOT` | empty (`/app/web` in the image) | Directory of the built web app to serve from this backend; empty: not served |
+| `SPA_CONTENT_SECURITY_POLICY` | see `application.yml` | CSP of web-app responses |
+| `MANAGEMENT_PORT` | unset | Prometheus metrics on this separate, unpublished port (`health` and `prometheus` only); unset: no metrics endpoint |
+| `JAVA_OPTS` | `-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError` | JVM options (image only) |
 
 The JVM runs in UTC (`ChalkAndTalkApplication.main`). This also avoids PostgreSQL rejecting legacy
 host time-zone names such as `Asia/Calcutta`.
@@ -93,7 +99,7 @@ host time-zone names such as `Asia/Calcutta`.
 
 | Area | Endpoints | Notes |
 |---|---|---|
-| System | `GET /api/v1/system/capabilities` *(public)*, `GET /actuator/health` *(public)*, `GET /actuator/info` *(public)* | A feature is `true` only once implemented (curriculum, revisions, sharing). `ai` is `true` only while a supported AI provider is configured |
+| System | `GET /api/v1/system/capabilities` *(public)*, `GET /actuator/health` *(public)* | A feature is `true` only once implemented (curriculum, revisions, sharing). `ai` is `true` only while a supported AI provider is configured |
 | Auth (identity) | `GET /auth/csrf`, `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | Argon2id hashing (`{argon2}` delegating format), Spring Session JDBC, session-ID and CSRF-token rotation on login, login rate limit |
 | Boards | `GET/POST /boards`, `GET/PATCH/DELETE /boards/{id}`, `PUT/DELETE /boards/{id}/thumbnail` | Owner-only (404 otherwise), soft delete, `BoardDeleted` event, `q` search. See "Board thumbnails" below |
 | Revisions and duplicate | `GET /boards/{id}/revisions`, `GET /boards/{id}/revisions/{rev}`, `POST /boards/{id}/revisions/{rev}/restore`, `POST /boards/{id}/duplicate` | Owner-only. See "Revisions and duplicate" below |
@@ -327,6 +333,15 @@ Evaluation stops early on hostile input, and the validator's error lists are bou
   text nor a valid proposal ends with `AI_OUTPUT_INVALID`, also when it stopped at the token limit. A valid proposal is the next content
   block and one `proposal` event. Nothing is ever written to the board by the server: the teacher
   applies a proposal on the client. Rate limits and concurrency slots are in memory (per instance).
+
+## Operations (`docs/modules/backend/operations.md`)
+
+- **Image.** The production image is `infrastructure/docker/app.Dockerfile`: one image holding the backend and the built web app, served from one origin, running as non-root.
+- **Deployment.** The example is `infrastructure/docker-compose.prod.example.yml` (Caddy TLS, the app, PostgreSQL 17 on an internal network), with settings in `infrastructure/.env.prod.example`.
+- **Health and metrics.** `/actuator/health` (includes the database check) is the health check and readiness signal. Logs are one JSON object per line, with `requestId`. Prometheus metrics are served only on `MANAGEMENT_PORT`.
+- **Backups.** `infrastructure/backup/backup.sh` and `restore.sh` back up and restore. `BackupRestoreTest` runs the same `pg_dump`/`pg_restore` options.
+- **Migrations.** `MigrationFilesTest` keeps Flyway migrations named, gap-free and unchanged once released. A new migration must be added to `src/test/resources/db/migration-checksums.txt`.
+- **Rate limits.** Login, registration (per IP), uploads (per user, per hour and per UTC day), sharing and AI; all in memory per instance.
 
 ## Seeded E2E backend (`docs/modules/backend/e2e.md`)
 

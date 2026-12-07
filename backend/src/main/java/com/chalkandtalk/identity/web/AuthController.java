@@ -65,7 +65,11 @@ class AuthController {
   }
 
   @PostMapping("/register")
-  @Operation(summary = "Register and start a session", description = "Public. 409 if taken.")
+  @Operation(
+      summary = "Register and start a session",
+      description =
+          "Public. 409 if taken. 429 after 50 attempts per hour from one client IP (every attempt"
+              + " counts).")
   @ApiResponse(responseCode = "201", description = "Registered and logged in")
   ResponseEntity<UserResponse> register(
       @Valid @RequestBody RegisterRequest body,

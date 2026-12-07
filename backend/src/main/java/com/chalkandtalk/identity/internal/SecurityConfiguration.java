@@ -1,10 +1,12 @@
 package com.chalkandtalk.identity.internal;
 
+import com.chalkandtalk.shared.api.SpaPaths;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -18,7 +20,9 @@ import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.savedrequest.NullRequestCache;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.session.web.http.CookieSerializer;
 import org.springframework.session.web.http.DefaultCookieSerializer;
 import org.springframework.web.servlet.HandlerExceptionResolver;
@@ -32,8 +36,11 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
  *   <li>CSRF uses {@link CookieCsrfTokenRepository}: an {@code XSRF-TOKEN} cookie readable by the
  *       SPA and an {@code X-XSRF-TOKEN} request header. It applies to every state-changing request,
  *       including login and register.
- *   <li>Only {@link #PUBLIC_GET_PATHS} and {@link #PUBLIC_POST_PATHS} are reachable anonymously.
- *       Everything else requires authentication.
+ *   <li>Only {@link #PUBLIC_GET_PATHS} and {@link #PUBLIC_POST_PATHS} are reachable anonymously,
+ *       plus two conditional sets: GETs of the web app ({@link SpaPaths}) when this backend serves
+ *       it ({@code chalkandtalk.spa.root} set), and GETs of {@code health} and {@code prometheus}
+ *       on the separate management port when one is configured ({@code MANAGEMENT_PORT}, which the
+ *       deployment does not publish). Everything else requires authentication.
  *   <li>Authentication and access-denied failures are delegated to the MVC exception resolvers, so
  *       they are rendered as {@code application/problem+json} by the shared problem-details advice.
  * </ul>
@@ -47,7 +54,6 @@ class SecurityConfiguration {
   /** Anonymous GET allow-list. Adding to it is a security decision. */
   static final String[] PUBLIC_GET_PATHS = {
     "/actuator/health",
-    "/actuator/info",
     "/api/v1/system/capabilities",
     "/api/v1/auth/csrf",
     // View links (sharing section 4): the token is the credential. Copy board is a POST and
@@ -58,9 +64,13 @@ class SecurityConfiguration {
   /** Anonymous POST allow-list (still CSRF-protected). Adding to it is a security decision. */
   static final String[] PUBLIC_POST_PATHS = {"/api/v1/auth/register", "/api/v1/auth/login"};
 
+  /** The actuator endpoints the management port exposes (system architecture, "Metrics"). */
+  static final String[] MANAGEMENT_PORT_PATHS = {"/actuator/health", "/actuator/prometheus"};
+
   @Bean
   SecurityFilterChain securityFilterChain(
       HttpSecurity http,
+      Environment environment,
       CsrfTokenRepository csrfTokenRepository,
       SecurityContextRepository securityContextRepository,
       @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver)
@@ -71,8 +81,16 @@ class SecurityConfiguration {
                 .permitAll()
                 .requestMatchers(HttpMethod.POST, PUBLIC_POST_PATHS)
                 .permitAll()
+                .requestMatchers(webAppRequests(environment))
+                .permitAll()
+                .requestMatchers(managementPortRequests(environment))
+                .permitAll()
                 .anyRequest()
                 .authenticated())
+        // nosniff and X-Frame-Options: DENY are Spring Security defaults. No Referer leaves the
+        // app, so share-link tokens in /s/<token> URLs cannot leak to other sites.
+        .headers(headers ->
+            headers.referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER)))
         .csrf(csrf ->
             csrf.csrfTokenRepository(csrfTokenRepository)
                 // The SPA echoes the raw XSRF-TOKEN cookie value in X-XSRF-TOKEN.
@@ -90,6 +108,35 @@ class SecurityConfiguration {
         // POST /api/v1/auth/logout is an ordinary authenticated endpoint (AuthController).
         .logout(logout -> logout.disable());
     return http.build();
+  }
+
+  /**
+   * Anonymous GETs of the web app, only while this backend serves it (system architecture,
+   * "Single-image deployment"): never {@code /api/**}, {@code /actuator/**} or {@code /v3/**}.
+   */
+  static RequestMatcher webAppRequests(Environment environment) {
+    boolean served = !environment.getProperty("chalkandtalk.spa.root", "").isBlank();
+    return request ->
+        served && "GET".equals(request.getMethod()) && SpaPaths.isWebAppRequest(request);
+  }
+
+  /**
+   * GETs of {@link #MANAGEMENT_PORT_PATHS} that arrive on the separate management port. The port is
+   * read per request ({@code local.management.port} is known only once the server started); without
+   * a separate port nothing matches.
+   */
+  static RequestMatcher managementPortRequests(Environment environment) {
+    return request -> {
+      String port = environment.getProperty("local.management.port");
+      if (port == null || !"GET".equals(request.getMethod())) {
+        return false;
+      }
+      String path = request.getRequestURI().substring(request.getContextPath().length());
+      return String.valueOf(request.getLocalPort()).equals(port)
+          && (path.equals(MANAGEMENT_PORT_PATHS[0])
+              || path.startsWith(MANAGEMENT_PORT_PATHS[0] + "/")
+              || path.equals(MANAGEMENT_PORT_PATHS[1]));
+    };
   }
 
   /**

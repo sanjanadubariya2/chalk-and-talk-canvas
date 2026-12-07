@@ -19,6 +19,13 @@ spring:
       hibernate.jdbc.time_zone: UTC
   flyway:
     locations: classpath:db/migration
+    # Forward-only, checked migrations (operations.md "Database migrations"). These restate the
+    # Flyway defaults so a change is deliberate; MigrationFilesTest guards names and checksums.
+    validate-on-migrate: true
+    validate-migration-naming: true
+    out-of-order: false
+    baseline-on-migrate: false
+    clean-disabled: true
   session:
     timeout: ${SESSION_TIMEOUT:12h}
     jdbc:
@@ -42,28 +49,41 @@ spring:
   threads:
     virtual:
       enabled: true
+  web:
+    resources:
+      # No classpath static content. The built web app is served only when chalkandtalk.spa.root
+      # is set (SpaConfiguration), with its own cache rules.
+      add-mappings: false
 
 server:
   port: ${SERVER_PORT:8080}
   error:
     include-message: never
     include-stacktrace: never
+  # gzip for text responses over 2 KiB: the web app's scripts and styles, and JSON documents.
+  compression:
+    enabled: true
+    min-response-size: 2KB
+    mime-types: text/html,text/css,text/javascript,application/javascript,application/json,application/problem+json,image/svg+xml
   # Client IPs behind a reverse proxy: see chalkandtalk.http.trusted-proxies (TRUSTED_PROXIES).
 
+# Metrics: with MANAGEMENT_PORT set, the "metrics" profile (application-metrics.yml) moves the
+# actuator to that port with health and prometheus only. Without it there is no metrics endpoint.
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        # Only health; /actuator/info is not exposed (architect decision on #140).
+        include: health
+      # No /actuator links page: it would list what is exposed.
+      discovery:
+        enabled: false
   endpoint:
     health:
       show-details: never
       # The contract body is exactly {"status":"UP"} (API contract section 2).
       probes:
         enabled: false
-  info:
-    build:
-      enabled: true
 
 springdoc:
   paths-to-match: /api/**
@@ -79,6 +99,15 @@ logging:
       console: logstash
 
 chalkandtalk:
+  spa:
+    # Directory of the built web app (frontend/apps/web/dist) to serve from this backend
+    # (system-architecture "Single-image deployment"). Empty (development): not served; Vite serves
+    # it and proxies /api. The production image sets SPA_ROOT=/app/web.
+    root: ${SPA_ROOT:}
+    # Content-Security-Policy of web-app responses. 'unsafe-eval' is needed by the canvas renderer
+    # (PixiJS v8 compiles shader uniform code with new Function) until it imports
+    # pixi.js/unsafe-eval; see docs/modules/backend/operations.md.
+    content-security-policy: "${SPA_CONTENT_SECURITY_POLICY:default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'}"
   http:
     # Comma-separated proxy addresses or CIDR ranges whose X-Forwarded-For is honoured for
     # per-IP rate limits. Empty (default): the header is ignored and the TCP peer is the client.
@@ -96,6 +125,11 @@ chalkandtalk:
     # Removes stored objects left behind when a post-commit delete failed. Spring cron
     # (second minute hour day month weekday); "-" disables it.
     orphan-sweep-cron: ${ASSET_ORPHAN_SWEEP_CRON:0 17 3 * * *}
+    # API contract section 5: per-user limits on POST /assets (429 RATE_LIMITED over either).
+    uploads:
+      per-hour: ${ASSET_UPLOADS_PER_HOUR:60}
+      # Bytes per UTC day; a plain number is bytes, units such as 1GB are binary (1 GiB).
+      bytes-per-day: ${ASSET_UPLOAD_BYTES_PER_DAY:1GB}
     storage:
       # filesystem (development default) or s3 (S3-compatible, e.g. AWS S3 or PGSTY Silo). ADR-007.
       type: ${STORAGE_TYPE:filesystem}
@@ -146,5 +180,7 @@ chalkandtalk:
     # API contract section 3: 10 failed logins per 15 minutes per email and per IP.
     login-max-failures: 10
     login-failure-window: 15m
+    # API contract section 3: registration attempts per client IP per hour (every attempt counts).
+    register-per-hour-per-ip: ${AUTH_REGISTER_PER_HOUR_PER_IP:50}
     # SESSION cookie Secure flag. HttpOnly and SameSite=Lax are always set (SecurityConfiguration).
     session-cookie-secure: ${SESSION_COOKIE_SECURE:true}

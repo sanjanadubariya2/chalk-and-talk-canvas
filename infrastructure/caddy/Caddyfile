@@ -1,0 +1,9 @@
+# TLS front for the production example (docker-compose.prod.example.yml). Caddy obtains and renews
+# the certificate for APP_DOMAIN itself (ports 80 and 443 must reach this host). It sets
+# X-Forwarded-For, which the backend honours only from this proxy (TRUSTED_PROXIES).
+{$APP_DOMAIN} {
+	reverse_proxy app:8080 {
+		# AI replies stream as Server-Sent Events: pass every chunk through at once.
+		flush_interval -1
+	}
+}

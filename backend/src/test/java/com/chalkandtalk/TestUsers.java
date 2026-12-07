@@ -8,10 +8,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /**
  * Registers users through the real API and returns their session, so integration tests exercise
@@ -20,6 +22,22 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 public final class TestUsers {
 
   private TestUsers() {}
+
+  /** Registrations are limited per client IP (API section 3), so each test user gets its own. */
+  private static final AtomicInteger NEXT_ADDRESS = new AtomicInteger();
+
+  /**
+   * A client address no other caller uses, from the benchmarking range 198.18.0.0/15 (RFC 2544), so
+   * per-IP limits never couple unrelated tests.
+   */
+  public static RequestPostProcessor uniqueClientAddress() {
+    int n = NEXT_ADDRESS.getAndIncrement() % (2 * 65_536);
+    String address = "198." + (18 + n / 65_536) + "." + (n / 256 % 256) + "." + (n % 256);
+    return request -> {
+      request.setRemoteAddr(address);
+      return request;
+    };
+  }
 
   /** A logged-in test user. */
   public record Session(UUID userId, String email, String password, Cookie sessionCookie) {
@@ -44,6 +62,7 @@ public final class TestUsers {
     MvcResult result =
         mvc.perform(
                 post("/api/v1/auth/register")
+                    .with(uniqueClientAddress())
                     .with(csrf().asHeader())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(

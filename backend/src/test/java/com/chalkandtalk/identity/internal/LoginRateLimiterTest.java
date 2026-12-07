@@ -2,38 +2,16 @@ package com.chalkandtalk.identity.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.Clock;
+import com.chalkandtalk.MutableClock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 
 class LoginRateLimiterTest {
 
-  /** A clock that tests can move forward. */
-  static final class MutableClock extends Clock {
-    Instant now = Instant.parse("2026-11-21T10:00:00Z");
-
-    @Override
-    public ZoneId getZone() {
-      return ZoneOffset.UTC;
-    }
-
-    @Override
-    public Clock withZone(ZoneId zone) {
-      return this;
-    }
-
-    @Override
-    public Instant instant() {
-      return now;
-    }
-  }
-
-  private final MutableClock clock = new MutableClock();
+  private final MutableClock clock = new MutableClock(Instant.parse("2026-11-21T10:00:00Z"));
   private final LoginRateLimiter limiter =
-      new LoginRateLimiter(clock, new AuthProperties(10, Duration.ofMinutes(15), true));
+      new LoginRateLimiter(clock, new AuthProperties(10, Duration.ofMinutes(15), 50, true));
 
   @Test
   void blocksAnEmailAfterTenFailuresFromAnyIps() {

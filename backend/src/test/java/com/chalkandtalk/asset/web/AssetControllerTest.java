@@ -367,6 +367,25 @@ class AssetControllerTest {
     assertThat(assetCount(alice)).isEqualTo(1);
   }
 
+  @Test
+  void uploadsAreLimitedPerUserPerHour() throws Exception {
+    // API section 5: 60 uploads per user per hour by default, then 429 with the CC-2 members.
+    byte[] png = AssetFixtures.png(2, 2);
+    for (int i = 0; i < 60; i++) {
+      upload(alice, "p" + i + ".png", "image/png", png).andExpect(status().isCreated());
+    }
+    upload(alice, "one-more.png", "image/png", png)
+        .andExpect(status().isTooManyRequests())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.code").value("RATE_LIMITED"))
+        .andExpect(jsonPath("$.limit").value(60))
+        .andExpect(jsonPath("$.retryAfterSeconds").isNumber())
+        .andExpect(jsonPath("$.resetsAt").isString())
+        .andExpect(header().exists("Retry-After"));
+    // Counted per user: Bob is unaffected.
+    upload(bob, "bob.png", "image/png", png).andExpect(status().isCreated());
+  }
+
   private ResultActions upload(Session session, String filename, String contentType, byte[] bytes)
       throws Exception {
     return mvc.perform(
