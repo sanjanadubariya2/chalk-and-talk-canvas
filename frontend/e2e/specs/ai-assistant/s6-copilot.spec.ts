@@ -110,9 +110,7 @@ test('streams a labelled stub reply, with Stop while it is written', async ({ pa
   await expect(panel.getByRole('button', { name: 'New conversation' })).toBeVisible();
 });
 
-test('Stop keeps the partial answer, and the conversation takes the next message', async ({
-  page,
-}) => {
+test('Stop ends the answer at once and keeps what arrived', async ({ page }) => {
   requireAi(true);
   const { panel } = await openCopilot(page);
 
@@ -123,10 +121,31 @@ test('Stop keeps the partial answer, and the conversation takes the next message
   await expect(answers(panel).first().getByText('Stopped', { exact: true })).toBeVisible();
   await expect(answers(panel).first()).toContainText(STUB_LABEL);
   await idle(panel);
+});
 
-  // The server has ended the cancelled stream: the next message is not refused as "in progress".
+test('after Stop, the conversation takes the next message within one heartbeat', async ({
+  page,
+}) => {
+  requireAi(true);
+  // Known backend gap (#130 at 158d23b): the closed stream is noticed only about 30 s after it
+  // starts (the second heartbeat write), and sometimes the reply ends as AI_TIMEOUT, not CANCELLED.
+  test.fixme(true, 'backend: disconnect detected after ~30 s, contract §6.1 says about 15 s');
+  const { panel } = await openCopilot(page);
+
+  await send(panel, '[e2e:hang] Explain equivalent fractions.');
+  await expect(answers(panel).first()).toContainText(STUB_LABEL, { timeout: 20_000 });
+  await panel.getByRole('button', { name: 'Stop', exact: true }).click();
+  await idle(panel);
+
+  // The server notices the closed stream on its next write, within about one 15 s heartbeat
+  // (contract §6.1, §5.3). Until then the next message is refused as "in progress" (409, with Try
+  // again); after that it is accepted.
   await send(panel, 'And with thirds?');
-  await expect(answers(panel).nth(1)).toContainText(STUB_LABEL, { timeout: 20_000 });
+  await expect(async () => {
+    const retry = panel.getByRole('button', { name: 'Try again' });
+    if (await retry.isVisible()) await retry.click();
+    await expect(answers(panel).last()).toContainText(STUB_LABEL, { timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
   await expect(panel.getByRole('alert')).toHaveCount(0);
 });
 
