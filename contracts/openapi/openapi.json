@@ -705,6 +705,23 @@
         "required" : [ "revision", "title", "updatedAt" ],
         "type" : "object"
       },
+      "ThumbnailUploadForm" : {
+        "properties" : {
+          "file" : {
+            "description" : "PNG or WebP, at most 256 KB and 640 x 640 pixels",
+            "format" : "binary",
+            "type" : "string"
+          },
+          "revision" : {
+            "description" : "The board revision the thumbnail was rendered from",
+            "format" : "int64",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "file", "revision" ],
+        "type" : "object"
+      },
       "UnitResponse" : {
         "properties" : {
           "courseId" : {
@@ -898,7 +915,7 @@
     "/api/v1/assets/{id}" : {
       "delete" : {
         "description" : "Marks the asset DELETED. The stored bytes are removed once no other asset row references them.",
-        "operationId" : "delete_4",
+        "operationId" : "delete_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1175,7 +1192,7 @@
     },
     "/api/v1/boards/{id}" : {
       "delete" : {
-        "operationId" : "delete_3",
+        "operationId" : "delete_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1610,6 +1627,94 @@
         "tags" : [ "Sharing" ]
       }
     },
+    "/api/v1/boards/{id}/thumbnail" : {
+      "delete" : {
+        "operationId" : "delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Deleted"
+          }
+        },
+        "summary" : "Remove the board's thumbnail",
+        "tags" : [ "Boards" ]
+      },
+      "put" : {
+        "description" : "A PNG or WebP image (checked by magic bytes) of at most 256 KB and 640 x 640 pixels, rendered by the client from board revision `revision`. It replaces the current thumbnail unless that was rendered from a newer revision (409 STALE_THUMBNAIL).",
+        "operationId" : "put",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ThumbnailUploadForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BoardResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BoardResponse"
+                }
+              }
+            },
+            "description" : "reason STALE_THUMBNAIL: the stored thumbnail is from a newer revision"
+          },
+          "413" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BoardResponse"
+                }
+              }
+            },
+            "description" : "The file exceeds 256 KB or 640 x 640 pixels"
+          },
+          "415" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BoardResponse"
+                }
+              }
+            },
+            "description" : "The file is not a PNG or WebP image"
+          }
+        },
+        "summary" : "Upload the board's thumbnail",
+        "tags" : [ "Boards" ]
+      }
+    },
     "/api/v1/courses" : {
       "get" : {
         "operationId" : "list",
@@ -1681,7 +1786,7 @@
     },
     "/api/v1/courses/{id}" : {
       "delete" : {
-        "operationId" : "delete_2",
+        "operationId" : "delete_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1872,7 +1977,7 @@
     },
     "/api/v1/lessons/{id}" : {
       "delete" : {
-        "operationId" : "delete_1",
+        "operationId" : "delete_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2229,7 +2334,7 @@
     },
     "/api/v1/units/{id}" : {
       "delete" : {
-        "operationId" : "delete",
+        "operationId" : "delete_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
