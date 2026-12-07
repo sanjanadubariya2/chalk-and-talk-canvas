@@ -5,7 +5,14 @@ import type { TouchPolicy } from '../input/input-router';
 import type { PageId, TextElement } from '../model/types';
 import type { TextEditRequest, Tool, ToolStyle } from '../tools/tool';
 import type { Viewport, ZoomLimits } from '../viewport/viewport';
-import { browserEnv, CanvasController, measureHost, type ControllerEnv } from './canvas-controller';
+import {
+  browserEnv,
+  CanvasController,
+  measureHost,
+  type CanvasPluginSource,
+  type ControllerEnv,
+} from './canvas-controller';
+import type { ContentViolation } from './overlay/content-guard';
 import { PixiRenderer } from './pixi-renderer';
 import type { AssetResolver, FrameResult, Renderer, RendererOptions } from './renderer';
 import type { PluginRegistry } from './plugins/plugin-api';
@@ -38,11 +45,15 @@ export interface CanvasViewProps {
   resolveAsset?: AssetResolver;
   /**
    * The app's plugin registry (`createPluginRegistry`, plugin-api.md §3): custom elements are
-   * drawn by their plugins. Pass the same registry to `EngineCore`.
+   * drawn by their plugins, overlays are mounted and `openEditor` is used. Pass the same registry
+   * to `EngineCore`.
    */
-  plugins?: Pick<PluginRegistry, 'elementType'>;
+  plugins?: Pick<PluginRegistry, 'elementType'> & CanvasPluginSource;
   onViewportChange?(vp: Viewport): void;
+  /** Replaces the built-in text editor overlay when given (see `CanvasController`). */
   onTextEditRequest?(req: TextEditRequest): void;
+  /** Blocked world-layer content (plugin-api.md §8). Default: reported as an error. */
+  onContentViolation?(error: ContentViolation): void;
   onFrame?(result: FrameResult, time: number): void;
   /** Receives the controller once mounted (imperative API: viewport, keys); `null` on unmount. */
   onController?(controller: CanvasController | null): void;
@@ -207,7 +218,25 @@ export function CanvasView(props: CanvasViewProps) {
       ...(p.initialViewport ? { initialViewport: p.initialViewport } : {}),
       ...(env ? { env } : {}),
       onViewportChange: (vp) => latest.current.onViewportChange?.(vp),
-      onTextEditRequest: (req) => latest.current.onTextEditRequest?.(req),
+      ...(p.onTextEditRequest
+        ? { onTextEditRequest: (req) => latest.current.onTextEditRequest?.(req) }
+        : {}),
+      plugins: {
+        elementType: (type) => latest.current.plugins?.elementType(type),
+        overlays: () => latest.current.plugins?.overlays?.() ?? [],
+        subscribe: (listener) => latest.current.plugins?.subscribe?.(listener) ?? (() => undefined),
+      },
+      ...(p.resolveAsset
+        ? {
+            resolveAsset: (id: string) =>
+              latest.current.resolveAsset?.(id) ?? Promise.resolve(null),
+          }
+        : {}),
+      onContentViolation: (err) => {
+        const handler = latest.current.onContentViolation;
+        if (handler) handler(err);
+        else globalThis.reportError?.(err);
+      },
       onFrame: (r, t) => {
         loggerRef.current?.noteFrame(r, t);
         latest.current.onFrame?.(r, t);

@@ -83,6 +83,12 @@ export class PdfLoadError extends Error {
 
 export const DEFAULT_MAX_PIXELS = 4096 * 4096;
 
+/**
+ * Largest embedded image pdf.js decodes, in pixels. The same 50-megapixel bound the server
+ * applies to uploaded images (API §5), so a hostile PDF cannot make pdf.js allocate more.
+ */
+export const MAX_PDF_IMAGE_PIXELS = 50_000_000;
+
 /** Caps a scale so that the rendered bitmap stays within `maxPixels`. */
 export function capScaleForPixels(
   size: { width: number; height: number },
@@ -111,9 +117,20 @@ export function createPdfLoader(pdfjs: PdfJsModule): PdfLoader {
           : source instanceof Uint8Array
             ? // pdf.js may transfer (detach) the buffer to the worker, so pass a copy.
               { data: source.slice() }
-            : { url: source.url, withCredentials: source.withCredentials ?? true };
+            : {
+                url: source.url,
+                withCredentials: source.withCredentials ?? true,
+                // Fetch byte ranges on demand (the asset endpoint supports Range) instead of
+                // downloading the whole file up front.
+                disableAutoFetch: true,
+              };
 
-      const task = pdfjs.getDocument(params);
+      // Bounded parsing for untrusted files: no XFA forms, and a cap on decoded image size.
+      const task = pdfjs.getDocument({
+        ...params,
+        enableXfa: false,
+        maxImageSize: MAX_PDF_IMAGE_PIXELS,
+      });
       let doc: PDFDocumentProxy;
       try {
         doc = await task.promise;
