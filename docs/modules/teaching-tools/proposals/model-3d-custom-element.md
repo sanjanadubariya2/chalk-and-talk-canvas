@@ -1,6 +1,6 @@
 # Proposal: `teaching-tools/model-3d` custom element (A4-T4, ADR-022 Type 2)
 
-Status: **Proposal only. The Architect must approve it before implementation and before the row in `canvas-document-schema.md` §4.7 changes from "Proposed".** Owner: Agent 4.
+Status: **Approved (Architect, 2026-12-07, PR #76).** The data and security rules are approved; implementation waits for the engine overlay host. Owner: Agent 4.
 
 Implementation is blocked on the **engine overlay host** (plugin-api.md §8). ADR-022 places Type 2 in an engine overlay, and two things are not available yet (plugin-api.md §12): registering an overlay throws "plugin overlays are not available yet" (`registry.ts`), and `openEditor` is not honoured. This document fixes the data, the security rules and the plan, so that the work can start when the host lands.
 
