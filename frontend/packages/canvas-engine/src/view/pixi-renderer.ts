@@ -83,13 +83,14 @@ const RECULL_ZOOM_IN = 2;
  * spread over frames: each frame takes queued elements until their estimated cost reaches
  * {@link RASTER_BUDGET_US}, what is on screen first, grouped by render-group chunk. Until its turn
  * an element keeps its previous texture, drawn scaled. Re-rasterising everything at once made
- * 30–180 ms frames at 1,000 texts on D1 (performance.md §6).
+ * frames of up to 450 ms at 1,000 texts on D1 (performance.md §6).
  *
  * Estimated costs, fitted on D1 (Chrome, `elements10k`): a new texture invalidates its chunk's
  * instruction set, so the first element re-rasterised in a chunk costs about 3 ms; each text or
- * opacity cache adds about 0.15 ms plus 0.03 µs per texel at the new resolution.
+ * opacity cache adds about 0.15 ms plus 0.03 µs per texel at the new resolution. With a 5 ms
+ * budget no pan/zoom frame went over 33 ms on D1; with 8 ms a few did.
  */
-const RASTER_BUDGET_US = 8_000;
+const RASTER_BUDGET_US = 5_000;
 const RASTER_CHUNK_US = 3_000;
 const RASTER_ITEM_US = 150;
 const RASTER_TEXEL_US = 0.03;
