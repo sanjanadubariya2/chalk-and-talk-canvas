@@ -10,11 +10,15 @@ import { z } from 'zod';
 const id = z.string().min(1);
 const timestamp = z.string().min(1);
 
-/** Field limits the forms enforce before sending (the server validates again). */
+/**
+ * Field limits the forms enforce before sending, as confirmed in API §7 (A3-T5, CR-A5-12 review).
+ * The server validates again.
+ */
 export const CURRICULUM_LIMITS = {
   titleMax: 200,
-  descriptionMax: 2000,
-  shortTextMax: 100,
+  descriptionMax: 10_000,
+  subjectMax: 100,
+  gradeLevelMax: 50,
   longTextMax: 10_000,
   durationMaxMinutes: 600,
 } as const;
