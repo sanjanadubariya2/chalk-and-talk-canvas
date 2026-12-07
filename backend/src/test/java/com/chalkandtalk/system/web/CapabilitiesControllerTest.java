@@ -28,7 +28,7 @@ class CapabilitiesControllerTest {
                 .json(
                     """
                     { "canvasSchemaVersion": 1,
-                      "features": { "ai": false, "curriculum": true, "pdfImport": false, "revisions": true, "sharing": true },
+                      "features": { "ai": false, "curriculum": true, "curriculumSearch": true, "pdfImport": false, "revisions": true, "sharing": true },
                       "limits": { "maxDocumentBytes": 5242880, "maxImageBytes": 20971520, "maxPdfBytes": 52428800 } }
                     """,
                     org.springframework.test.json.JsonCompareMode.STRICT));

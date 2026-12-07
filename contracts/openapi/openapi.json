@@ -330,6 +330,92 @@
         "required" : [ "createdAt", "expiresAt", "id", "lastAccessedAt", "revokedAt", "status", "url" ],
         "type" : "object"
       },
+      "CurriculumSearchHitResponse" : {
+        "properties" : {
+          "assetId" : {
+            "description" : "Resource hits only",
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "course" : {
+            "$ref" : "#/components/schemas/CurriculumSearchRef"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "course", "unit", "lesson", "resource" ],
+            "type" : "string"
+          },
+          "lesson" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/CurriculumSearchLessonRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "match" : {
+            "$ref" : "#/components/schemas/CurriculumSearchMatch"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/CurriculumSearchRef"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "assetId", "course", "id", "kind", "lesson", "match", "title", "unit" ],
+        "type" : "object"
+      },
+      "CurriculumSearchLessonRef" : {
+        "properties" : {
+          "boardId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "boardId", "id", "title" ],
+        "type" : "object"
+      },
+      "CurriculumSearchMatch" : {
+        "properties" : {
+          "excerpt" : {
+            "maxLength" : 200,
+            "type" : "string"
+          },
+          "field" : {
+            "enum" : [ "title", "description", "objectives", "notes", "label" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "excerpt", "field" ],
+        "type" : "object"
+      },
+      "CurriculumSearchRef" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "title" ],
+        "type" : "object"
+      },
       "DuplicateBoardRequest" : {
         "properties" : {
           "title" : {
@@ -349,6 +435,9 @@
           "curriculum" : {
             "type" : "boolean"
           },
+          "curriculumSearch" : {
+            "type" : "boolean"
+          },
           "pdfImport" : {
             "type" : "boolean"
           },
@@ -359,7 +448,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "ai", "curriculum", "pdfImport", "revisions", "sharing" ],
+        "required" : [ "ai", "curriculum", "curriculumSearch", "pdfImport", "revisions", "sharing" ],
         "type" : "object"
       },
       "LessonResourceResponse" : {
@@ -525,6 +614,30 @@
           "items" : {
             "items" : {
               "$ref" : "#/components/schemas/CourseResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems" ],
+        "type" : "object"
+      },
+      "PageResponseCurriculumSearchHitResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CurriculumSearchHitResponse"
             },
             "type" : "array"
           },
@@ -1867,6 +1980,67 @@
           }
         },
         "summary" : "Reorder the course's units",
+        "tags" : [ "Curriculum" ]
+      }
+    },
+    "/api/v1/curriculum/search" : {
+      "get" : {
+        "description" : "Every word of q must occur, case-insensitively, in the item's course title or description, unit title, lesson title, objectives or notes, or resource label. Only the caller's non-deleted courses; resources with a deleted asset are left out; PDF text is not searched. Title matches come first.",
+        "operationId" : "search",
+        "parameters" : [ {
+          "description" : "2 to 200 characters after trimming",
+          "in" : "query",
+          "name" : "q",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "maximum" : 1000000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 50,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseCurriculumSearchHitResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseCurriculumSearchHitResponse"
+                }
+              }
+            },
+            "description" : "q missing, or not 2 to 200 characters after trimming (errors[0].field q)"
+          }
+        },
+        "summary" : "Search the caller's own curriculum",
         "tags" : [ "Curriculum" ]
       }
     },

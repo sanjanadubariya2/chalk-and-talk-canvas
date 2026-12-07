@@ -427,6 +427,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/curriculum/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search the caller's own curriculum
+         * @description Every word of q must occur, case-insensitively, in the item's course title or description, unit title, lesson title, objectives or notes, or resource label. Only the caller's non-deleted courses; resources with a deleted asset are left out; PDF text is not searched. Title matches come first.
+         */
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lessons/{id}": {
         parameters: {
             query?: never;
@@ -786,12 +806,46 @@ export interface components {
             /** @description <origin>/s/<token>. Returned once; it cannot be shown again. */
             url: string;
         };
+        CurriculumSearchHitResponse: {
+            /**
+             * Format: uuid
+             * @description Resource hits only
+             */
+            assetId: string | null;
+            course: components["schemas"]["CurriculumSearchRef"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "course" | "unit" | "lesson" | "resource";
+            lesson: components["schemas"]["CurriculumSearchLessonRef"] | null;
+            match: components["schemas"]["CurriculumSearchMatch"];
+            title: string;
+            unit: components["schemas"]["CurriculumSearchRef"] | null;
+        };
+        CurriculumSearchLessonRef: {
+            /** Format: uuid */
+            boardId: string | null;
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
+        CurriculumSearchMatch: {
+            excerpt: string;
+            /** @enum {string} */
+            field: "title" | "description" | "objectives" | "notes" | "label";
+        };
+        CurriculumSearchRef: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
         DuplicateBoardRequest: {
             title?: string;
         };
         Features: {
             ai: boolean;
             curriculum: boolean;
+            curriculumSearch: boolean;
             pdfImport: boolean;
             revisions: boolean;
             sharing: boolean;
@@ -860,6 +914,15 @@ export interface components {
         };
         PageResponseCourseResponse: {
             items: components["schemas"]["CourseResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
+        PageResponseCurriculumSearchHitResponse: {
+            items: components["schemas"]["CurriculumSearchHitResponse"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -1747,6 +1810,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnitResponse"][];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query: {
+                /** @description 2 to 200 characters after trimming */
+                q: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageResponseCurriculumSearchHitResponse"];
+                };
+            };
+            /** @description q missing, or not 2 to 200 characters after trimming (errors[0].field q) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageResponseCurriculumSearchHitResponse"];
                 };
             };
         };

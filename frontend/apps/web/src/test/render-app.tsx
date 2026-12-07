@@ -13,7 +13,14 @@ import { resetWindows } from '../windows/window-store';
 /** Test fixture: capabilities with every server feature off. */
 export const CAPABILITIES_FIXTURE: Capabilities = {
   canvasSchemaVersion: 1,
-  features: { ai: false, curriculum: false, pdfImport: false, revisions: false, sharing: false },
+  features: {
+    ai: false,
+    curriculum: false,
+    curriculumSearch: false,
+    pdfImport: false,
+    revisions: false,
+    sharing: false,
+  },
   limits: { maxDocumentBytes: 5242880, maxImageBytes: 20971520, maxPdfBytes: 52428800 },
 };
 

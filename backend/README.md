@@ -85,13 +85,13 @@ host time-zone names such as `Asia/Calcutta`.
 
 | Area | Endpoints | Notes |
 |---|---|---|
-| System | `GET /api/v1/system/capabilities` *(public)*, `GET /actuator/health` *(public)*, `GET /actuator/info` *(public)* | A feature is `true` only once implemented (curriculum, revisions, sharing) |
+| System | `GET /api/v1/system/capabilities` *(public)*, `GET /actuator/health` *(public)*, `GET /actuator/info` *(public)* | A feature is `true` only once implemented (curriculum, curriculumSearch, revisions, sharing) |
 | Auth (identity) | `GET /auth/csrf`, `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | Argon2id hashing (`{argon2}` delegating format), Spring Session JDBC, session-ID and CSRF-token rotation on login, login rate limit |
 | Boards | `GET/POST /boards`, `GET/PATCH/DELETE /boards/{id}` | Owner-only (404 otherwise), soft delete, `BoardDeleted` event, `q` search |
 | Revisions and duplicate | `GET /boards/{id}/revisions`, `GET /boards/{id}/revisions/{rev}`, `POST /boards/{id}/revisions/{rev}/restore`, `POST /boards/{id}/duplicate` | Owner-only. See "Revisions and duplicate" below |
 | Sharing | `GET/POST/DELETE /boards/{id}/share-links`, `DELETE /boards/{id}/share-links/{linkId}`, `GET /shared/{token}` *(public)*, `GET /shared/{token}/document` *(public)*, `GET /shared/{token}/assets/{assetId}/content` *(public)*, `POST /shared/{token}/copy` | See "Sharing" below |
 | Assets | `POST /assets`, `GET /assets/{id}`, `GET /assets/{id}/content`, `DELETE /assets/{id}` | Owner-only (404 otherwise). See "Assets" below |
-| Curriculum | `GET/POST /courses`, `GET/PATCH/DELETE /courses/{id}`, `GET /courses/{id}/outline`, `POST /courses/{id}/units`, `PUT /courses/{id}/units/order`, `PATCH/DELETE /units/{id}`, `POST /units/{id}/lessons`, `PUT /units/{id}/lessons/order`, `GET/PATCH/DELETE /lessons/{id}`, `POST/PUT /lessons/{id}/board`, `POST /lessons/{id}/resources`, `DELETE /lessons/{id}/resources/{resourceId}` | Owner-only. See "Curriculum" below |
+| Curriculum | `GET/POST /courses`, `GET/PATCH/DELETE /courses/{id}`, `GET /courses/{id}/outline`, `POST /courses/{id}/units`, `PUT /courses/{id}/units/order`, `PATCH/DELETE /units/{id}`, `POST /units/{id}/lessons`, `PUT /units/{id}/lessons/order`, `GET/PATCH/DELETE /lessons/{id}`, `POST/PUT /lessons/{id}/board`, `POST /lessons/{id}/resources`, `DELETE /lessons/{id}/resources/{resourceId}`, `GET /curriculum/search?q&page&size` | Owner-only. See "Curriculum" below |
 | Canvas document | `GET/PUT /boards/{id}/document` | `ETag`/`If-Match`, atomic compare-and-swap (`412` with `currentRevision`), `428`, `413` above 5 MB, `422` for an unsupported `schemaVersion`, full JSON Schema validation plus the invariants (see below) |
 
 All paths are under `/api/v1`. Errors are RFC 9457 `application/problem+json` with `code` and
@@ -228,6 +228,31 @@ Evaluation stops early on hostile input, and the validator's error lists are bou
   `durationMinutes` > 0. In a `PATCH`, an absent field is unchanged and an explicit `null` clears a
   nullable field (`subject`, `gradeLevel`, `durationMinutes`).
 - `capabilities.features.curriculum` is now `true`.
+
+### Curriculum search (CR-A5-12, API §7 "Curriculum search")
+
+`GET /api/v1/curriculum/search?q&page&size` (`CurriculumSearch`) searches only the caller's own
+curriculum under non-deleted courses.
+
+- **Query.** `q` is trimmed and must be 2–200 characters; otherwise, or when it is missing, the
+  response is `400 VALIDATION_FAILED` with `errors[0].field` = `q`. `size` ≤ 50 (default 20).
+- **Matching.** `q` is split on white space. An item matches when every word occurs,
+  case-insensitively, in at least one of its own fields:
+  - course `title` and `description`;
+  - unit `title`;
+  - lesson `title`, `objectives` and `notes`;
+  - resource `label`.
+  Words are bound as escaped `ILIKE` parameters, so `%`, `_` and `\` match literally. Resources
+  whose asset is deleted are left out. PDF text is not searched. There is no text index: the scan
+  is limited to the owner's rows.
+- **Hit.** `match.field` is the first field in that order that holds every word. `match.excerpt`
+  is plain text with white space collapsed, at most 200 UTF-16 characters, cut around the first
+  match with `…` marking each cut, and never splitting a surrogate pair. `unit`, `lesson` and
+  `assetId` are `null` where they don't apply.
+- **Order.** Title matches come first (a resource's label counts as its title). Within each group,
+  hits follow course title and then curriculum order: the course, then each unit with its lessons
+  and their resources, by position.
+- `capabilities.features.curriculumSearch` is `true`.
 
 ## Client IP behind a proxy
 

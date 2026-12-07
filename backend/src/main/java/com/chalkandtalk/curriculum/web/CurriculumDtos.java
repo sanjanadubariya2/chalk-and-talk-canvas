@@ -3,6 +3,7 @@ package com.chalkandtalk.curriculum.web;
 import com.chalkandtalk.asset.api.AssetResponse;
 import com.chalkandtalk.curriculum.internal.CourseOutlineView;
 import com.chalkandtalk.curriculum.internal.CourseView;
+import com.chalkandtalk.curriculum.internal.CurriculumSearch;
 import com.chalkandtalk.curriculum.internal.LessonSummaryView;
 import com.chalkandtalk.curriculum.internal.LessonView;
 import com.chalkandtalk.curriculum.internal.UnitView;
@@ -375,4 +376,43 @@ final class CurriculumDtos {
           resource.asset());
     }
   }
+
+  /** {@code CurriculumSearchHit} (section 7, "Curriculum search", CR-A5-12). */
+  record CurriculumSearchHitResponse(
+      @Schema(allowableValues = {"course", "unit", "lesson", "resource"}) String kind,
+      UUID id,
+      String title,
+      CurriculumSearchMatch match,
+      CurriculumSearchRef course,
+      @Schema(nullable = true) CurriculumSearchRef unit,
+      @Schema(nullable = true) CurriculumSearchLessonRef lesson,
+      @Schema(nullable = true, description = "Resource hits only") UUID assetId) {
+
+    static CurriculumSearchHitResponse of(CurriculumSearch.Hit hit) {
+      return new CurriculumSearchHitResponse(
+          hit.kind(),
+          hit.id(),
+          hit.title(),
+          new CurriculumSearchMatch(hit.field(), hit.excerpt()),
+          new CurriculumSearchRef(hit.course().id(), hit.course().title()),
+          hit.unit() == null ? null : new CurriculumSearchRef(hit.unit().id(), hit.unit().title()),
+          hit.lesson() == null
+              ? null
+              : new CurriculumSearchLessonRef(
+                  hit.lesson().id(), hit.lesson().title(), hit.lesson().boardId()),
+          hit.assetId());
+    }
+  }
+
+  /** Where a search hit matched. {@code excerpt} is plain text: render it as text only. */
+  record CurriculumSearchMatch(
+      @Schema(allowableValues = {"title", "description", "objectives", "notes", "label"})
+          String field,
+      @Schema(maxLength = CurriculumSearch.MAX_EXCERPT_LENGTH) String excerpt) {}
+
+  /** A course or unit in a search hit. */
+  record CurriculumSearchRef(UUID id, String title) {}
+
+  /** A lesson in a search hit, with its linked board. */
+  record CurriculumSearchLessonRef(UUID id, String title, @Schema(nullable = true) UUID boardId) {}
 }

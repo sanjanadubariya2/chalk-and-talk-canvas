@@ -128,6 +128,7 @@ export function createFakeCurriculumServer(options: FakeServerOptions = {}) {
         features: {
           ai: false,
           curriculum: options.curriculum ?? true,
+          curriculumSearch: false,
           pdfImport: false,
           revisions: false,
           sharing: false,
