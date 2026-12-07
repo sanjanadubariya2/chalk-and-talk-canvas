@@ -1,4 +1,10 @@
-import { createDocument, EngineCore, indicesOnTop, pageElementsInOrder } from '@cat/canvas-engine';
+import {
+  createDocument,
+  EngineCore,
+  indicesOnTop,
+  pageElementsInOrder,
+  type ElementOperation,
+} from '@cat/canvas-engine';
 import { ElementSchema, LIMITS, parseCanvasDocument, type Element } from '@cat/contracts';
 import { describe, expect, it } from 'vitest';
 import {
@@ -164,12 +170,35 @@ describe.each(EXAMPLES)('%s', (_, build) => {
     const ordered = pageElementsInOrder(engine.doc.elements, PAGE);
     const above = ordered[ordered.length - 1]?.index ?? null;
     const operations = ops(build(placement({ newId, above })));
-    // Until applyOperations lands (plugin-api.md §12), insertElements applies the same batch.
-    engine.commands.insertElements(operations.map((o) => o.element));
+    const batch: readonly ElementOperation[] = operations;
+    const { inserted } = engine.applyOperations(PAGE, batch);
     expect(parseCanvasDocument(engine.doc).success).toBe(true);
     expect(Object.keys(engine.doc.elements)).toHaveLength(1 + operations.length);
+    // The group is the one top-level element, selected, and painted above the existing shape.
+    const groupId = operations[0]?.element.id;
+    expect(inserted).toEqual([groupId]);
+    expect([...engine.selection.get()]).toEqual([groupId]);
+    const after = pageElementsInOrder(engine.doc.elements, PAGE).map((e) => e.id);
+    expect(after.slice(1)).toEqual(operations.map((o) => o.element.id));
     engine.commands.undo();
     expect(Object.keys(engine.doc.elements)).toHaveLength(1);
+  });
+
+  it('applies through applyOperations without an `above` index (re-keyed on top)', () => {
+    const newId = ids();
+    const doc = createDocument({
+      boardId: BOARD,
+      firstPageId: PAGE,
+      now: '2026-12-06T00:00:00.000Z',
+    });
+    const engine = new EngineCore(doc, { measureText: () => ({ width: 0, height: 0 }) }, newId);
+    const first = ops(build(placement({ newId })));
+    const second = ops(build(placement({ newId, origin: { x: 900, y: 50 } })));
+    engine.applyOperations(PAGE, first);
+    engine.applyOperations(PAGE, second);
+    expect(parseCanvasDocument(engine.doc).success).toBe(true);
+    const order = pageElementsInOrder(engine.doc.elements, PAGE).map((e) => e.id);
+    expect(order).toEqual([...first, ...second].map((o) => o.element.id));
   });
 });
 
