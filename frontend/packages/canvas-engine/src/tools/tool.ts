@@ -1,5 +1,5 @@
 import type { EngineCore } from '../engine-core';
-import type { CanvasPointerEvent } from '../input/pointer';
+import type { CanvasPointerEvent, PointerKind } from '../input/pointer';
 import type { Box, Vec2 } from '../math/geometry';
 import type {
   CustomElement,
@@ -80,6 +80,12 @@ export interface ToolContext {
    * Absent in headless use.
    */
   requestElementEdit?(el: CustomElement): void;
+  /**
+   * Snaps a world point through the registered snap providers (plugin-api.md §5.1): the first
+   * provider that answers wins; the point comes back unchanged when none does. The engine
+   * already snaps pen, line and shape gestures; plugin tools call this themselves.
+   */
+  snap?(point: Vec2, options?: { phase?: 'start' | 'move'; pointerType?: PointerKind }): Vec2;
   /** Hit slop in screen pixels for selection (default 6). */
   hitSlopPx?: number;
 }
