@@ -13,10 +13,11 @@ import {
   type ControllerEnv,
 } from './canvas-controller';
 import type { ContentViolation } from './overlay/content-guard';
+import { defaultFontStack } from './text-layout';
 import { PixiRenderer } from './pixi-renderer';
 import type { AssetResolver, FrameResult, Renderer, RendererOptions } from './renderer';
 import type { PluginRegistry } from './plugins/plugin-api';
-import type { TextLayout } from './text-layout';
+import type { FontStackResolver, TextLayout } from './text-layout';
 import {
   startLongFrameLogger,
   type LongFrameLogger,
@@ -36,6 +37,16 @@ export interface CanvasViewProps {
   tool: Tool;
   /** Text layout shared with the engine's `GeometryContext` (see `createTextLayout`). */
   layoutText(el: TextElement): TextLayout;
+  /**
+   * The app's font stacks per style and `handwritingStyle` (A2-T6, ADR-016). Pass the same
+   * resolver to `createTextLayout`. Default: the built-in `FONT_STACKS`.
+   */
+  fontStack?: FontStackResolver;
+  /**
+   * The text layout from `createTextLayout`: when given, text is laid out and drawn again after
+   * web fonts finish loading (`document.fonts`), so measurements match the bundled fonts.
+   */
+  textLayout?: { invalidate(): void };
   style?: ToolStyle;
   touchPolicy?: TouchPolicy;
   zoomLimits?: ZoomLimits;
@@ -137,6 +148,7 @@ export function CanvasView(props: CanvasViewProps) {
         queryVisible: (page, box) => latest.current.engine?.visibleIds(page, box) ?? [],
         customStatus: (el) => current().customStatus(el),
         plugins: { elementType: (type) => latest.current.plugins?.elementType(type) },
+        fontStack: (family, id) => (latest.current.fontStack ?? defaultFontStack)(family, id),
         ...(p.resolveAsset
           ? {
               resolveAsset: (id: string) =>
@@ -232,6 +244,7 @@ export function CanvasView(props: CanvasViewProps) {
               latest.current.resolveAsset?.(id) ?? Promise.resolve(null),
           }
         : {}),
+      fontStack: (family, id) => (latest.current.fontStack ?? defaultFontStack)(family, id),
       onContentViolation: (err) => {
         const handler = latest.current.onContentViolation;
         if (handler) handler(err);
@@ -279,6 +292,19 @@ export function CanvasView(props: CanvasViewProps) {
   useEffect(() => {
     if (pageId) controllerRef.current?.setPage(pageId);
   }, [pageId]);
+
+  // Web fonts (the bundled handwriting fonts) change text metrics when they finish loading.
+  const { textLayout } = props;
+  useEffect(() => {
+    const fonts = hostRef.current?.ownerDocument.fonts;
+    if (!textLayout || !fonts || typeof fonts.addEventListener !== 'function') return;
+    const onLoaded = () => {
+      textLayout.invalidate();
+      controllerRef.current?.refreshText();
+    };
+    fonts.addEventListener('loadingdone', onLoaded);
+    return () => fonts.removeEventListener('loadingdone', onLoaded);
+  }, [textLayout]);
 
   useEffect(() => {
     controllerRef.current?.setTool(props.tool);

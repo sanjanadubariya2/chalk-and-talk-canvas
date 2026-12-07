@@ -12,6 +12,7 @@
 @import './styles/tokens.css';
 @import './styles/theme.css';
 @import './styles/base.css';
+@import './styles/access.css';
 
 /* Sources are plain directories. Do not write a wildcard path segment here: a slash followed by
  * an asterisk opens a CSS comment, so the original glob form silently matched nothing and every

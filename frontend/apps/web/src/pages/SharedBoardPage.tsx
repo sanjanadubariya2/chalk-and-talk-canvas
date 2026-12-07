@@ -12,6 +12,8 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useApiClient } from '../api/api-client-context';
 import { loginPathFor } from '../auth/return-to';
 import { useCurrentUser } from '../auth/session';
+import type { AppT } from '../i18n/catalogues';
+import { useAppT } from '../i18n/use-app-t';
 import { describeBoardsError } from './boards/describe-boards-error';
 import { linkButtonClass } from './link-button-class';
 
@@ -19,6 +21,7 @@ const SharedBoardCanvas = lazy(() => import('../board/canvas/SharedBoardCanvas')
 
 /** The same page for an unknown, revoked or expired link, or a deleted board (sharing.md §4). */
 function LinkNotWorking() {
+  const t = useAppT();
   return (
     <main className="grid min-h-dvh place-items-center bg-bg p-4 text-text">
       <section
@@ -27,30 +30,27 @@ function LinkNotWorking() {
       >
         <Icons.Link2Off aria-hidden className="size-8 text-text-muted" />
         <h1 id="shared-gone-title" className="font-heading text-2xl font-bold">
-          This link doesn’t work
+          {t('shared.gone.title')}
         </h1>
-        <p className="text-text-muted">
-          The board isn’t shared at this address. Check that the link is complete, or ask the
-          teacher who sent it for a new one.
-        </p>
+        <p className="text-text-muted">{t('shared.gone.body')}</p>
         <Link to="/boards" className={linkButtonClass}>
-          Go to my boards
+          {t('shared.gone.boards')}
         </Link>
       </section>
     </main>
   );
 }
 
-function describeCopyError(error: unknown): string {
+function describeCopyError(error: unknown, t: AppT): string {
   if (isApiError(error) && error.status === 404) {
-    return 'This board is no longer shared, so it can’t be copied.';
+    return t('shared.copy.gone');
   }
   if (isApiError(error) && error.status === 429) {
     return error.retryAfterSeconds
-      ? `You have copied a lot of boards recently. Try again in ${Math.ceil(error.retryAfterSeconds / 60)} minutes.`
-      : 'You have copied a lot of boards recently. Try again later.';
+      ? t('shared.copy.rateLimitedFor', { minutes: Math.ceil(error.retryAfterSeconds / 60) })
+      : t('shared.copy.rateLimited');
   }
-  return describeBoardsError(error);
+  return describeBoardsError(error, t);
 }
 
 /**
@@ -58,6 +58,7 @@ function describeCopyError(error: unknown): string {
  * boards". Public: no session is needed to look. Never shows who shared the board.
  */
 export function SharedBoardPage() {
+  const t = useAppT();
   const { token = '' } = useParams();
   const client = useApiClient();
   const queryClient = useQueryClient();
@@ -88,7 +89,7 @@ export function SharedBoardPage() {
   if (view.isPending) {
     return (
       <main className="grid min-h-dvh place-items-center bg-bg">
-        <Spinner label="Opening the shared board" />
+        <Spinner label={t('shared.opening')} />
       </main>
     );
   }
@@ -96,10 +97,10 @@ export function SharedBoardPage() {
     return (
       <main className="grid min-h-dvh place-items-center bg-bg p-4 text-text">
         <div role="alert" className="grid max-w-md justify-items-start gap-3">
-          <h1 className="font-heading text-2xl font-bold">The shared board couldn’t be opened</h1>
-          <p className="text-text-muted">{describeBoardsError(view.error)}</p>
+          <h1 className="font-heading text-2xl font-bold">{t('shared.failed')}</h1>
+          <p className="text-text-muted">{describeBoardsError(view.error, t)}</p>
           <Button onClick={() => void view.refetch()} className="pointer-coarse:min-h-11">
-            Try again
+            {t('common.tryAgain')}
           </Button>
         </div>
       </main>
@@ -119,7 +120,7 @@ export function SharedBoardPage() {
         </h1>
         <span className="inline-flex items-center gap-1 rounded-full bg-surface-sunken px-2 py-0.5 text-xs font-medium text-text-muted">
           <Icons.Eye aria-hidden className="size-3.5" />
-          View only
+          {t('shared.viewOnly')}
         </span>
         <Button
           icon={<Icons.Copy />}
@@ -130,24 +131,27 @@ export function SharedBoardPage() {
             else copy.mutate();
           }}
         >
-          Copy to my boards
+          {t('shared.copy')}
         </Button>
       </header>
       {user === null && (
         <p className="border-b border-border bg-surface px-3 py-1.5 text-xs text-text-muted">
-          To copy this board, sign in or create an account. Looking needs no account.
+          {t('shared.copy.signIn')}
         </p>
       )}
       {copyFailed && (
         <p role="alert" className="border-b border-border bg-danger-subtle px-3 py-1.5 text-sm">
-          {describeCopyError(copyFailed)}
+          {describeCopyError(copyFailed, t)}
         </p>
       )}
-      <main aria-label="Shared board" className="relative min-h-0 flex-1 overflow-hidden bg-canvas">
+      <main
+        aria-label={t('shared.region')}
+        className="relative min-h-0 flex-1 overflow-hidden bg-canvas"
+      >
         <Suspense
           fallback={
             <div className="grid h-full place-items-center">
-              <Spinner label="Opening the board" />
+              <Spinner label={t('shared.openingBoard')} />
             </div>
           }
         >

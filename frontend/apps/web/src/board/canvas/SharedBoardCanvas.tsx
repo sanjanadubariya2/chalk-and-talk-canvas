@@ -9,6 +9,7 @@ import { Button, Spinner } from '@cat/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useApiClient } from '../../api/api-client-context';
+import { useAppT } from '../../i18n/use-app-t';
 import { describeBoardsError } from '../../pages/boards/describe-boards-error';
 import { READ_ONLY_TOOL } from './read-only-tool';
 
@@ -24,6 +25,7 @@ export interface SharedBoardCanvasProps {
  * is no persistence session and the tool ignores input. Assets load only through the link.
  */
 export default function SharedBoardCanvas({ token, onGone }: SharedBoardCanvasProps) {
+  const t = useAppT();
   const client = useApiClient();
   const text = useMemo(() => createTextLayout(), []);
   const document = useQuery({
@@ -60,7 +62,7 @@ export default function SharedBoardCanvas({ token, onGone }: SharedBoardCanvasPr
       <div role="alert" className="absolute inset-0 grid place-items-center p-4">
         <div className="grid max-w-sm justify-items-start gap-2 rounded-xl border border-border bg-surface p-4 shadow-md">
           <p className="text-sm">
-            The board couldn’t be opened. {describeBoardsError(document.error)}
+            The board couldn’t be opened. {describeBoardsError(document.error, t)}
           </p>
           <Button size="sm" onClick={() => void document.refetch()}>
             Try again

@@ -71,6 +71,18 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      # Pre-pull the Testcontainers images with retries, so a slow registry does not fail the tests
+      # with ContainerFetchException. Keep the tags in step with TestcontainersConfiguration.java
+      # and SiloContainer.java.
+      - name: Pre-pull test container images
+        run: |
+          for image in postgres:17 docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z; do
+            for attempt in 1 2 3; do
+              docker pull --quiet "$image" && break
+              if [ "$attempt" = 3 ]; then echo "::error::could not pull $image"; exit 1; fi
+              sleep $((attempt * 15))
+            done
+          done
       # Spotless check, compile with -Werror, unit and integration tests (Testcontainers PostgreSQL 17,
       # Docker is available on the runner), ApplicationModules.verify().
       - run: bash ./gradlew build --no-daemon

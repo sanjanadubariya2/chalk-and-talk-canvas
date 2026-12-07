@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { coarseTarget } from '../board/explain-unavailable';
+import { useAppT } from '../i18n/use-app-t';
 import {
   TITLE_BAR_ESTIMATE,
   clampPosition,
@@ -46,6 +47,7 @@ export function ToolWindow({ window: w, icon, getBounds, children }: ToolWindowP
   const titleId = useId();
   const hintId = useId();
   const { id, title, x, y, width, minimised } = w;
+  const t = useAppT();
 
   const size = (): Size => {
     const rect = ref.current?.getBoundingClientRect();
@@ -127,7 +129,7 @@ export function ToolWindow({ window: w, icon, getBounds, children }: ToolWindowP
         <button
           ref={grip}
           type="button"
-          aria-label={`Move ${title}`}
+          aria-label={t('window.move', { title })}
           aria-describedby={hintId}
           onKeyDown={onGripKeyDown}
           className={`grid size-control shrink-0 cursor-grab place-items-center rounded-md text-text-muted hover:bg-hover [&_svg]:size-icon ${coarseTarget}`}
@@ -141,21 +143,21 @@ export function ToolWindow({ window: w, icon, getBounds, children }: ToolWindowP
           {title}
         </h2>
         <IconButton
-          label={minimised ? `Restore ${title}` : `Minimise ${title}`}
+          label={t(minimised ? 'window.restore' : 'window.minimise', { title })}
           icon={minimised ? <Icons.ChevronDown /> : <Icons.ChevronUp />}
           aria-expanded={!minimised}
           className={coarseTarget}
           onClick={() => useWindows.getState().setMinimised(id, !minimised)}
         />
         <IconButton
-          label={`Close ${title}`}
+          label={t('window.close', { title })}
           icon={<Icons.X />}
           className={coarseTarget}
           onClick={close}
         />
       </header>
       <span id={hintId} hidden>
-        Drag the title bar, or press the arrow keys on this handle, to move the window.
+        {t('window.moveHint')}
       </span>
       <div hidden={minimised} className="min-h-0 flex-1 overflow-auto">
         {children}
