@@ -5,12 +5,15 @@ import { GRAVITY, type GravityPreset } from './physics';
 
 export interface NumberFieldProps {
   readonly label: string;
-  readonly unit: string;
+  /** Shown in brackets after the label. */
+  readonly unit?: string;
   readonly value: number;
   readonly min: number;
   readonly max: number;
   readonly step: number;
   readonly disabled?: boolean;
+  /** Accept whole numbers only. */
+  readonly integer?: boolean;
   /** Called with a valid value only; invalid input is described on the field instead. */
   readonly onChange: (value: number) => void;
 }
@@ -24,12 +27,13 @@ export function NumberField({
   max,
   step,
   disabled,
+  integer = false,
   onChange,
 }: NumberFieldProps) {
   const [text, setText] = useState(() => formatNumber(value));
   const [error, setError] = useState<string | undefined>(undefined);
   return (
-    <Field label={`${label} (${unit})`} error={error}>
+    <Field label={unit === undefined ? label : `${label} (${unit})`} error={error}>
       {(control) => (
         <Input
           {...control}
@@ -43,8 +47,16 @@ export function NumberField({
           onChange={(e) => {
             setText(e.target.value);
             const v = Number(e.target.value);
-            if (e.target.value.trim() === '' || !Number.isFinite(v) || v < min || v > max) {
-              setError(`Enter a number from ${formatNumber(min)} to ${formatNumber(max)}`);
+            if (
+              e.target.value.trim() === '' ||
+              !Number.isFinite(v) ||
+              v < min ||
+              v > max ||
+              (integer && !Number.isInteger(v))
+            ) {
+              setError(
+                `Enter a ${integer ? 'whole number' : 'number'} from ${formatNumber(min)} to ${formatNumber(max)}`,
+              );
               return;
             }
             setError(undefined);

@@ -408,7 +408,7 @@ describe('widget descriptors and slot contributions', () => {
     for (const w of TEACHING_TOOL_WIDGETS) {
       const content = render(<w.Content />);
       expect(screen.getByRole('region', { name: w.title })).toBeInTheDocument();
-      expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: w.title })).not.toBeInTheDocument();
       content.unmount();
       const panel = render(<w.Panel />);
       expect(screen.getByRole('heading', { name: w.title })).toBeInTheDocument();

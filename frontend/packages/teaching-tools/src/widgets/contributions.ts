@@ -1,5 +1,8 @@
 import type { OtherSlotContribution } from '@cat/contracts';
 import type { ComponentType } from 'react';
+import { DiceWidget } from '../classroom/DiceWidget';
+import { NamePickerWidget } from '../classroom/NamePickerWidget';
+import { TeamPointsWidget } from '../classroom/TeamPointsWidget';
 import { PendulumWidget } from '../simulations/PendulumWidget';
 import { ProjectileWidget } from '../simulations/ProjectileWidget';
 import { CalculatorWidget } from './CalculatorWidget';
@@ -8,10 +11,13 @@ import { StopwatchWidget } from './StopwatchWidget';
 import { TimerWidget } from './TimerWidget';
 import {
   CalculatorContent,
+  DiceContent,
+  NamePickerContent,
   PendulumContent,
   ProjectileContent,
   ScientificCalculatorContent,
   StopwatchContent,
+  TeamPointsContent,
   TimerContent,
 } from './window-content';
 
@@ -21,7 +27,10 @@ type WidgetId =
   | 'teaching-tools/timer'
   | 'teaching-tools/stopwatch'
   | 'teaching-tools/pendulum'
-  | 'teaching-tools/projectile';
+  | 'teaching-tools/projectile'
+  | 'teaching-tools/dice'
+  | 'teaching-tools/name-picker'
+  | 'teaching-tools/team-points';
 
 /**
  * One widget, in the two forms a host can mount. Neither is persisted in the document, and the
@@ -84,6 +93,27 @@ export const TEACHING_TOOL_WIDGETS: readonly TeachingToolWidget[] = [
     width: 440,
     Content: ProjectileContent,
     Panel: ProjectileWidget,
+  },
+  {
+    id: 'teaching-tools/dice',
+    title: 'Dice and random numbers',
+    width: 360,
+    Content: DiceContent,
+    Panel: DiceWidget,
+  },
+  {
+    id: 'teaching-tools/name-picker',
+    title: 'Name picker and teams',
+    width: 400,
+    Content: NamePickerContent,
+    Panel: NamePickerWidget,
+  },
+  {
+    id: 'teaching-tools/team-points',
+    title: 'Team points',
+    width: 440,
+    Content: TeamPointsContent,
+    Panel: TeamPointsWidget,
   },
 ];
 
