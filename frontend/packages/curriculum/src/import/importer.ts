@@ -3,17 +3,15 @@
  *
  *   check (magic bytes, size, image pixels) → upload via an injected `AssetUploader` → result
  *
- * The uploader is a port. The real implementation will use `@cat/api-client`
- * and `POST /assets` (A5-T2 and A5-T3, after A3-T4). There is no upload code in
- * this package. A caller without an uploader must show "Not available yet"
- * rather than pretending to import.
- *
- * Inserting into the canvas is out of scope until the plugin API (A2-T3) is approved.
+ * The uploader is a port. The real one is `createApiAssetUploader` (`POST /assets` through
+ * `@cat/api-client`); tests inject stand-ins. Placing the result on a board is
+ * `importFileIntoBoard` (src/board/boardImport.ts).
  */
 import {
   checkImportCandidate,
   SNIFF_BYTES,
   type DetectedType,
+  type ImportKind,
   type ImportLimits,
 } from './fileType';
 import {
@@ -32,6 +30,8 @@ export interface ImportedAsset {
   pageCount: number | null;
   width: number | null;
   height: number | null;
+  /** Processing state. Uploaders resolve only with `READY` assets; absent in older fixtures. */
+  status?: 'PENDING' | 'READY' | 'FAILED';
 }
 
 /** An error from the server, carrying the problem+json `detail` and `code`, if any. */
@@ -73,6 +73,11 @@ export interface ImportDeps {
   limits: ImportLimits;
   onEvent?: (e: ImportEvent) => void;
   signal?: AbortSignal;
+  /**
+   * Refuses a detected kind before upload: return a message to reject it (code
+   * `KIND_NOT_ALLOWED`), or null to go on. Default: every supported kind is allowed.
+   */
+  allowKind?: (kind: ImportKind) => string | null;
 }
 
 /** A name for pasted images, which have no filename. */
@@ -112,6 +117,11 @@ export async function importFile(
   if (!check.ok) {
     emit({ type: 'rejected', filename, code: check.code, message: check.message });
     return { status: 'rejected', filename, code: check.code, message: check.message };
+  }
+  const refusal = deps.allowKind?.(check.detected.kind) ?? null;
+  if (refusal !== null) {
+    emit({ type: 'rejected', filename, code: 'KIND_NOT_ALLOWED', message: refusal });
+    return { status: 'rejected', filename, code: 'KIND_NOT_ALLOWED', message: refusal };
   }
   if (check.detected.kind === 'image') {
     // The server's 50 MP rule (API §5), checked from the header before uploading.
