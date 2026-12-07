@@ -40,6 +40,19 @@ export {
   type CanvasParseResult,
 } from './canvas/invariants';
 export { toCanvasJsonSchema } from './canvas/json-schema';
+export {
+  BOARD_FILE_EXTENSION,
+  BOARD_FILE_FORMAT,
+  BOARD_FILE_LIMITS,
+  BOARD_FILE_MEDIA_TYPE,
+  BOARD_FILE_VERSION,
+  BoardFileSchema,
+  EmbeddedAssetSchema,
+  parseBoardFile,
+  type BoardFileEnvelope,
+  type BoardFileParseResult,
+  type EmbeddedAsset,
+} from './canvas/board-file';
 export type * from './canvas/types';
 export {
   FEATURE_FLAGS,
