@@ -32,14 +32,14 @@ export interface paths {
             cookie?: never;
         };
         /** Get an asset's metadata */
-        get: operations["get_3"];
+        get: operations["get_5"];
         put?: never;
         post?: never;
         /**
          * Delete an asset
          * @description Marks the asset DELETED. The stored bytes are removed once no other asset row references them.
          */
-        delete: operations["delete_1"];
+        delete: operations["delete_4"];
         options?: never;
         head?: never;
         patch?: never;
@@ -170,10 +170,10 @@ export interface paths {
             cookie?: never;
         };
         /** List the caller's boards, newest updatedAt first */
-        get: operations["list"];
+        get: operations["list_1"];
         put?: never;
         /** Create a board with an initial one-page document (revision 1) */
-        post: operations["create"];
+        post: operations["create_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -188,15 +188,15 @@ export interface paths {
             cookie?: never;
         };
         /** Get a board */
-        get: operations["get_1"];
+        get: operations["get_3"];
         put?: never;
         post?: never;
         /** Soft-delete a board (publishes BoardDeleted) */
-        delete: operations["delete"];
+        delete: operations["delete_3"];
         options?: never;
         head?: never;
         /** Update board metadata */
-        patch: operations["update"];
+        patch: operations["update_3"];
         trace?: never;
     };
     "/api/v1/boards/{id}/document": {
@@ -251,7 +251,7 @@ export interface paths {
             cookie?: never;
         };
         /** List the board's revision snapshots, newest first */
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -268,7 +268,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get the CanvasDocument of a snapshotted revision */
-        get: operations["get_2"];
+        get: operations["get_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -305,13 +305,13 @@ export interface paths {
             cookie?: never;
         };
         /** List the board's view links, newest first (no tokens or URLs) */
-        get: operations["list_1"];
+        get: operations["list_2"];
         put?: never;
         /**
          * Create a view link
          * @description The url (with its token) is returned once and never again. At most 20 active links per board (409 reason SHARE_LINK_LIMIT). expiresAt, if set, must be in the future and at most 365 days ahead.
          */
-        post: operations["create_1"];
+        post: operations["create_2"];
         /** Revoke every active view link of the board */
         delete: operations["revokeAll"];
         options?: never;
@@ -331,6 +331,177 @@ export interface paths {
         post?: never;
         /** Revoke a view link (a no-op if already revoked) */
         delete: operations["revoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the caller's courses, newest updatedAt first */
+        get: operations["list"];
+        put?: never;
+        /** Create a course */
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a course */
+        get: operations["get_2"];
+        put?: never;
+        post?: never;
+        /** Soft-delete a course; its units and lessons become not found */
+        delete: operations["delete_2"];
+        options?: never;
+        head?: never;
+        /** Update a course; absent fields are unchanged, null clears subject/gradeLevel */
+        patch: operations["update_2"];
+        trace?: never;
+    };
+    "/api/v1/courses/{id}/outline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The course with its units and lesson summaries, in order */
+        get: operations["outline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courses/{id}/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Append a unit to the course */
+        post: operations["createUnit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courses/{id}/units/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reorder the course's units
+         * @description unitIds must contain exactly the course's units, each once (400 otherwise). Returns the units in their new order.
+         */
+        put: operations["reorderUnits"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lessons/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a lesson with its resources */
+        get: operations["get_1"];
+        put?: never;
+        post?: never;
+        /** Delete a lesson with its resources; later lessons move up */
+        delete: operations["delete_1"];
+        options?: never;
+        head?: never;
+        /** Update a lesson; absent fields are unchanged, null clears durationMinutes */
+        patch: operations["update_1"];
+        trace?: never;
+    };
+    "/api/v1/lessons/{id}/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Link or unlink an existing board
+         * @description boardId links the caller's board (404 if not theirs); null unlinks.
+         */
+        put: operations["linkBoard"];
+        /**
+         * Create a board linked to the lesson
+         * @description The board is titled like the lesson. Any earlier link is replaced; the earlier board is kept.
+         */
+        post: operations["createBoard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lessons/{id}/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Attach one of the caller's assets to the lesson
+         * @description An asset the caller does not own, or a deleted one, is 404.
+         */
+        post: operations["addResource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lessons/{id}/resources/{resourceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a resource from the lesson; the asset itself is kept */
+        delete: operations["deleteResource"];
         options?: never;
         head?: never;
         patch?: never;
@@ -430,6 +601,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/units/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a unit with its lessons; later units move up */
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        /** Rename a unit */
+        patch: operations["update"];
+        trace?: never;
+    };
+    "/api/v1/units/{id}/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Append a lesson to the unit */
+        post: operations["createLesson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/units/{id}/lessons/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reorder the unit's lessons
+         * @description lessonIds must contain exactly the unit's lessons, each once (400 otherwise). Returns the lesson summaries in their new order.
+         */
+        put: operations["reorderLessons"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -487,12 +713,62 @@ export interface components {
             features: components["schemas"]["Features"];
             limits: components["schemas"]["Limits"];
         };
+        CourseOutlineResponse: {
+            /** Format: date-time */
+            createdAt: string;
+            description: string;
+            gradeLevel: string | null;
+            /** Format: uuid */
+            id: string;
+            subject: string | null;
+            title: string;
+            /** Format: int32 */
+            unitCount: number;
+            units: components["schemas"]["UnitResponse"][];
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CourseResponse: {
+            /** Format: date-time */
+            createdAt: string;
+            description: string;
+            gradeLevel: string | null;
+            /** Format: uuid */
+            id: string;
+            subject: string | null;
+            title: string;
+            /** Format: int32 */
+            unitCount: number;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         CreateBoardRequest: {
             title: string;
+        };
+        CreateCourseRequest: {
+            description?: string;
+            gradeLevel?: string;
+            subject?: string;
+            title: string;
+        };
+        CreateLessonRequest: {
+            /** Format: int32 */
+            durationMinutes?: number;
+            notes?: string;
+            objectives?: string;
+            title: string;
+        };
+        CreateResourceRequest: {
+            /** Format: uuid */
+            assetId: string;
+            label: string;
         };
         CreateShareLinkRequest: {
             /** Format: date-time */
             expiresAt?: string | null;
+        };
+        CreateUnitRequest: {
+            title: string;
         };
         CreatedShareLinkResponse: {
             /** Format: date-time */
@@ -520,6 +796,43 @@ export interface components {
             revisions: boolean;
             sharing: boolean;
         };
+        LessonResourceResponse: {
+            asset: components["schemas"]["AssetResponse"];
+            /** Format: uuid */
+            assetId: string;
+            /** Format: uuid */
+            id: string;
+            label: string;
+            /** Format: int32 */
+            position: number;
+        };
+        LessonResponse: {
+            /** Format: uuid */
+            boardId: string | null;
+            /** Format: int32 */
+            durationMinutes: number | null;
+            /** Format: uuid */
+            id: string;
+            notes: string;
+            objectives: string;
+            /** Format: int32 */
+            position: number;
+            resources: components["schemas"]["LessonResourceResponse"][];
+            title: string;
+            /** Format: uuid */
+            unitId: string;
+        };
+        LessonSummaryResponse: {
+            /** Format: uuid */
+            boardId: string | null;
+            /** Format: int32 */
+            durationMinutes: number | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            position: number;
+            title: string;
+        };
         Limits: {
             /** Format: int64 */
             maxDocumentBytes: number;
@@ -528,12 +841,25 @@ export interface components {
             /** Format: int64 */
             maxPdfBytes: number;
         };
+        LinkBoardRequest: {
+            /** Format: uuid */
+            boardId: string | null;
+        };
         LoginRequest: {
             email: string;
             password: string;
         };
         PageResponseBoardSummaryResponse: {
             items: components["schemas"]["BoardSummaryResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
+        PageResponseCourseResponse: {
+            items: components["schemas"]["CourseResponse"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -555,6 +881,12 @@ export interface components {
             /** Format: email */
             email: string;
             password: string;
+        };
+        ReorderLessonsRequest: {
+            lessonIds: string[];
+        };
+        ReorderUnitsRequest: {
+            unitIds: string[];
         };
         RestoreRevisionResponse: {
             /** Format: int64 */
@@ -593,7 +925,33 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        UnitResponse: {
+            /** Format: uuid */
+            courseId: string;
+            /** Format: uuid */
+            id: string;
+            lessons: components["schemas"]["LessonSummaryResponse"][];
+            /** Format: int32 */
+            position: number;
+            title: string;
+        };
         UpdateBoardRequest: {
+            title?: string;
+        };
+        UpdateCourseRequest: {
+            description?: string;
+            gradeLevel?: string | null;
+            subject?: string | null;
+            title?: string;
+        };
+        UpdateLessonRequest: {
+            /** Format: int32 */
+            durationMinutes?: number | null;
+            notes?: string;
+            objectives?: string;
+            title?: string;
+        };
+        UpdateUnitRequest: {
             title?: string;
         };
         UserResponse: {
@@ -660,7 +1018,7 @@ export interface operations {
             };
         };
     };
-    get_3: {
+    get_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -682,7 +1040,7 @@ export interface operations {
             };
         };
     };
-    delete_1: {
+    delete_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -851,7 +1209,7 @@ export interface operations {
             };
         };
     };
-    list: {
+    list_1: {
         parameters: {
             query?: {
                 page?: number;
@@ -875,7 +1233,7 @@ export interface operations {
             };
         };
     };
-    create: {
+    create_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -899,7 +1257,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -921,7 +1279,7 @@ export interface operations {
             };
         };
     };
-    delete: {
+    delete_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -941,7 +1299,7 @@ export interface operations {
             };
         };
     };
-    update: {
+    update_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1044,7 +1402,7 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    list_3: {
         parameters: {
             query?: {
                 page?: number;
@@ -1069,7 +1427,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -1115,7 +1473,7 @@ export interface operations {
             };
         };
     };
-    list_1: {
+    list_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1137,7 +1495,7 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    create_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1196,6 +1554,358 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Revoked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageResponseCourseResponse"];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCourseRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseResponse"];
+                };
+            };
+        };
+    };
+    get_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseResponse"];
+                };
+            };
+        };
+    };
+    delete_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCourseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseResponse"];
+                };
+            };
+        };
+    };
+    outline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseOutlineResponse"];
+                };
+            };
+        };
+    };
+    createUnit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateUnitRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitResponse"];
+                };
+            };
+        };
+    };
+    reorderUnits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderUnitsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitResponse"][];
+                };
+            };
+        };
+    };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonResponse"];
+                };
+            };
+        };
+    };
+    delete_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLessonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonResponse"];
+                };
+            };
+        };
+    };
+    linkBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkBoardRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonResponse"];
+                };
+            };
+        };
+    };
+    createBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardResponse"];
+                };
+            };
+        };
+    };
+    addResource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateResourceRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonResourceResponse"];
+                };
+            };
+        };
+    };
+    deleteResource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                resourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -1309,6 +2019,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CapabilitiesResponse"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateUnitRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitResponse"];
+                };
+            };
+        };
+    };
+    createLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLessonRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonResponse"];
+                };
+            };
+        };
+    };
+    reorderLessons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderLessonsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonSummaryResponse"][];
                 };
             };
         };
