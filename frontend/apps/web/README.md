@@ -40,6 +40,10 @@ Checks: `src/catalogue/catalogue.test.ts`, `src/board/*.test.tsx`, `src/windows/
 
 Checks: unit tests next to each file, `packages/api-client/src/__tests__/boards.test.ts`, and `e2e/specs/board/board-flow.spec.ts` against the **real backend** (start PostgreSQL, object storage and `./gradlew bootRun`, then `CAT_E2E_BACKEND=1 pnpm e2e specs/board specs/canvas-engine`). Each test signs up a new account with a random email and password through `/register`. Without `CAT_E2E_BACKEND` these specs are skipped, because the CI e2e job has no backend.
 
+### Initial-JS budget (A1-T4)
+
+`pnpm build` runs `scripts/check-bundle-size.mjs` after `vite build`. The script follows the static imports from `dist/index.html` and fails the build if that initial JavaScript is over 250 kB gzip. Lazy chunks are not counted, so the canvas, PixiJS and the dev gallery are outside the budget. For the same reason, sidebar tab contributions name their icon from a short list in `src/board/sidebar-tabs.ts`. They do not look the icon up in the whole lucide set, because that lookup would put every icon into the initial bundle. Unknown names keep the tab's default icon.
+
 ## Appearance and access settings (A1-T18)
 
 The Settings window has a **Reading and display** section with four switches: High contrast, Easy-read text, Reduce motion and Low-power mode.
