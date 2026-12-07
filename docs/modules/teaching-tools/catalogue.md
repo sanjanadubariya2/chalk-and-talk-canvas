@@ -22,7 +22,7 @@ Kinds:
 | Number line | **custom element (proposed)** | A placeable line with a range, a step, fraction or decimal labels, and hop arcs for + and −. | `number-line.ts` | `CustomElementDefinition`, hit-test, an edit overlay |
 | Function graph | custom element (proposed, A4-T3) | see schema §4.7 | — | `CustomElementDefinition` |
 | 3D solid drawing and net (**ADR-022 Type 1**) | **custom element (proposed)** `teaching-tools/solid` | A 2D vector drawing of a cube, cuboid, prism, pyramid, cylinder, cone, sphere, hemisphere or octahedron in an oblique, isometric or elevated view, hidden edges dashed or left out. Or its net, with fold lines dashed. Not interactive 3D: rotating needs Type 2. | `src/solids/` (plugin implemented, A4-T7) | `CustomElementDefinition`, `RenderContext.path` with `dash: [on, off]`, `describe`; an edit form needs `openEditor` |
-| 3D model (**ADR-022 Type 2**) | custom element (proposed, A4-T4) | see schema §4.7 | — | `CustomElementDefinition`, DOM/WebGL overlay |
+| 3D model (**ADR-022 Type 2**) | custom element (proposed, A4-T4) `teaching-tools/model-3d` | A still picture on the board; opening it gives one live Three.js view to rotate and zoom with pointer or keyboard. Built-in models only in version 1 (solids, molecules, planets, a graticule globe), generated in code. See `proposals/model-3d-custom-element.md`. | — (blocked on the overlay host) | `CustomElementDefinition`, `RenderContext.bitmap`, `zoomDependent`, `invalidate`, overlay host (§8), `openEditor` |
 | Maths (LaTeX) | custom element (proposed, A4-T5) | see schema §4.7 | — | `CustomElementDefinition` |
 
 ## Proposed new `customType`

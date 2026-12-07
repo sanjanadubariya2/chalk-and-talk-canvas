@@ -19,7 +19,7 @@ Status: **Plugin built and tested; the shell does not register it yet** (CR-A4-8
   - `snapProvider` covers every visible straight edge: the ruler's measuring edge, the protractor's baseline and the set square's three sides.
   - A gesture that starts within 16 screen pixels of an edge, alongside it, locks to that edge. Every later point is projected onto it, clamped to its ends, so the mark is exactly straight.
   - A gesture that starts elsewhere is never pulled onto an edge.
-  - **Status:** the provider is built and tested. It joins `plugin.snapProviders` when the engine accepts snap providers (PR #62). Until then, the pen, line and shape tools do not snap, but the instruments' own tools do.
+  - It is registered in `plugin.snapProviders`, so the engine's pen, line and shape tools snap through it (tested through the engine's `SnapSession`).
 
 ## Tools
 
@@ -53,7 +53,6 @@ Status: **Plugin built and tested; the shell does not register it yet** (CR-A4-8
   - add the E2E spec under `frontend/e2e/specs/teaching-tools/` (A11Y-INST-01 and A11Y-INST-02 in a real browser).
 
   Until then, `TOOL_CATALOGUE` keeps them `engine-only`.
-- **Snap providers:** add `snapProvider` to `plugin.snapProviders` once PR #62 is on `main`.
 - **Style:** the overlays' keyboard drawing (protractor Enter, compass Enter and Space) uses the engine's default line and pen style, because `OverlayHost` does not expose the current tool style. The tools use the current style.
 - **Not in this PR:**
   - The 360° protractor. The engine supports it; the view draws the 180° one.

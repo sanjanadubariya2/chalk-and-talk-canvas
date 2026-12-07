@@ -6,6 +6,7 @@ import {
   createDocument,
   DEFAULT_TOOL_STYLE,
   EngineCore,
+  SnapSession,
   type CanvasPointerEvent,
   type Element as CanvasElement,
   type LineElement,
@@ -155,6 +156,28 @@ describe('edge snap provider (plugin-api.md §5.1)', () => {
       const raw = { x: 200 + i * 9, y: 165 + i * 5 + (i % 2 ? 9 : -7) };
       const p = snapProvider.snap(raw, { ...info, phase: 'move' });
       expect(p && offLine(p, a, b)).toBeLessThan(1e-9);
+    }
+  });
+
+  it('is registered with the plugin, so the engine snap session keeps a pen stroke on the edge', () => {
+    const { instruments, plugins } = setup();
+    expect(plugins.snapProviders()).toContain(instruments.snapProvider);
+    instruments.store.update('ruler', {
+      pageId: PAGE,
+      pose: { origin: { x: 0, y: 0 }, angle: 0, length: 20 * CM },
+    });
+    const session = new SnapSession(plugins.snapProviders(), {
+      pageId: PAGE,
+      zoom: 1,
+      pointerType: 'pen',
+    });
+    expect(session.start({ x: 50, y: 5 })).toEqual({ x: 50, y: 0 });
+    for (const p of [
+      { x: 80, y: -12 },
+      { x: 120, y: 30 },
+      { x: 400, y: 2 },
+    ]) {
+      expect(session.move(p)).toEqual({ x: p.x, y: 0 });
     }
   });
 
