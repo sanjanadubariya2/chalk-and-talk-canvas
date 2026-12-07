@@ -8,3 +8,6 @@ e2e/blob-report/
 
 # Throwaway renderer benchmarks (A2-T1 spike, CR-A2-3)
 packages/*/spike/
+
+# Generated from contracts/openapi/openapi.json by `pnpm gen:api` (A1-T3); checked by a test.
+packages/api-client/src/generated/

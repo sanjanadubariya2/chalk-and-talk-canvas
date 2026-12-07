@@ -1,6 +1,13 @@
 import type { GeometryContext } from '../geometry/element-geometry';
 import type { Box } from '../math/geometry';
-import type { CanvasDocument, CustomElement, ElementId, PageId, TextElement } from '../model/types';
+import type {
+  CanvasDocument,
+  CustomElement,
+  Element,
+  ElementId,
+  PageId,
+  TextElement,
+} from '../model/types';
 import type { CustomStatus } from '../plugins/custom-elements';
 import type { SelectionFrame } from '../selection/transform';
 import type { ChangeSet } from '../store/patches';
@@ -39,6 +46,18 @@ export interface RendererOptions {
   origin?: string;
 }
 
+/**
+ * A ghost of a planned batch of element operations (plugin-api.md §7, `previewOperations`):
+ * drawn over `pageId` in world space, never part of the document, never hit-tested.
+ */
+export interface OperationGhost {
+  readonly pageId: PageId;
+  /** Inserted elements and the final state of updated ones: translucent, dashed outline. */
+  readonly shown: readonly Element[];
+  /** Elements the batch would delete, as they are now: dashed red outline. */
+  readonly deleted: readonly Element[];
+}
+
 /** What `renderFrame` drew. The binding uses it for metrics; tests use it to check layering. */
 export interface FrameResult {
   scene: boolean;
@@ -67,6 +86,10 @@ export interface Renderer {
   setViewport(vp: Viewport): void;
   setPreview(preview: ToolPreview | null): void;
   setSelection(frame: SelectionFrame | null): void;
+  /** Ghost previews of operation batches, drawn on the overlay layer (plugin-api.md §7). */
+  setGhosts?(ghosts: readonly OperationGhost[]): void;
+  /** Elements not to draw, such as the text an editor overlay is showing instead. */
+  setHidden?(ids: ReadonlySet<ElementId>): void;
   /** Draw whatever is dirty. Called from the binding's single rAF loop. */
   renderFrame(): FrameResult;
   /** Called when async work (an asset load, a plugin's `invalidate`) needs another frame. */

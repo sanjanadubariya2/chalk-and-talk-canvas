@@ -1,6 +1,6 @@
 # @cat/ai-assistant
 
-**Owner:** Agent 6 (AI frontend and AI contracts) · **Status:** A6-T0 done, A6-T2 started early (panel not mounted)
+**Owner:** Agent 6 (AI frontend and AI contracts) · **Status:** A6-T0 done; A6-T2 package side done (Copilot tab built on `@cat/ui`, not mounted until the shell registers it, CR-A6-9)
 
 > **Draft protocol.** Every type and schema in `src/protocol/` mirrors
 > `docs/api-contracts/ai/ai-contract-proposal.md` **revision 4** (DTOs, events and fixtures unchanged since revision 3), which is a proposal awaiting
@@ -23,7 +23,9 @@ Agent 3). No API keys exist anywhere in the frontend.
 | Client                   | `src/client/`                                            | `AiAssistantClient` interface; `createHttpAiClient` over an injected `AiHttpTransport`                                                                                                                                                |
 | Demo (test fixture only) | `src/test-support/demo/`                                 | `createDemoAiClient`: **replays contract fixtures, not AI**. Always `mode: 'demo'`. Used only by tests; not exported from the package (CR-A6-2(b))                                                                                    |
 | State                    | `src/state/`                                             | Pure panel reducer (disabled, idle, sending, streaming, done, cancelled, error) and the session controller (flush before send, abort on cancel)                                                                                       |
-| UI                       | `src/ui/`                                                | `AssistantPanel`, `ProposalPreviewCard`, `SafeMarkdown`                                                                                                                                                                               |
+| UI                       | `src/ui/`                                                | `CopilotTab` (the sidebar tab, every honest state), `AssistantPanel`, `ConversationHistory`, `ProposalPreviewCard`, `SafeMarkdown`                                                                                                    |
+| Shell integration        | `src/copilot-contribution.ts`, `src/ui/copilot-host.ts`  | `copilotSidebarContribution` for `board.sidebar.right`, tab `copilot` (ADR-023); `CopilotHost` and `CopilotHostContext`, which the shell provides                                                                                     |
+| Server data              | `src/ui/conversation-queries.ts`                         | TanStack Query hooks for past conversations (`aiQueryKeys`, list and delete); never copied into component or Zustand state                                                                                                            |
 
 ## Use cases (contract intents)
 
@@ -53,28 +55,52 @@ Agent 3). No API keys exist anywhere in the frontend.
   `features.ai` is `true`, so a demo client can never turn it on by itself. Where the demo is used
   (tests only), it shows a permanent banner, labels every reply "Demo recording, not AI",
   and says when it has no recording instead of inventing one.
-- **Deleting conversations (CC-4).** `deleteConversation` is in the client, the session and the
-  panel (inline two-step confirmation). It is exempt from the feature gate on the server, and so is
-  `listConversations` (summaries only, revision 4, CR-A6-6). The panel does not yet offer a
-  "manage conversations while AI is off" view; that is A6-T2 work.
+- **Deleting conversations (CC-4, CR-A6-6).** `deleteConversation` is in the client, the session and
+  the panel (inline two-step confirmation). Listing and deleting are exempt from the feature gate on
+  the server, so the Copilot tab keeps a "Past conversations on this board" list, with the same
+  two-step delete, even while `features.ai` is false. Opening a past conversation to continue it is
+  not offered yet.
 - **Live AI stays off** in shared environments until Agent 3's backend is implemented and tested
   and disconnect/cancellation is verified behind the production proxy (contract §2.2).
 - **Errors** always show fixed messages from contract §5.6, §10.1 and §10.2. Server detail and
   provider text are never shown.
+- **Context is visible and controllable.** The composer's chips show the board, page, selection
+  and lesson that go with the message. The selection and lesson can be left out; the request then
+  sends `selectedElementIds: []` or `lessonId: null`. Board and page are always sent (contract §8.1).
 
 ## Integration points still owned by other agents
 
-| Needed                                                                                                     | Owner                                           | Until then                                   |
-| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------- |
-| `AiHttpTransport` implementation with streaming (`/api/v1` prefix, cookie, `X-XSRF-TOKEN`, raw `Response`) | Agent 1, `@cat/api-client` (CR-A6-1)            | No live client yet (tests use fakes)         |
-| `board.sidebar.right` slot registration (A1-T4). No demo flag: rejected in CR-A6-2(b)                      | Agent 1, shell (CR-A6-2(a))                     | `AssistantPanel` is exported but not mounted |
-| `ProposalCanvasPort` through the engine plugin API (ghost overlay, transaction, index re-keying)           | Agent 2 (A2-T3), then Agent 6 (A6-T3) (CR-A6-3) | Preview list only                            |
-| The `/api/v1/ai/**` backend                                                                                | Agent 3 (A3-T7), after contract approval        | No live AI                                   |
-| Conversation list (server data) through TanStack Query hooks                                               | Agent 6, after A1-T3                            | Not shown                                    |
+| Needed                                                                                                     | Owner                                           | Until then                                |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------- |
+| `AiHttpTransport` implementation with streaming (`/api/v1` prefix, cookie, `X-XSRF-TOKEN`, raw `Response`) | Agent 1, `@cat/api-client` (CR-A6-1)            | No live client yet (tests use fakes)      |
+| Register `copilotSidebarContribution` and provide `CopilotHostContext` on the board screen (CR-A6-9)       | Agent 1, shell (A1-T8)                          | The shell's own fallback shows in the tab |
+| `ProposalCanvasPort` through the engine plugin API (ghost overlay, transaction, index re-keying)           | Agent 2 (A2-T3), then Agent 6 (A6-T3) (CR-A6-3) | Preview list only                         |
+| The `/api/v1/ai/**` backend                                                                                | Agent 3 (A3-T7), after contract approval        | No live AI                                |
 
 ## Design (product owner, 2026-11-22)
 
-The Copilot is a tab in the collapsible right sidebar, beside Properties and Tools, and must not dominate the canvas. Build only from `@cat/ui` primitives (`Panel`, `Button`, `IconButton`, `Field`/`TextArea`, `EmptyState`, `Spinner`) and token colours. Proposal cards use `accent`/`accent-subtle`. The not-configured state is `<EmptyState tone="unavailable">`. **Not applied yet:** `@cat/ui` is not on `main` (A1-T2), so the panel currently uses unstyled semantic HTML with accessible roles and names.
+The Copilot is a tab in the collapsible right sidebar, beside Properties and Tools, and must not dominate the canvas. It is built only from `@cat/ui` primitives (`Button`, `Input`, `TextArea`, `EmptyState`, `Spinner`, `Icons`) and token colours. Proposal cards use `accent`/`accent-subtle`. The not-configured state is `<EmptyState tone="unavailable">`. The layout follows the approved prototype's Copilot (thread, quick actions, context chips, Stop), which is a reference only: nothing is imported from it and its scripted replies do not exist here.
+
+## Mounting the Copilot (for the shell)
+
+```tsx
+import {
+  CopilotHostContext,
+  copilotSidebarContribution,
+  type CopilotHost,
+} from '@cat/ai-assistant';
+
+registry.registerSlot(copilotSidebarContribution); // board.sidebar.right, tab "copilot"
+
+const host: CopilotHost = {
+  capabilities: { status, aiEnabled: flags.ai }, // from the shell's capabilities query
+  client, // createHttpAiClient over the @cat/api-client raw transport (CR-A6-1); null until then
+  context, // board, page, selection and lesson; null while no board is open
+};
+<CopilotHostContext value={host}>{/* board screen */}</CopilotHostContext>;
+```
+
+The tab must sit under the app's `QueryClientProvider` (past conversations are server data).
 
 ## Commands
 
