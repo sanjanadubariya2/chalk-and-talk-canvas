@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useApiClient } from '../api/api-client-context';
 import { loginPathFor } from '../auth/return-to';
+import { useAppT } from '../i18n/use-app-t';
 import { describeBoardsError } from './boards/describe-boards-error';
 import { linkButtonClass } from './link-button-class';
 
@@ -16,6 +17,7 @@ export const NEW_BOARD_TITLE = 'Untitled board';
  * the history so Back does not create another one.
  */
 export function NewBoardPage() {
+  const t = useAppT();
   const client = useApiClient();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -44,9 +46,9 @@ export function NewBoardPage() {
           className="mt-6"
           tone="unavailable"
           icon={signedOut ? <Icons.LogIn /> : <Icons.CloudOff />}
-          title={signedOut ? 'Sign in to create a board' : 'The board couldn’t be created'}
+          title={signedOut ? t('boards.newPage.signedOut.title') : t('boards.newPage.failed')}
           description={
-            signedOut ? 'Boards are kept in your account.' : describeBoardsError(create.error)
+            signedOut ? t('boards.newPage.signedOut.body') : describeBoardsError(create.error, t)
           }
           action={
             signedOut ? (
@@ -54,10 +56,10 @@ export function NewBoardPage() {
                 to={loginPathFor({ pathname: '/boards/new', search: '', hash: '' })}
                 className={linkButtonClass}
               >
-                Sign in
+                {t('boards.signIn')}
               </Link>
             ) : (
-              <Button onClick={() => create.mutate()}>Try again</Button>
+              <Button onClick={() => create.mutate()}>{t('common.tryAgain')}</Button>
             )
           }
         />
@@ -66,7 +68,7 @@ export function NewBoardPage() {
   }
   return (
     <div className="grid flex-1 place-items-center p-8">
-      <Spinner label="Creating a new board" />
+      <Spinner label={t('boards.newPage.creating')} />
     </div>
   );
 }

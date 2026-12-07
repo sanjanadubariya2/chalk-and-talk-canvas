@@ -1,26 +1,20 @@
 /**
  * Insert batches for imported documents (A5-T2, A5-T3).
  *
- * The import functions return `InsertOperation[]`: elements that are fully formed, validated and
- * already keyed above the page's current top element. The shell applies them in one undo step,
- * with `engine.applyOperations(pageId, operations)` once that is available (plugin-api.md §7), or
- * with `engine.commands.insertElements(operations.map((o) => o.element))` until then.
+ * The import functions return `InsertOperation[]`, the `insert` arm of the engine's
+ * `ElementOperation` (plugin-api.md §7): elements that are fully formed, validated and already
+ * keyed above the page's current top element. The shell applies them in one undo step with
+ * `engine.applyOperations(pageId, operations)`.
  *
  * Bounded (plugin-api.md §1.7): a batch is refused here, before it reaches the engine, when it
  * would push the page past `LIMITS.maxElementsPerPage` or the document past
  * `LIMITS.maxDocumentBytes`. The engine checks both again when it applies the batch.
  */
-import { indicesOnTop, validateElement } from '@cat/canvas-engine';
+import { indicesOnTop, validateElement, type ElementOperation } from '@cat/canvas-engine';
 import { LIMITS, type CanvasDocument, type CanvasElement, type PageId } from '@cat/contracts';
 
-/**
- * One insert. Structurally the `insert` arm of the engine's `ElementOperation`
- * (plugin-api.md §7), which `@cat/canvas-engine` does not export yet (CR-A5-6).
- */
-export interface InsertOperation {
-  readonly op: 'insert';
-  readonly element: CanvasElement;
-}
+/** One insert: the `insert` arm of the engine's `ElementOperation` (CR-A5-6). */
+export type InsertOperation = Extract<ElementOperation, { op: 'insert' }>;
 
 export type DocumentImportErrorCode =
   | 'wrong-asset-kind'

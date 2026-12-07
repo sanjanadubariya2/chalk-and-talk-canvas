@@ -10,8 +10,9 @@ export type MeasureString = (text: string, font: string) => number;
 export const LINE_HEIGHT = 1.25;
 
 /**
- * Font stacks for the schema's font families. Handwriting styles and the `handwritingStyle`
- * registry are A2-T6; until then `handwriting` and `cursive` use a generic handwriting stack.
+ * Built-in font stacks for the schema's font families, used when the app supplies no
+ * `FontStackResolver`. `handwriting` and `cursive` get generic system stacks here; the app's
+ * handwriting registry (`@cat/ui`, ADR-016) supplies the bundled fonts.
  */
 export const FONT_STACKS: Record<FontFamily, string> = {
   sans: 'Arial, Helvetica, sans-serif',
@@ -21,12 +22,46 @@ export const FONT_STACKS: Record<FontFamily, string> = {
   cursive: '"Segoe Script", "Comic Sans MS", cursive',
 };
 
+/**
+ * The CSS `font-family` stack for a text style (A2-T6, ADR-016, CR-A1-4). The shell injects one
+ * built on its handwriting registry, for example
+ * `(family, id) => family === 'handwriting' || family === 'cursive'
+ *   ? handwritingFontStack(handwritingRegistry.resolve(family, id)) : FONT_STACKS[family]`.
+ * It must never throw: an unknown `handwritingStyle` falls back to the default for the style, and
+ * an unknown family to `handwriting` (schema §4.4). The engine stores nothing it returns.
+ */
+export type FontStackResolver = (family: string, handwritingStyle?: string) => string;
+
+/** The built-in resolver: `FONT_STACKS`, unknown families as `handwriting`. */
+export const defaultFontStack: FontStackResolver = (family) =>
+  FONT_STACKS[family as FontFamily] ?? FONT_STACKS.handwriting;
+
+/**
+ * The stack for `family` through `resolver`, falling back to the built-in one when the resolver
+ * throws or returns nothing usable, so a bad registry cannot break text.
+ */
+export function resolveFontStack(
+  resolver: FontStackResolver | undefined,
+  family: string,
+  handwritingStyle?: string,
+): string {
+  if (resolver) {
+    try {
+      const stack = resolver(family, handwritingStyle);
+      if (typeof stack === 'string' && stack.trim() && !/[;{}<>]/u.test(stack)) return stack;
+    } catch {
+      // Fall through to the built-in stack.
+    }
+  }
+  return defaultFontStack(family);
+}
+
 export function cssFont(
   family: FontFamily,
   size: number,
   run: Pick<TextRun, 'bold' | 'italic'>,
+  stack: string = defaultFontStack(family),
 ): string {
-  const stack = FONT_STACKS[family] ?? FONT_STACKS.handwriting;
   return `${run.italic ? 'italic ' : ''}${run.bold ? 'bold ' : ''}${size}px ${stack}`;
 }
 
@@ -49,6 +84,11 @@ export interface LaidOutLine {
 }
 
 export interface TextLayout {
+  /**
+   * The CSS `font-family` stack the text was laid out with, drawn with the same one (A2-T6).
+   * `layoutText` always sets it; absent means the built-in stack for the element's family.
+   */
+  fontStack?: string;
   width: number;
   height: number;
   lineHeight: number;
@@ -69,7 +109,12 @@ function piecesOf(runs: readonly TextRun[]): Piece[] {
   return out;
 }
 
-export function layoutText(el: TextElement, measure: MeasureString): TextLayout {
+export function layoutText(
+  el: TextElement,
+  measure: MeasureString,
+  fontStack?: FontStackResolver,
+): TextLayout {
+  const stack = resolveFontStack(fontStack, el.fontFamily, el.handwritingStyle);
   const size = el.fontSize;
   const lineHeight = size * LINE_HEIGHT;
   const maxWidth = el.width ?? Infinity;
@@ -93,7 +138,7 @@ export function layoutText(el: TextElement, measure: MeasureString): TextLayout 
     let segments: LaidOutSegment[] = [];
     let x = 0;
     for (const piece of piecesOf(paragraph.runs)) {
-      const font = cssFont(el.fontFamily, size, piece.run);
+      const font = cssFont(el.fontFamily, size, piece.run, stack);
       const w = measure(piece.text, font);
       const wordWidth = measure(piece.text.replace(/\s+$/u, ''), font);
       if (x > 0 && x + wordWidth > maxWidth) {
@@ -140,6 +185,7 @@ export function layoutText(el: TextElement, measure: MeasureString): TextLayout 
     if (shift !== 0) for (const s of line.segments) s.x += shift;
   }
   return {
+    fontStack: stack,
     width: boxWidth,
     height: Math.max(1, lines.length) * lineHeight,
     lineHeight,
