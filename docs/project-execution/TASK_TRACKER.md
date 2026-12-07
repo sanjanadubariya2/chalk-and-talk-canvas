@@ -74,7 +74,7 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | A4-T1/T6 engines | Catalogue, geometry, calculator engines | Done | #7 |
 | A4-T7 | Solid element | Done | #36 |
 | A4-T10 | Insert-format builders | Done | #39 |
-| A4-T6/T1 widgets | Calculators, timer, stopwatch | PR | #50 (CI running) |
+| A4-T6/T1 widgets | Calculators, timer, stopwatch | Done | #50 (fbd98fd) |
 | A4-T2 | Ruler, protractor, set square, compass | PR | #82 |
 | A4-T3 | Function graph | PR | #52; editor #107 |
 | A4-T5 | Math/LaTeX | PR | #60; editor #109 |
