@@ -29,8 +29,18 @@ export interface SidebarTabRef {
   icon: string;
 }
 
-/** Feature flag keys. `speech` is off by default (ADR-024); `ai` and `sharing` follow server capabilities. */
-export const FEATURE_FLAGS = ['sharing', 'speech', 'ai', 'teachingTools'] as const;
+/**
+ * Feature flag keys. `speech` is off by default (ADR-024); `ai`, `sharing`, `curriculum` and
+ * `pdfImport` follow server capabilities (CR-A5-9).
+ */
+export const FEATURE_FLAGS = [
+  'sharing',
+  'speech',
+  'ai',
+  'teachingTools',
+  'curriculum',
+  'pdfImport',
+] as const;
 export type FeatureFlag = (typeof FEATURE_FLAGS)[number];
 
 interface SlotContributionBase<C> {

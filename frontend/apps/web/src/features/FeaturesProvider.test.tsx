@@ -37,7 +37,14 @@ function setup(...script: CapabilitiesScript[]) {
 
 const flags = () =>
   JSON.parse(screen.getByLabelText('flags').textContent ?? '{}') as Record<string, boolean>;
-const allOff = { sharing: false, speech: false, ai: false, teachingTools: false };
+const allOff = {
+  sharing: false,
+  speech: false,
+  ai: false,
+  teachingTools: false,
+  curriculum: false,
+  pdfImport: false,
+};
 
 describe('FeaturesProvider', () => {
   it('treats every feature as off while capabilities load', () => {
@@ -49,7 +56,7 @@ describe('FeaturesProvider', () => {
   it('exposes server and client flags once capabilities load', async () => {
     setup(withFeatures({ ai: true, sharing: false }));
     await waitFor(() => expect(screen.getByLabelText('status')).toHaveTextContent('ready'));
-    expect(flags()).toEqual({ sharing: false, speech: false, ai: true, teachingTools: true });
+    expect(flags()).toEqual({ ...allOff, ai: true, teachingTools: true });
   });
 
   it('on failure keeps every flag off, including client flags, and exposes the error', async () => {
