@@ -1,25 +1,13 @@
 import { type ApiClient } from './client';
 import { ApiError } from './problem';
 import { queryKey } from './query';
+import type { Schemas } from './schema';
 
-/**
- * `GET /system/capabilities` (API contract §2). Hand-written until A1-T3 generates the API types
- * from contracts/openapi/openapi.json.
- */
+/** `GET /system/capabilities` (API contract §2), from the generated `CapabilitiesResponse`. */
 export interface Capabilities {
   canvasSchemaVersion: number;
-  features: {
-    ai: boolean;
-    curriculum: boolean;
-    pdfImport: boolean;
-    revisions: boolean;
-    sharing: boolean;
-  };
-  limits: {
-    maxDocumentBytes: number;
-    maxImageBytes: number;
-    maxPdfBytes: number;
-  };
+  features: Required<Schemas['Features']>;
+  limits: Required<Schemas['Limits']>;
 }
 
 export type CapabilityFeature = keyof Capabilities['features'];

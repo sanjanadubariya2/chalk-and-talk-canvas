@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectNoAxeViolations } from '../../support/axe';
-import { stubCapabilities } from '../../support/capabilities';
+import { stubCapabilities, stubSignedIn } from '../../support/capabilities';
 
 // A1-T6: the full-screen board workspace in the prototype layout, across devices (ADR-025).
 // The canvas itself is not part of this task: the page shows an honest placeholder.
@@ -26,6 +26,7 @@ async function openBoard(page: Page, theme: 'light' | 'dark' = 'light') {
     { theme, density: 'auto' },
   );
   await stubCapabilities(page);
+  await stubSignedIn(page);
   await page.goto(BOARD);
   await expect(page.getByRole('heading', { level: 1, name: 'Untitled board' })).toBeVisible();
   await expect(page.getByRole('toolbar', { name: 'Board dock' })).toBeVisible();
