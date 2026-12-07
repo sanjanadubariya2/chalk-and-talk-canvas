@@ -336,6 +336,40 @@ class AiConversationTest {
   }
 
   @Test
+  void maxTokensWithNoContentIsOutputInvalidButAnyContentEndsWithDone() throws Exception {
+    // API section 8 (#124 review): "token limit with no output".
+    AiProvider.Result cut = new AiProvider.Result(true, 10L, 4000L);
+    stub.scripts(
+        Script.reply().withResult(cut),
+        Script.of(Script.tool("{\"summary\":\"x\"}")).withResult(cut),
+        Script.of(Script.tool(WORKED_TOOL)).withResult(cut));
+    String id = conversation(alice, board);
+
+    List<Event> empty =
+        events(send(alice, id, message("Explain", "EXPLAIN")).getResponse().getContentAsString());
+    assertThat(empty).extracting(Event::name).containsExactly("error");
+    assertThat(empty.getFirst().data().get("code").asString()).isEqualTo("AI_OUTPUT_INVALID");
+    assertThat(empty.getFirst().data().at("/usage/outputTokens").asLong()).isEqualTo(4000);
+
+    List<Event> invalidOnly =
+        events(
+            send(alice, id, message("Show it", "WORKED_EXAMPLE"))
+                .getResponse()
+                .getContentAsString());
+    assertThat(invalidOnly).extracting(Event::name).containsExactly("error");
+    assertThat(invalidOnly.getFirst().data().get("code").asString()).isEqualTo("AI_OUTPUT_INVALID");
+
+    List<Event> proposalOnly =
+        events(
+            send(alice, id, message("Show it", "WORKED_EXAMPLE"))
+                .getResponse()
+                .getContentAsString());
+    assertThat(proposalOnly).extracting(Event::name).containsExactly("proposal", "done");
+    assertThat(proposalOnly.getLast().data().get("finishReason").asString())
+        .isEqualTo("MAX_TOKENS");
+  }
+
+  @Test
   void aSilentProviderTimesOutWithHeartbeatsMeanwhile() throws Exception {
     stub.script(Script.reply("Thinking").hanging());
     String id = conversation(alice, board);

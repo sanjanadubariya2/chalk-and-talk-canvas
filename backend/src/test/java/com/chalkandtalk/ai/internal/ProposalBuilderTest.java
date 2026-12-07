@@ -286,10 +286,103 @@ class ProposalBuilderTest {
   }
 
   @Test
-  void aPageIndexThatIsNotAFractionalIndexKeyIsRejected() {
+  void invalidIndexKeysOnThePageAreIgnored() {
+    // API section 8 (#124 review): keys go above the highest valid key; invalid ones are ignored.
     ObjectNode document = document("#1F3A2E", true);
-    ((ObjectNode) document.at("/elements/" + EXISTING)).put("index", "z");
-    assertRejected(AiIntent.WORKED_EXAMPLE, document, WORKED);
+    ((ObjectNode) document.at("/elements/" + EXISTING)).put("index", "a5");
+    String broken = "0193a0b2-7c1e-7a10-9a3e-2f6d1c7b9e12";
+    ObjectNode copy = (ObjectNode) document.at("/elements/" + EXISTING).deepCopy();
+    copy.put("id", broken);
+    copy.put("index", "z");
+    ((ObjectNode) document.get("elements")).set(broken, copy);
+    assertThat(FractionalIndex.isValid("z")).isFalse();
+
+    ProposalBuilder.Outcome outcome =
+        builder.build(target(AiIntent.WORKED_EXAMPLE, document, null), WORKED);
+
+    assertThat(outcome.accepted()).as(outcome.rejection()).isTrue();
+    List<String> indexes =
+        elements(outcome.proposal()).stream().map(e -> e.get("index").asString()).toList();
+    assertThat(indexes).containsExactly("a6", "a7", "a8", "a9");
+    assertThat(ProposalBuilder.highestIndex(document, PAGE)).isEqualTo("a5");
+
+    // A page whose only key is invalid starts from the first key, as an empty page does.
+    ObjectNode onlyBroken = document("#1F3A2E", true);
+    ((ObjectNode) onlyBroken.at("/elements/" + EXISTING)).put("index", "not a key");
+    ProposalBuilder.Outcome fresh =
+        builder.build(target(AiIntent.WORKED_EXAMPLE, onlyBroken, null), WORKED);
+    assertThat(elements(fresh.proposal()).getFirst().get("index").asString()).isEqualTo("a0");
+  }
+
+  @Test
+  void textIsWhicheverOfWhiteAndNearBlackContrastsMoreWithTheFill() {
+    // API section 8 (#124 review), section 7.3 rule 6: highest WCAG contrast, not luminance 0.5.
+    assertThat(Layout.textColourOn("#A0A0A0")).isEqualTo("#1A1A1A");
+    assertThat(Layout.relativeLuminance("#A0A0A0")).isLessThan(0.5);
+    assertThat(Layout.textColourOn("#000000")).isEqualTo("#FFFFFF");
+    assertThat(Layout.textColourOn("#FFFFFF")).isEqualTo("#1A1A1A");
+    assertThat(Layout.textColourOn("#1F3A2E")).isEqualTo("#FFFFFF");
+    assertThat(Layout.contrastRatio(1, 0)).isEqualTo(21);
+    // Each palette's fill takes the palette's own text colour under the same rule.
+    for (ProposalBuilder.Palette palette :
+        List.of(ProposalBuilder.Palette.DARK, ProposalBuilder.Palette.LIGHT)) {
+      assertThat(Layout.textColourOn(palette.fill())).isEqualTo(palette.text());
+    }
+    // A mid-grey page therefore gets near-black text and the light palette's fills.
+    ProposalBuilder.Outcome outcome =
+        builder.build(target(AiIntent.WORKED_EXAMPLE, document("#A0A0A0", false), null), WORKED);
+    assertThat(elements(outcome.proposal()).getFirst().get("color").asString())
+        .isEqualTo("#1A1A1A");
+    ProposalBuilder.Outcome table =
+        builder.build(
+            target(AiIntent.TABLE, document("#A0A0A0", false), null),
+            "{\"summary\":\"t\",\"header\":[\"a\"],\"rows\":[[\"1\"]]}");
+    assertThat(elements(table.proposal()).getFirst().at("/fill/color").asString())
+        .isEqualTo(ProposalBuilder.Palette.LIGHT.fill());
+  }
+
+  @Test
+  void textThatIsEmptyAfterCleanUpInvalidatesTheProposalButEmptyCellsDoNot() {
+    ObjectNode document = document("#1F3A2E", true);
+    // Each passes the schema (minLength 1) but is empty once tabs and control characters go.
+    assertEmptyTextRejected(
+        AiIntent.WORKED_EXAMPLE,
+        document,
+        "{\"summary\":\"x\",\"items\":[{\"kind\":\"step\",\"text\":\"\\t\\u0007\"}]}");
+    assertEmptyTextRejected(
+        AiIntent.GENERAL,
+        document,
+        "{\"summary\":\"x\",\"items\":[{\"kind\":\"paragraph\",\"text\":\" \\n \"}]}");
+    assertEmptyTextRejected(
+        AiIntent.MIND_MAP,
+        document,
+        "{\"summary\":\"x\",\"centre\":\"\\t\",\"branches\":[{\"label\":\"a\"},{\"label\":\"b\"}]}");
+    assertEmptyTextRejected(
+        AiIntent.TABLE,
+        document,
+        "{\"summary\":\"x\",\"title\":\"\\u0007\",\"header\":[\"a\"],\"rows\":[[\"1\"]]}");
+
+    ProposalBuilder.Outcome table =
+        builder.build(
+            target(AiIntent.TABLE, document, null),
+            "{\"summary\":\"x\",\"header\":[\"a\",\"b\"],\"rows\":[[\"1\",\"\"],[\"\\t\",\"2\"]]}");
+    assertThat(table.accepted()).as(table.rejection()).isTrue();
+    List<JsonNode> cells = elements(table.proposal());
+    assertThat(cells).hasSize(6);
+    assertThat(cells.get(3).has("label")).isFalse();
+    assertThat(cells.get(4).has("label")).isFalse();
+  }
+
+  @Test
+  void elementTextIsCountedInCodePoints() {
+    // 1,000 astral characters: 1,000 code points, within the schema's 1,900, but 2,000 UTF-16
+    // units, which a UTF-16 count would push over the 2,000-character limit with the step prefix.
+    String text = new String(Character.toChars(0x1F600)).repeat(1000);
+    ProposalBuilder.Outcome outcome =
+        builder.build(
+            target(AiIntent.WORKED_EXAMPLE, document("#1F3A2E", true), null),
+            "{\"summary\":\"x\",\"items\":[{\"kind\":\"step\",\"text\":\"" + text + "\"}]}");
+    assertThat(outcome.accepted()).as(outcome.rejection()).isTrue();
   }
 
   @Test
@@ -310,6 +403,12 @@ class ProposalBuilderTest {
   }
 
   // ---- helpers
+
+  private void assertEmptyTextRejected(AiIntent intent, ObjectNode document, String arguments) {
+    ProposalBuilder.Outcome outcome = builder.build(target(intent, document, null), arguments);
+    assertThat(outcome.accepted()).as(arguments).isFalse();
+    assertThat(outcome.rejection()).isEqualTo("an element's text is empty after clean-up");
+  }
 
   private void assertRejected(AiIntent intent, ObjectNode document, String arguments) {
     ProposalBuilder.Outcome outcome = builder.build(target(intent, document, null), arguments);

@@ -302,19 +302,22 @@ Evaluation stops early on hostile input, and the validator's error lists are bou
   - strict JSON parsing (duplicate keys and trailing content rejected), then the tool's JSON
     Schema (unknown properties rejected);
   - layout by the server (§7.3): new UUID v7 IDs not used in the document, `index` keys after the
-    page's highest (a port of `fractional-indexing`'s `generateNKeysBetween`), the placement, else
+    page's highest valid key, ignoring invalid ones (a port of `fractional-indexing`'s `generateNKeysBetween`), the placement, else
     40 units right of the selection, else 40 below the page content, else `(0, 0)`, rounded to
     2 decimals; `text` (sans, 32 or 24, width 520, left), `shape` (rectangle or ellipse) and
     `line` only; plain text runs (Markdown not interpreted, control characters removed, at most
-    2,000 characters per element); text and line colours by page-background luminance and accents
-    from a fixed palette;
+    2,000 characters, counted in code points, per element; text that is empty after clean-up
+    invalidates the proposal, while empty table cells just get no label); text and line colours are
+    whichever of `#FFFFFF` and `#1A1A1A` has the higher WCAG contrast ratio against the page
+    background, and accents and fills come from a fixed palette whose fills take the same text
+    colour under that rule;
   - validation: at most one proposal per reply, the intent's operation cap, 256 KiB, the client's
     §7.5 insert rules, and the save validation (JSON Schema, invariants, element limit, 5 MiB) of
     the base document plus the proposal, through `board.api.CanvasDocumentCheck`.
 
   A failing call is discarded, not repaired, and counted in `done.proposalsRejected`; so is a
   required proposal (`exactly 1` in §9.10) that never came on a normal end. A reply with neither
-  text nor a valid proposal ends with `AI_OUTPUT_INVALID`. A valid proposal is the next content
+  text nor a valid proposal ends with `AI_OUTPUT_INVALID`, also when it stopped at the token limit. A valid proposal is the next content
   block and one `proposal` event. Nothing is ever written to the board by the server: the teacher
   applies a proposal on the client. Rate limits and concurrency slots are in memory (per instance).
 

@@ -392,7 +392,15 @@ class ProposalBuilder {
    */
   private static ObjectNode richText(String prefix, String text, boolean bold) {
     String clean = Text.clean(text);
-    int length = clean.length() + (prefix == null ? 0 : prefix.length());
+    if (clean.isBlank()) {
+      // API section 8 (#124 review): empty text after clean-up invalidates the proposal; it is
+      // never repaired. Empty table cells never get here: they have no label.
+      throw new Invalid("an element's text is empty after clean-up");
+    }
+    // Characters are code points, as JSON Schema's maxLength counts them in the tool schema.
+    int length =
+        clean.codePointCount(0, clean.length())
+            + (prefix == null ? 0 : prefix.codePointCount(0, prefix.length()));
     if (length > MAX_ELEMENT_TEXT) {
       throw new Invalid("an element's text has " + length + " characters");
     }
@@ -430,7 +438,8 @@ class ProposalBuilder {
 
     JsonNode existing = target.document().path("elements");
     Set<String> taken = new HashSet<>(existing.propertyNames());
-    List<String> indexes = FractionalIndex.keysAfter(highestIndex(target), drafts.size());
+    List<String> indexes =
+        FractionalIndex.keysAfter(highestIndex(target.document(), target.pageId()), drafts.size());
 
     ObjectNode proposal = JSON.createObjectNode();
     proposal.put("id", newId(taken));
@@ -484,17 +493,18 @@ class ProposalBuilder {
     return new double[] {0, 0};
   }
 
-  /** Rule 3: the highest index on the page; keys compare as plain strings. */
-  private static String highestIndex(Target target) {
+  /**
+   * Rule 3: the highest <em>valid</em> fractional-index key on the page; keys compare as plain
+   * strings. Invalid keys are ignored, so one malformed key never makes every proposal on the page
+   * fail (API section 8, #124 review: index keys are advisory and the client re-keys on apply).
+   */
+  static String highestIndex(JsonNode document, String pageId) {
     String highest = null;
-    for (JsonNode element : ContextAssembler.elementsOnPage(target.document(), target.pageId())) {
+    for (JsonNode element : ContextAssembler.elementsOnPage(document, pageId)) {
       String index = element.path("index").asString("");
-      if (highest == null || index.compareTo(highest) > 0) {
+      if (FractionalIndex.isValid(index) && (highest == null || index.compareTo(highest) > 0)) {
         highest = index;
       }
-    }
-    if (highest != null && !FractionalIndex.isValid(highest)) {
-      throw new Invalid("the page's highest index " + highest + " is not a fractional-index key");
     }
     return highest;
   }
@@ -617,15 +627,18 @@ class ProposalBuilder {
 
   /**
    * Rule 6: text and line colours contrast with the page background; accents come from a fixed
-   * palette, one set for dark and one for light backgrounds.
+   * palette, one set for dark and one for light backgrounds. The text colour is whichever of {@code
+   * #FFFFFF} and {@code #1A1A1A} has the higher WCAG contrast ratio against the background (API
+   * section 8, #124 review), and each palette's fill is chosen so the same rule gives the palette's
+   * text colour on it.
    */
   record Palette(String text, String accent, String fill) {
 
-    static final Palette DARK = new Palette("#FFFFFF", "#F2C94C", "#2E5240");
-    static final Palette LIGHT = new Palette("#1A1A1A", "#B54708", "#D9EAD3");
+    static final Palette DARK = new Palette(Layout.WHITE, "#F2C94C", "#2E5240");
+    static final Palette LIGHT = new Palette(Layout.NEAR_BLACK, "#B54708", "#D9EAD3");
 
     static Palette forBackground(String colour) {
-      return Layout.relativeLuminance(colour) < 0.5 ? DARK : LIGHT;
+      return Layout.WHITE.equals(Layout.textColourOn(colour)) ? DARK : LIGHT;
     }
   }
 }

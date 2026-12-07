@@ -381,8 +381,9 @@ public class AiStreamer {
       long input = orEstimate(result.inputTokens(), estimateInput());
       long output = orEstimate(result.outputTokens(), estimate(outputCharacters));
       String finishReason = result.maxTokens() ? "MAX_TOKENS" : "END_TURN";
-      if (blocks.isEmpty() && !result.maxTokens()) {
-        // Section 7.3 rule 9: no text and no valid proposal.
+      if (blocks.isEmpty()) {
+        // Section 7.3 rule 9: no text and no valid proposal, also when the reply stopped at the
+        // token limit (API section 8, #124 review: "token limit with no output").
         finishFailed(StreamError.AI_OUTPUT_INVALID, result);
         return;
       }

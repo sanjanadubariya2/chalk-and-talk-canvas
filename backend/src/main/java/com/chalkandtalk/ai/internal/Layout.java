@@ -115,6 +115,27 @@ final class Layout {
     return Math.max(48, lines * 26 + 22);
   }
 
+  static final String WHITE = "#FFFFFF";
+  static final String NEAR_BLACK = "#1A1A1A";
+
+  /**
+   * Section 7.3 rule 6 (API section 8, #124 review): whichever of {@link #WHITE} and {@link
+   * #NEAR_BLACK} has the higher WCAG contrast ratio against {@code fill}; a tie goes to {@link
+   * #NEAR_BLACK}.
+   */
+  static String textColourOn(String fill) {
+    double background = relativeLuminance(fill);
+    return contrastRatio(relativeLuminance(WHITE), background)
+            > contrastRatio(relativeLuminance(NEAR_BLACK), background)
+        ? WHITE
+        : NEAR_BLACK;
+  }
+
+  /** WCAG 2.2 contrast ratio of two relative luminances, from 1 to 21. */
+  static double contrastRatio(double a, double b) {
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  }
+
   /** WCAG relative luminance of {@code #RRGGBB}; an unreadable value counts as white. */
   static double relativeLuminance(String colour) {
     if (colour == null || !colour.matches("^#[0-9A-Fa-f]{6}$")) {

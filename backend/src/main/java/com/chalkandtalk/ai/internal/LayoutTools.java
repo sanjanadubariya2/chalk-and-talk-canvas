@@ -30,6 +30,11 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li>{@link Layout#TABLE}: an optional title, a header row and up to 11 rows, at most 6 columns
  *       (9.9).
  * </ul>
+ *
+ * <p>JSON Schema's {@code maxLength} counts code points. The proposal summary limit of 300 (section
+ * 7.5) is checked the way the client's Zod schema counts it, in UTF-16 code units. The tool schema
+ * therefore allows a summary of at most 150 code points, which is never more than 300 code units.
+ * Element text is limited in code points on both sides, so its schema limits need no margin.
  */
 final class LayoutTools {
 
@@ -149,7 +154,7 @@ final class LayoutTools {
       "required": ["summary", "items"],
       "properties": {
         "summary": {
-          "type": "string", "minLength": 1, "maxLength": 300,
+          "type": "string", "minLength": 1, "maxLength": 150,
           "description": "One line describing the content, shown to the teacher."
         },
         "items": {
@@ -183,7 +188,7 @@ final class LayoutTools {
         "additionalProperties": false,
         "required": ["summary", "centre", "branches"],
         "properties": {
-          "summary": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "summary": { "type": "string", "minLength": 1, "maxLength": 150 },
           "centre": %1$s,
           "branches": {
             "type": "array", "minItems": 2, "maxItems": 8,
@@ -211,7 +216,7 @@ final class LayoutTools {
         "additionalProperties": false,
         "required": ["summary", "header", "rows"],
         "properties": {
-          "summary": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "summary": { "type": "string", "minLength": 1, "maxLength": 150 },
           "title": { "type": "string", "minLength": 1, "maxLength": 200 },
           "header": { "type": "array", "minItems": 1, "maxItems": 6, "items": %1$s },
           "rows": {
