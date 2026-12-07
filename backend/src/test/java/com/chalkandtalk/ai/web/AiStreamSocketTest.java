@@ -35,10 +35,10 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
- * The reply stream through the real embedded Tomcat, read from a raw socket: events must reach the
- * client while the reply is still being written, and a client that goes away must free the
- * conversation within seconds (AI contract sections 5 and 6.1). MockMvc buffers the whole response,
- * so it cannot see either.
+ * The reply stream through the real embedded Tomcat, read from a raw socket or the JDK HTTP client:
+ * events must reach the client while the reply is still being written, and a client that closes its
+ * connection normally must free the conversation within one heartbeat (AI contract sections 5 and
+ * 6.1). MockMvc buffers the whole response, so it cannot see either.
  */
 @SpringBootTest(
     webEnvironment = WebEnvironment.RANDOM_PORT,
@@ -46,13 +46,16 @@ import org.springframework.test.context.ActiveProfiles;
       "chalkandtalk.auth.session-cookie-secure=false",
       "chalkandtalk.ai.provider=stub",
       "chalkandtalk.ai.model=stub-model",
-      "chalkandtalk.ai.heartbeat-interval=500ms"
+      "chalkandtalk.ai.heartbeat-interval=" + AiStreamSocketTest.HEARTBEAT_MILLIS + "ms"
     })
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
 class AiStreamSocketTest {
 
   static final String AI = "/api/v1/ai/conversations";
+
+  /** Long enough to tell one heartbeat from two. */
+  static final long HEARTBEAT_MILLIS = 4000;
 
   @LocalServerPort int port;
   @Autowired StubAiProvider stub;
@@ -110,52 +113,86 @@ class AiStreamSocketTest {
     }
   }
 
+  /**
+   * A browser's or fetch's abort closes the connection normally (no reset), so the first write
+   * after it still succeeds. The disconnect must still be noticed within one heartbeat (section
+   * 6.1), not two, and the reply stored as CANCELLED, not as a provider timeout.
+   */
   @Test
-  void aClientThatDisconnectsFreesTheConversationWithinSeconds() throws Exception {
+  void aClientThatAbortsTheResponseIsNoticedWithinOneHeartbeat() throws Exception {
     stub.script(Script.reply("Thinking").hanging());
-    try (Socket socket = openStream()) {
-      long start = System.nanoTime();
-      StreamReader reader = new StreamReader(socket.getInputStream());
-      reader.readUntil("event: delta", start, 2000);
-    }
-    // Closed: the next heartbeat write fails, the provider is cancelled and the slot released.
-    assertThat(stub.cancelled().await(5, TimeUnit.SECONDS)).as("provider cancelled").isTrue();
+    HttpResponse<InputStream> response = http.send(messageRequest(), BodyHandlers.ofInputStream());
+    assertThat(response.statusCode()).isEqualTo(200);
+    InputStream body = response.body();
+    new StreamReader(body).readUntil("event: delta", System.nanoTime(), 2000);
+    body.close();
+    assertTheConversationIsFreedWithinOneHeartbeat(System.nanoTime());
+  }
+
+  @Test
+  void aClientThatHalfClosesAndClosesIsNoticedWithinOneHeartbeat() throws Exception {
+    stub.script(Script.reply("Thinking").hanging());
+    Socket socket = openStream();
+    new StreamReader(socket.getInputStream()).readUntil("event: delta", System.nanoTime(), 2000);
+    // Nothing is left unread, so this is a FIN, not a reset.
+    socket.shutdownOutput();
+    socket.close();
+    assertTheConversationIsFreedWithinOneHeartbeat(System.nanoTime());
+  }
+
+  /**
+   * The next message is accepted (not 409 STREAM_IN_PROGRESS) within one heartbeat interval plus
+   * {@code AiStreamer.HEARTBEAT_PROBE} and margin; two heartbeats would take about 8 s.
+   */
+  private void assertTheConversationIsFreedWithinOneHeartbeat(long closedNanos) throws Exception {
     stub.script(Script.reply("Hello again."));
-    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+    long boundMillis = HEARTBEAT_MILLIS + 2500;
     int status;
+    long elapsedMillis;
     do {
-      try (Socket socket = openStream()) {
-        StreamReader reader = new StreamReader(socket.getInputStream());
-        String head = reader.readUntil("\r\n", System.nanoTime(), 5000);
-        status = Integer.parseInt(head.substring(9, 12));
-        if (status == 200) {
-          reader.readUntil("event: done", System.nanoTime(), 10_000);
-        }
+      status = http.send(messageRequest(), BodyHandlers.ofString()).statusCode();
+      elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - closedNanos);
+      if (status != 200) {
+        Thread.sleep(100);
       }
-      if (status == 200) {
-        break;
-      }
-      Thread.sleep(100);
-    } while (System.nanoTime() < deadline);
+    } while (status != 200 && elapsedMillis < boundMillis + 5000);
     assertThat(status)
         .as("the next message is accepted, not 409 STREAM_IN_PROGRESS")
         .isEqualTo(200);
+    assertThat(elapsedMillis)
+        .as(
+            "accepted %d ms after the client closed; one heartbeat is %d ms",
+            elapsedMillis, HEARTBEAT_MILLIS)
+        .isLessThanOrEqualTo(boundMillis);
     String stored = send(HttpRequest.newBuilder(uri(AI + "/" + conversation)).GET()).body();
     assertThat((String) JsonPath.read(stored, "$.messages[1].status"))
-        .as("the abandoned reply is stored, with the text received so far")
+        .as("the abandoned reply is stored as cancelled, with the text received so far")
         .isEqualTo("CANCELLED");
+    assertThat((String) JsonPath.read(stored, "$.messages[1].content[0].text"))
+        .isEqualTo("Thinking");
     assertThat((String) JsonPath.read(stored, "$.messages[3].status")).isEqualTo("COMPLETE");
+  }
+
+  private HttpRequest messageRequest() {
+    return HttpRequest.newBuilder(uri(AI + "/" + conversation + "/messages"))
+        .header("Content-Type", "application/json")
+        .header("Accept", "text/event-stream")
+        .header("X-XSRF-TOKEN", xsrf())
+        .POST(BodyPublishers.ofString(messageBody()))
+        .build();
+  }
+
+  private String messageBody() {
+    return "{\"text\":\"Explain fractions\",\"intent\":\"EXPLAIN\",\"context\":{\"boardId\":\""
+        + board
+        + "\",\"pageId\":\""
+        + page
+        + "\",\"selectedElementIds\":[],\"lessonId\":null}}";
   }
 
   /** Opens a socket and sends the message request; the response is read by the caller. */
   private Socket openStream() throws IOException {
-    String body =
-        "{\"text\":\"Explain fractions\",\"intent\":\"EXPLAIN\",\"context\":{\"boardId\":\""
-            + board
-            + "\",\"pageId\":\""
-            + page
-            + "\",\"selectedElementIds\":[],\"lessonId\":null}}";
-    byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+    byte[] bytes = messageBody().getBytes(StandardCharsets.UTF_8);
     String cookieHeader =
         cookies.getCookieStore().getCookies().stream()
             .map(cookie -> cookie.getName() + "=" + cookie.getValue())
