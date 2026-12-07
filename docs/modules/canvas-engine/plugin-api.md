@@ -164,7 +164,7 @@ Rules:
 - `render` runs again when the element changes, after `invalidate()`, after a zoom bucket change (when `zoomDependent`), when an asset it asked for finishes loading, and after the plugin is re-registered.
 - If `render` throws, or passes something invalid (a colour that is not `#RRGGBB`, a non-finite coordinate, more than 100,000 points in one call), the element is drawn as a "could not be drawn" placeholder and the error is reported with `reportError`. Dash patterns that are invalid or would produce more than 10,000 dashes are drawn solid.
 - Hit-testing never calls `render`. It uses `getBounds` and `hitTest`.
-- **Export (A2-T7):** PNG export draws custom elements with the canvas's own `RenderContext`. SVG export calls the same `render` against an SVG surface at zoom 1, where `assetUrl` answers `null` and loading assets are waited for, within a time limit (engine-architecture §16).
+- **Export (A2-T7):** PNG export draws custom elements with the canvas's own `RenderContext`. SVG export calls the same `render` against an SVG surface at zoom 1, where `assetUrl` answers `null` and loading assets are waited for, within a time limit (engine-architecture §16). `text` keeps `bold` and `italic` there as `font-weight` and `font-style`.
 
 ## 7. Element operations and AI proposals (CR-A6-3)
 

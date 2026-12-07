@@ -221,6 +221,7 @@ describe('exportPageSvg (A2-T7)', () => {
           { x: 25, y: 25 },
           { fontFamily: 'cursive', fontSize: 12, color: '#000000', align: 'center' },
         );
+        ctx.text('x', { x: 5, y: 5 }, { fontSize: 10, color: '#000000', italic: true, bold: true });
       },
     };
     const els = [
@@ -237,6 +238,9 @@ describe('exportPageSvg (A2-T7)', () => {
     );
     expect(svg).toContain('font-family="&quot;Playwrite GB J&quot;, cursive"');
     expect(svg).toContain('&lt;b&gt;3&lt;/b&gt;');
+    // CR-A4-6: italic plugin text keeps its style in SVG; upright text has no font-style.
+    expect(svg).toMatch(/font-weight="bold" font-style="italic"[^>]*>x<\/text>/u);
+    expect(svg).not.toMatch(/font-style="italic"[^>]*>&lt;b&gt;3/u);
     expect(svg).toContain('other/unknown is not available');
 
     const broken = setup([custom(uid('c3'))], {

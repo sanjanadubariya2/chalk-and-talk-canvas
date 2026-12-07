@@ -423,6 +423,7 @@ function customSvg(
         'font-family': resolveFontStack(options.fontStack, s.fontFamily),
         'font-size': s.fontSize,
         'font-weight': s.bold ? 'bold' : undefined,
+        'font-style': s.italic ? 'italic' : undefined,
         fill: colour(s.color),
         'xml:space': 'preserve',
       })}>${xmlEscape(String(value).slice(0, 10_000))}</text>`;
