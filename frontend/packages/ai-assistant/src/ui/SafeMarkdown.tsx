@@ -43,7 +43,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
             <a href={url.href} target="_blank" rel="noopener noreferrer" title={url.href}>
               {renderInline(label, key)}
             </a>{' '}
-            <span className="cat-ai-link-host">({url.host})</span>
+            <span className="text-xs text-text-subtle">({url.host})</span>
           </Fragment>,
         );
       } else {
@@ -194,6 +194,17 @@ function renderBlocks(source: string): ReactNode[] {
   return blocks;
 }
 
+/** Typography for rendered elements. Styles only; the element set is fixed by the renderer. */
+const markdownClass =
+  'grid gap-2 break-words text-sm leading-relaxed ' +
+  '[&_h3]:font-heading [&_h3]:text-base [&_h3]:font-bold [&_h4]:font-semibold [&_h5]:font-semibold ' +
+  '[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 ' +
+  '[&_a]:text-primary-text [&_a]:underline ' +
+  '[&_code]:rounded-xs [&_code]:bg-surface-sunken [&_code]:px-1 [&_code]:font-mono ' +
+  '[&_pre]:overflow-auto [&_pre]:rounded-sm [&_pre]:bg-surface-sunken [&_pre]:p-2 [&_pre_code]:px-0 ' +
+  '[&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-border [&_th]:px-2 [&_th]:py-1 [&_th]:text-left ' +
+  '[&_td]:border [&_td]:border-border [&_td]:px-2 [&_td]:py-1';
+
 export function SafeMarkdown({ source }: { readonly source: string }) {
-  return <div className="cat-ai-markdown">{renderBlocks(source)}</div>;
+  return <div className={markdownClass}>{renderBlocks(source)}</div>;
 }

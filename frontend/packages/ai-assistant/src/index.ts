@@ -57,7 +57,20 @@ export { createAssistantSession, type AssistantSession } from './state/assistant
 
 export {
   AssistantPanel,
+  CopilotNotConfigured,
   type AssistantContext,
   type AssistantPanelProps,
 } from './ui/AssistantPanel';
 export { SafeMarkdown } from './ui/SafeMarkdown';
+
+// The Copilot tab (A6-T2): the sidebar contribution and the host the shell provides.
+export { copilotSidebarContribution } from './copilot-contribution';
+export { CopilotTab } from './ui/CopilotTab';
+export {
+  CopilotHostContext,
+  useCopilotHost,
+  type CopilotCapabilities,
+  type CopilotHost,
+} from './ui/copilot-host';
+export { ConversationHistory, type ConversationHistoryProps } from './ui/ConversationHistory';
+export { aiQueryKeys, HISTORY_PAGE_SIZE } from './ui/conversation-queries';
