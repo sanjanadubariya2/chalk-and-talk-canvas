@@ -1,5 +1,6 @@
 import type { Application, Container, Graphics, RenderOptions, RenderTexture } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
+import type { Box } from '../math/geometry';
 import type { CanvasDocument, Element, ElementId, StrokeElement } from '../model/types';
 import { indexBetween } from '../ordering/fractional-order';
 import { docWith, PAGE_ID, stroke, testGeometry, uid } from '../test-support/fixtures';
@@ -319,5 +320,53 @@ describe('PixiRenderer operation ghosts (plugin-api.md §7)', () => {
     renderer.setViewport({ x: 0, y: 0, zoom: 2 });
     internals.drawOverlay();
     expect(internals.ghostContent.children[0]).not.toBe(node);
+  });
+});
+
+describe('PixiRenderer re-rasterisation over frames (performance.md §6)', () => {
+  interface RasterInternals {
+    entries: Map<ElementId, { node: Container; cacheRes: number | null }>;
+    inViewIds: Set<ElementId>;
+    textRes: number;
+    queueRaster(visible: Box): void;
+    drainRaster(): void;
+  }
+
+  it('re-caches what is on screen first and spreads the rest over frames', () => {
+    const strokes = Array.from({ length: 120 }, (_, i) =>
+      stroke(uid(`t${i.toString(36)}`), { opacity: 0.5 }),
+    );
+    const onScreen = strokes.slice(-20).map((s) => s.id);
+    const renderer = new PixiRenderer({
+      geometry: testGeometry,
+      layoutText: () => ({ width: 0, height: 0, lineHeight: 0, lines: [] }),
+      queryVisible: () => onScreen,
+    });
+    const internals = renderer as unknown as RasterInternals;
+    renderer.setDocument(docWith(...strokes), PAGE_ID);
+    const res = (id: ElementId) => internals.entries.get(id)?.cacheRes;
+    expect(strokes.every((s) => res(s.id) === 1)).toBe(true);
+
+    // The zoom bucket changes to 4: every translucent element in view needs a new cache.
+    internals.textRes = 4;
+    internals.inViewIds = new Set(strokes.map((s) => s.id));
+    internals.queueRaster({ x: 0, y: 0, width: 100, height: 100 });
+    internals.drainRaster();
+    expect(onScreen.every((id) => res(id) === 4)).toBe(true);
+    const firstFrame = strokes.filter((s) => res(s.id) === 4).length;
+    expect(firstFrame).toBeLessThan(strokes.length);
+    expect(renderer.rasterPending()).toBe(true);
+
+    let frames = 1;
+    while (renderer.rasterPending()) {
+      internals.drainRaster();
+      frames++;
+    }
+    expect(frames).toBeGreaterThan(1);
+    expect(strokes.every((s) => res(s.id) === 4)).toBe(true);
+    // Settled: a new pass finds nothing to re-cache.
+    internals.queueRaster({ x: 0, y: 0, width: 100, height: 100 });
+    internals.drainRaster();
+    expect(renderer.rasterPending()).toBe(false);
   });
 });
