@@ -13,9 +13,9 @@ Owner: Lead Architect. Last updated: 2026-12-07 (session 3). The repository is t
 
 ## Overall
 
-- **Backlog items merged to `main`: 39 of 71 (55 %).** Counted from [TASK_TRACKER.md](TASK_TRACKER.md). This measures merged work, not V1 acceptance. V1 acceptance also needs AR-T3/T4/T5/T9, hardware validation and the product-owner decisions below.
-- **Phase:** delivery plan §3, integration rounds. 36 PRs are open; most are agent-reported ready and are waiting for CI on the self-hosted runner.
-- **`main`:** `3c084ef` (#90 merged). Its first full CI run on the self-hosted runner is queued. `9424791` and `4725200` were merged while GitHub-hosted CI was blocked by billing, so `main` has not been CI-verified since `4725200`'s parent. **Do not report `main` as green until run on `3c084ef` passes.**
+- **Backlog items merged to `main`: 42 of 71 (59 %).** Counted from [TASK_TRACKER.md](TASK_TRACKER.md) (A2-T7, A4-T3 and A4-T5 merged this round). This measures merged work, not V1 acceptance. V1 acceptance also needs AR-T3/T4/T5/T9, hardware validation and the product-owner decisions below.
+- **Phase:** delivery plan §3, integration rounds. Round 2 merged 14 PRs on 2026-12-07; about 40 PRs remain open. CI runs one job at a time on the self-hosted runner.
+- **`main`:** each merge was green on its PR head. Check the latest `main` run before reporting `main` green.
 
 ## CI
 
@@ -27,11 +27,7 @@ Owner: Lead Architect. Last updated: 2026-12-07 (session 3). The repository is t
 
 ## In progress
 
-- Round 1 of the merge queue: #91, #77, #70, #49, #71, #50, #83 (CI running). Order and rules: [AGENT_HANDOFF.md](AGENT_HANDOFF.md).
-- Agent 3: A3-T7 is in #113; §7.3 layout proposals next, then the seeded E2E test profile.
-- Agent 2: #114 batchMode fix open (25.1 → 79.6 fps, agent-reported); harness PR next.
-- Agent 1: insert-formats window (stacked on #102).
-- Agent 4: number-line, editors, spotlight and shade (PRs open).
+See [AGENT_HANDOFF.md](AGENT_HANDOFF.md) for queues. Notable open work: AI streaming fixes (#113, carried into #124 and #130), operational readiness #140, A1-T14 replay and File menu #139, A6-T4 integration #137.
 
 ## Blocked on the product owner
 
@@ -64,5 +60,7 @@ AR-T9 (S1–S8 in CI against the real backend; S1 spec exists, #88), AR-T3 (full
 - Agents must never run `gradlew --stop`: it kills the shared backend on port 8081.
 - Testcontainers once failed to start Ryuk (Docker 500) locally; the Docker daemon is shared with `cat-ci-runner`. A rerun passed.
 - `git fetch` in worktrees prints "failed to delete .git/worktrees/cat-a1t1, wt-t2: Permission denied". It is harmless (stale worktree metadata).
+- CI failures from the runner network (Gradle wrapper download timeout) are not code faults: re-run the failed jobs.
+- Initial JS budget is 250 kB gzip (`check-bundle-size`); `main` was 222.7 kB on 2026-12-07. Lazy-load feature packages; do not raise the budget without an Architect decision.
 - Heavy commands go through `bash C:/Users/psanj/.cat-tools/heavy.sh` (two machine-wide slots). The machine has about 15 GB RAM and little headroom.
 - A PR that changes `openapi.json` must also commit the regenerated `frontend/packages/api-client/src/generated/openapi.ts` (standing exception, #86).

@@ -54,6 +54,7 @@ import type {
   RendererOptions,
 } from './renderer';
 import { strokeOutline } from './stroke-outline';
+import { RasterQueue } from './raster-queue';
 import { clampTextResolution, nextTextResolution } from './text-resolution';
 import { resolveFontStack } from './text-layout';
 
@@ -89,6 +90,27 @@ const IN_VIEW_MARGIN = 0.5;
  */
 const CHUNK_SIZE = 256;
 const RECULL_ZOOM_IN = 2;
+/**
+ * Re-rasterisation after the text resolution changes (zoom bucket, DPR) or text comes into view is
+ * spread over frames: each frame takes queued elements until their estimated cost reaches
+ * {@link RASTER_BUDGET_US}, what is on screen first, grouped by render-group chunk. Until its turn
+ * an element keeps its previous texture, drawn scaled. Re-rasterising everything at once made
+ * frames of up to 450 ms at 1,000 texts on D1 (performance.md §6).
+ *
+ * Estimated costs, fitted on D1 (Chrome, `elements10k`): a new texture invalidates its chunk's
+ * instruction set, so the first element re-rasterised in a chunk costs about 3 ms; each text or
+ * opacity cache adds about 0.15 ms plus 0.03 µs per texel at the new resolution. With a 5 ms
+ * budget no pan/zoom frame went over 33 ms on D1; with 8 ms a few did.
+ */
+const RASTER_BUDGET_US = 5_000;
+const RASTER_CHUNK_US = 3_000;
+const RASTER_ITEM_US = 150;
+const RASTER_TEXEL_US = 0.03;
+/**
+ * At most one budget per this interval, whatever the display's refresh rate: on a 300 Hz display a
+ * budget every frame would re-rasterise five times as much per second and stall the GPU.
+ */
+const RASTER_INTERVAL_MS = 16;
 
 /**
  * PixiJS v8 renderer (ADR-004, Provisional). Two WebGL canvases stacked in the host:
@@ -158,6 +180,11 @@ export class PixiRenderer implements Renderer {
   private inViewZoom = 1;
   private inViewIds = new Set<ElementId>();
   private appliedTextRes = 0;
+  /** Elements in view still to re-rasterise at `textRes`, on screen first. */
+  private readonly raster = new RasterQueue<ElementId>(RASTER_BUDGET_US);
+  private lastRasterAt = -Infinity;
+  /** Clock for the re-rasterisation interval (tests replace it). */
+  private now: () => number = () => performance.now();
   private backgroundKey: { zoom: number; cull: Box; bg: unknown } | null = null;
   private preview: ToolPreview | null = null;
   private selection: SelectionFrame | null = null;
@@ -355,12 +382,18 @@ export class PixiRenderer implements Renderer {
     const result: FrameResult = { scene: false, overlay: false, ink: false };
     if (!this.mounted || this.destroyed) return result;
     this.flushRerender();
+    // Queued re-rasterisation whose interval has passed redraws the scene.
+    if (this.rasterPending() && this.now() - this.lastRasterAt >= RASTER_INTERVAL_MS) {
+      this.sceneDirty = true;
+    }
     if (this.sceneDirty) {
       this.drawScene();
       this.scene.renderer.render(this.scene.stage);
       this.sceneDirty = false;
       result.scene = true;
     }
+    // More re-rasterisation is queued: ask for another frame.
+    if (this.rasterPending()) result.again = true;
     if (this.overlayDirty) {
       this.drawOverlay();
       this.overlay.renderer.render(this.overlay.stage);
@@ -380,7 +413,7 @@ export class PixiRenderer implements Renderer {
     if (this.ink?.warming) {
       this.ink.warmStep();
       result.ink = true;
-      result.again = this.ink.warming;
+      result.again = (result.again ?? false) || this.ink.warming;
     }
     return result;
   }
@@ -665,15 +698,17 @@ export class PixiRenderer implements Renderer {
    * elements are therefore rendered once into a texture at the zoom-aware resolution and the
    * texture is drawn with the element's alpha. Re-cached when the zoom bucket changes, like text.
    */
-  private applyOpacityCache(entry: Entry): void {
-    if (entry.el.opacity >= 1) return;
+  /** Returns the texels re-cached (0 when the cache was already at the current resolution). */
+  private applyOpacityCache(entry: Entry): number {
+    if (entry.el.opacity >= 1) return 0;
     const bounds = entry.node.getLocalBounds();
-    if (bounds.width <= 0 || bounds.height <= 0) return;
+    if (bounds.width <= 0 || bounds.height <= 0) return 0;
     const res = clampTextResolution(this.textRes, bounds);
-    if (entry.cacheRes === res) return;
+    if (entry.cacheRes === res) return 0;
     if (entry.cacheRes !== null) entry.node.cacheAsTexture(false);
     entry.node.cacheAsTexture({ resolution: res, antialias: true });
     entry.cacheRes = res;
+    return bounds.width * bounds.height * res * res;
   }
 
   private lastChunkWithRoom(): Container {
@@ -833,22 +868,74 @@ export class PixiRenderer implements Renderer {
     const cull = this.inViewBox ?? visible;
     this.drawBackground(cull, vp.zoom);
 
-    // Zoom-aware text (ADR-004 condition 2), only for what is in view.
+    // Zoom-aware text (ADR-004 condition 2), only for what is in view, spread over frames.
     if (recull || this.appliedTextRes !== this.textRes) {
-      for (const id of this.inViewIds) {
-        const entry = this.entries.get(id);
-        if (!entry) continue;
-        if (entry.texts.length > 0 && entry.textRes !== this.textRes) {
-          for (const t of entry.texts) {
-            t.resolution = clampTextResolution(this.textRes, { width: t.width, height: t.height });
-          }
-          entry.textRes = this.textRes;
-        }
-        this.applyOpacityCache(entry);
-      }
+      this.queueRaster(visible);
       for (const g of this.groupLayers.values()) this.applyGroupCache(g);
       this.appliedTextRes = this.textRes;
     }
+    this.drainRaster();
+  }
+
+  /** Whether in-view elements still wait for re-rasterisation at the current resolution. */
+  rasterPending(): boolean {
+    return this.raster.pending > 0;
+  }
+
+  /**
+   * Queues the in-view elements whose text or opacity cache is not at `textRes`: those on screen
+   * first, each part in chunk order so a frame's work touches few chunks.
+   */
+  private queueRaster(visible: Box): void {
+    const onScreen = new Set(this.pageId ? this.options.queryVisible(this.pageId, visible) : []);
+    const first: ElementId[] = [];
+    const later: ElementId[] = [];
+    for (const id of this.inViewIds) {
+      const entry = this.entries.get(id);
+      if (!entry) continue;
+      const stale =
+        (entry.texts.length > 0 && entry.textRes !== this.textRes) || entry.el.opacity < 1;
+      if (stale) (onScreen.has(id) ? first : later).push(id);
+    }
+    const chunkIndex = new Map<Container, number>(this.chunks.map((c, i) => [c, i]));
+    const chunkOf = (id: ElementId): number => {
+      const parent = this.entries.get(id)?.node.parent;
+      return parent ? (chunkIndex.get(parent) ?? -1) : -1;
+    };
+    const byChunk = (a: ElementId, b: ElementId) => chunkOf(a) - chunkOf(b);
+    this.raster.reset(first.sort(byChunk), later.sort(byChunk));
+  }
+
+  /**
+   * Re-rasterises queued elements up to one budget ({@link RASTER_BUDGET_US}), at most once per
+   * {@link RASTER_INTERVAL_MS}.
+   */
+  private drainRaster(): void {
+    if (this.raster.pending === 0) return;
+    const now = this.now();
+    if (now - this.lastRasterAt < RASTER_INTERVAL_MS) return;
+    this.lastRasterAt = now;
+    const touched = new Set<Container | null>();
+    this.raster.drain((id) => {
+      const entry = this.entries.get(id);
+      if (!entry) return 0;
+      let cost = 0;
+      if (entry.texts.length > 0 && entry.textRes !== this.textRes) {
+        for (const t of entry.texts) {
+          const res = clampTextResolution(this.textRes, { width: t.width, height: t.height });
+          t.resolution = res;
+          cost += RASTER_ITEM_US + t.width * t.height * res * res * RASTER_TEXEL_US;
+        }
+        entry.textRes = this.textRes;
+      }
+      const cached = this.applyOpacityCache(entry);
+      if (cached > 0) cost += RASTER_ITEM_US + cached * RASTER_TEXEL_US;
+      if (cost > 0 && !touched.has(entry.node.parent)) {
+        touched.add(entry.node.parent);
+        cost += RASTER_CHUNK_US;
+      }
+      return cost;
+    });
   }
 
   /** Background pattern over the cull box; redrawn on zoom (screen-constant weight) or recull. */

@@ -9,7 +9,7 @@ The shell application (React, TypeScript strict, Vite, Tailwind via `@cat/ui/tai
 - **Providers** (`src/AppProviders.tsx`, mounted only here): appearance (`ThemeProvider`), TanStack Query (`createQueryClient` from `@cat/api-client`), `FeaturesProvider`, the shell registry, tooltips and toasts.
 - **Router** (React Router 8, library mode, ADR-010; `src/router.tsx`): a root layout, `/` redirects to `/boards`, every registered route renders inside the layout, `*` shows the not-found page, and a root error boundary (`RouteErrorPage`) catches render errors.
 - **Registry** (`src/shell/registry.ts`): implements the shell extension points from `@cat/contracts` (module-boundaries §3.2). Contributions are validated on registration: unique ids and paths, known slots and flags, and right-sidebar contributions fill one of the four fixed tabs (`properties`, `toolbox`, `library`, `copilot`, ADR-023) exactly once. `useSlot(slot)` and `<SlotOutlet>` render a slot's enabled contributions by `order`; `useSidebarTabs()` returns the four tabs in prototype order for the board screen (A1-T6). Feature packages' contributions are registered in `src/shell/contributions.ts`.
-- **Feature flags** (`src/features`): `ai` and `sharing` come from `GET /api/v1/system/capabilities`; `speech` (off by default, ADR-024) and `teachingTools` come from `VITE_FEATURE_*` build variables. While capabilities load, and if they fail, **every** flag is off. A failure shows a visible notice with a retry. Contributions whose flag is off are hidden from navigation; a flagged route shows an explicit "Not available" state.
+- **Feature flags** (`src/features`): `ai`, `sharing`, `curriculum` and `pdfImport` (CR-A5-9) come from `GET /api/v1/system/capabilities`; `speech` (off by default, ADR-024) and `teachingTools` come from `VITE_FEATURE_*` build variables. While capabilities load, and if they fail, **every** flag is off. A failure shows a visible notice with a retry. Contributions whose flag is off are hidden from navigation; a flagged route shows an explicit "Not available" state.
 - **Layout** (`src/layout/AppLayout.tsx`): skip link, top bar (product link, main navigation, appearance menu), the capabilities notice and the content. Below 768 px the main navigation becomes a bottom bar within thumb reach (ADR-025). Targets follow the density tokens and are at least 44 px on coarse pointers (56 px at interactive-flat-panel density). No hover-only actions.
 - **Boards** (A1-T4): `/boards` is the board list (see below); sign-in is A1-T3.
 
@@ -56,6 +56,10 @@ The Settings window has a **Reading and display** section with four switches: Hi
 - **UI size.** UI size (ADR-025) is the existing density setting: Laptop, Tablet (44 px controls) and Flat panel (56 px). Automatic never guesses the physical panel size.
 
 Checks: `src/settings/access-settings.test.tsx`, `@cat/ui` `ink-palette.test.tsx` and `access-css.test.ts`.
+
+## Courses, units and lessons (CR-A5-10)
+
+`src/shell/contributions.ts` registers `curriculumRoutes` from `@cat/curriculum` (`/courses`, `/courses/:courseId`, `/lessons/:lessonId`). Each route needs sign-in and the `curriculum` flag. The Courses link (`src/layout/CoursesNavLink.tsx`) in `app.nav` has the same flag. While the server reports `curriculum: false`, the link is hidden and the routes show "Not available". The routes are registered from `src/shell/curriculum-routes.ts` with lazy pages (`src/curriculum/curriculum-pages.tsx`), so `@cat/curriculum` loads on the first visit and stays out of the initial JavaScript (the 250 kB budget). That chunk gives the pages the shell's API client through `CurriculumApiContext`, so curriculum requests share the 401 redirect and the CSRF handling. `curriculum-wiring.test.tsx` checks the ids, paths and sign-in against `curriculumRoutes`.
 
 ## Language (A1-T15 part 1)
 

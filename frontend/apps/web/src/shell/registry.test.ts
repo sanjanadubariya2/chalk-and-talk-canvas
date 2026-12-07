@@ -3,7 +3,14 @@ import { ALL_OFF } from '../features/features';
 import { createShellRegistry, RegistryError, type FeatureFlags } from './registry';
 
 const C = () => null;
-const ON: FeatureFlags = { ai: true, sharing: true, speech: true, teachingTools: true };
+const ON: FeatureFlags = {
+  ai: true,
+  sharing: true,
+  speech: true,
+  teachingTools: true,
+  curriculum: true,
+  pdfImport: true,
+};
 
 describe('shell registry: routes', () => {
   it('keeps routes in registration order', () => {
