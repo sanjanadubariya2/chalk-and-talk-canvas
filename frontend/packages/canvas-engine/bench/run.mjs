@@ -16,6 +16,7 @@
 //   --headless        headless run: software or offscreen GPU; labelled, not comparable
 //   --check           exit 1 when a median is over its budget in bench/budgets.json
 //   --no-build        reuse bench/dist
+//   --csp             serve with the production Content-Security-Policy without 'unsafe-eval'
 //   --query "&types=shape,line"  extra page parameters (diagnostics; recorded in the results)
 //
 // Rendering fidelity (performance.md §3):
@@ -51,6 +52,15 @@ const arg = (name, fallback) => {
 };
 
 const SCENARIOS = ['elements10k', 'handwriting2k'];
+/**
+ * `--csp`: the web app's production policy (#140, `chalkandtalk.spa.content-security-policy`)
+ * without 'unsafe-eval', to show the renderer needs no eval (`pixi.js/unsafe-eval`).
+ */
+const CSP_WITHOUT_EVAL =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+  "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; " +
+  "worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; " +
+  "form-action 'self'; frame-ancestors 'none'";
 /** Run only when asked for (`--scenario pdf`): zoomDependent PDF pages (bench/pdf.ts). */
 const EXTRA_SCENARIOS = ['pdf'];
 const fidelityDir = join(benchDir, 'results', 'fidelity');
@@ -159,6 +169,7 @@ const server = await preview({
     headers: {
       'Cross-Origin-Opener-Policy': 'same-origin',
       'Cross-Origin-Embedder-Policy': 'require-corp',
+      ...(flag('csp') ? { 'Content-Security-Policy': CSP_WITHOUT_EVAL } : {}),
     },
   },
 });
@@ -228,7 +239,7 @@ const report = {
     headless,
     channel: channel ?? 'chromium',
   },
-  options: { ...Object.fromEntries(query), extra: arg('query', '') },
+  options: { ...Object.fromEntries(query), extra: arg('query', ''), csp: flag('csp') },
   runs,
   medians,
   results,
