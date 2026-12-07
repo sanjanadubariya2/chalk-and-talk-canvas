@@ -290,6 +290,7 @@ Both exports only read the document. Neither changes the document, the history o
   - It draws the page offscreen through the mounted `PixiRenderer` (`exportImage`) with the same drawing code as the canvas. The picture therefore uses the loaded web fonts, including the bundled handwriting fonts, which an SVG rasterised in an `<img>` could not.
   - The page's images load first, up to `timeoutMs`. Translucent elements and groups are composited once with `AlphaFilter`.
   - The pixel ratio is lowered to stay within 8,192 px a side and 32 MP (`MAX_EXPORT_SIDE`, `MAX_EXPORT_PIXELS`).
+- **Shape labels:** canvas v1 labels have no colour field, so the renderer picks it, in one helper (`view/shape-label.ts`) shared by the canvas, PNG export (same `drawElement`) and SVG export. On a fill, the label uses whichever of `#FFFFFF` and `#1A1A1A` has the higher WCAG contrast ratio against the fill (dark on a tie), the rule the AI server pairs its fills with (AI contract §7.3 rule 6, #121). Without a fill it stays `#1E1E1E`. The engine keeps its own WCAG `luminance` (`view/background.ts`), because it imports `@cat/ui` only for the React binding (module-boundaries §2). Before and after captures: `captures/shape-labels-before.png`, `captures/shape-labels-after.png`.
 - The File menu and Export image UI belong to A1-T14.
 
 ## 17. Board files **[implemented in A2-T7]** (`src/board-file/`, board-file-format.md, AR-T12)
