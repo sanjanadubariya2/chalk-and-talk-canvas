@@ -2,7 +2,7 @@
 // engine and view through the package entry points; `run.mjs` opens it once per run in a fresh
 // browser and reads `window.__PERF__`. Benchmark code only: nothing in the product imports it.
 //
-// URL: ?scenario=elements10k|handwriting2k|fidelity&seconds=10&w=1920&h=1080&dpr=1
+// URL: ?scenario=elements10k|handwriting2k|fidelity|pdf&seconds=10&w=1920&h=1080&dpr=1
 import {
   EngineCore,
   LIMITS,
@@ -28,6 +28,7 @@ import {
   type ControllerEnv,
 } from '../src/view/index';
 import { FIDELITY_PLUGIN, FIDELITY_SIZE, fidelityScene } from './fidelity';
+import { BenchRasteriser, pdfPlugin, pdfScene, type SharpLog } from './pdf';
 
 interface PerfWindow {
   __PERF__?: { done: boolean; result?: unknown; error?: string };
@@ -397,15 +398,147 @@ async function runFidelity(): Promise<Record<string, unknown>> {
   return { scenario: 'fidelity', size: FIDELITY_SIZE, views: scene.views, gpu: gpuRenderer() };
 }
 
+/**
+ * PDF scenario (bench/pdf.ts, performance.md §2): 40 `zoomDependent` PDF pages. From a settled
+ * view centred on the pages, zoom in by 2 across a zoom bucket (0.6 → 1.2, then 1.2 → 2.4) and
+ * record, until every page is sharp at the new zoom and the controller is idle:
+ *  - the CPU time of the controller frame in which the bucket changes, and the longest one;
+ *  - frames over 33 ms (rAF intervals, so page rasterisation tasks count too);
+ *  - when the pages on screen, and all pages, first drew a bitmap rendered for the new zoom.
+ */
+async function runPdf(): Promise<Record<string, unknown>> {
+  const stage = document.getElementById('stage');
+  if (!stage) throw new Error('bench: #stage is missing');
+  const raw: number[] = [];
+  for (let i = 0; i < 31; i++) raw.push(await frame());
+  const nativeHz = round2(1000 / summarise(raw.slice(1).map((t, i) => t - (raw[i] ?? t))).p50);
+  const scene = pdfScene();
+  const rasteriser = new BenchRasteriser();
+  const sharp: SharpLog = new Map();
+  const plugins = createPluginRegistry();
+  plugins.registerPlugin({ id: 'bench/pdf', elementTypes: [pdfPlugin(rasteriser, sharp)] });
+  const text = createTextLayout();
+  const engine = new EngineCore(
+    scene.doc,
+    { measureText: text.measureText, plugins },
+    createUuidV7Generator(),
+  );
+  const host = document.createElement('div');
+  host.style.width = `${String(width)}px`;
+  host.style.height = `${String(height)}px`;
+  stage.appendChild(host);
+  const renderer = new PixiRenderer({
+    geometry: engine.geometry,
+    layoutText: text.layout,
+    queryVisible: (p, b) => engine.visibleIds(p, b),
+    customStatus: (el) => engine.customStatus(el),
+    plugins,
+  });
+  const { env, flush, waiting } = manualFrames();
+  const controller = new CanvasController({
+    host,
+    engine,
+    pageId: scene.pageId,
+    tool: new SelectTool(),
+    renderer,
+    env,
+    plugins,
+  });
+  await controller.start();
+  const ids = Object.keys(scene.doc.elements);
+  const middle = { x: scene.world.width / 2, y: scene.world.height / 2 };
+  const view = (zoom: number) => ({
+    x: middle.x - width / 2 / zoom,
+    y: middle.y - height / 2 / zoom,
+    zoom,
+  });
+  const sharpAt = (id: string, zoom: number | null) => {
+    const s = sharp.get(id);
+    return s && (zoom === null || s.zoom === zoom) ? s.at : null;
+  };
+  /** Frames until every page is sharp (at `zoom`, if given) and the controller is idle. */
+  const until = async (zoom: number | null, onFrame?: (cpuMs: number, dt: number) => void) => {
+    let last = await frame();
+    for (let i = 0; i < 3_000; i++) {
+      const c0 = performance.now();
+      flush();
+      const cpu = performance.now() - c0;
+      const now = await frame();
+      onFrame?.(cpu, now - last);
+      last = now;
+      if (!waiting() && ids.every((id) => sharpAt(id, zoom) !== null)) return;
+    }
+    throw new Error('bench: pdf pages did not settle');
+  };
+  await until(null);
+  const steps: Record<string, unknown>[] = [];
+  for (const [from, to] of [
+    [0.6, 1.2],
+    [1.2, 2.4],
+  ] as const) {
+    controller.setViewport(view(from));
+    await until(null);
+    const v = view(to);
+    const onScreen = engine.visibleIds(scene.pageId, {
+      x: v.x,
+      y: v.y,
+      width: width / to,
+      height: height / to,
+    });
+    const rendered0 = rasteriser.rendered;
+    const cpu: number[] = [];
+    const dts: number[] = [];
+    const t0 = performance.now();
+    controller.setViewport(v);
+    await until(to, (c, dt) => {
+      cpu.push(c);
+      dts.push(dt);
+    });
+    const after = (xs: (number | null)[]) =>
+      round2(Math.max(...xs.map((t) => (t ?? Infinity) - t0)));
+    steps.push({
+      from,
+      to,
+      onScreenPages: onScreen.length,
+      bucketFrameCpuMs: round2(cpu[0] ?? 0),
+      maxFrameCpuMs: round2(Math.max(...cpu)),
+      frames: cpu.length,
+      framesOver33ms: dts.filter((d) => d > 33.4).length,
+      maxFrameMs: round2(Math.max(...dts)),
+      onScreenSharpMs: after(onScreen.map((id) => sharpAt(id, to))),
+      allSharpMs: after(ids.map((id) => sharpAt(id, to))),
+      pageRenders: rasteriser.rendered - rendered0,
+    });
+  }
+  controller.destroy();
+  return {
+    scenario: 'pdf',
+    pages: ids.length,
+    css: { width, height },
+    dpr,
+    nativeHz,
+    crossOriginIsolated: self.crossOriginIsolated,
+    gpu: gpuRenderer(),
+    userAgent: navigator.userAgent,
+    pdf: { zoomIn12: steps[0], zoomIn24: steps[1] },
+  };
+}
+
 const scenarioName: string | null = scenario;
 if (
   scenarioName !== 'elements10k' &&
   scenarioName !== 'handwriting2k' &&
-  scenarioName !== 'fidelity'
+  scenarioName !== 'fidelity' &&
+  scenarioName !== 'pdf'
 ) {
   perfWindow.__PERF__ = { done: true, error: `unknown scenario: ${String(scenarioName)}` };
 } else {
-  (scenarioName === 'fidelity' ? runFidelity() : run(scenarioName)).then(
+  (scenarioName === 'fidelity'
+    ? runFidelity()
+    : scenarioName === 'pdf'
+      ? runPdf()
+      : run(scenarioName)
+  ).then(
     (result) => (perfWindow.__PERF__ = { done: true, result }),
     (error: unknown) =>
       (perfWindow.__PERF__ = {

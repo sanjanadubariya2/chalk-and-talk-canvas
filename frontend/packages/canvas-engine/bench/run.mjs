@@ -8,7 +8,7 @@
 // run to bench/results/<time>.json (gitignored). Stops the server and browsers before exiting.
 //
 // Options:
-//   --scenario all|elements10k|handwriting2k   (default all)
+//   --scenario all|elements10k|handwriting2k|pdf   (default all: the first two)
 //   --runs 3          runs per scenario; the median is reported
 //   --seconds 10      measured pan/zoom seconds (after 1 s of warm-up)
 //   --w 1920 --h 1080 --dpr 1   canvas CSS size and device pixel ratio
@@ -42,6 +42,8 @@ const arg = (name, fallback) => {
 };
 
 const SCENARIOS = ['elements10k', 'handwriting2k'];
+/** Run only when asked for (`--scenario pdf`): zoomDependent PDF pages (bench/pdf.ts). */
+const EXTRA_SCENARIOS = ['pdf'];
 const fidelityDir = join(benchDir, 'results', 'fidelity');
 const headless = flag('headless');
 const channel = arg('browser', 'chrome') === 'chromium' ? undefined : 'chrome';
@@ -54,7 +56,7 @@ if (arg('compare', null)) {
 const scenarioArg = arg('scenario', 'all');
 const fidelity = scenarioArg === 'fidelity';
 const scenarios = scenarioArg === 'all' ? SCENARIOS : [scenarioArg];
-if (!fidelity && !scenarios.every((s) => SCENARIOS.includes(s))) {
+if (!fidelity && !scenarios.every((s) => [...SCENARIOS, ...EXTRA_SCENARIOS].includes(s))) {
   console.error(`unknown scenario: ${scenarioArg}`);
   process.exit(2);
 }
@@ -94,6 +96,24 @@ const KEY = [
   ['move in full chunk total p95 ms', 'commit.move.totalMs.p95'],
   ['move in full chunk frame p95 ms', 'commit.move.frameMs.p95'],
 ];
+/** Key figures of the pdf scenario. */
+const PDF_KEY = [
+  ['native refresh Hz', 'nativeHz'],
+  ...['zoomIn12', 'zoomIn24'].flatMap((step) => {
+    const name = step === 'zoomIn12' ? '0.6→1.2' : '1.2→2.4';
+    return [
+      [`${name} pages on screen`, `pdf.${step}.onScreenPages`],
+      [`${name} bucket frame CPU ms`, `pdf.${step}.bucketFrameCpuMs`],
+      [`${name} max frame CPU ms`, `pdf.${step}.maxFrameCpuMs`],
+      [`${name} max frame ms`, `pdf.${step}.maxFrameMs`],
+      [`${name} frames > 33 ms`, `pdf.${step}.framesOver33ms`],
+      [`${name} on-screen pages sharp ms`, `pdf.${step}.onScreenSharpMs`],
+      [`${name} all pages sharp ms`, `pdf.${step}.allSharpMs`],
+      [`${name} page renders`, `pdf.${step}.pageRenders`],
+    ];
+  }),
+];
+const keysFor = (scenario) => (scenario === 'pdf' ? PDF_KEY : KEY);
 
 const at = (value, path) =>
   path.split('.').reduce((v, k) => (v !== null && typeof v === 'object' ? v[k] : undefined), value);
@@ -151,7 +171,11 @@ try {
         const out = await page.evaluate(() => window.__PERF__);
         if (out.error) throw new Error(`${scenario} run ${run}: ${out.error}`);
         results[scenario].push(out.result);
-        console.log(`${scenario} run ${run}: ${at(out.result, 'panZoom.avgFps')} fps`);
+        console.log(
+          scenario === 'pdf'
+            ? `${scenario} run ${run}: on-screen sharp ${at(out.result, 'pdf.zoomIn12.onScreenSharpMs')} / ${at(out.result, 'pdf.zoomIn24.onScreenSharpMs')} ms`
+            : `${scenario} run ${run}: ${at(out.result, 'panZoom.avgFps')} fps`,
+        );
       } finally {
         await browser.close();
       }
@@ -170,7 +194,7 @@ if (fidelity) process.exit(0);
 const medians = {};
 for (const s of scenarios) {
   medians[s] = {};
-  for (const [, path] of KEY) {
+  for (const [, path] of keysFor(s)) {
     const keys = path.split('.');
     let node = medians[s];
     for (const k of keys.slice(0, -1)) node = node[k] ??= {};
@@ -211,7 +235,8 @@ console.log(
 console.log(`${report.browser.userAgent}\n`);
 console.log(`| Metric (median of ${String(runs)}) | ${scenarios.join(' | ')} |`);
 console.log(`| --- | ${scenarios.map(() => '---').join(' | ')} |`);
-for (const [label, path] of KEY) {
+const rows = [...new Map(scenarios.flatMap((s) => keysFor(s)).map((k) => [k[1], k])).values()];
+for (const [label, path] of rows) {
   const cells = scenarios.map((s) => {
     const all = results[s].map((r) => at(r, path)).join(', ');
     return `${String(at(medians[s], path))} (${all})`;
