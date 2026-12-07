@@ -93,6 +93,7 @@ export { EmptyState, Panel, type EmptyStateProps, type PanelProps } from './comp
 export { Skeleton, Spinner, type SpinnerProps } from './components/Spinner';
 export { Select, type SelectOption, type SelectProps } from './components/Select';
 export { Checkbox, type CheckboxProps } from './components/Checkbox';
+export { InkPalette, type InkPaletteProps } from './components/InkPalette';
 export {
   Popover,
   PopoverAnchor,
