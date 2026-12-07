@@ -18,6 +18,7 @@ import {
   equationText,
   type FunctionGraphData,
 } from './data';
+import { openFunctionGraphEditor } from './editor';
 import { gridValues, niceStep, sampleGraph, type GraphWindow } from './sample';
 
 export const FUNCTION_GRAPH_PLUGIN_ID = 'teaching-tools/function-graph';
@@ -187,6 +188,7 @@ export const functionGraphElementDefinition: CustomElementDefinition<FunctionGra
   getBounds: (el) => ({ x: el.x, y: el.y, width: el.width, height: el.height }),
   describe: (el) => describeFunctionGraph(el.data),
   render: renderGraph,
+  openEditor: (el, host) => openFunctionGraphEditor(el, host),
 };
 
 /** Register with the app's plugin registry: `plugins.registerPlugin(functionGraphPlugin)`. */

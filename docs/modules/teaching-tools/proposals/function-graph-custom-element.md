@@ -64,7 +64,13 @@ The data describes the graph, not the drawing. The curves are sampled on every r
 
 - `createFunctionGraphElement({ id, pageId, index, centre, data, width?, height? })` returns a validated element (default 480 × 360) for `engine.commands.insertElements`. One insert is one undo step.
 - Edits are `updateElements` with new `data`; invalid data (for example an expression that does not compile) is rejected by the engine and changes nothing.
-- An edit form needs `openEditor`, which the engine does not honour yet. Until then the shell can edit through commands. Nothing in the shell inserts the element yet; the catalogue keeps it `engine-only`.
+- **Edit form (`openEditor`, `src/function-graph/editor.ts`):** a double-click, or Enter with the graph selected, opens a form panel under the graph. The panel is 360 CSS px wide at every zoom.
+  - Fields: the curves ("Curve n: y =", a colour and Remove; Add curve up to six; at least one curve stays), x from and to, y from and to, and Show grid.
+  - Each valid change is written at once, with `updateElements`. One editing session is one undo step ("Edit graph").
+  - Invalid input is shown beside its field and is not written. The parser's message appears under the expression, and "Must be at least 0.1 more than From" under a window bound.
+  - Esc (handled by the canvas) or Done closes the panel.
+  - The panel uses the shared helper `src/editing/panel.ts` (also in the number-line PR, #106; the copies are identical).
+- Nothing in the shell inserts the element yet; the catalogue keeps it `engine-only`.
 
 ## Not in version 1
 
@@ -72,5 +78,6 @@ Parametric and polar curves, inequalities and shading, points and labels on curv
 
 ## Tests
 
+- `src/function-graph/editor.test.ts`: the editor through `openEditor`: writes, one undo step, parser and window errors, adding and removing curves, and Done.
 - `src/function-graph/function-graph.test.ts`: the parser and its bounds, undefined points, sampling and clipping, asymptotes (`tan(x)` has 7 branches in [-10, 10], `1/x` has 2), sample bounds, grid steps and the data schema.
 - `src/function-graph/function-graph-plugin.test.ts`: through the public entry points only: registration, insert and undo, rejected invalid edits, editing as one undo step, save and load round trip, rendering only through `RenderContext` and inside the box, the point limit with six curves over the widest window, the grid switch, and `describe`.
