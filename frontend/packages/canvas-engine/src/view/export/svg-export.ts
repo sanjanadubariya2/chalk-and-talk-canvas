@@ -17,6 +17,7 @@ import type {
 import { patternColor, patternGeometry } from '../background';
 import { dashPattern } from '../dash';
 import { measureLabel } from '../line-label';
+import { shapeLabelText } from '../shape-label';
 import type {
   AssetState,
   BitmapSource,
@@ -207,17 +208,8 @@ function shapeSvg(el: ShapeElement, contours: readonly Vec2[][], options: PageEx
     })}/>`;
   if (el.stroke)
     out += `<path${attrs({ d: pathData(contours, true), ...strokeAttrs(el.stroke) })}/>`;
-  if (el.label && el.label.paragraphs.some((p) => p.runs.some((r) => r.text.trim()))) {
-    const label: TextElement = {
-      ...el,
-      type: 'text',
-      text: el.label,
-      width: el.width,
-      fontFamily: 'sans',
-      fontSize: 20,
-      color: '#1E1E1E',
-      align: 'center',
-    };
+  const label = shapeLabelText(el);
+  if (label) {
     const layout = options.layoutText(label);
     out += textLayoutSvg(label, layout, el.x, el.y + (el.height - layout.height) / 2);
   }

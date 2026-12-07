@@ -333,3 +333,25 @@ describe('createAssetEmbedder', () => {
     ).toBeNull();
   });
 });
+
+describe('shape labels in SVG export (AI contract §7.3 rule 6, #121)', () => {
+  it('draws a label on a fill in whichever of #FFFFFF and #1A1A1A contrasts more', async () => {
+    const label = (t: string) => ({ paragraphs: [{ runs: [{ text: t }] }] });
+    const { engine, options } = setup([
+      rect(uid('dark'), { index: 'a1', fill: { color: '#1E3A8A' }, label: label('onDark') }),
+      rect(uid('grey'), {
+        index: 'a2',
+        y: 100,
+        fill: { color: '#A0A0A0' },
+        label: label('onGrey'),
+      }),
+      rect(uid('none'), { index: 'a3', y: 200, fill: null, label: label('onPage') }),
+    ]);
+    const { svg } = await exportPageSvg(engine, PAGE_ID, options);
+    const fillOf = (t: string) =>
+      new RegExp(`fill="(#[0-9a-f]{6})"[^>]*>${t}</text>`, 'u').exec(svg)?.[1];
+    expect(fillOf('onDark')).toBe('#ffffff');
+    expect(fillOf('onGrey')).toBe('#1a1a1a');
+    expect(fillOf('onPage')).toBe('#1e1e1e');
+  });
+});
