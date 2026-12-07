@@ -229,6 +229,9 @@ importers:
 
   packages/curriculum:
     dependencies:
+      '@cat/canvas-engine':
+        specifier: workspace:*
+        version: link:../canvas-engine
       '@cat/contracts':
         specifier: workspace:*
         version: link:../contracts

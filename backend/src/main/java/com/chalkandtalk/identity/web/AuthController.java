@@ -9,6 +9,7 @@ import com.chalkandtalk.identity.web.AuthDtos.LoginRequest;
 import com.chalkandtalk.identity.web.AuthDtos.RegisterRequest;
 import com.chalkandtalk.identity.web.AuthDtos.UserResponse;
 import com.chalkandtalk.shared.api.ApiException;
+import com.chalkandtalk.shared.api.ClientAddresses;
 import com.chalkandtalk.shared.api.ErrorCode;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -39,16 +40,19 @@ class AuthController {
   private final SessionAuthenticator sessions;
   private final LoginRateLimiter rateLimiter;
   private final CurrentUser currentUser;
+  private final ClientAddresses clientAddresses;
 
   AuthController(
       AccountService accounts,
       SessionAuthenticator sessions,
       LoginRateLimiter rateLimiter,
-      CurrentUser currentUser) {
+      CurrentUser currentUser,
+      ClientAddresses clientAddresses) {
     this.accounts = accounts;
     this.sessions = sessions;
     this.rateLimiter = rateLimiter;
     this.currentUser = currentUser;
+    this.clientAddresses = clientAddresses;
   }
 
   @GetMapping("/csrf")
@@ -81,7 +85,7 @@ class AuthController {
       HttpServletRequest request,
       HttpServletResponse response) {
     String email = AccountService.normalizeEmail(body.email());
-    String clientIp = request.getRemoteAddr();
+    String clientIp = clientAddresses.resolve(request);
     if (rateLimiter.isBlocked(email, clientIp)) {
       throw new ApiException(
           ErrorCode.RATE_LIMITED, "Too many failed login attempts. Try again later.");
