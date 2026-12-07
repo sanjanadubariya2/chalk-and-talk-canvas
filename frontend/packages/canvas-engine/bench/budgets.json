@@ -15,6 +15,18 @@
     { "scenario": "elements10k", "path": "hitTest.pointUs.p95", "max": 100 },
     { "scenario": "elements10k", "path": "hitTest.marqueeUs.p95", "max": 1000 },
     { "scenario": "elements10k", "path": "saveSerialiseMs.p95", "max": 250 },
+    {
+      "scenario": "elements10k",
+      "path": "commit.append.commandMs.p95",
+      "max": 10,
+      "note": "target, not 3x headroom: engine command p95 <= 10 ms at 10k (performance.md §6; needs #122)"
+    },
+    {
+      "scenario": "elements10k",
+      "path": "commit.move.commandMs.p95",
+      "max": 10,
+      "note": "target, as above"
+    },
     { "scenario": "elements10k", "path": "commit.append.frameMs.p95", "max": 25 },
     { "scenario": "elements10k", "path": "commit.move.frameMs.p95", "max": 25 },
     {
