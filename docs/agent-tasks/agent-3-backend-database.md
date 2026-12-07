@@ -27,7 +27,7 @@ You implement **all** Java and database code, including the `ai` module, against
 - Actuator health and info.
 - springdoc, plus a Gradle task that exports `contracts/openapi/openapi.json`.
 - `GET /api/v1/system/capabilities`, with every feature `false` until implemented.
-- **Security baseline, following ADR-006 and architecture §6:** a Spring Security filter chain with `CookieCsrfTokenRepository` (`XSRF-TOKEN` cookie, `X-XSRF-TOKEN` header), a JSON problem+json 401 entry point, and a public allow-list of only `/actuator/health`, `/actuator/info` and `/api/v1/system/capabilities`. Everything else requires authentication. No login endpoints or users yet; those are A3-T2. Do not add JWTs, CORS or an in-memory default user.
+- **Security baseline, following ADR-006 and architecture §6:** a Spring Security filter chain with `CookieCsrfTokenRepository` (`XSRF-TOKEN` cookie, `X-XSRF-TOKEN` header), a JSON problem+json 401 entry point, and a public allow-list of only `/actuator/health` and `/api/v1/system/capabilities` (`/actuator/info` removed 2026-12-07; see architecture §Observability). Everything else requires authentication. No login endpoints or users yet; those are A3-T2. Do not add JWTs, CORS or an in-memory default user.
 
 **Dependencies:** none.
 
