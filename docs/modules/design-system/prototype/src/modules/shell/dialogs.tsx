@@ -1,6 +1,6 @@
 /**
  * Board dialogs and screen overlays: share and export, join a meeting, find on board, spotlight and shade.
- * Share links need the sharing backend (deferred by the architecture), so the dialog says no link exists
+ * Share links need the sharing backend (planned in ADR-019; the prototype has none), so the dialog says no link exists
  * rather than inventing one. Export and board files work entirely in the browser.
  */
 import { AlertTriangle, Download, ExternalLink, FileJson, Image as ImageIcon, Link2, Lock, MonitorPlay, Search, Upload, X } from 'lucide-react';
@@ -85,7 +85,7 @@ export function ShareDialog({ open, onOpenChange, board, pageIdx, getSvg, onImpo
             <Lock className="w-5 h-5 text-ink-3 flex-none mt-0.5" />
             <div className="grid gap-1 text-sm">
               <b>Only you can open this board</b>
-              <span className="text-ink-2">Share links (view, copy or edit) need the sharing service, which is not connected. Sharing beyond the owner is planned after the first phases, so no link has been created.</span>
+              <span className="text-ink-2">Share links (view, copy or edit) need the sharing service, which is not connected. View links and Copy board are planned, but this prototype has no backend, so no link has been created.</span>
             </div>
           </div>
           <div className="grid sm:grid-cols-3 gap-2">
