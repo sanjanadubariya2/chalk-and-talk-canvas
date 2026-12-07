@@ -201,6 +201,7 @@ export function createPixiRenderContext(
           fontSize: style.fontSize,
           fill: colour(style.color),
           fontWeight: style.bold ? 'bold' : 'normal',
+          fontStyle: style.italic ? 'italic' : 'normal',
           align: style.align ?? 'left',
         },
         // Refined per text by the renderer's zoom pass (clampTextResolution), like text elements.

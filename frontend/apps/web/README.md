@@ -40,6 +40,31 @@ Checks: `src/catalogue/catalogue.test.ts`, `src/board/*.test.tsx`, `src/windows/
 
 Checks: unit tests next to each file, `packages/api-client/src/__tests__/boards.test.ts`, and `e2e/specs/board/board-flow.spec.ts` against the **real backend** (start PostgreSQL, object storage and `./gradlew bootRun`, then `CAT_E2E_BACKEND=1 pnpm e2e specs/board specs/canvas-engine`). Each test signs up a new account with a random email and password through `/register`. Without `CAT_E2E_BACKEND` these specs are skipped, because the CI e2e job has no backend.
 
+## Appearance and access settings (A1-T18)
+
+The Settings window has a **Reading and display** section with four switches: High contrast, Easy-read text, Reduce motion and Low-power mode.
+
+- **Where they live.** They are UI state in Zustand (`src/settings/access-settings.ts`), kept in this browser under `cat.ui.access`. Storage access is guarded: when storage is blocked, a change still applies for the visit and the window says so.
+- **How they apply.** `<AccessAttributes>` in `AppProviders` sets them as `data-*` attributes on `<html>`, and `@cat/ui` `access.css` styles those attributes. They change the interface only, never board content, ink or page backgrounds.
+- **Reduce motion.** When the switch is off, the device's reduced-motion setting still applies.
+- **Catalogue.** The four entries are available and open Settings.
+- **Ink.** Theme-aware ink is the `@cat/ui` `InkPalette` (each slot shown in the shade for the page surface, with the chosen hex resolved at creation per ADR-017). It stays "Not available yet" in the catalogue until the draw tray uses it with the canvas (A1-T4 onward).
+- **UI size.** UI size (ADR-025) is the existing density setting: Laptop, Tablet (44 px controls) and Flat panel (56 px). Automatic never guesses the physical panel size.
+
+Checks: `src/settings/access-settings.test.tsx`, `@cat/ui` `ink-palette.test.tsx` and `access-css.test.ts`.
+
+## Language (A1-T15 part 1)
+
+The shell's strings live in `src/i18n/messages.en.ts` (English, ICU MessageFormat). `AppProviders` mounts `I18nProvider` with `APP_CATALOGUES` (the @cat/ui and shell messages) and the locale from `detectAppLocale()`, which matches `navigator.languages` to the shipped catalogues and falls back to English. Components call `useAppT()`; message ids are typed (`MessageId`), so a typo fails the type check. `useAppI18n().parts` formats messages that contain elements, such as the path in “There is no page at {path}.”.
+
+Only English ships (decision D2 is open). Each new language needs the product owner's approval and a native-speaker review; machine translation is not accepted.
+
+A missing id throws in tests, warns in development and shows the id in production.
+
+Checks: `src/i18n/catalogues.test.ts` (ICU validity, no id clash with @cat/ui, no ASCII apostrophes, no unused messages, plurals, English fallback, locale detection), `src/i18n/app-i18n.test.tsx` (`lang` and `dir` on `<html>`), and `tooling/eslint/i18n.test.ts` for the lint rules below.
+
+Not extracted yet (part 2, after A1-T4): `src/board/**`, the feature catalogue (`src/catalogue/**`) and window titles opened from the board.
+
 ## Backend proxy
 
 The dev (`pnpm dev`, port 5173) and preview (port 4173) servers forward `/api` and `/actuator` to `API_PROXY_TARGET` (default `http://localhost:8080`). Set it in `frontend/.env` (see `frontend/.env.example`) or the shell environment. It is read only by `vite.config.ts` and never reaches browser code.
@@ -53,4 +78,6 @@ The dev (`pnpm dev`, port 5173) and preview (port 4173) servers forward `/api` a
 - `no-restricted-imports`: Radix is imported only inside `@cat/ui` (ADR-011).
 - `no-restricted-imports` (CR-A2-4): the canvas-engine core (`packages/canvas-engine/src/**` outside `src/view/**`) imports no `react`, `react-dom`, `pixi.js` or `konva` (including subpaths), and no relative path into `view/`. The Radix restriction applies there too. Dynamic `import()` is not covered by this rule; canvas-engine's `src/core-boundary.test.ts` still checks those.
 - `no-restricted-properties` and `no-restricted-syntax` (CR-A2-6): `canvas-engine`, `teaching-tools`, `curriculum` and `ai-assistant` never write HTML strings into the DOM: no `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`/`writeln`, `createContextualFragment`, `srcdoc` (property, attribute or JSX `srcDoc`), `dangerouslySetInnerHTML` or `DOMParser`.
+- `cat-i18n/no-literal-ui-text` (A1-T15): in `apps/web/src` and `packages/ui/src`, JSX text and literal strings in props people read or hear (`aria-label`, `title`, `placeholder`, `alt`, `label`, `legend`, `hint`, `description`, `message` and others) must come from the catalogue via `t(…)`. Tests, `src/dev/**`, `src/test/**` and, until part 2, `src/board/**` are exempt.
+- `cat-i18n/logical-classes` (A1-T15): in the same files, Tailwind classes use logical sides (`ms-2`, not `ml-2`; `end-0`, not `right-0`; `text-start`, not `text-left`) in `className`, `cn`/`clsx`/`cva` arguments and class records. `left-1/2` centring is allowed.
 - `packages/*/spike/**` is not linted or formatted (A2-T1 renderer spike, CR-A2-3).
