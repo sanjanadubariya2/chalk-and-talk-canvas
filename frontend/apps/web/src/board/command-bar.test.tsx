@@ -1,10 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../test/render-app';
 import { defined } from '../test/defined';
 
 afterEach(() => {
+  vi.restoreAllMocks();
   localStorage.clear();
   document.documentElement.removeAttribute('data-theme');
 });
@@ -95,5 +96,61 @@ describe('command bar', () => {
     await userEvent.type(within(dialog).getByRole('combobox'), 'settings');
     await userEvent.keyboard('{Enter}');
     expect(await screen.findByRole('dialog', { name: 'Settings' })).toBeVisible();
+  });
+
+  it('runs a typed phrase through the command registry, offered first (A1-T10)', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    await renderBoard();
+    await userEvent.keyboard('{Control>}k{/Control}');
+    const dialog = await screen.findByRole('dialog', { name: 'Find tools and actions' });
+    await userEvent.type(within(dialog).getByRole('combobox'), 'search for volcanoes');
+    const first = defined(within(dialog).getAllByRole('option')[0]);
+    expect(first).toHaveTextContent('Search Google (opens in a new tab)');
+    expect(first).toHaveTextContent('Run “search for volcanoes”');
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() =>
+      expect(open).toHaveBeenCalledWith(
+        'https://www.google.com/search?q=volcanoes',
+        '_blank',
+        'noopener,noreferrer',
+      ),
+    );
+  });
+
+  it('plays a YouTube link in a tool window from a typed phrase', async () => {
+    await renderBoard();
+    await userEvent.keyboard('{Control>}k{/Control}');
+    const dialog = await screen.findByRole('dialog', { name: 'Find tools and actions' });
+    await userEvent.type(within(dialog).getByRole('combobox'), 'play https://youtu.be/dQw4w9WgXcQ');
+    await userEvent.keyboard('{Enter}');
+    const win = await screen.findByRole('dialog', { name: 'YouTube video' });
+    expect(within(win).getByTitle('YouTube video player')).toHaveAttribute(
+      'src',
+      expect.stringContaining('youtube-nocookie.com/embed/dQw4w9WgXcQ'),
+    );
+  });
+
+  it('says why a phrase it understood can’t run, instead of guessing', async () => {
+    await renderBoard();
+    await userEvent.keyboard('{Control>}k{/Control}');
+    const dialog = await screen.findByRole('dialog', { name: 'Find tools and actions' });
+    await userEvent.type(within(dialog).getByRole('combobox'), 'translate hello into Klingon');
+    expect(within(dialog).getByText(/Klingon/)).toBeVisible();
+    expect(within(dialog).queryByRole('option', { name: /Translate/ })).toBeNull();
+  });
+
+  it('opens the external-service windows from their catalogue entries', async () => {
+    await renderBoard();
+    await userEvent.keyboard('{Control>}k{/Control}');
+    const dialog = await screen.findByRole('dialog', { name: 'Find tools and actions' });
+    await userEvent.type(within(dialog).getByRole('combobox'), 'meeting');
+    await userEvent.click(within(dialog).getByRole('option', { name: /^Join a meeting/ }));
+    expect(await screen.findByRole('dialog', { name: 'Join a meeting' })).toBeVisible();
+
+    await userEvent.keyboard('{Control>}k{/Control}');
+    const again = await screen.findByRole('dialog', { name: 'Find tools and actions' });
+    await userEvent.type(within(again).getByRole('combobox'), 'youtube');
+    await userEvent.click(within(again).getByRole('option', { name: /^YouTube video/ }));
+    expect(await screen.findByRole('dialog', { name: 'YouTube video' })).toBeVisible();
   });
 });
