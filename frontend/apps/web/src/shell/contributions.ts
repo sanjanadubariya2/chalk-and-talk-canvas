@@ -1,6 +1,7 @@
 import { BoardWorkspace } from '../board/BoardWorkspace';
 import { BoardsNavLink } from '../layout/BoardsNavLink';
 import { BoardsPage } from '../pages/BoardsPage';
+import { NewBoardPage } from '../pages/NewBoardPage';
 import { createShellRegistry, type ShellRegistry } from './registry';
 
 /**
@@ -16,7 +17,14 @@ export function createAppRegistry(): ShellRegistry {
     component: BoardsPage,
     requiresAuth: true,
   });
-  // The board workspace (A1-T6) is full screen. Its board is not loaded yet: A1-T4 mounts the canvas.
+  // A1-T4: creates an empty board and opens it (static segment, so it wins over :boardId).
+  registry.registerRoute({
+    id: 'shell/board-new',
+    path: '/boards/new',
+    component: NewBoardPage,
+    requiresAuth: true,
+  });
+  // The board workspace (A1-T6) is full screen; A1-T4 opens the board and mounts the canvas.
   registry.registerRoute(
     {
       id: 'shell/board',

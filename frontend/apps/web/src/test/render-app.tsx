@@ -1,4 +1,9 @@
-import { createApiClient, createQueryClient, type Capabilities } from '@cat/api-client';
+import {
+  createApiClient,
+  createQueryClient,
+  type ApiClient,
+  type Capabilities,
+} from '@cat/api-client';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { AppProviders } from '../AppProviders';
@@ -45,6 +50,8 @@ export interface RenderAppOptions {
   capabilities?: CapabilitiesScript | CapabilitiesScript[];
   clientFlags?: ClientFlags;
   registry?: ShellRegistry;
+  /** The shell's API client (boards, documents); capabilities keep their own script. */
+  apiClient?: ApiClient;
 }
 
 /** Renders the real route tree and providers at a path, with scripted capabilities. */
@@ -53,6 +60,7 @@ export function renderApp({
   capabilities = CAPABILITIES_FIXTURE,
   clientFlags = { speech: false, teachingTools: false },
   registry = createAppRegistry(),
+  apiClient,
 }: RenderAppOptions = {}) {
   // UI stores are module state: every render starts from a clean board screen.
   resetBoardUi();
@@ -63,7 +71,12 @@ export function renderApp({
     ...(Array.isArray(capabilities) ? capabilities : [capabilities]),
   );
   const result = render(
-    <AppProviders queryClient={queryClient} registry={registry} features={{ client, clientFlags }}>
+    <AppProviders
+      queryClient={queryClient}
+      registry={registry}
+      features={{ client, clientFlags }}
+      {...(apiClient ? { apiClient } : {})}
+    >
       <RouterProvider router={router} />
     </AppProviders>,
   );
