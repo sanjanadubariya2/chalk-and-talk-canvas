@@ -170,6 +170,14 @@ type LessonResource = { id; assetId; label; position; asset: Asset };
 | `PUT /lessons/{id}/board` with `{ boardId \| null }` | Link or unlink an existing board |
 | `POST /lessons/{id}/resources` with `{ assetId, label }` · `DELETE /lessons/{id}/resources/{resourceId}` | Lesson resources |
 
+**Confirmed details (A3-T5, Architect, 2026-12-07).** These are compatible with the A5-T1 client:
+- The reorder endpoints return `200` with the reordered list (`Unit[]` or `LessonSummary[]`). Clients may ignore the body.
+- `POST /lessons/{id}/board` takes no body. It creates a new board titled after the lesson, links it, and replaces any existing link (the old board is not deleted).
+- An `assetId` or `boardId` in a request body that the caller does not own returns `404 NOT_FOUND`, the same as a missing one.
+- Free-text fields (`description`, `objectives`, `notes`) are capped at 10,000 characters (`400 VALIDATION_FAILED`). Titles are 1–200 characters.
+- In `PATCH`, an explicit `null` clears a nullable field, and an absent field is left unchanged.
+- Everything under a soft-deleted course returns `404`. Ownership is checked through the course on every resource. The migration is `V007__curriculum_create_tables`.
+
 ## 8. AI (phase 4; approved 2026-12-07, AR-T10)
 
 The binding detail is `docs/api-contracts/ai/ai-contract-proposal.md`, **revision 4**, approved by the Lead Architect on 2026-12-07: endpoints, DTOs, the SSE protocol, `CanvasProposal`, context assembly, intents, failure modes, quotas and persistence. Agent 3 implements it in A3-T7 and Agent 6 consumes it in A6-T2 to A6-T4. Amendments to the original constraints, all approved:

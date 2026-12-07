@@ -125,9 +125,9 @@ describe('buildImageInsert', () => {
       newId,
     );
     const first = buildImageInsert({ doc: engine.doc, pageId: PAGE, newId, asset: image(50, 50) });
-    engine.commands.insertElements(first.map((o) => o.element));
+    engine.applyOperations(PAGE, first);
     const second = buildImageInsert({ doc: engine.doc, pageId: PAGE, newId, asset: image(60, 60) });
-    engine.commands.insertElements(second.map((o) => o.element));
+    engine.applyOperations(PAGE, second);
 
     const images = () => Object.values(engine.doc.elements).filter((e) => e.type === 'image');
     expect(images()).toHaveLength(2);

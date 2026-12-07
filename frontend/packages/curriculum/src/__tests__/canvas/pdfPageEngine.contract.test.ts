@@ -77,7 +77,7 @@ describe('curriculum/pdf-page in the canvas engine', () => {
       ASSET,
       sizes,
     );
-    engine.commands.insertElements(ops.map((o) => o.element));
+    engine.applyOperations(PAGE, ops);
     expect(pdfPages(engine)).toHaveLength(2);
     for (const el of pdfPages(engine))
       expect(engine.customStatus(el)).toMatchObject({ kind: 'ready' });
@@ -96,7 +96,7 @@ describe('curriculum/pdf-page in the canvas engine', () => {
     );
     const el = defined(op).element as CustomElement;
     const tampered = { ...el, data: { ...(el.data as object), url: 'https://evil.example/x.pdf' } };
-    expect(() => engine.commands.insertElements([tampered])).toThrow();
+    expect(() => engine.applyOperations(PAGE, [{ op: 'insert', element: tampered }])).toThrow();
     expect(pdfPages(engine)).toHaveLength(0);
   });
 
@@ -108,7 +108,7 @@ describe('curriculum/pdf-page in the canvas engine', () => {
       ASSET,
       sizes.slice(0, 1),
     );
-    engine.commands.insertElements(ops.map((o) => o.element));
+    engine.applyOperations(PAGE, ops);
 
     const renderer = new PixiRenderer({
       geometry: engine.geometry,
