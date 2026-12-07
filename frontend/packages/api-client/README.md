@@ -23,6 +23,22 @@ const board = await apiFetch<Board>('/boards', { method: 'POST', json: { title }
 
 - `createQueryClient()`: retries only network failures and 5xx other than `FEATURE_DISABLED`, at most twice; mutations are not retried.
 - `queryKey(module, resource, ...params)`: the key convention `[module, resource, ...params]`, for example `queryKey('curriculum', 'course', id)`.
-- `fetchCapabilities(client)` and `capabilitiesQueryKey`: `GET /system/capabilities`, checked against the contract shape (a missing feature counts as off). The `Capabilities` type is hand-written until A1-T3 generates the API types from `contracts/openapi/openapi.json`.
+- `fetchCapabilities(client)` and `capabilitiesQueryKey`: `GET /system/capabilities`, checked against the contract shape (a missing feature counts as off). The `Capabilities` type derives from the generated OpenAPI types (`pnpm gen:api`, A1-T3).
+
+## Sharing (A1-T7, `sharing.md`)
+
+**Owner endpoints:**
+
+- `listShareLinks`;
+- `createShareLink(client, boardId, expiresAt?)`. It returns the `url` this once, and a 21st active link rejects with `409` and `reason: "SHARE_LINK_LIMIT"`;
+- `revokeShareLink`, `revokeAllShareLinks`;
+- `shareLinksQueryKey`.
+
+**Viewer endpoints:**
+
+- `fetchSharedBoard(client, token)` resolves `null` for every link that doesn't work, because unknown, revoked, expired and deleted links look the same. It never sends a malformed token (`isShareToken`).
+- `copySharedBoard(client, token)` creates the caller's copy. A signed-out `401` reaches the caller without running the sign-out handlers.
+
+Bodies are checked at runtime, because the generated response schemas mark every member optional.
 
 Tests: `src/__tests__` (mocked `fetch`; no network).
