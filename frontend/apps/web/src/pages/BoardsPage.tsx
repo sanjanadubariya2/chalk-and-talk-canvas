@@ -26,7 +26,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useDeferredValue, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useApiClient } from '../api/api-client-context';
-import { signInPathFor } from '../session/sign-in-path';
+import { loginPathFor } from '../auth/return-to';
 import { BoardTitleDialog, ConfirmDeleteDialog } from './boards/board-dialogs';
 import { describeBoardsError } from './boards/describe-boards-error';
 import { linkButtonClass } from './link-button-class';
@@ -123,7 +123,10 @@ export function BoardsPage() {
         title="Sign in to see your boards"
         description="Boards are kept in your account, so they are there on any device you sign in on."
         action={
-          <Link to={signInPathFor('/boards')} className={linkButtonClass}>
+          <Link
+            to={loginPathFor({ pathname: '/boards', search: '', hash: '' })}
+            className={linkButtonClass}
+          >
             Sign in
           </Link>
         }

@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useApiClient } from '../api/api-client-context';
-import { signInPathFor } from '../session/sign-in-path';
+import { loginPathFor } from '../auth/return-to';
 import { describeBoardsError } from './boards/describe-boards-error';
 import { linkButtonClass } from './link-button-class';
 
@@ -50,7 +50,10 @@ export function NewBoardPage() {
           }
           action={
             signedOut ? (
-              <Link to={signInPathFor('/boards/new')} className={linkButtonClass}>
+              <Link
+                to={loginPathFor({ pathname: '/boards/new', search: '', hash: '' })}
+                className={linkButtonClass}
+              >
                 Sign in
               </Link>
             ) : (

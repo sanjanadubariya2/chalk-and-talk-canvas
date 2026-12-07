@@ -1,7 +1,6 @@
 import type { SaveState } from '@cat/canvas-engine';
 import { Button, Tooltip, cn } from '@cat/ui';
 import { useId } from 'react';
-import { SIGN_IN_PATH } from '../session/sign-in-path';
 import type { BoardPhase } from './board-runtime';
 import { coarseTarget } from './explain-unavailable';
 import { describeSaveState, type SaveTone } from './save-status';
@@ -66,15 +65,16 @@ export function SaveStatus({
       {text.action === 'sign-in' && (
         <>
           <a
-            href={SIGN_IN_PATH}
+            href="/login"
             target="_blank"
             rel="noopener"
+            aria-label="Sign in (opens in a new tab)"
             className={cn(
               'inline-flex h-control items-center rounded-md px-2 text-sm font-medium text-primary-text underline',
               coarseTarget,
             )}
           >
-            Sign in<span className="sr-only"> (opens in a new tab)</span>
+            Sign in
           </a>
           {onRetry && (
             <Button size="sm" variant="ghost" className={coarseTarget} onClick={onRetry}>

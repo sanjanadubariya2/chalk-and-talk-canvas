@@ -2,24 +2,21 @@ import type { ApiClient } from './client';
 import { API_BASE_PATH } from './client';
 import { ApiError } from './problem';
 import { queryKey } from './query';
+import type { Schemas } from './schema';
 
 /**
- * Boards and their canvas documents (API contract §4). Hand-written against the approved contract;
- * the response shapes are checked, so nothing the contract does not describe reaches the UI.
+ * Boards and their canvas documents (API contract §4). Types come from the generated OpenAPI
+ * schemas (`pnpm gen:api`); the export marks every response member optional, so the domain types
+ * make them required and the parsers check them at runtime. `thumbnailUrl` is `string | null`
+ * (contract §4).
  */
 
-export interface BoardSummary {
-  id: string;
-  title: string;
-  createdAt: string;
-  updatedAt: string;
-  revision: number;
-  thumbnailUrl: string | null;
-}
+type WithNullableThumbnail<T> = Omit<Required<T>, 'thumbnailUrl'> & { thumbnailUrl: string | null };
 
-export interface Board extends BoardSummary {
-  pageCount: number;
-}
+export type BoardSummary = WithNullableThumbnail<Schemas['BoardSummaryResponse']>;
+export type Board = WithNullableThumbnail<Schemas['BoardResponse']>;
+export type CreateBoardRequest = Schemas['CreateBoardRequest'];
+export type UpdateBoardRequest = Schemas['UpdateBoardRequest'];
 
 /** `Page<T>` (API contract §1, pagination). */
 export interface PageOf<T> {
@@ -96,14 +93,16 @@ export async function fetchBoard(
 
 /** `POST /boards`: the server creates one empty page at revision 1. */
 export async function createBoard(client: ApiClient, title: string): Promise<Board> {
-  const body = await client.fetch<unknown>(BOARDS_PATH, { method: 'POST', json: { title } });
+  const request: CreateBoardRequest = { title };
+  const body = await client.fetch<unknown>(BOARDS_PATH, { method: 'POST', json: request });
   return requireBoard(body, 'POST', BOARDS_PATH);
 }
 
 /** `PATCH /boards/{id}` with a new title. */
 export async function renameBoard(client: ApiClient, id: string, title: string): Promise<Board> {
   const path = boardPath(id);
-  const body = await client.fetch<unknown>(path, { method: 'PATCH', json: { title } });
+  const request: UpdateBoardRequest = { title };
+  const body = await client.fetch<unknown>(path, { method: 'PATCH', json: request });
   return requireBoard(body, 'PATCH', path);
 }
 
@@ -146,10 +145,7 @@ export async function fetchBoardDocument(
   return { doc: data, revision };
 }
 
-export interface DocumentSaveResult {
-  revision: number;
-  updatedAt: string;
-}
+export type DocumentSaveResult = Required<Schemas['SaveDocumentResponse']>;
 
 /** `PUT /boards/{id}/document` with `If-Match: "<baseRevision>"` → the `200` body. */
 export async function putBoardDocument(

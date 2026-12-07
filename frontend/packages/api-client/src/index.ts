@@ -61,8 +61,10 @@ export {
   type BoardDocumentResponse,
   type BoardListParams,
   type BoardSummary,
+  type CreateBoardRequest,
   type DocumentSaveResult,
   type PageOf,
+  type UpdateBoardRequest,
 } from './boards';
 
 export {
