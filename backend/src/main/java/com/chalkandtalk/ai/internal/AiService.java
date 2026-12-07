@@ -215,6 +215,7 @@ public class AiService {
                   history(previous),
                   command.text(),
                   command.questionCount()));
+      LayoutTools.Tool tool = LayoutTools.forIntent(command.intent());
       return new PreparedStream(
           ownerId,
           requestId,
@@ -222,6 +223,14 @@ public class AiService {
           userMessageId,
           assistantMessageId,
           document.revision(),
+          new ProposalBuilder.Target(
+              command.intent(),
+              conversation.boardId(),
+              command.pageId(),
+              document.revision(),
+              document.content(),
+              List.copyOf(command.selectedElementIds()),
+              command.placement()),
           gate.provider(),
           new AiProvider.Request(
               requestId,
@@ -230,7 +239,8 @@ public class AiService {
               assembled.data(),
               assembled.history(),
               command.text(),
-              properties.maxOutputTokens()),
+              properties.maxOutputTokens(),
+              tool == null ? null : tool.offer()),
           assembled.characters(),
           slot);
     } catch (RuntimeException e) {
@@ -248,6 +258,7 @@ public class AiService {
       UUID userMessageId,
       UUID assistantMessageId,
       long contextRevision,
+      ProposalBuilder.Target proposalTarget,
       AiProvider provider,
       AiProvider.Request request,
       int inputCharacters,

@@ -56,6 +56,33 @@ final class Instructions {
               "Organise the source text (selection, else the teacher's message, else the current"
                   + " page) into a table with a header row.";
         };
-    return COMMON + "\nTask: " + task + "\n";
+    return COMMON + "\nTask: " + task + "\n" + toolInstruction(intent);
+  }
+
+  /**
+   * How to use the canvas tool (contract sections 7.3 and 9.10). Intents without proposals are not
+   * offered the tool and get no instruction.
+   */
+  private static String toolInstruction(AiIntent intent) {
+    String call = "call the tool " + LayoutTools.TOOL_NAME + " once";
+    return switch (intent.proposalRule()) {
+      case NONE -> "";
+      case AT_MOST_ONE ->
+          "Only if the teacher asks to put something on the board, also "
+              + call
+              + " with that content as plain text.\n";
+      case EXACTLY_ONE ->
+          switch (intent) {
+            case PRACTICE_QUESTIONS, WORKSHEET ->
+                "Also "
+                    + call
+                    + " with the title, instructions and questions only. Never put answers or an"
+                    + " answer key in the tool call: the class may see the board.\n";
+            case MIND_MAP ->
+                "Also " + call + " with the central idea, the branches and their children.\n";
+            case TABLE -> "Also " + call + " with the same table: header row and data rows.\n";
+            default -> "Also " + call + " with the title and the numbered steps as plain text.\n";
+          };
+    };
   }
 }

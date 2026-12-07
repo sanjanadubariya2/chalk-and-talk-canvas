@@ -78,16 +78,30 @@ class CanvasDocumentValidator {
       throw invalid(List.of(new DocumentViolation("", "must be a JSON object")));
     }
     checkSchemaVersion(document.get("schemaVersion"));
+    List<DocumentViolation> violations = violations(document, boardId);
+    if (!violations.isEmpty()) {
+      throw invalid(violations);
+    }
+  }
 
+  /**
+   * The same checks as {@link #validate}, reported instead of thrown: the JSON Schema first, then,
+   * if the structure is valid, the invariants. An unsupported {@code schemaVersion} is reported by
+   * the JSON Schema.
+   *
+   * @return at most {@value #MAX_REPORTED_ERRORS} violations; empty if the document is valid
+   */
+  List<DocumentViolation> violations(JsonNode document, UUID boardId) {
+    if (document == null || !document.isObject()) {
+      return List.of(new DocumentViolation("", "must be a JSON object"));
+    }
     List<DocumentViolation> structural = schema.validate(document, MAX_REPORTED_ERRORS);
     if (!structural.isEmpty()) {
-      throw invalid(structural);
+      return structural;
     }
     Violations violations = new Violations();
     checkInvariants(document, boardId, violations);
-    if (!violations.list.isEmpty()) {
-      throw invalid(violations.list);
-    }
+    return List.copyOf(violations.list);
   }
 
   /**

@@ -336,6 +336,40 @@ class AiConversationTest {
   }
 
   @Test
+  void maxTokensWithNoContentIsOutputInvalidButAnyContentEndsWithDone() throws Exception {
+    // API section 8 (#124 review): "token limit with no output".
+    AiProvider.Result cut = new AiProvider.Result(true, 10L, 4000L);
+    stub.scripts(
+        Script.reply().withResult(cut),
+        Script.of(Script.tool("{\"summary\":\"x\"}")).withResult(cut),
+        Script.of(Script.tool(WORKED_TOOL)).withResult(cut));
+    String id = conversation(alice, board);
+
+    List<Event> empty =
+        events(send(alice, id, message("Explain", "EXPLAIN")).getResponse().getContentAsString());
+    assertThat(empty).extracting(Event::name).containsExactly("error");
+    assertThat(empty.getFirst().data().get("code").asString()).isEqualTo("AI_OUTPUT_INVALID");
+    assertThat(empty.getFirst().data().at("/usage/outputTokens").asLong()).isEqualTo(4000);
+
+    List<Event> invalidOnly =
+        events(
+            send(alice, id, message("Show it", "WORKED_EXAMPLE"))
+                .getResponse()
+                .getContentAsString());
+    assertThat(invalidOnly).extracting(Event::name).containsExactly("error");
+    assertThat(invalidOnly.getFirst().data().get("code").asString()).isEqualTo("AI_OUTPUT_INVALID");
+
+    List<Event> proposalOnly =
+        events(
+            send(alice, id, message("Show it", "WORKED_EXAMPLE"))
+                .getResponse()
+                .getContentAsString());
+    assertThat(proposalOnly).extracting(Event::name).containsExactly("proposal", "done");
+    assertThat(proposalOnly.getLast().data().get("finishReason").asString())
+        .isEqualTo("MAX_TOKENS");
+  }
+
+  @Test
   void aSilentProviderTimesOutWithHeartbeatsMeanwhile() throws Exception {
     stub.script(Script.reply("Thinking").hanging());
     String id = conversation(alice, board);
@@ -384,6 +418,239 @@ class AiConversationTest {
             .query()
             .singleRow();
     assertThat(((Number) usage.get("input_tokens")).longValue()).isEqualTo(1200);
+  }
+
+  // ---- proposals (AI contract section 7)
+
+  static final String WORKED_TOOL =
+      "{\"summary\":\"Worked example: 3/4 + 1/8\",\"items\":["
+          + "{\"kind\":\"heading\",\"text\":\"3/4 + 1/8\"},"
+          + "{\"kind\":\"step\",\"text\":\"Rewrite 3/4 as 6/8.\"},"
+          + "{\"kind\":\"step\",\"text\":\"6/8 + 1/8 = 7/8\",\"highlight\":true}]}";
+
+  @Test
+  void aValidToolCallStreamsAProposalBlockThatIsStoredButNeverApplied() throws Exception {
+    long revision = documentRevision();
+    stub.script(Script.of("Here is a worked example. ", Script.tool(WORKED_TOOL), "Accept it?"));
+    String id = conversation(alice, board);
+
+    List<Event> events =
+        events(
+            send(alice, id, message("Show 3/4 + 1/8", "WORKED_EXAMPLE"))
+                .getResponse()
+                .getContentAsString());
+
+    assertThat(events)
+        .extracting(Event::name)
+        .containsExactly("delta", "proposal", "delta", "done");
+    assertThat(events)
+        .extracting(e -> e.data().path("blockIndex").asInt(-1))
+        .containsExactly(0, 1, 2, -1);
+    JsonNode proposal = events.get(1).data().get("proposal");
+    assertThat(proposal.get("boardId").asString()).isEqualTo(board);
+    assertThat(proposal.get("pageId").asString()).isEqualTo(page);
+    assertThat(proposal.get("baseRevision").asLong()).isEqualTo(revision);
+    assertThat(proposal.get("summary").asString()).isEqualTo("Worked example: 3/4 + 1/8");
+    assertThat(proposal.get("operations").size()).isEqualTo(4);
+    for (JsonNode operation : proposal.get("operations")) {
+      assertThat(operation.get("op").asString()).isEqualTo("insert");
+      assertThat(List.of("text", "shape")).contains(operation.at("/element/type").asString());
+    }
+    assertThat(events.getLast().data().get("proposalsRejected").asInt()).isZero();
+    assertThat(stub.requests().getLast().proposalTool().name()).isEqualTo("propose_canvas_content");
+    assertThat(stub.requests().getLast().system()).contains("propose_canvas_content");
+
+    // GET returns exactly the streamed blocks.
+    String stored =
+        mvc.perform(alice.apply(get(AI + "/" + id)))
+            .andExpect(jsonPath("$.messages[1].content.length()").value(3))
+            .andExpect(jsonPath("$.messages[1].content[0].type").value("text"))
+            .andExpect(jsonPath("$.messages[1].content[1].type").value("proposal"))
+            .andExpect(jsonPath("$.messages[1].content[2].text").value("Accept it?"))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    assertThat(JSON.readTree(stored).at("/messages/1/content/1/proposal")).isEqualTo(proposal);
+    // Section 7.5: the teacher applies proposals on the client; the board is unchanged.
+    assertThat(documentRevision()).isEqualTo(revision);
+    assertThat(documentElementCount()).isZero();
+  }
+
+  @Test
+  void theProposalPassesTheSaveValidationWhenTheTeacherAppliesIt() throws Exception {
+    stub.script(Script.of(Script.tool(WORKED_TOOL)));
+    String id = conversation(alice, board);
+    JsonNode proposal =
+        events(
+                send(alice, id, message("Show 3/4 + 1/8", "WORKED_EXAMPLE"))
+                    .getResponse()
+                    .getContentAsString())
+            .getFirst()
+            .data()
+            .get("proposal");
+
+    // Apply it as the client would (section 7.5) and save through the documents API.
+    MvcResult current =
+        mvc.perform(alice.apply(get("/api/v1/boards/" + board + "/document"))).andReturn();
+    tools.jackson.databind.node.ObjectNode document =
+        (tools.jackson.databind.node.ObjectNode)
+            JSON.readTree(current.getResponse().getContentAsString());
+    tools.jackson.databind.node.ObjectNode elements =
+        (tools.jackson.databind.node.ObjectNode) document.get("elements");
+    for (JsonNode operation : proposal.get("operations")) {
+      elements.set(operation.at("/element/id").asString(), operation.get("element"));
+    }
+    mvc.perform(
+            alice
+                .apply(
+                    org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
+                        "/api/v1/boards/" + board + "/document"))
+                .header("If-Match", current.getResponse().getHeader("ETag"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(JSON.writeValueAsString(document)))
+        .andExpect(status().isOk());
+  }
+
+  @Test
+  void invalidAndSurplusProposalsAreDiscardedAndCounted() throws Exception {
+    stub.script(
+        Script.of(
+            "Steps: rewrite, then add. ",
+            Script.tool("{\"summary\":\"x\",\"items\":[{\"kind\":\"dance\",\"text\":\"a\"}]}"),
+            Script.tool(WORKED_TOOL),
+            Script.tool(WORKED_TOOL),
+            Script.tool("not json")));
+    String id = conversation(alice, board);
+
+    List<Event> events =
+        events(
+            send(alice, id, message("Show 3/4 + 1/8", "WORKED_EXAMPLE"))
+                .getResponse()
+                .getContentAsString());
+
+    assertThat(events).extracting(Event::name).containsExactly("delta", "proposal", "done");
+    assertThat(events.get(1).data().get("blockIndex").asInt()).isEqualTo(1);
+    assertThat(events.getLast().data().get("proposalsRejected").asInt()).isEqualTo(3);
+    mvc.perform(alice.apply(get(AI + "/" + id)))
+        .andExpect(jsonPath("$.messages[1].content.length()").value(2));
+  }
+
+  @Test
+  void aRequiredProposalThatNeverCameCountsAsRejectedButGeneralDoesNot() throws Exception {
+    stub.script(Script.reply("Step 1: rewrite. Step 2: add."));
+    String worked = conversation(alice, board);
+    assertThat(
+            events(
+                    send(alice, worked, message("Show it", "WORKED_EXAMPLE"))
+                        .getResponse()
+                        .getContentAsString())
+                .getLast()
+                .data()
+                .get("proposalsRejected")
+                .asInt())
+        .isEqualTo(1);
+
+    String general = conversation(alice, board);
+    assertThat(
+            events(
+                    send(alice, general, message("Thanks", "GENERAL"))
+                        .getResponse()
+                        .getContentAsString())
+                .getLast()
+                .data()
+                .get("proposalsRejected")
+                .asInt())
+        .isZero();
+  }
+
+  @Test
+  void intentsWithoutProposalsAreNotOfferedTheToolAndAnyCallIsDiscarded() throws Exception {
+    stub.script(Script.of("Fractions are parts of a whole.", Script.tool(WORKED_TOOL)));
+    String id = conversation(alice, board);
+
+    List<Event> events =
+        events(
+            send(alice, id, message("What is a fraction?", "EXPLAIN"))
+                .getResponse()
+                .getContentAsString());
+
+    assertThat(stub.requests().getLast().proposalTool()).isNull();
+    assertThat(stub.requests().getLast().system()).doesNotContain("propose_canvas_content");
+    assertThat(events).extracting(Event::name).containsExactly("delta", "done");
+    assertThat(events.getLast().data().get("proposalsRejected").asInt()).isEqualTo(1);
+  }
+
+  @Test
+  void aReplyWithOnlyAnInvalidProposalIsOutputInvalid() throws Exception {
+    stub.script(Script.of(Script.tool("{\"summary\":\"x\"}")));
+    String id = conversation(alice, board);
+
+    List<Event> events =
+        events(
+            send(alice, id, message("Show it", "WORKED_EXAMPLE"))
+                .getResponse()
+                .getContentAsString());
+
+    assertThat(events).extracting(Event::name).containsExactly("error");
+    assertThat(events.getFirst().data().get("code").asString()).isEqualTo("AI_OUTPUT_INVALID");
+  }
+
+  @Test
+  void aProposalAloneIsAValidReplyAndLandsRightOfTheSelection() throws Exception {
+    String selected = addRectangle(alice, board, page, 100, 50, 200, 100);
+    stub.script(Script.of(Script.tool(WORKED_TOOL)));
+    String id = conversation(alice, board);
+
+    List<Event> events =
+        events(
+            send(
+                    alice,
+                    id,
+                    "{\"text\":\"Show it\",\"intent\":\"WORKED_EXAMPLE\",\"context\":"
+                        + context(List.of(selected))
+                        + "}")
+                .getResponse()
+                .getContentAsString());
+
+    assertThat(events).extracting(Event::name).containsExactly("proposal", "done");
+    JsonNode operations = events.getFirst().data().at("/proposal/operations");
+    double minX = Double.MAX_VALUE;
+    for (JsonNode operation : operations) {
+      minX = Math.min(minX, operation.at("/element/x").asDouble());
+      assertThat(operation.at("/element/index").asString()).isGreaterThan("a0");
+    }
+    assertThat(minX).isEqualTo(340);
+  }
+
+  @Test
+  void mindMapsAndTablesPassTheCanvasValidation() throws Exception {
+    stub.script(
+        Script.of(
+            Script.tool(
+                "{\"summary\":\"Mind map: Fractions\",\"centre\":\"Fractions\",\"branches\":["
+                    + "{\"label\":\"Equivalent\",\"children\":[\"1/2 = 2/4\"]},"
+                    + "{\"label\":\"Adding\"}]}")));
+    String map = conversation(alice, board);
+    assertThat(
+            events(
+                    send(alice, map, message("Mind map", "MIND_MAP"))
+                        .getResponse()
+                        .getContentAsString())
+                .getFirst()
+                .name())
+        .isEqualTo("proposal");
+
+    stub.script(
+        Script.of(
+            "| Fraction | Decimal |\n|---|---|\n| 1/2 | 0.5 |",
+            Script.tool(
+                "{\"summary\":\"Table\",\"header\":[\"Fraction\",\"Decimal\"],"
+                    + "\"rows\":[[\"1/2\",\"0.5\"],[\"3/4\",\"0.75\"]]}")));
+    String table = conversation(alice, board);
+    List<Event> events =
+        events(send(alice, table, message("Table", "TABLE")).getResponse().getContentAsString());
+    assertThat(events).extracting(Event::name).containsExactly("delta", "proposal", "done");
+    assertThat(events.get(1).data().at("/proposal/operations").size()).isEqualTo(6);
   }
 
   // ---- pre-stream checks
@@ -907,6 +1174,59 @@ class AiConversationTest {
         + "\",\"selectedElementIds\":"
         + JSON.writeValueAsString(selected)
         + ",\"lessonId\":null}";
+  }
+
+  private long documentRevision() {
+    return jdbc.sql("SELECT revision FROM board_document WHERE board_id = :id")
+        .param("id", UUID.fromString(board))
+        .query(Long.class)
+        .single();
+  }
+
+  private long documentElementCount() {
+    return jdbc.sql(
+            "SELECT count(*) FROM board_document d, jsonb_object_keys(d.content -> 'elements')"
+                + " WHERE d.board_id = :id")
+        .param("id", UUID.fromString(board))
+        .query(Long.class)
+        .single();
+  }
+
+  private String addRectangle(
+      Session session, String boardId, String pageId, double x, double y, double w, double h)
+      throws Exception {
+    MvcResult current =
+        mvc.perform(session.apply(get("/api/v1/boards/" + boardId + "/document"))).andReturn();
+    tools.jackson.databind.node.ObjectNode document =
+        (tools.jackson.databind.node.ObjectNode)
+            JSON.readTree(current.getResponse().getContentAsString());
+    String id = UUID.randomUUID().toString();
+    tools.jackson.databind.node.ObjectNode element =
+        ((tools.jackson.databind.node.ObjectNode) document.get("elements")).putObject(id);
+    element.put("id", id);
+    element.put("type", "shape");
+    element.put("pageId", pageId);
+    element.put("index", "a0");
+    element.put("x", x);
+    element.put("y", y);
+    element.put("rotation", 0);
+    element.put("opacity", 1);
+    element.put("locked", false);
+    element.put("shape", "rectangle");
+    element.put("width", w);
+    element.put("height", h);
+    element.putNull("stroke");
+    element.putNull("fill");
+    mvc.perform(
+            session
+                .apply(
+                    org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
+                        "/api/v1/boards/" + boardId + "/document"))
+                .header("If-Match", current.getResponse().getHeader("ETag"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(JSON.writeValueAsString(document)))
+        .andExpect(status().isOk());
+    return id;
   }
 
   private void insertStreamingMessage(String conversation) {

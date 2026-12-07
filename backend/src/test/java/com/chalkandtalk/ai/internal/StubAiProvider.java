@@ -21,16 +21,31 @@ public class StubAiProvider implements AiProvider {
 
   private static final Logger log = LoggerFactory.getLogger(StubAiProvider.class);
 
-  /** A scripted reply: chunks with a pause before each, then an ending. */
+  /** One call of the proposal tool, with the arguments exactly as a provider would pass them. */
+  public record ToolCall(String arguments) {}
+
+  /**
+   * A scripted reply: parts with a pause before each, then an ending. A part is a text chunk
+   * ({@link String}) or a call of the proposal tool ({@link ToolCall}).
+   */
   public record Script(
-      List<String> chunks,
+      List<Object> chunks,
       Duration pause,
       Result result,
       ProviderException.Kind failure,
       boolean hangAfterChunks) {
 
     public static Script reply(String... chunks) {
-      return new Script(List.of(chunks), Duration.ZERO, new Result(false, 1200L, 30L), null, false);
+      return of((Object[]) chunks);
+    }
+
+    /** Text chunks and tool calls, in order. */
+    public static Script of(Object... parts) {
+      return new Script(List.of(parts), Duration.ZERO, new Result(false, 1200L, 30L), null, false);
+    }
+
+    public static ToolCall tool(String arguments) {
+      return new ToolCall(arguments);
     }
 
     public Script withResult(Result value) {
@@ -99,7 +114,7 @@ public class StubAiProvider implements AiProvider {
     Script current = next();
     log.info("Stub provider called for request {}", request.requestId());
     try {
-      for (String chunk : current.chunks()) {
+      for (Object chunk : current.chunks()) {
         if (!current.pause().isZero()) {
           Thread.sleep(current.pause());
         }
@@ -107,7 +122,11 @@ public class StubAiProvider implements AiProvider {
           cancelledLatch.countDown();
           return current.result();
         }
-        sink.text(chunk);
+        if (chunk instanceof ToolCall call) {
+          sink.proposal(call.arguments());
+        } else {
+          sink.text((String) chunk);
+        }
       }
       if (current.hangAfterChunks()) {
         while (!sink.cancelled()) {
