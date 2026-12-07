@@ -9,6 +9,7 @@
 export * from './calculator';
 export * from './catalogue';
 export * from './geometry';
+export * from './instruments';
 export * from './interaction/instrument-pose';
 export * from './number-line/number-line';
 export * from './solids';
