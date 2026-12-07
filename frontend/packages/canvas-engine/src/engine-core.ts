@@ -11,6 +11,7 @@ import type { PluginCatalog } from './plugins/plugin-api';
 import { SelectionState } from './selection/selection';
 import { SpatialIndex } from './spatial/spatial-index';
 import { DocumentStore } from './store/document-store';
+import { planVisibility, type VisibilityMapping, type VisibilityPlan } from './commands/visibility';
 
 /**
  * Renderer-independent engine core: store + commands + history + spatial index + selection.
@@ -94,6 +95,20 @@ export class EngineCore {
 
   get doc(): CanvasDocument {
     return this.store.getState();
+  }
+
+  /**
+   * Improve visibility, step 1 (A2-T5, ADR-018): colour changes for content on `pageId` below 3:1
+   * on `targetSurface`, using the app's `mapping` (`@cat/ui` `mapInkToSurface`). Pure: nothing
+   * changes until `commands.applyVisibility(plan)`; show it first with
+   * `CanvasController.previewVisibility(plan)`.
+   */
+  planVisibility(
+    pageId: PageId,
+    targetSurface: string,
+    mapping: VisibilityMapping,
+  ): VisibilityPlan {
+    return planVisibility(this.doc, pageId, targetSurface, mapping);
   }
 
   /** Top-most unlocked element at world point `p` on `pageId`. */
