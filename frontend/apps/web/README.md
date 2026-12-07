@@ -40,6 +40,10 @@ Checks: `src/catalogue/catalogue.test.ts`, `src/board/*.test.tsx`, `src/windows/
 
 Checks: unit tests next to each file, `packages/api-client/src/__tests__/boards.test.ts`, and `e2e/specs/board/board-flow.spec.ts` against the **real backend** (start PostgreSQL, object storage and `./gradlew bootRun`, then `CAT_E2E_BACKEND=1 pnpm e2e specs/board specs/canvas-engine`). Each test signs up a new account with a random email and password through `/register`. Without `CAT_E2E_BACKEND` these specs are skipped, because the CI e2e job has no backend.
 
+## Courses, units and lessons (CR-A5-10)
+
+`src/shell/contributions.ts` registers `curriculumRoutes` from `@cat/curriculum` (`/courses`, `/courses/:courseId`, `/lessons/:lessonId`). Each route needs sign-in and the `curriculum` flag. The Courses link (`src/layout/CoursesNavLink.tsx`) in `app.nav` has the same flag. While the server reports `curriculum: false`, the link is hidden and the routes show "Not available". `AppProviders` passes the shell's API client to `CurriculumApiContext`, so curriculum requests share the 401 redirect and the CSRF handling.
+
 ## Backend proxy
 
 The dev (`pnpm dev`, port 5173) and preview (port 4173) servers forward `/api` and `/actuator` to `API_PROXY_TARGET` (default `http://localhost:8080`). Set it in `frontend/.env` (see `frontend/.env.example`) or the shell environment. It is read only by `vite.config.ts` and never reaches browser code.

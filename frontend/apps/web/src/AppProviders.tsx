@@ -1,4 +1,5 @@
 import { apiClient as defaultApiClient, type ApiClient } from '@cat/api-client';
+import { CurriculumApiContext } from '@cat/curriculum';
 import { ThemeProvider, ToastProvider, TooltipProvider } from '@cat/ui';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
@@ -30,17 +31,20 @@ export function AppProviders({
 }: AppProvidersProps) {
   return (
     <ApiClientContext value={apiClient}>
-      <ThemeProvider>
-        <QueryClientProvider client={queryClient}>
-          <FeaturesProvider {...features}>
-            <ShellRegistryContext value={registry}>
-              <TooltipProvider>
-                <ToastProvider>{children}</ToastProvider>
-              </TooltipProvider>
-            </ShellRegistryContext>
-          </FeaturesProvider>
-        </QueryClientProvider>
-      </ThemeProvider>
+      {/* Feature packages that talk to the server use the shell's client too. */}
+      <CurriculumApiContext value={apiClient}>
+        <ThemeProvider>
+          <QueryClientProvider client={queryClient}>
+            <FeaturesProvider {...features}>
+              <ShellRegistryContext value={registry}>
+                <TooltipProvider>
+                  <ToastProvider>{children}</ToastProvider>
+                </TooltipProvider>
+              </ShellRegistryContext>
+            </FeaturesProvider>
+          </QueryClientProvider>
+        </ThemeProvider>
+      </CurriculumApiContext>
     </ApiClientContext>
   );
 }
