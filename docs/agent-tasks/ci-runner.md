@@ -12,6 +12,16 @@ Decision: product owner, 2026-12-07. The GitHub-hosted Actions minutes for this 
 | Docker | The host socket is mounted, with `--group-add 0`, so Testcontainers starts sibling containers. `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal` lets tests reach their mapped ports. |
 | Concurrency | One runner, so jobs run one at a time. A full pull request takes about 25 minutes, and docs-only pull requests take about 2. |
 
+## Extra packages in the container
+
+The base image lacks one library that GitHub's hosted Ubuntu machines have. After creating the container, install it once:
+
+```bash
+docker exec -u root cat-ci-runner bash -c 'apt-get update && apt-get install -y libatomic1'
+```
+
+`libatomic1` is needed by pnpm's standalone binary, which `pnpm/action-setup` installs. Without it, the frontend job fails in `setup-node` with "libatomic.so.1: cannot open shared object file". The package survives container restarts, but not removing and recreating the container. Playwright installs its own browser dependencies with `--with-deps`, using the image's passwordless sudo.
+
 ## Operating it
 
 - **Status:** `docker ps --filter name=cat-ci-runner`, and in GitHub under Settings → Actions → Runners.
