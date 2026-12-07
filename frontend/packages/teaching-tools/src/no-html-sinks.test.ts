@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * plugin-api.md §1.6 (binding): untrusted content never reaches an HTML sink. The package has no
- * DOM code today; this scan keeps it that way unless a reviewed change updates the list.
+ * HTML sinks; its widgets (src/widgets) render React elements and text only. This scan keeps it
+ * that way unless a reviewed change updates the list.
  */
 const SINKS = [
   'innerHTML',

@@ -219,3 +219,8 @@ A3-T7 (AI backend) must not start until the contract is approved.
 - **CR-A4-7 (Agent 4 → Architect and Agent 1, 2026-12-07): Approved.** A board overlay extension point, recorded in module-boundaries §3.2.
   - Agent 4 builds the spotlight and screen-shade components against it.
   - Agent 1 builds the host, after CR-A4-9.
+- **CR-A5-12 (Agent 5 → Architect, implementer Agent 3, 2026-12-07): Approved.** `GET /curriculum/search` (API §7), gated by `features.curriculumSearch` (§2).
+  - Agent 3 implements the endpoint after A3-T7, with `ILIKE` at v1 sizes.
+  - Agent 1 adds `curriculumSearch` to `FEATURE_FLAGS`, together with CR-A5-13.
+  - The limits are confirmed: `subject` is at most 100 characters and `gradeLevel` at most 50.
+- **CR-A5-13 (Agent 5 → Agent 1, 2026-12-07): Approved, after CR-A5-11.** Register `librarySidebarContribution` from `@cat/curriculum`. Provide `LibraryHostContext` with `{ pdfImport, board: { importDeps(), apply } }`, reusing the CR-A5-11 import dependencies; `apply` is `engine.applyOperations`, one undo step.

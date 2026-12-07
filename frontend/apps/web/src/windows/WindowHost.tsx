@@ -1,12 +1,26 @@
 import { Icons } from '@cat/ui';
 import { useCallback, useRef, type ComponentType, type ReactNode } from 'react';
+import {
+  MeetingPanel,
+  SearchPanel,
+  TranslatePanel,
+  YouTubePanel,
+  type ExternalPanelProps,
+} from '../external/ExternalPanels';
 import { SettingsPanel } from '../settings/SettingsPanel';
 import { ToolWindow } from './ToolWindow';
 import { useWindows, type Size, type WindowKind } from './window-store';
 
 /** What each kind of window shows. Teaching-tool windows are added here by the A4 tasks. */
-const WINDOW_CONTENT: Record<WindowKind, { icon: ReactNode; Content: ComponentType }> = {
+const WINDOW_CONTENT: Record<
+  WindowKind,
+  { icon: ReactNode; Content: ComponentType<ExternalPanelProps> }
+> = {
   settings: { icon: <Icons.Settings />, Content: SettingsPanel },
+  youtube: { icon: <Icons.SquarePlay />, Content: YouTubePanel },
+  search: { icon: <Icons.Search />, Content: SearchPanel },
+  translate: { icon: <Icons.Languages />, Content: TranslatePanel },
+  meeting: { icon: <Icons.Video />, Content: MeetingPanel },
 };
 
 /** The layer that holds the open tool windows, above the board chrome and below menus. */
@@ -26,7 +40,10 @@ export function WindowHost() {
         const { icon, Content } = WINDOW_CONTENT[w.kind];
         return (
           <ToolWindow key={w.id} window={w} icon={icon} getBounds={getBounds}>
-            <Content />
+            <Content
+              key={w.revision}
+              {...(w.initial !== undefined ? { initial: w.initial } : {})}
+            />
           </ToolWindow>
         );
       })}
