@@ -6,8 +6,24 @@ import { problemResponse, renderApp, TEST_USER } from '../test/render-app';
 
 afterEach(() => localStorage.clear());
 
-const at = (router: { state: { location: { pathname: string; search: string } } }) =>
+interface AppRouter {
+  state: { location: { pathname: string; search: string } };
+}
+
+const at = (router: AppRouter) =>
   `${router.state.location.pathname}${router.state.location.search}`;
+
+/**
+ * A redirect waits on a request, a query update and a navigation. On a busy CI runner that can
+ * take longer than waitFor's 1 s default (seen on PR #53), so route waits get a generous
+ * timeout, and the tests that make them get a test timeout above it.
+ */
+const ROUTE_TIMEOUT = 10_000;
+const REDIRECT_TESTS = { timeout: 30_000 };
+
+async function expectRoute(router: AppRouter, path: string) {
+  await waitFor(() => expect(at(router)).toBe(path), { timeout: ROUTE_TIMEOUT });
+}
 
 async function signIn(email = TEST_USER.email, password = 'correct horse battery') {
   const user = userEvent.setup();
@@ -17,7 +33,7 @@ async function signIn(email = TEST_USER.email, password = 'correct horse battery
   return user;
 }
 
-describe('protected routes (A1-T3)', () => {
+describe('protected routes (A1-T3)', REDIRECT_TESTS, () => {
   it('sends a signed-out teacher from /boards to sign-in', async () => {
     const { router } = renderApp({ path: '/boards', session: null });
     expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
@@ -30,7 +46,7 @@ describe('protected routes (A1-T3)', () => {
     expect(at(router)).toBe('/login?returnTo=%2Fboards%2F42%3Fpage%3D2');
 
     await signIn();
-    await waitFor(() => expect(at(router)).toBe('/boards/42?page=2'));
+    await expectRoute(router, '/boards/42?page=2');
     expect(backend.state.calls).toContain('POST /auth/login');
   });
 
@@ -40,12 +56,15 @@ describe('protected routes (A1-T3)', () => {
       session: null,
     });
     await signIn();
-    await waitFor(() => expect(at(router)).toBe('/boards'));
+    await expectRoute(router, '/boards');
+    expect(
+      await screen.findByRole('heading', { name: 'Boards' }, { timeout: ROUTE_TIMEOUT }),
+    ).toBeVisible();
   });
 
   it('redirects a signed-in teacher away from the sign-in page', async () => {
     const { router } = renderApp({ path: '/login?returnTo=%2Fboards%2F7' });
-    await waitFor(() => expect(at(router)).toBe('/boards/7'));
+    await expectRoute(router, '/boards/7');
   });
 
   it('says when the session cannot be checked, instead of guessing', async () => {
@@ -102,7 +121,7 @@ describe('sign-in page', () => {
   });
 });
 
-describe('registration page', () => {
+describe('registration page', REDIRECT_TESTS, () => {
   async function fill(values: { name: string; email: string; password: string }) {
     const user = userEvent.setup();
     if (values.name) await user.type(await screen.findByLabelText(/^Your name/), values.name);
@@ -125,7 +144,7 @@ describe('registration page', () => {
   it('creates the account, signs in and opens the boards page with the user menu', async () => {
     const { router, backend } = renderApp({ path: '/register', session: null });
     await fill({ name: ' Ms Rivera ', email: 'teacher@example.test', password: 'twelve chars ok' });
-    await waitFor(() => expect(at(router)).toBe('/boards'));
+    await expectRoute(router, '/boards');
     expect(await screen.findByRole('button', { name: 'Account: Ms Rivera' })).toBeVisible();
     expect(backend.state.calls).toContain('POST /auth/register');
   });
@@ -143,7 +162,7 @@ describe('registration page', () => {
   });
 });
 
-describe('session end and sign-out', () => {
+describe('session end and sign-out', REDIRECT_TESTS, () => {
   it('sends the teacher to sign-in when a request finds the session expired, then back', async () => {
     const { router, backend, queryClient } = renderApp({
       path: '/boards',
@@ -155,12 +174,12 @@ describe('session end and sign-out', () => {
     await act(async () => {
       await backend.client.fetch('/boards').catch(() => undefined);
     });
-    await waitFor(() => expect(at(router)).toBe('/login?expired=1'));
+    await expectRoute(router, '/login?expired=1');
     expect(await screen.findByRole('status')).toHaveTextContent('Your session has ended.');
     expect(queryClient.getQueryData(currentUserQueryKey)).toBeNull();
 
     await signIn();
-    await waitFor(() => expect(at(router)).toBe('/boards'));
+    await expectRoute(router, '/boards');
   });
 
   it('keeps the page to return to when the session ends on a board', async () => {
@@ -172,7 +191,7 @@ describe('session end and sign-out', () => {
     await act(async () => {
       await backend.client.fetch('/boards/42/document').catch(() => undefined);
     });
-    await waitFor(() => expect(at(router)).toBe('/login?returnTo=%2Fboards%2F42&expired=1'));
+    await expectRoute(router, '/login?returnTo=%2Fboards%2F42&expired=1');
   });
 
   it('signs out from the user menu and forgets the session', async () => {
@@ -183,7 +202,7 @@ describe('session end and sign-out', () => {
     expect(within(menu).getByText(TEST_USER.email)).toBeVisible();
     await user.click(within(menu).getByRole('menuitem', { name: 'Sign out' }));
 
-    await waitFor(() => expect(at(router)).toBe('/login'));
+    await expectRoute(router, '/login');
     expect(backend.state.calls).toContain('POST /auth/logout');
     expect(queryClient.getQueryData(currentUserQueryKey)).toBeNull();
   });

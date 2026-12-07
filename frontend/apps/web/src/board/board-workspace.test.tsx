@@ -14,32 +14,28 @@ afterEach(() => {
 const BOARD = '/boards/demo-layout';
 
 describe('board workspace', () => {
-  it('renders full screen, without the app top bar, and says the board cannot be opened', async () => {
-    renderApp({ path: BOARD });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Untitled board' })).toBeVisible();
-    expect(screen.getByText(/Not saved/)).toHaveTextContent(
-      'Not saved: saving isn’t available yet',
-    );
+  it('renders full screen, without the app top bar, and says there is no such board', async () => {
+    const { backend } = renderApp({ path: BOARD });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Board not found' })).toBeVisible();
+    // Nothing is open, so nothing claims to be saved.
+    expect(screen.getByRole('status', { name: '' })).toHaveTextContent('Not open');
     const main = screen.getByRole('main', { name: 'Board' });
     expect(
-      within(main).getByRole('heading', { name: 'This board can’t be opened yet' }),
+      within(main).getByRole('heading', { name: 'There’s no board at this address' }),
     ).toBeVisible();
-    expect(main.querySelector('[data-canvas-surface="paper"]')).not.toBeNull();
+    // Board ids are UUIDs: an address that cannot be one is never requested.
+    expect(backend.state.calls.filter((c) => c.includes('/boards'))).toEqual([]);
     // Full screen: none of the app layout's navigation.
     expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Back to boards' })).toHaveAttribute('href', '/boards');
   });
 
-  it('gives the canvas host a stable test id and an accessible name inside the board', async () => {
+  it('gives the canvas area a stable test id inside the board', async () => {
     renderApp({ path: BOARD });
     const host = await screen.findByTestId('board-canvas');
-    expect(host).toBe(screen.getByRole('region', { name: 'Board canvas' }));
     expect(screen.getByRole('main', { name: 'Board' })).toContainElement(host);
-    expect(host).toHaveAttribute('data-canvas-surface', 'paper');
-    // The notice is not inside the host, so mounting the canvas there replaces nothing else.
-    expect(host).not.toContainElement(
-      screen.getByRole('heading', { name: 'This board can’t be opened yet' }),
-    );
+    // No canvas for an address that is not a board.
+    expect(screen.queryByRole('application', { name: 'Lesson board' })).toBeNull();
   });
 
   it('keeps /boards in the app layout', async () => {
@@ -59,7 +55,7 @@ describe('board workspace', () => {
       'Copilot',
     ]);
     expect(within(sidebar).getByRole('tabpanel')).toHaveTextContent(
-      'Select something on the page to change it. Needs the board canvas, which isn’t connected yet.',
+      'Changing the colour, size and style of selected items isn’t available yet.',
     );
     await userEvent.click(defined(tabs[2]));
     expect(within(sidebar).getByRole('tabpanel')).toHaveTextContent(/courses, units and lessons/);
@@ -130,9 +126,7 @@ describe('board workspace', () => {
     renderApp({ path: BOARD });
     const undo = await screen.findByRole('button', { name: 'Undo' });
     expect(undo).toHaveAttribute('aria-disabled', 'true');
-    expect(undo).toHaveAccessibleDescription(
-      'Not available yet. Needs the board canvas, which isn’t connected yet.',
-    );
+    expect(undo).toHaveAccessibleDescription('Not available yet. Works once the board is open.');
     await userEvent.click(undo);
     expect(await screen.findByText('Undo isn’t available yet')).toBeInTheDocument();
     for (const name of ['Redo', 'Split screen', 'Teach', 'Zoom in', 'Next page', 'Page list']) {
@@ -147,7 +141,7 @@ describe('board workspace', () => {
     renderApp({ path: BOARD });
     const sidebar = await screen.findByRole('complementary', { name: 'Sidebar' });
     await userEvent.click(within(sidebar).getByRole('tab', { name: 'Toolbox' }));
-    expect(within(sidebar).getByText(/151 features: 7 available/)).toBeVisible();
+    expect(within(sidebar).getByText(/151 features: 13 available/)).toBeVisible();
     await userEvent.type(
       within(sidebar).getByRole('searchbox', { name: 'Search the Toolbox' }),
       'protractor',
@@ -157,7 +151,7 @@ describe('board workspace', () => {
     const item = within(list).getByRole('listitem');
     expect(item).toHaveTextContent('Protractor');
     expect(item).toHaveTextContent('Not available yet');
-    expect(item).toHaveTextContent('Needs the board canvas and the instruments');
+    expect(item).toHaveTextContent('Not available until the board canvas supports the instruments');
   });
 
   it('runs an available Toolbox entry: appearance opens Settings', async () => {

@@ -3,8 +3,9 @@
  * Not exported until the implementation PR; Agents 4, 5 and 6 build on it only after that merges. DOM-free: the renderer and overlay half is in
  * `src/view/plugins/plugin-api.ts`.
  */
+import type { ElementOperation } from '../commands/operations';
 import type { Box, Vec2 } from '../math/geometry';
-import type { CustomElement, Element, ElementId, PageId } from '../model/types';
+import type { CustomElement, ElementId, PageId } from '../model/types';
 import type { Tool } from '../tools/tool';
 
 // ---------------------------------------------------------------------------------------------
@@ -56,6 +57,23 @@ export interface CustomElementModel<D = unknown> {
   readonly resize?: 'free' | 'keep-aspect' | 'width-only' | 'none';
   /** Short plain-text description for screen readers and placeholders, such as "Number line 0 to 10". */
   describe?(el: CustomElement<D>): string;
+  /**
+   * Asset ids that `data` references (board-file-format.md §5, CR-AR-5). Board-file export embeds
+   * them, together with every `ImageElement.assetId`. Default: none.
+   */
+  assetRefs?(data: D): string[];
+  /**
+   * `data` with its asset and element ids replaced through the old-to-new maps, on board-file
+   * import (CR-AR-5). The result is validated with `dataSchema` again. Without it, the element is
+   * imported unchanged and references in `data` do not resolve.
+   */
+  remapRefs?(data: D, map: RefMap): D;
+}
+
+/** Old-to-new id maps for `remapRefs` (board-file import). */
+export interface RefMap {
+  readonly assets: ReadonlyMap<string, string>;
+  readonly elements: ReadonlyMap<string, string>;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -98,19 +116,8 @@ export interface SnapInfo {
 // Element operations: AI proposals and other batched edits (plugin-api.md §7, CR-A6-3)
 // ---------------------------------------------------------------------------------------------
 
-/**
- * One operation of a batch. Same shape as Agent 6's `ProposalOperation`. An update `patch` is a
- * shallow merge; `null` removes an optional field; `id`, `type` and `pageId` cannot change.
- * Untrusted input (plugin-api.md §1.6): operations may come from an AI proposal.
- */
-export type ElementOperation =
-  | { readonly op: 'insert'; readonly element: Element }
-  | {
-      readonly op: 'update';
-      readonly id: ElementId;
-      readonly patch: Readonly<Record<string, unknown>>;
-    }
-  | { readonly op: 'delete'; readonly id: ElementId };
+/** One operation of a batch (`commands/operations.ts`); re-exported here with the plugin API. */
+export type { ElementOperation } from '../commands/operations';
 
 export interface ApplyOperationsOptions {
   /** Undo label. Default `"Apply changes"`. */
@@ -125,7 +132,7 @@ export interface ApplyOperationsResult {
 }
 
 /**
- * Proposed additions to `EngineCore` (core, DOM-free).
+ * Implemented by `EngineCore` (core, DOM-free).
  * `applyOperations` runs every operation in **one** transaction (one undo step). Inserts are
  * re-keyed above the page's current top element, keeping their relative order; inserted groups
  * keep their members contiguous. Canvas invariants, including invariant 2, are checked on the

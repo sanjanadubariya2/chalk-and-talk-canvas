@@ -115,12 +115,18 @@ describe('feature catalogue', () => {
       'ai-off',
       'devices',
       'easy-read',
+      'eraser',
       'high-contrast',
+      'highlighter',
+      'lines',
       'low-power',
+      'pen',
       'reduce-motion',
+      'select',
       'themes',
+      'undo',
     ]);
-    expect(countByStatus()).toEqual({ available: 7, 'not-available': 132, deferred: 12 });
+    expect(countByStatus()).toEqual({ available: 13, 'not-available': 126, deferred: 12 });
   });
 
   it('fills every dock tray, and the Tools tray from its four subjects', () => {

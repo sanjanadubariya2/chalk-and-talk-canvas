@@ -62,6 +62,7 @@ export { ShapeTool, LineTool, dragBox, DEFAULT_SHAPE_SIZE } from './tools/shape-
 export {
   TextTool,
   commitTextEdit,
+  editRichText,
   plainTextToRichText,
   richTextToPlainText,
   isRichTextEmpty,
@@ -74,7 +75,7 @@ export { ToolController } from './tools/tool-controller';
 export * from './pages/page-navigation';
 
 // Plugin API, core half (A2-T3, approved 2026-12-06; docs/modules/canvas-engine/plugin-api.md).
-// Exported: what this release implements. Element operations and snapping follow (§12).
+// Exported: what this release implements. Snapping follows (§12).
 export type {
   CustomElementModel,
   DataSchema,
@@ -82,6 +83,10 @@ export type {
   DataIssue,
   ToolDefinition,
   PluginCatalog,
+  ElementOperation,
+  ApplyOperationsOptions,
+  ApplyOperationsResult,
+  RefMap,
 } from './plugins/plugin-api';
 export type { CustomStatus } from './plugins/custom-elements';
 

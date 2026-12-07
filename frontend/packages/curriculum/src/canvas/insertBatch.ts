@@ -28,6 +28,8 @@ export type DocumentImportErrorCode =
   | 'page-count-mismatch'
   | 'invalid-page-selection'
   | 'too-many-pages'
+  | 'image-too-large'
+  | 'invalid-size'
   | 'no-such-board-page'
   | 'too-many-elements'
   | 'document-too-large'
