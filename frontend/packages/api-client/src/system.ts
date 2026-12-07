@@ -14,6 +14,7 @@ export type CapabilityFeature = keyof Capabilities['features'];
 export const CAPABILITY_FEATURES: readonly CapabilityFeature[] = [
   'ai',
   'curriculum',
+  'curriculumSearch',
   'pdfImport',
   'revisions',
   'sharing',
@@ -63,6 +64,7 @@ export function parseCapabilities(body: unknown): Capabilities | undefined {
     features: {
       ai: features['ai'] === true,
       curriculum: features['curriculum'] === true,
+      curriculumSearch: features['curriculumSearch'] === true,
       pdfImport: features['pdfImport'] === true,
       revisions: features['revisions'] === true,
       sharing: features['sharing'] === true,
