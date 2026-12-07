@@ -81,7 +81,7 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | A4-T5 | Math/LaTeX | PR | #60; editor #109 |
 | A4-T4 | Model-3d | PR | Proposal #64 done; implementation #101 |
 | A4-T8 | Simulations | PR | #63 |
-| A4-T9 | Recording, document camera, classroom widgets | PR | #69, #74 |
+| A4-T9 | Recording, document camera, classroom widgets | PR | #69, #74; Capture still (screen-capture, V1) stacked on #74 (86c1829, 856 package tests agent-reported); wiring by Agent 1 |
 | A4-T11 | Generative and classroom tools | Partly blocked | Number-line #106 (CR-004 approved); the rest blocked on D1 |
 | — | InsertOperation type, spotlight and shade | PR | #105, #111 |
 
