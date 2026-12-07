@@ -167,7 +167,7 @@ export function openPanel(el: CustomElement, host: OverlayHost, options: PanelOp
 /** A labelled field: `<label>` text with the control inside, and an error line under it. */
 export function field(
   labelText: string,
-  control: HTMLInputElement | HTMLSelectElement,
+  control: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement,
 ): { row: HTMLElement; setError(message: string | null): void } {
   const row = element('div', { display: 'grid', gap: '2px' });
   const label = element('label', { display: 'grid', gap: '2px' });
@@ -195,6 +195,48 @@ export function field(
       else control.setAttribute('aria-describedby', error.id);
     },
   };
+}
+
+/** A checkbox with its label to the right, at least 44 px tall. */
+export function checkbox(
+  labelText: string,
+  checked: boolean,
+): {
+  row: HTMLElement;
+  input: HTMLInputElement;
+} {
+  const label = element('label', {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    minHeight: '44px',
+    fontWeight: '600',
+  });
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  input.checked = checked;
+  Object.assign(input.style, { width: '20px', height: '20px' });
+  label.append(input, element('span', {}, labelText));
+  return { row: label, input };
+}
+
+/** A colour `<select>` from a named palette; a colour from elsewhere still shows, as its code. */
+export function colourSelect(
+  palette: readonly { readonly name: string; readonly value: string }[],
+  value: string,
+): HTMLSelectElement {
+  const s = document.createElement('select');
+  const options = palette.some((c) => c.value === value)
+    ? palette
+    : [...palette, { name: value, value }];
+  for (const c of options) {
+    const opt = document.createElement('option');
+    opt.value = c.value;
+    opt.textContent = c.name;
+    s.append(opt);
+  }
+  s.value = value;
+  return s;
 }
 
 /** A number `<input>` (text with decimal keypad, so "−" and partial input are allowed). */
