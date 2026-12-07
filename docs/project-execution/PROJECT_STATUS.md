@@ -39,7 +39,7 @@ Owner: Lead Architect. Last updated: 2026-12-07 (session 3). The repository is t
 |---|---|---|
 | Speech: A (keep off), B (on-device only, recommended) or C (cloud with consent) | A1-T13 enabling | `docs/architecture/speech-privacy-assessment.md` |
 | IFP hardware access, or an explicit written exception | A1-T9, A2-T1 D2, ADR-004 final approval | delivery plan §5 |
-| ADR-009 AI provider: answer Q1–Q6, approve measured run (about $13–$115) | Production AI (A3-T7 runs on the test stub until then) | after #83 merges |
+| ADR-009 AI provider: answer Q1–Q6 (asked 2026-12-07), then approve the measured run (about $13–$115) | Production AI (A3-T7 runs on the test stub until then) | `provider-comparison.md` §5.1 |
 | D1 (2026-12-06 tool and ink additions) | A2-T8, A4-T11 except number-line | delivery plan §5 |
 | D2 (v1 languages) | A1-T15 part 2 | delivery plan §5 |
 

@@ -20,8 +20,8 @@ One PR per package per round. After a merge, run `gh pr update-branch` on the ne
 | Agent 2 (`canvas-engine`) | #71 → #114 (batchMode fix) → #122 (command cost) → #118 (harness; its 10 ms command budgets need #122) |
 | Agent 3 (`backend`) | #77 → #84 → #99 → #113 → §7.3 PR. **After #84: redeploy the 8081 backend and tell Agent 5** |
 | Agent 4 (`teaching-tools`) | #50 → #52 → #60 → #63 → #69 → #74 → #82 → #101 → #105 → #106 → #107 → #109 → #111 |
-| Agent 5 (`curriculum`) | #70 → #92 (Agent 5 re-merges `main` when asked) → #108; #104 after #84 |
-| Agent 6 (`ai-assistant`) | #83 → #93 → #97 → #100 |
+| Agent 5 (`curriculum`) | #92 (Agent 5 re-merging `main`, conflicts) → #108; #104 after #84 (#70 merged) |
+| Agent 6 (`ai-assistant`) | #93 (CI running) → #97 → #100 (#83 merged) |
 
 Round 1 (started 2026-12-07 after #90): #91, #77, #70, #49, #71, #50, #83.
 

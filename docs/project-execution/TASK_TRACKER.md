@@ -91,7 +91,7 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | A5-T1 | Curriculum UI | Done | #56; API limits #104 (after #84) |
 | A5-T2 | Image import | Done | #40 |
 | A5-T3 | PDF import | Done | #37, #66, #85 |
-| — | Board import wiring (CR-A5-11) | PR | #70 (CI running) |
+| — | Board import wiring (CR-A5-11) | Done | #70 (564913f) |
 | — | Library tab | PR | #92 (after #70) |
 | — | Import an existing asset | PR | #108 (stacked on #70); no UI caller yet |
 | — | Course-outline E2E | Ready, not run | Branch `agent-5/e2e-curriculum-outline`; needs #84 deployed and #89 |
@@ -103,5 +103,5 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | A6-T0, T1 | Package, contract | Done | #8, #44 |
 | A6-T2 | Copilot panel | Done (package side) | #47; shell host is A1-T8 |
 | A6-T3 | Proposal preview and apply | Done | #67 |
-| A6-T5 | Provider comparison | PR | #83 (CI running), eval set #97. Then product owner answers ADR-009 Q1–Q6 |
+| A6-T5 | Provider comparison | Done | #83 (ce7dbaf); eval set #97. Product owner asked ADR-009 Q1–Q6 on 2026-12-07 |
 | A6-T4 | End-to-end against the test stub | Blocked | A3-T7. Privacy controls #93; raw stream helper (CR-A6-1) #100 |
