@@ -18,6 +18,7 @@ export const SHELL_WINDOWS: Record<WindowKind, { title: string; width: number }>
   translate: { title: 'Translate', width: 420 },
   meeting: { title: 'Join a meeting', width: 420 },
   shapes: { title: 'Shapes', width: 380 },
+  background: { title: 'Page background', width: 400 },
 };
 
 export interface OpenShellWindowOptions {

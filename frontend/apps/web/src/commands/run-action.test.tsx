@@ -92,8 +92,10 @@ describe('runCatalogueAction for shapes', () => {
     const ctx = { showSidebarTab: vi.fn(), selectTool, undo };
     runCatalogueAction('open-shapes', ctx);
     runCatalogueAction('open-shapes', ctx);
+    runCatalogueAction('open-background', ctx);
     expect(useWindows.getState().windows.map((w) => [w.kind, w.title])).toEqual([
       ['shapes', 'Shapes'],
+      ['background', 'Page background'],
     ]);
   });
 });

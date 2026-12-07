@@ -1,4 +1,4 @@
-import type { EngineCore, PersistenceSession, SaveState } from '@cat/canvas-engine';
+import type { EngineCore, PersistenceSession, SaveState, VisibilityPlan } from '@cat/canvas-engine';
 import type { ShapeKind } from '@cat/contracts';
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
@@ -17,6 +17,13 @@ export interface BoardRuntime {
   showConflict(): void;
   /** Saves now, for example after an error or after signing in again. */
   retrySave(): void;
+  /** The page on screen. */
+  currentPageId(): string;
+  /**
+   * Improve visibility, step 2 (ADR-018): draws the plan's colours without changing the board.
+   * Returns the function that ends the preview.
+   */
+  previewVisibility(plan: VisibilityPlan): () => void;
 }
 
 /** Where opening the board has got to; drives the chrome while the canvas chunk loads. */

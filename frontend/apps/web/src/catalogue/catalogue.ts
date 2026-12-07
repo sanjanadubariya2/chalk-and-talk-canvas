@@ -150,6 +150,7 @@ export type CatalogueAction =
   | 'tool:text'
   | 'tool:sticky-note'
   | 'open-shapes'
+  | 'open-background'
   | 'undo';
 
 interface EntryBase {
@@ -1043,24 +1044,28 @@ const LIVE_LESSON: CatalogueEntry[] = [
 ];
 
 const PAGES_WORKSPACE: CatalogueEntry[] = [
+  available(
+    'pages-workspace',
+    'A1-T11',
+    'backgrounds',
+    'Paper, Graphite and Chalkboard backgrounds',
+    'Per page, independent of the app theme. Existing ink keeps its colour; Improve visibility offers clearer colours, with a preview first.',
+    'open-background',
+  ),
+  available(
+    'pages-workspace',
+    'A1-T11',
+    'patterns',
+    'Plain, Dots, Grid, Lines and Staff patterns',
+    'For the page on screen, from the Page background window.',
+    'open-background',
+  ),
   ...notAvailable('pages-workspace', { integration: 1, owner: 'A1-T4', reason: REASON_CANVAS }, [
     ['pages', 'Multiple pages', 'Add pages, move between them with [ and ], see thumbnails.'],
     [
       'page-manage',
       'Duplicate, delete, rename and reorder pages',
       'From the page list, with undo.',
-    ],
-    [
-      'backgrounds',
-      'Paper, Graphite and Chalkboard backgrounds',
-      'Per page, independent of the app theme. Existing ink keeps its colour.',
-      { owner: 'A2-T5', reason: CANVAS_ENGINE('background changes') },
-    ],
-    [
-      'patterns',
-      'Plain, Dots, Grid, Lines and Staff patterns',
-      'Apply to this page or every page.',
-      { owner: 'A2-T5', reason: CANVAS_ENGINE('background changes') },
     ],
     [
       'split',
