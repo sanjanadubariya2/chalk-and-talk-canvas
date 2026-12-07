@@ -2,7 +2,6 @@ import type { EngineCommands } from '../commands/commands';
 import type { CanvasPointerEvent } from '../input/pointer';
 import { round2, type Vec2 } from '../math/geometry';
 import type { ElementId, PageId, RichText, TextElement, TextRun } from '../model/types';
-import { indicesOnTop } from '../ordering/fractional-order';
 import { worldTolerance, type Tool, type ToolContext, type ToolStyle } from './tool';
 import { must } from '../util/must';
 
@@ -164,7 +163,7 @@ export function commitTextEdit(commands: EngineCommands, commit: TextCommit): El
     return commit.id;
   }
   if (empty) return null;
-  const [index] = indicesOnTop(commands.doc.elements, commit.pageId, 1);
+  const [index] = commands.indicesOnTop(commit.pageId, 1);
   const el: TextElement = {
     id: commit.id,
     type: 'text',

@@ -4,20 +4,8 @@
  * against the contract's `Asset`; anything else is an `UploadError`, never guessed at.
  */
 import { isApiError, type ApiClient } from '@cat/api-client';
-import { z } from 'zod';
 import { UploadError, type AssetUploader, type ImportedAsset } from '../import/importer';
-
-const assetSchema = z.object({
-  id: z.string().min(1),
-  kind: z.enum(['IMAGE', 'PDF', 'MODEL_3D']),
-  mimeType: z.string(),
-  byteSize: z.number().int().min(0),
-  originalFilename: z.string(),
-  status: z.enum(['PENDING', 'READY', 'FAILED']),
-  width: z.number().int().nullable(),
-  height: z.number().int().nullable(),
-  pageCount: z.number().int().nullable(),
-});
+import { parseAssetResponse as parseAsset } from './assetResponse';
 
 /** How often, and how many times, a `PENDING` asset is checked again before giving up. */
 export const ASSET_READY_POLL = { intervalMs: 500, attempts: 20 } as const;
@@ -43,17 +31,6 @@ function defaultWait(ms: number, signal?: AbortSignal): Promise<void> {
       { once: true },
     );
   });
-}
-
-function parseAsset(body: unknown): ImportedAsset {
-  const parsed = assetSchema.safeParse(body);
-  if (!parsed.success) {
-    throw new UploadError(
-      'The server answered in a way this version of the app does not understand.',
-      'UNEXPECTED_RESPONSE',
-    );
-  }
-  return parsed.data;
 }
 
 /** A user-facing message for a refused upload. Server text is shown as plain text only. */

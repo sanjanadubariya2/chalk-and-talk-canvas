@@ -23,8 +23,11 @@ export function indicesOnTop(
   pageId: PageId,
   n: number,
 ): string[] {
-  const ordered = pageElementsInOrder(elements, pageId);
-  const top = ordered.length > 0 ? must(ordered[ordered.length - 1]).index : null;
+  // One pass for the top key: no need to sort the page (this runs at every stroke end).
+  let top: string | null = null;
+  for (const e of Object.values(elements)) {
+    if (e.pageId === pageId && (top === null || e.index > top)) top = e.index;
+  }
   return generateNKeysBetween(top, null, n);
 }
 

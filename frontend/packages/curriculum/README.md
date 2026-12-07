@@ -100,10 +100,26 @@ The shell's insert menu, drop and paste handlers call **`importFileIntoBoard(fil
 - PDFs need `pdfLoader: browserPdfLoader` (pdf.js in a module Worker) and the documents plugin registered in the engine. Pass both only while `capabilities.features.pdfImport` is true. Without `pdfLoader`, PDFs are rejected before upload.
 - `pages` (for example `"1-3, 5"`) chooses PDF pages. The default is all pages, at most 100.
 - If placing fails after the upload succeeded, the asset stays on the server unused.
+- **`importAssetIntoBoard(assetId, { source, target, viewport, accept?, pdfLoader?, pages?, signal? })`** places an asset the teacher already uploaded, for example a lesson resource, without uploading it again. `source` is `createApiAssetSource(apiClient)`. It reads the asset with `GET /assets/{id}`, and pdf.js reads a PDF from the owner-checked `GET /assets/{id}/content` endpoint (byte ranges, session cookie). The checks and the placement are the same as for a fresh upload. A missing, deleted or foreign asset is `rejected` with `NOT_FOUND`.
+
+## Library sidebar tab
+
+`librarySidebarContribution` fills the right sidebar's fixed `library` tab (`board.sidebar.right`, module-boundaries §3.2, ADR-023). The shell registers it, and around the board screen it provides a **`LibraryHost`** through `LibraryHostContext`, the same way it provides the Copilot's `CopilotHost`:
+
+- `pdfImport`: `capabilities.features.pdfImport`.
+- `board`: `null` while no board is open. Otherwise a `LibraryBoardPort`:
+  - `importDeps()` returns the `importFileIntoBoard` dependencies for the board as it is now: the uploader, the limits, the target (document, current page, id generator), the viewport and, only while `pdfImport` is on, `pdfLoader: browserPdfLoader`. It returns `null` while the board cannot take inserts.
+  - `apply(pageId, operations)` is `engine.applyOperations`, so the insert is one undo step.
+
+The tab has three parts, in the prototype's order. It shows only what the teacher created or uploaded: there is no catalogue and no sample content.
+
+1. **Search notebooks.** This shows "Not available yet", because API §7 has no search. The endpoint is proposed in `docs/modules/curriculum/proposals/CR-A5-12-curriculum-search-api.md`.
+2. **Courses.** These are the teacher's courses from `GET /courses`. Each one expands into its units and lessons (`GET /courses/{id}/outline`), with links to `/lessons/:id` and "Open board" for lessons that have a board. This part shows "Not available yet" while `capabilities.features.curriculum` is off.
+3. **PDF reader.** The teacher opens a PDF from their device. They can page through it with a preview rendered by pdf.js in the Worker, and choose pages with the "Include page N" checkbox or a range ("1-3, 5", at most 100). They then add the pages with `importFileIntoBoard(file, 'picker', { accept: ['pdf'], pages })`, which uploads the PDF as the teacher's own asset. The reader shows "Not available yet" without a host or while `pdfImport` is off, and asks the teacher to open a board when none is open.
 
 ## Not in this package yet
 
-- **React UI** for the library, book details and reader (the Library sidebar tab is next).
+- **React UI** for the textbook catalogue and book details. The catalogue is not exposed in v1 (CR-A5-3).
 - **The insert-menu entries, drop and paste handlers** are the shell's (A1-T4 board page, CR-A5-11). This package provides `importFileIntoBoard` for them.
 - **Real catalogue data.** It waits for the textbook metadata source decision (backlog "Open decisions", CR-001).
 - **Annotation persistence** (CR-002).
