@@ -168,6 +168,19 @@ export const WEB_MESSAGES_EN = {
   'settings.appAppearance': 'App appearance',
   'settings.appAppearanceHint':
     'Auto follows the device. Pages keep their own Paper, Graphite or Chalkboard background.',
+  'settings.access': 'Reading and display',
+  'settings.access.intro': 'These change the interface only, never what is on the board.',
+  'settings.access.highContrast': 'High contrast',
+  'settings.access.highContrastHint':
+    'Stronger borders, darker secondary text and thicker focus rings.',
+  'settings.access.easyRead': 'Easy-read text',
+  'settings.access.easyReadHint':
+    'More space between letters, words and lines, and no slanted text.',
+  'settings.access.reduceMotion': 'Reduce motion',
+  'settings.access.reduceMotionHint':
+    'Stops animations in the interface. When off, the device’s own setting still applies.',
+  'settings.access.lowPower': 'Low-power mode',
+  'settings.access.lowPowerHint': 'For older panels: no animations, shadows or blur.',
   'settings.device': 'Device',
   'settings.uiSize': 'UI size',
   'settings.uiSizeHint':
@@ -198,8 +211,6 @@ export const WEB_MESSAGES_EN = {
   'settings.notYet.reason': 'Not available yet. {reason}',
   'settings.notYet.language': 'Language',
   'settings.notYet.languageReason': 'Other interface languages aren’t available yet.',
-  'settings.notYet.lowPower': 'Low-power mode',
-  'settings.notYet.lowPowerReason': 'This setting isn’t built yet.',
   'settings.notYet.stylus': 'Draw with stylus only',
   'settings.notYet.stylusReason':
     'Needs the board canvas and pen input, which aren’t available yet.',

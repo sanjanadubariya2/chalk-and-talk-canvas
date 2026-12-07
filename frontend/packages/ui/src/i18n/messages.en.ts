@@ -6,4 +6,8 @@ export const UI_MESSAGES_EN = {
   'ui.dialog.close': 'Close',
   'ui.toast.region': 'Notifications',
   'ui.toast.dismiss': 'Dismiss',
+  'ui.ink.legend': 'Ink colour',
+  'ui.ink.default': 'Default ink',
+  'ui.ink.hint':
+    '{surface, select, page {Shades suit this page.} other {Shades suit {surface} pages.}} Ink already on the board keeps its colour.',
 } as const satisfies Messages;

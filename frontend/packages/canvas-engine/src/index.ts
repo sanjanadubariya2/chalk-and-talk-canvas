@@ -41,6 +41,13 @@ export type {
   LiveEdit,
   UnsettableField,
 } from './commands/commands';
+export { planVisibility } from './commands/visibility';
+export type {
+  VisibilityMapping,
+  VisibilityPlan,
+  VisibilityChange,
+  VisibilityTarget,
+} from './commands/visibility';
 export { EngineCore } from './engine-core';
 export type { EngineEnvironment } from './engine-core';
 
@@ -75,7 +82,7 @@ export { ToolController } from './tools/tool-controller';
 export * from './pages/page-navigation';
 
 // Plugin API, core half (A2-T3, approved 2026-12-06; docs/modules/canvas-engine/plugin-api.md).
-// Exported: what this release implements. Snapping follows (§12).
+// Exported: what this release implements (§12).
 export type {
   CustomElementModel,
   DataSchema,
@@ -87,7 +94,10 @@ export type {
   ApplyOperationsOptions,
   ApplyOperationsResult,
   RefMap,
+  SnapProvider,
+  SnapInfo,
 } from './plugins/plugin-api';
+export { SnapSession, snapPoint } from './tools/snapping';
 export type { CustomStatus } from './plugins/custom-elements';
 
 // Persistence (A2-T4, ADR-005, ADR-020). The adapter, error and state types are an engine-owned

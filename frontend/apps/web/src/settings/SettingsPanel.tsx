@@ -3,12 +3,13 @@ import {
   Button,
   Icons,
   Spinner,
+  Switch,
   THEME_PREFERENCES,
   useTheme,
   type DensityPreference,
   type ThemePreference,
 } from '@cat/ui';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useId, type ReactNode } from 'react';
 import {
   DOCK_SIDE_PREFERENCES,
   useBoardUi,
@@ -19,6 +20,7 @@ import type { MessageId } from '../i18n/catalogues';
 import { useAppI18n, useAppT } from '../i18n/use-app-t';
 import { describeCapabilitiesError } from '../layout/describe-capabilities-error';
 import { THEME_LABEL } from '../layout/theme-labels';
+import { useAccessSettings, type AccessSettings } from './access-settings';
 import { ChoiceGroup, type Choice } from './ChoiceGroup';
 
 const THEME_ICON: Record<ThemePreference, ReactNode> = {
@@ -53,7 +55,6 @@ const SERVER_FEATURES: { key: keyof Capabilities['features']; label: MessageId }
 /** Settings that are planned but do nothing yet: shown with the reason, never as a dead control. */
 const NOT_YET: { label: MessageId; reason: MessageId }[] = [
   { label: 'settings.notYet.language', reason: 'settings.notYet.languageReason' },
-  { label: 'settings.notYet.lowPower', reason: 'settings.notYet.lowPowerReason' },
   { label: 'settings.notYet.stylus', reason: 'settings.notYet.stylusReason' },
 ];
 
@@ -63,6 +64,50 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <h3 className="font-heading text-sm font-bold">{title}</h3>
       {children}
     </section>
+  );
+}
+
+const ACCESS_ROWS: { key: keyof AccessSettings; label: MessageId; hint: MessageId }[] = [
+  {
+    key: 'highContrast',
+    label: 'settings.access.highContrast',
+    hint: 'settings.access.highContrastHint',
+  },
+  { key: 'easyRead', label: 'settings.access.easyRead', hint: 'settings.access.easyReadHint' },
+  {
+    key: 'reduceMotion',
+    label: 'settings.access.reduceMotion',
+    hint: 'settings.access.reduceMotionHint',
+  },
+  { key: 'lowPower', label: 'settings.access.lowPower', hint: 'settings.access.lowPowerHint' },
+];
+
+function AccessSwitch({ setting }: { setting: (typeof ACCESS_ROWS)[number] }) {
+  const t = useAppT();
+  const id = useId();
+  const on = useAccessSettings((s) => s[setting.key]);
+  const set = useAccessSettings((s) => s.set);
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="grid gap-0.5">
+        <label
+          htmlFor={id}
+          className="flex min-h-6 items-center font-medium pointer-coarse:min-h-11"
+        >
+          {t(setting.label)}
+        </label>
+        <span id={`${id}-hint`} className="text-xs text-text-muted">
+          {t(setting.hint)}
+        </span>
+      </div>
+      <Switch
+        id={id}
+        aria-describedby={`${id}-hint`}
+        checked={on}
+        onCheckedChange={(checked) => set(setting.key, checked)}
+        className="mt-0.5"
+      />
+    </div>
   );
 }
 
@@ -133,7 +178,8 @@ export function SettingsPanel() {
   const dockSide = useBoardUi((s) => s.dockSide);
   const setDockSide = useBoardUi((s) => s.setDockSide);
   const dockPersisted = useBoardUi((s) => s.dockSidePersisted);
-  const notStored = !persisted || !dockPersisted;
+  const accessPersisted = useAccessSettings((s) => s.persisted);
+  const notStored = !persisted || !dockPersisted || !accessPersisted;
   const { t, parts } = useAppI18n();
 
   const themeChoices: Choice<ThemePreference>[] = THEME_PREFERENCES.map((value) => ({
@@ -166,6 +212,12 @@ export function SettingsPanel() {
           choices={themeChoices}
           onChange={setTheme}
         />
+      </Section>
+      <Section title={t('settings.access')}>
+        <p className="-mt-2 text-xs text-text-muted">{t('settings.access.intro')}</p>
+        {ACCESS_ROWS.map((row) => (
+          <AccessSwitch key={row.key} setting={row} />
+        ))}
       </Section>
       <Section title={t('settings.device')}>
         <ChoiceGroup

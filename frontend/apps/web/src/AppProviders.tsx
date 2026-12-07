@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { ApiClientContext } from './api/api-client-context';
 import { FeaturesProvider, type FeaturesProviderProps } from './features/FeaturesProvider';
 import { APP_CATALOGUES, detectAppLocale, reportMissingMessage } from './i18n/catalogues';
+import { AccessAttributes } from './settings/AccessAttributes';
 import type { ShellRegistry } from './shell/registry';
 import { ShellRegistryContext } from './shell/shell-context';
 
@@ -36,6 +37,7 @@ export function AppProviders({
   return (
     <ApiClientContext value={apiClient}>
       <I18nProvider locale={locale} catalogues={APP_CATALOGUES} onMissing={reportMissingMessage}>
+        <AccessAttributes />
         <ThemeProvider>
           <QueryClientProvider client={queryClient}>
             <FeaturesProvider {...features}>

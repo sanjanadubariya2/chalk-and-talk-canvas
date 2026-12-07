@@ -102,7 +102,7 @@ describe('settings window', () => {
 
   it('shows planned settings as not available, with a reason and no control', async () => {
     const win = await openSettings();
-    for (const label of ['Language', 'Low-power mode', 'Draw with stylus only']) {
+    for (const label of ['Language', 'Draw with stylus only']) {
       const item = within(win).getByText(label).closest('li');
       expect(item, label).toHaveTextContent('Not available yet.');
       expect(within(defined(item)).queryByRole('checkbox')).toBeNull();
