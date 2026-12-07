@@ -29,7 +29,15 @@ export interface MediaApi {
   saveFile(blob: Blob, fileName: string): void;
   /** A PNG of the video's current frame, or `null` when there is no frame yet. */
   captureFrame(video: HTMLVideoElement, rotation: number, mirrored: boolean): Promise<Blob | null>;
+  /**
+   * A PNG of one frame from a live video track, such as the active screen share. `null` when the
+   * track has ended or shows no picture within `FRAME_WAIT_MS`. The track keeps running.
+   */
+  grabFrame(track: MediaStreamTrack): Promise<Blob | null>;
 }
+
+/** How long `grabFrame` waits for a live track to show its first frame. */
+export const FRAME_WAIT_MS = 2000;
 
 const RECORDING_TYPES = [
   'video/webm;codecs=vp9,opus',
@@ -90,9 +98,53 @@ export function describeMediaError(
   }
 }
 
+/** Plain-words messages for a still that did not reach the board. */
+export const CAPTURE_STILL_ERRORS = {
+  noFrame:
+    'No still was captured because the shared screen has no picture yet. Wait a moment and try again.',
+  notAdded: 'The still was captured but could not be added to the board. Try again.',
+} as const;
+
 export function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/** A PNG of the video's current frame, turned by `rotation` degrees (quarter turns) and mirrored. */
+function frameToPng(
+  video: HTMLVideoElement,
+  rotation: number,
+  mirrored: boolean,
+): Promise<Blob | null> {
+  const w = video.videoWidth;
+  const h = video.videoHeight;
+  if (w === 0 || h === 0) return Promise.resolve(null);
+  const quarter = ((Math.round(rotation / 90) % 4) + 4) % 4;
+  const canvas = document.createElement('canvas');
+  canvas.width = quarter % 2 === 0 ? w : h;
+  canvas.height = quarter % 2 === 0 ? h : w;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return Promise.resolve(null);
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.rotate((quarter * Math.PI) / 2);
+  if (mirrored) ctx.scale(-1, 1);
+  ctx.drawImage(video, -w / 2, -h / 2, w, h);
+  return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
+}
+
+/** Resolves once the video has a picture, or after `ms` without one. */
+function waitForPicture(video: HTMLVideoElement, ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      video.removeEventListener('loadeddata', done);
+      video.removeEventListener('resize', done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    video.addEventListener('loadeddata', done);
+    video.addEventListener('resize', done);
+  });
 }
 
 /** The real browser implementation. */
@@ -165,21 +217,22 @@ export function browserMediaApi(): MediaApi {
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     },
-    captureFrame(video, rotation, mirrored) {
-      const w = video.videoWidth;
-      const h = video.videoHeight;
-      if (w === 0 || h === 0) return Promise.resolve(null);
-      const quarter = ((Math.round(rotation / 90) % 4) + 4) % 4;
-      const canvas = document.createElement('canvas');
-      canvas.width = quarter % 2 === 0 ? w : h;
-      canvas.height = quarter % 2 === 0 ? h : w;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return Promise.resolve(null);
-      ctx.translate(canvas.width / 2, canvas.height / 2);
-      ctx.rotate((quarter * Math.PI) / 2);
-      if (mirrored) ctx.scale(-1, 1);
-      ctx.drawImage(video, -w / 2, -h / 2, w, h);
-      return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
+    captureFrame: frameToPng,
+    async grabFrame(track) {
+      if (track.readyState === 'ended') return null;
+      // A detached, muted video element only decodes the frame; it is never shown.
+      const video = document.createElement('video');
+      video.muted = true;
+      video.playsInline = true;
+      video.srcObject = new MediaStream([track]);
+      try {
+        await video.play();
+        if (video.videoWidth === 0) await waitForPicture(video, FRAME_WAIT_MS);
+        return await frameToPng(video, 0, false);
+      } finally {
+        video.pause();
+        video.srcObject = null;
+      }
     },
   };
 }

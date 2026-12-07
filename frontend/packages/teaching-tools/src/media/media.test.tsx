@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DocumentCameraWidget } from './DocumentCameraWidget';
 import {
   browserMediaApi,
+  CAPTURE_STILL_ERRORS,
   describeMediaError,
+  FRAME_WAIT_MS,
   pickRecordingType,
   recordingFileName,
   stillFileName,
@@ -78,6 +80,7 @@ function fakeMedia(overrides: Partial<MediaApi> = {}) {
     revokeObjectURL: vi.fn(),
     saveFile: vi.fn(),
     captureFrame: vi.fn(() => Promise.resolve(new Blob(['png'], { type: 'image/png' }))),
+    grabFrame: vi.fn(() => Promise.resolve(new Blob(['screen'], { type: 'image/png' }))),
     ...overrides,
   };
   return api;
@@ -149,6 +152,64 @@ describe('browserMediaApi', () => {
     vi.advanceTimersByTime(10_000);
     expect(revoke).toHaveBeenCalledWith('blob:http://localhost/file');
     vi.useRealTimers();
+  });
+
+  describe('grabFrame', () => {
+    const track = (readyState: 'live' | 'ended') =>
+      ({ kind: 'video', readyState }) as unknown as MediaStreamTrack;
+    let size = { w: 0, h: 0 };
+    const drawn: unknown[] = [];
+    beforeEach(() => {
+      size = { w: 0, h: 0 };
+      drawn.length = 0;
+      vi.stubGlobal(
+        'MediaStream',
+        class {
+          constructor(readonly tracks: MediaStreamTrack[]) {}
+        },
+      );
+      vi.spyOn(HTMLVideoElement.prototype, 'videoWidth', 'get').mockImplementation(() => size.w);
+      vi.spyOn(HTMLVideoElement.prototype, 'videoHeight', 'get').mockImplementation(() => size.h);
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+        () =>
+          ({
+            translate: vi.fn(),
+            rotate: vi.fn(),
+            scale: vi.fn(),
+            drawImage: (...args: unknown[]) => drawn.push(args),
+          }) as never,
+      );
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
+        this: HTMLCanvasElement,
+        done: BlobCallback,
+        type?: string,
+      ) {
+        done(new Blob([`${this.width}x${this.height}`], { type: type ?? '' }));
+      });
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    });
+
+    it('returns a PNG of one frame at the shared size and leaves the track running', async () => {
+      size = { w: 1920, h: 1080 };
+      const live = track('live');
+      const still = await browserMediaApi().grabFrame(live);
+      expect(still?.type).toBe('image/png');
+      expect(await still?.text()).toBe('1920x1080');
+      expect(drawn).toHaveLength(1);
+      expect((live as unknown as { stopped?: boolean }).stopped).toBeUndefined();
+    });
+
+    it('returns null for an ended track or when no picture arrives in time', async () => {
+      expect(await browserMediaApi().grabFrame(track('ended'))).toBeNull();
+      vi.useFakeTimers();
+      const pending = browserMediaApi().grabFrame(track('live'));
+      await vi.advanceTimersByTimeAsync(FRAME_WAIT_MS);
+      expect(await pending).toBeNull();
+      expect(drawn).toHaveLength(0);
+    });
   });
 });
 
@@ -236,6 +297,126 @@ describe('ScreenRecorderWidget', () => {
   it('has no axe violations', async () => {
     const { container } = render(<ScreenRecorderWidget media={fakeMedia()} />);
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  describe('Capture still', () => {
+    it('is offered only while recording, and only when the host can place the still', async () => {
+      const { unmount } = render(<ScreenRecorderWidget media={fakeMedia()} />);
+      await press('Start recording');
+      expect(screen.queryByRole('button', { name: 'Capture still' })).not.toBeInTheDocument();
+      unmount();
+      render(<ScreenRecorderWidget media={fakeMedia()} onCaptureStill={vi.fn()} />);
+      expect(screen.queryByRole('button', { name: 'Capture still' })).not.toBeInTheDocument();
+      await press('Start recording');
+      expect(screen.getByRole('button', { name: 'Capture still' })).toBeEnabled();
+      await press('Stop recording');
+      expect(screen.queryByRole('button', { name: 'Capture still' })).not.toBeInTheDocument();
+    });
+
+    it('hands one PNG of the shared screen to the host and keeps recording', async () => {
+      const video = fakeTrack('video');
+      const media = fakeMedia({ getDisplayMedia: () => Promise.resolve(fakeStream([video])) });
+      const onCaptureStill = vi.fn();
+      render(<ScreenRecorderWidget media={media} onCaptureStill={onCaptureStill} />);
+      await press('Start recording');
+      await press('Capture still');
+      expect(media.grabFrame).toHaveBeenCalledWith(video);
+      expect(onCaptureStill).toHaveBeenCalledTimes(1);
+      const still = onCaptureStill.mock.calls[0]?.[0] as Blob;
+      expect(still.type).toBe('image/png');
+      expect(live()).toHaveTextContent('Still captured');
+      expect(video.stopped).toBe(false);
+      expect(screen.getByRole('button', { name: 'Stop recording' })).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      // Nothing is kept or saved here: no blob URL, no download.
+      expect(media.createObjectURL).not.toHaveBeenCalled();
+      expect(media.saveFile).not.toHaveBeenCalled();
+    });
+
+    it('says so plainly when there is no frame, and calls nothing', async () => {
+      const onCaptureStill = vi.fn();
+      const media = fakeMedia({ grabFrame: vi.fn(() => Promise.resolve(null)) });
+      render(<ScreenRecorderWidget media={media} onCaptureStill={onCaptureStill} />);
+      await press('Start recording');
+      await press('Capture still');
+      expect(screen.getByRole('alert')).toHaveTextContent(CAPTURE_STILL_ERRORS.noFrame);
+      expect(live()).toHaveTextContent('Still not added');
+      expect(onCaptureStill).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: 'Capture still' })).toBeEnabled();
+    });
+
+    it('a frame grab that throws is reported the same way', async () => {
+      const onCaptureStill = vi.fn();
+      const media = fakeMedia({ grabFrame: vi.fn(() => Promise.reject(new Error('decode'))) });
+      render(<ScreenRecorderWidget media={media} onCaptureStill={onCaptureStill} />);
+      await press('Start recording');
+      await press('Capture still');
+      expect(screen.getByRole('alert')).toHaveTextContent(CAPTURE_STILL_ERRORS.noFrame);
+      expect(onCaptureStill).not.toHaveBeenCalled();
+    });
+
+    it('does not claim success when the host could not place the still', async () => {
+      const onCaptureStill = vi.fn(() => Promise.reject(new Error('upload failed')));
+      render(<ScreenRecorderWidget media={fakeMedia()} onCaptureStill={onCaptureStill} />);
+      await press('Start recording');
+      await press('Capture still');
+      expect(screen.getByRole('alert')).toHaveTextContent(CAPTURE_STILL_ERRORS.notAdded);
+      expect(live()).not.toHaveTextContent('Still captured');
+      expect(screen.getByRole('button', { name: 'Stop recording' })).toBeInTheDocument();
+    });
+
+    it('waits for the host, and one capture runs at a time', async () => {
+      let finish: (() => void) | undefined;
+      const onCaptureStill = vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            finish = resolve;
+          }),
+      );
+      const media = fakeMedia();
+      render(<ScreenRecorderWidget media={media} onCaptureStill={onCaptureStill} />);
+      await press('Start recording');
+      await press('Capture still');
+      expect(screen.getByRole('button', { name: 'Capturing…' })).toBeDisabled();
+      expect(live()).not.toHaveTextContent('Still captured');
+      await act(async () => {
+        finish?.();
+        await Promise.resolve();
+      });
+      expect(live()).toHaveTextContent('Still captured');
+      expect(screen.getByRole('button', { name: 'Capture still' })).toBeEnabled();
+      expect(media.grabFrame).toHaveBeenCalledTimes(1);
+    });
+
+    it('closing during a capture hands nothing to the host', async () => {
+      let grabbed: ((b: Blob | null) => void) | undefined;
+      const media = fakeMedia({
+        grabFrame: vi.fn(
+          () =>
+            new Promise<Blob | null>((resolve) => {
+              grabbed = resolve;
+            }),
+        ),
+      });
+      const onCaptureStill = vi.fn();
+      const view = render(<ScreenRecorderWidget media={media} onCaptureStill={onCaptureStill} />);
+      await press('Start recording');
+      await press('Capture still');
+      view.unmount();
+      await act(async () => {
+        grabbed?.(new Blob(['late'], { type: 'image/png' }));
+        await Promise.resolve();
+      });
+      expect(onCaptureStill).not.toHaveBeenCalled();
+    });
+
+    it('has no axe violations while recording with the action shown', async () => {
+      const { container } = render(
+        <ScreenRecorderWidget media={fakeMedia()} onCaptureStill={vi.fn()} />,
+      );
+      await press('Start recording');
+      expect(await axeViolations(container)).toEqual([]);
+    });
   });
 });
 

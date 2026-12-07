@@ -33,7 +33,7 @@ The calculator, scientific calculator, timer and stopwatch widgets (`src/widgets
 - `docs/modules/teaching-tools/catalogue.md`: tool catalogue (draft, awaiting Architect review)
 - `docs/modules/teaching-tools/widgets.md`: calculator, timer and stopwatch widgets, and what the shell still needs
 - `docs/modules/teaching-tools/classroom.md`: dice, name picker and teams, team points; privacy of names
-- `docs/modules/teaching-tools/media.md`: screen recording and document camera; permissions, no upload
+- `docs/modules/teaching-tools/media.md`: screen recording (with Capture still) and document camera; permissions, no upload
 - `docs/modules/teaching-tools/simulations.md`: pendulum and projectile simulations: physics, accuracy and controls
 
 ## Commands
