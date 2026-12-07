@@ -18,7 +18,7 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | AR-T3 | Full lesson-flow E2E | Not started | Needs curriculum, import and AI merged |
 | AR-T4 | Performance budgets in CI | Not started | Harness and budgets in #118 (20 budgets OK on D1, agent-reported); CI wiring is Architect work after it merges |
 | AR-T5 | Security and accessibility review | Not started | After feature merges |
-| — | Contract PRs | PR | #91 thumbnail revision 400; #94 CR-A5-12 search (merged); #98 CR batch 4 (merged); #103 CR-A4-7 board overlays (merged); #116 AI contract clarifications (merged); #121 A3-T7 records (merged); #129 AI contract revision 5 (Agent 6); #132 operational-readiness decisions (merged) |
+| — | Contract PRs | PR | #91 thumbnail revision 400; #94 CR-A5-12 search (merged); #98 CR batch 4 (merged); #103 CR-A4-7 board overlays (merged); #116 AI contract clarifications (merged); #121 A3-T7 records (merged); #129 AI contract revision 5 (merged); #134 catalogue gap list (merged); #132 operational-readiness decisions (merged) |
 
 ## Agent 1 — shell and design system
 
@@ -34,10 +34,10 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | A1-T7 | Share dialog and viewer | PR | #46; agent-reported S5 real-backend E2E 2 passed |
 | — | Curriculum wiring (CR-A5-8/9/10) | PR | #89 |
 | — | Font resolver | PR (draft) | #102 |
-| — | Test time limits (flake fix) | PR | #110 |
+| — | Test time limits (flake fix) | Done | #110 (179bb0d) |
 | — | Insert formats window (8 formats, unflagged) | PR | #115 (stacked on #102); agent-reported E2E pass |
-| A1-T8 | Copilot tab host and context wiring | PR | #120 (stacked on #115); agent-reported E2E: AI-off state, no AI requests. Client set after #100 |
-| A1-T14 | Pages bar, present mode, find, print, File menu | Part 1 PR | #125 pages, #126 Teach, #128 Find (stacked chain; agent-reported E2E pass). Replay needs CR-A1-10 (Agent 2). Print/PDF and File menu wait for #71 |
+| A1-T8 | Copilot tab host and context wiring | PR | #120 (stacked on #115); agent-reported E2E: AI-off state, no AI requests. Client (`CopilotHost.client` over `createApiClientTransport`) is set after #137 merges; #100 merged |
+| A1-T14 | Pages bar, present mode, find, print, File menu | PR | #125 pages, #126 Teach, #128 Find (stacked chain; agent-reported E2E pass). #139 replay (display filter only, nothing persisted) and File menu (print/save as PDF, PNG/SVG, board files) from `main`: agent-reported 289 unit tests, 32 real-backend E2E (5 new), initial JS 226.8 kB. Gaps: uses the first page until #125; print is raster |
 | A1-T17 | Device layouts (ADR-025) | PR | #123: 8 emulation projects (device spec only, about 1.5 min), @cat/ui 44 px coarse minimum, hover-only check, phone pen/pan/pinch E2E. Emulation only; hardware is A1-T9 |
 | A1-T13 | Speech | Blocked | Product-owner choice A/B/C |
 | A1-T9 | Real IFP validation | Blocked | **Hardware** |
@@ -53,20 +53,21 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | A2-T4 | Persistence adapter | Done | #14 |
 | A2-T5 | Improve visibility command | Done | #65 |
 | A2-T6 | Cursive and handwriting text | Done | #68 |
-| A2-T7 | PNG/SVG export, board-file import/export | PR | #71 (CI running) |
+| A2-T7 | PNG/SVG export, board-file import/export | Done | #71 (0732fe4). Display filter CR-A1-10 #136 (c106f04). Export snapshots in harness #118 |
 | A2-T1 | Renderer spike | D1 done | D2, memory and real-pen latency need **hardware** |
 | A2-T8 | Ink behaviours | Blocked | D1 |
-| — | Label text colour on fills (WCAG rule, from #124 review) | PR | #131 (stacked on #71); captures committed; existing boards: dark and mid fills get white labels |
+| — | Label text colour on fills (WCAG rule, from #124 review) | PR | #131 (retargeted to `main` after #71); captures committed |
 
 ## Agent 3 — backend and database
 
 | ID | Item | Status | Evidence / remaining |
 |---|---|---|---|
 | A3-T1, T2, T3 (+T3b), T4, T6, T9 | Scaffold, auth, boards, assets, revisions, sharing | Done | #16, #22, #24, #28, #31, #35 |
-| — | CR-A1-9 | PR | #77 (CI running) |
-| A3-T5 | Curriculum API (V007) | PR | #84 (stacked on #77) |
+| — | CR-A1-9 | Done | #77 (c7792fe) |
+| A3-T5 | Curriculum API (V007) | PR | #84 on `main`; first CI run failed on a Gradle download timeout (runner network), re-run started |
 | A3-T8 | Board thumbnails (V008) | PR | Contract #87 done; implementation #99 (stacked on #84) |
-| A3-T7 | AI backend (V009), test stub | PR | #113 (stacked on #99); AI off without a provider. Agent 6 contract review fixed in bafb4e8 (agent-reported: 102 + 349 scoped backend tests pass); decisions #116 (merged), records #121. §7 proposals in #124 (stacked on #113); Agent 6 review fixes in ace2676 (agent-reported) |
+| A3-T7 | AI backend (V009), test stub | PR | #113 (stacked on #99); AI off without a provider. Agent 6 contract review fixed in bafb4e8 (agent-reported: 102 + 349 scoped backend tests pass); decisions #116 (merged), records #121. §7 proposals in #124 (stacked on #113); Agent 6 review fixes in ace2676 (agent-reported). Stream fixes 2026-12-07 on #113 (01024c6): flush the servlet response (Spring 7.0.6+ ignores flush on the body stream), stream on an uninterrupted thread, two-part heartbeat so a normal close is noticed within one heartbeat; real-port tests (agent-reported 56/84/86 tests on #113/#124/#130) |
+| — | Operational readiness (#132 decisions) | PR | #140 (stacked on #130): image serving the web app, compose example, rate limits, metrics port, Flyway checks, backup/restore (drill restored in 9 s), CSP 0 violations (agent-reported 500 tests). `/actuator/info` not exposed (decided 2026-12-07). Open: CI image build job (Architect), `pixi.js/unsafe-eval` (Agent 2) |
 
 ## Agent 4 — teaching tools
 
@@ -77,8 +78,8 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | A4-T10 | Insert-format builders | Done | #39 |
 | A4-T6/T1 widgets | Calculators, timer, stopwatch | Done | #50 (fbd98fd) |
 | A4-T2 | Ruler, protractor, set square, compass | PR | #82 |
-| A4-T3 | Function graph | PR | #52; editor #107 |
-| A4-T5 | Math/LaTeX | PR | #60; editor #109 |
+| A4-T3 | Function graph | Done | #52 (2e84a4c); editor #107 open |
+| A4-T5 | Math/LaTeX | Done | #60 (8280b32); editor #109 open |
 | A4-T4 | Model-3d | PR | Proposal #64 done; implementation #101 |
 | A4-T8 | Simulations | PR | #63 |
 | A4-T9 | Recording, document camera, classroom widgets | PR | #69, #74; Capture still (screen-capture, V1) stacked on #74 (86c1829, 856 package tests agent-reported); wiring by Agent 1 |
@@ -94,8 +95,8 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | A5-T2 | Image import | Done | #40 |
 | A5-T3 | PDF import | Done | #37, #66, #85 |
 | — | Board import wiring (CR-A5-11) | Done | #70 (564913f) |
-| — | Library tab | PR | #92 (after #70) |
-| — | Import an existing asset | PR | #108 (stacked on #70); no UI caller yet |
+| — | Library tab | Done | #92 (aac6652); reachable in the app after CR-A5-13 (Agent 1, on #133) |
+| — | Import an existing asset | Done | #108 (7fd0522); no UI caller yet |
 | — | Course-outline E2E | Ready, not run | Branch `agent-5/e2e-curriculum-outline`; needs #84 deployed and #89 |
 
 ## Agent 6 — AI assistant
@@ -105,5 +106,5 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | A6-T0, T1 | Package, contract | Done | #8, #44 |
 | A6-T2 | Copilot panel | Done (package side) | #47; shell host is A1-T8 |
 | A6-T3 | Proposal preview and apply | Done | #67 |
-| A6-T5 | Provider comparison | Done | #83 (ce7dbaf); eval set #97. Product owner asked ADR-009 Q1–Q6 on 2026-12-07 |
-| A6-T4 | End-to-end against the test stub | Active | Against #130 locally. Privacy controls #93; raw stream helper #100; contract revision 5 #129 |
+| A6-T5 | Provider comparison | Done | #83 (ce7dbaf); eval set #97 (5712e09: 150 synthetic case definitions, nothing run). Product owner asked ADR-009 Q1–Q6 on 2026-12-07 |
+| A6-T4 | End-to-end against the test stub | PR | #137 (transport, discarded-suggestion note, S6 spec). S6 passes locally against #130 f7b531c with no fixme (agent-reported; every Stop stored CANCELLED). Privacy controls #93, raw stream helper #100, contract revision 5 #129 merged. Needs #113–#130 merged and Agent 1's client wiring for S6 in the app |
