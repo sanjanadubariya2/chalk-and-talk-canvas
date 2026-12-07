@@ -131,16 +131,22 @@
             "type" : "array"
           },
           "context" : {
-            "$ref" : "#/components/schemas/AiContext",
-            "type" : "null"
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/AiContext"
+            }, {
+              "type" : "null"
+            } ]
           },
           "createdAt" : {
             "format" : "date-time",
             "type" : "string"
           },
           "error" : {
-            "$ref" : "#/components/schemas/AiMessageError",
-            "type" : "null"
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/AiMessageError"
+            }, {
+              "type" : "null"
+            } ]
           },
           "id" : {
             "format" : "uuid",
@@ -159,8 +165,11 @@
             "type" : "string"
           },
           "usage" : {
-            "$ref" : "#/components/schemas/AiUsage",
-            "type" : "null"
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/AiUsage"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
         "required" : [ "content", "context", "createdAt", "error", "id", "intent", "role", "status", "usage" ],
