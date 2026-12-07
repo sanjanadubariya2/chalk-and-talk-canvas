@@ -44,6 +44,19 @@ Checks: unit tests next to each file, `packages/api-client/src/__tests__/boards.
 
 `pnpm build` runs `scripts/check-bundle-size.mjs` after `vite build`. The script follows the static imports from `dist/index.html` and fails the build if that initial JavaScript is over 250 kB gzip. Lazy chunks are not counted, so the canvas, PixiJS and the dev gallery are outside the budget. For the same reason, sidebar tab contributions name their icon from a short list in `src/board/sidebar-tabs.ts`. They do not look the icon up in the whole lucide set, because that lookup would put every icon into the initial bundle. Unknown names keep the tab's default icon.
 
+## Appearance and access settings (A1-T18)
+
+The Settings window has a **Reading and display** section with four switches: High contrast, Easy-read text, Reduce motion and Low-power mode.
+
+- **Where they live.** They are UI state in Zustand (`src/settings/access-settings.ts`), kept in this browser under `cat.ui.access`. Storage access is guarded: when storage is blocked, a change still applies for the visit and the window says so.
+- **How they apply.** `<AccessAttributes>` in `AppProviders` sets them as `data-*` attributes on `<html>`, and `@cat/ui` `access.css` styles those attributes. They change the interface only, never board content, ink or page backgrounds.
+- **Reduce motion.** When the switch is off, the device's reduced-motion setting still applies.
+- **Catalogue.** The four entries are available and open Settings.
+- **Ink.** Theme-aware ink is the `@cat/ui` `InkPalette` (each slot shown in the shade for the page surface, with the chosen hex resolved at creation per ADR-017). It stays "Not available yet" in the catalogue until the draw tray uses it with the canvas (A1-T4 onward).
+- **UI size.** UI size (ADR-025) is the existing density setting: Laptop, Tablet (44 px controls) and Flat panel (56 px). Automatic never guesses the physical panel size.
+
+Checks: `src/settings/access-settings.test.tsx`, `@cat/ui` `ink-palette.test.tsx` and `access-css.test.ts`.
+
 ## Backend proxy
 
 The dev (`pnpm dev`, port 5173) and preview (port 4173) servers forward `/api` and `/actuator` to `API_PROXY_TARGET` (default `http://localhost:8080`). Set it in `frontend/.env` (see `frontend/.env.example`) or the shell environment. It is read only by `vite.config.ts` and never reaches browser code.
