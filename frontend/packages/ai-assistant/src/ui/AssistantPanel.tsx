@@ -16,6 +16,7 @@ import { isBusy, type AssistantThreadMessage } from '../state/panel-machine';
 import { DEFAULT_QUESTION_COUNT, QUICK_ACTIONS, questionRange } from './intents';
 import { ProposalPreviewCard } from './ProposalPreviewCard';
 import { SafeMarkdown } from './SafeMarkdown';
+import { NEVER_SENT, describeSentContext, type SentContextInput } from './sent-context';
 import { useAssistantPanel } from './use-assistant-panel';
 
 /** What the composer's context chips show, and the IDs that are sent (contract §3.2, §8.1). */
@@ -96,6 +97,7 @@ export function AssistantPanel(props: AssistantPanelProps) {
   const [lastRequest, setLastRequest] = useState<PostAiMessageRequest | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleteFailure, setDeleteFailure] = useState<AiFailure | null>(null);
+  const [deleted, setDeleted] = useState(false);
   const [includeSelection, setIncludeSelection] = useState(true);
   const [includeLesson, setIncludeLesson] = useState(true);
   const threadEnd = useRef<HTMLDivElement>(null);
@@ -153,6 +155,7 @@ export function AssistantPanel(props: AssistantPanelProps) {
     if (busy || (text.trim() === '' && !action)) return;
     const request = buildRequest();
     setLastRequest(request);
+    setDeleted(false);
     if (await session.send(request)) {
       setText('');
       setIntent('GENERAL');
@@ -207,7 +210,7 @@ export function AssistantPanel(props: AssistantPanelProps) {
       </div>
 
       <p role="status" aria-live="polite" className="sr-only">
-        {STATUS_TEXT[state.status] ?? ''}
+        {deleted ? 'Conversation deleted.' : (STATUS_TEXT[state.status] ?? '')}
       </p>
 
       {state.status === 'error' && state.failure ? (
@@ -261,6 +264,18 @@ export function AssistantPanel(props: AssistantPanelProps) {
           includeLesson={includeLesson}
           onToggleSelection={() => setIncludeSelection((v) => !v)}
           onToggleLesson={() => setIncludeLesson((v) => !v)}
+        />
+
+        <SentContextDetails
+          input={{
+            intent,
+            boardTitle: context.boardTitle,
+            pageLabel: context.pageLabel,
+            selectedCount: selection,
+            selectionSent: sendSelection,
+            lessonTitle: sendLesson ? context.lessonTitle : null,
+            hasEarlierMessages: state.conversationId !== null,
+          }}
         />
 
         {range ? (
@@ -331,7 +346,7 @@ export function AssistantPanel(props: AssistantPanelProps) {
         ) : null}
 
         <p id={`${textId}-note`} className="text-xs text-text-subtle">
-          Only the highlighted context is sent. Do not include pupils’ names or other personal
+          Nothing is sent until you press Send. Do not include pupils’ names or other personal
           information.
         </p>
       </form>
@@ -341,8 +356,8 @@ export function AssistantPanel(props: AssistantPanelProps) {
           {confirmingDelete ? (
             <div className="grid gap-2">
               <p id={`${headingId}-delete`} className="text-sm text-text">
-                Delete this conversation for good? This also removes what was sent to the AI service
-                from this app.
+                Delete this conversation for good? Chalk-and-Talk removes its stored copy. The AI
+                service may keep its own copy for a limited time under its terms.
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -353,6 +368,7 @@ export function AssistantPanel(props: AssistantPanelProps) {
                     void session.deleteConversation().then((failure) => {
                       setDeleteFailure(failure);
                       setConfirmingDelete(false);
+                      setDeleted(!failure);
                       if (!failure) onConversationChanged?.(null);
                     })
                   }
@@ -371,6 +387,7 @@ export function AssistantPanel(props: AssistantPanelProps) {
               icon={<Icons.Trash2 />}
               onClick={() => {
                 setDeleteFailure(null);
+                setDeleted(false);
                 setConfirmingDelete(true);
               }}
             >
@@ -384,6 +401,11 @@ export function AssistantPanel(props: AssistantPanelProps) {
           {deleteFailure.userMessage}
         </p>
       ) : null}
+      {deleted ? (
+        <p aria-hidden className="px-3 pb-2 text-sm text-text-muted">
+          Conversation deleted.
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -392,8 +414,10 @@ const chipBase =
   'inline-flex max-w-[12rem] min-h-control-sm items-center gap-1.5 rounded-full border px-2.5 text-xs [&_svg]:size-3.5 [&_svg]:shrink-0';
 
 /**
- * Exactly what goes with the message (contract §8.1). The board and page are always sent; the
- * selection and the lesson can be left out. A left-out chip is struck through.
+ * The context that goes with the message (contract §8.1). The board and page are always sent.
+ * The lesson can be left out. The selection can be "not singled out": its items are then still
+ * sent as part of the page (§8.2), which `SentContextDetails` says. A chip that is off is struck
+ * through.
  */
 function ContextChips({
   context,
@@ -437,9 +461,11 @@ function ContextChips({
         <button
           type="button"
           aria-pressed={includeSelection}
-          aria-label={`${selectionLabel}${includeSelection ? '' : ', left out'}`}
+          aria-label={`${selectionLabel}${includeSelection ? '' : ', not singled out'}`}
           title={
-            includeSelection ? 'Included. Select to leave it out.' : 'Left out. Select to include.'
+            includeSelection
+              ? 'Singled out for the Copilot. Select to stop singling it out.'
+              : 'Not singled out, but still sent as part of this page. Select to single it out.'
           }
           onClick={onToggleSelection}
           className={toggleClass(includeSelection)}
@@ -467,6 +493,60 @@ function ContextChips({
           <Icons.NotebookPen aria-hidden />
           <span className="truncate">Lesson “{context.lessonTitle}”</span>
         </button>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * "What exactly is sent?": every source the server extracts for this message (contract §8.2 to
+ * §8.5) and what is never sent (§8.6), for the current intent and chip settings.
+ */
+function SentContextDetails({ input }: { readonly input: SentContextInput }) {
+  const [open, setOpen] = useState(false);
+  const regionId = useId();
+  const items = describeSentContext(input);
+  return (
+    <div className="grid gap-1.5">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={regionId}
+        onClick={() => setOpen((v) => !v)}
+        className="inline-flex min-h-control-sm items-center gap-1 justify-self-start rounded-sm text-xs font-medium text-primary-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-focus"
+      >
+        {open ? (
+          <Icons.ChevronUp aria-hidden className="size-3.5" />
+        ) : (
+          <Icons.ChevronDown aria-hidden className="size-3.5" />
+        )}
+        What exactly is sent?
+      </button>
+      {open ? (
+        <div
+          id={regionId}
+          role="region"
+          aria-label="What is sent with this message"
+          className="grid gap-2 rounded-md border border-border bg-surface-raised p-2.5 text-xs text-text"
+        >
+          <p className="text-text-muted">
+            When you press Send, Chalk-and-Talk reads these from your saved board and sends them to
+            the AI service:
+          </p>
+          <ul className="grid list-disc gap-1 pl-4">
+            {items.map((item) => (
+              <li key={item.id}>
+                <span className="font-semibold">{item.label}.</span> {item.detail}
+              </li>
+            ))}
+          </ul>
+          <p className="font-semibold">Never sent</p>
+          <ul className="grid list-disc gap-1 pl-4">
+            {NEVER_SENT.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
       ) : null}
     </div>
   );
