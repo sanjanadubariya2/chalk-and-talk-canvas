@@ -1,6 +1,7 @@
 import type { SidebarTabId } from '@cat/contracts';
 import { create } from 'zustand';
 import type { DockTrayId, ToolsTabId } from '../catalogue/catalogue';
+import type { ReplaySession } from './canvas/replay';
 
 /**
  * Ephemeral UI state of the board screen (CLAUDE.md §4 state placement): which tray, sidebar tab
@@ -17,6 +18,9 @@ export const DOCK_SIDE_PREFERENCES: readonly DockSidePreference[] = [
 
 export const DOCK_STORAGE_KEY = 'cat.ui.board';
 
+/** A File menu job that takes a moment, shown while it runs (A1-T14). */
+export type FileTask = 'print' | 'export' | 'save-file' | 'open-file';
+
 export interface BoardUiState {
   openTray: DockTrayId | null;
   toolsTab: ToolsTabId;
@@ -27,6 +31,13 @@ export interface BoardUiState {
   dockSide: DockSidePreference;
   /** False when the browser refused to store the dock position (it still applies for this visit). */
   dockSidePersisted: boolean;
+  /**
+   * Replay drawing in progress (A1-T14): the canvas shows the page item by item through its
+   * view-only display filter. A handle on the canvas, not data: nothing about it is saved.
+   */
+  replay: ReplaySession | null;
+  fileMenuOpen: boolean;
+  fileTask: FileTask | null;
 
   toggleTray: (tray: DockTrayId) => void;
   openTrayAt: (tray: DockTrayId) => void;
@@ -37,6 +48,13 @@ export interface BoardUiState {
   setSidebarTab: (tab: SidebarTabId) => void;
   setCommandBarOpen: (open: boolean) => void;
   setDockSide: (side: DockSidePreference) => void;
+  /**
+   * Shows `session`'s bar, closing the tray, the command bar and the File menu; null stops the
+   * replay. A replay that is replaced or stopped is ended, so the canvas draws everything again.
+   */
+  setReplay: (session: ReplaySession | null) => void;
+  setFileMenuOpen: (open: boolean) => void;
+  setFileTask: (task: FileTask | null) => void;
 }
 
 function storage(): Storage | undefined {
@@ -79,10 +97,13 @@ function initialState() {
     commandBarOpen: false,
     dockSide: readDockSide(),
     dockSidePersisted: true,
+    replay: null,
+    fileMenuOpen: false,
+    fileTask: null,
   } satisfies Partial<BoardUiState>;
 }
 
-export const useBoardUi = create<BoardUiState>()((set) => ({
+export const useBoardUi = create<BoardUiState>()((set, get) => ({
   ...initialState(),
   toggleTray: (tray) => set((s) => ({ openTray: s.openTray === tray ? null : tray })),
   openTrayAt: (tray) => set({ openTray: tray }),
@@ -93,9 +114,22 @@ export const useBoardUi = create<BoardUiState>()((set) => ({
   setSidebarTab: (sidebarTab) => set({ sidebarTab }),
   setCommandBarOpen: (commandBarOpen) => set({ commandBarOpen }),
   setDockSide: (dockSide) => set({ dockSide, dockSidePersisted: writeDockSide(dockSide) }),
+  setReplay: (replay) => {
+    const previous = get().replay;
+    if (previous === replay) return;
+    previous?.end();
+    set(
+      replay
+        ? { replay, openTray: null, commandBarOpen: false, fileMenuOpen: false }
+        : { replay: null },
+    );
+  },
+  setFileMenuOpen: (fileMenuOpen) => set({ fileMenuOpen }),
+  setFileTask: (fileTask) => set({ fileTask }),
 }));
 
 /** Test seam: back to the initial state, re-reading the stored dock position. */
 export function resetBoardUi(): void {
+  useBoardUi.getState().replay?.end();
   useBoardUi.setState(initialState());
 }
