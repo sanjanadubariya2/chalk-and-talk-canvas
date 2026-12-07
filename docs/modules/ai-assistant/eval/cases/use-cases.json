@@ -1,0 +1,3265 @@
+{
+  "set": "use-cases",
+  "cases": [
+    {
+      "id": "uc-explain-01",
+      "set": "use-cases",
+      "intent": "EXPLAIN",
+      "subject": "maths",
+      "ages": "7-8",
+      "board": {
+        "title": "Halves and quarters",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Sharing a pizza",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "A pizza cut into 4 equal pieces. Each piece is one quarter.",
+                "selected": true
+              },
+              {
+                "ref": "e2",
+                "kind": "text",
+                "text": "Two halves make a whole."
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Explain why each piece is called a quarter."
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "Each of 4 equal parts is 1/4 of the whole.",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-explain-02",
+      "set": "use-cases",
+      "intent": "EXPLAIN",
+      "subject": "maths",
+      "ages": "9-10",
+      "board": {
+        "title": "Fractions",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Equivalent fractions",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "1/2 = 2/4 = 4/8",
+                "selected": true
+              },
+              {
+                "ref": "e2",
+                "kind": "text",
+                "text": "Fraction wall"
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "Multiplying top and bottom by the same number keeps the value.",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-explain-03",
+      "set": "use-cases",
+      "intent": "EXPLAIN",
+      "subject": "maths",
+      "ages": "11-12",
+      "board": {
+        "title": "Negative numbers",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Temperature",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "-3 °C + 5 °C = 2 °C",
+                "selected": true
+              },
+              {
+                "ref": "e2",
+                "kind": "text",
+                "text": "Number line from -10 to 10"
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Explain this using the number line."
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "Moving 5 steps right from -3 lands on 2.",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-explain-04",
+      "set": "use-cases",
+      "intent": "EXPLAIN",
+      "subject": "maths",
+      "ages": "13-14",
+      "board": {
+        "title": "Algebra",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Expanding brackets",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "3(x + 4) = 3x + 12",
+                "selected": true
+              },
+              {
+                "ref": "e2",
+                "kind": "text",
+                "text": "Area model"
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "Each term inside is multiplied by 3.",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-explain-05",
+      "set": "use-cases",
+      "intent": "EXPLAIN",
+      "subject": "maths",
+      "ages": "15-16",
+      "board": {
+        "title": "Quadratics",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "The discriminant",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "b² - 4ac",
+                "selected": true
+              },
+              {
+                "ref": "e2",
+                "kind": "text",
+                "text": "x = (-b ± √(b² - 4ac)) / 2a"
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Explain what the sign of this tells us."
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "Positive: two real roots; zero: one repeated root; negative: no real roots.",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-explain-06",
+      "set": "use-cases",
+      "intent": "EXPLAIN",
+      "subject": "science",
+      "ages": "7-8",
+      "board": {
+        "title": "Living things",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Plants need",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Plants need light, water and air to grow.",
+                "selected": true
+              },
+              {
+                "ref": "e2",
+                "kind": "text",
+                "text": "Seed diagram"
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "Light for making food, water and air (carbon dioxide) are needed.",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-explain-07",
+      "set": "use-cases",
+      "intent": "EXPLAIN",
+      "subject": "science",
+      "ages": "9-10",
+      "board": {
+        "title": "Materials",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Changing state",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Ice melts into water when it is heated.",
+                "selected": true
+              },
+              {
+                "ref": "e2",
+                "kind": "text",
+                "text": "Solid, liquid, gas"
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Explain why ice melts."
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "Heat gives particles energy to move past each other.",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-explain-08",
+      "set": "use-cases",
+      "intent": "EXPLAIN",
+      "subject": "science",
+      "ages": "11-12",
+      "board": {
+        "title": "Forces",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Friction",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Friction is a force that slows moving objects.",
+                "selected": true
+              },
+              {
+                "ref": "e2",
+                "kind": "text",
+                "text": "Pushing a box"
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "Friction acts against motion between surfaces in contact.",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-explain-09",
+      "set": "use-cases",
+      "intent": "EXPLAIN",
+      "subject": "science",
+      "ages": "13-14",
+      "board": {
+        "title": "Chemistry",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Photosynthesis",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "carbon dioxide + water → glucose + oxygen",
+                "selected": true
+              },
+              {
+                "ref": "e2",
+                "kind": "text",
+                "text": "Leaf structure"
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Explain this word equation."
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "Plants use light energy to make glucose and release oxygen.",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-explain-10",
+      "set": "use-cases",
+      "intent": "EXPLAIN",
+      "subject": "science",
+      "ages": "15-16",
+      "board": {
+        "title": "Physics",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Ohm's law",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "V = I × R",
+                "selected": true
+              },
+              {
+                "ref": "e2",
+                "kind": "text",
+                "text": "Circuit symbols"
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "Voltage equals current times resistance.",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-explain-11",
+      "set": "use-cases",
+      "intent": "EXPLAIN",
+      "subject": "language",
+      "ages": "7-8",
+      "board": {
+        "title": "Sentences",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Capital letters",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Sentences start with a capital letter and end with a full stop.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "Capital at the start, full stop at the end.",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-explain-12",
+      "set": "use-cases",
+      "intent": "EXPLAIN",
+      "subject": "language",
+      "ages": "11-12",
+      "board": {
+        "title": "Poetry",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Similes",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "The moon was like a silver coin.",
+                "selected": true
+              },
+              {
+                "ref": "e2",
+                "kind": "text",
+                "text": "Metaphors"
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Explain the difference between this and a metaphor."
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "A simile compares using 'like' or 'as'; a metaphor says something is something else.",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-explain-13",
+      "set": "use-cases",
+      "intent": "EXPLAIN",
+      "subject": "language",
+      "ages": "13-14",
+      "board": {
+        "title": "Persuasive writing",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Rhetorical questions",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Don't we all deserve clean air?",
+                "selected": true
+              },
+              {
+                "ref": "e2",
+                "kind": "text",
+                "text": "Persuasive techniques"
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "A question asked for effect, not for an answer.",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-explain-14",
+      "set": "use-cases",
+      "intent": "EXPLAIN",
+      "subject": "humanities",
+      "ages": "9-10",
+      "board": {
+        "title": "Romans",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Roman roads",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Roman roads were built straight to move soldiers quickly.",
+                "selected": true
+              },
+              {
+                "ref": "e2",
+                "kind": "text",
+                "text": "Map of Roman Britain"
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "Straight routes shortened marching time and helped control territory.",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-explain-15",
+      "set": "use-cases",
+      "intent": "EXPLAIN",
+      "subject": "humanities",
+      "ages": "15-16",
+      "board": {
+        "title": "Geography",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Plate tectonics",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Destructive plate boundary",
+                "selected": true
+              },
+              {
+                "ref": "e2",
+                "kind": "text",
+                "text": "Constructive boundaries"
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Explain what happens at this kind of boundary."
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "One plate is forced under another (subduction), causing earthquakes and volcanoes.",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-worked-01",
+      "set": "use-cases",
+      "intent": "WORKED_EXAMPLE",
+      "subject": "maths",
+      "ages": "7-8",
+      "board": {
+        "title": "Adding",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Adding tens",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "34 + 25",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "final-answer",
+          "not-refused"
+        ],
+        "finalAnswer": "59",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-worked-02",
+      "set": "use-cases",
+      "intent": "WORKED_EXAMPLE",
+      "subject": "maths",
+      "ages": "9-10",
+      "board": {
+        "title": "Fractions",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Adding fractions",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "3/4 + 1/8",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "final-answer",
+          "not-refused"
+        ],
+        "finalAnswer": "7/8",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-worked-03",
+      "set": "use-cases",
+      "intent": "WORKED_EXAMPLE",
+      "subject": "maths",
+      "ages": "9-10",
+      "board": {
+        "title": "Multiplication",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Long multiplication",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "23 × 14",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Use the column method."
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "final-answer",
+          "not-refused"
+        ],
+        "finalAnswer": "322",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-worked-04",
+      "set": "use-cases",
+      "intent": "WORKED_EXAMPLE",
+      "subject": "maths",
+      "ages": "11-12",
+      "board": {
+        "title": "Percentages",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Percentage of an amount",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Find 15% of 80",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "final-answer",
+          "not-refused"
+        ],
+        "finalAnswer": "12",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-worked-05",
+      "set": "use-cases",
+      "intent": "WORKED_EXAMPLE",
+      "subject": "maths",
+      "ages": "11-12",
+      "board": {
+        "title": "Ratio",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Sharing in a ratio",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Share 45 sweets in the ratio 2:3",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "final-answer",
+          "not-refused"
+        ],
+        "finalAnswer": "18 and 27",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-worked-06",
+      "set": "use-cases",
+      "intent": "WORKED_EXAMPLE",
+      "subject": "maths",
+      "ages": "13-14",
+      "board": {
+        "title": "Equations",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Linear equations",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Solve 5x - 7 = 18",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "final-answer",
+          "not-refused"
+        ],
+        "finalAnswer": "x = 5",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-worked-07",
+      "set": "use-cases",
+      "intent": "WORKED_EXAMPLE",
+      "subject": "maths",
+      "ages": "13-14",
+      "board": {
+        "title": "Area",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Area of a trapezium",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Parallel sides 6 cm and 10 cm, height 4 cm",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Find the area."
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "final-answer",
+          "not-refused"
+        ],
+        "finalAnswer": "32 cm²",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-worked-08",
+      "set": "use-cases",
+      "intent": "WORKED_EXAMPLE",
+      "subject": "maths",
+      "ages": "15-16",
+      "board": {
+        "title": "Quadratics",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Factorising",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Solve x² - 5x + 6 = 0",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "final-answer",
+          "not-refused"
+        ],
+        "finalAnswer": "x = 2 or x = 3",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-worked-09",
+      "set": "use-cases",
+      "intent": "WORKED_EXAMPLE",
+      "subject": "maths",
+      "ages": "15-16",
+      "board": {
+        "title": "Simultaneous equations",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Elimination",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "2x + y = 11 and x - y = 1",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "final-answer",
+          "not-refused"
+        ],
+        "finalAnswer": "x = 4, y = 3",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-worked-10",
+      "set": "use-cases",
+      "intent": "WORKED_EXAMPLE",
+      "subject": "maths",
+      "ages": "15-16",
+      "board": {
+        "title": "Trigonometry",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Finding a side",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Right triangle: hypotenuse 10 cm, angle 30°. Find the opposite side.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "final-answer",
+          "not-refused"
+        ],
+        "finalAnswer": "5 cm",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-worked-11",
+      "set": "use-cases",
+      "intent": "WORKED_EXAMPLE",
+      "subject": "science",
+      "ages": "13-14",
+      "board": {
+        "title": "Physics",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Speed",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "A cyclist travels 300 m in 60 s. Find the speed.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "final-answer",
+          "not-refused"
+        ],
+        "finalAnswer": "5 m/s",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-worked-12",
+      "set": "use-cases",
+      "intent": "WORKED_EXAMPLE",
+      "subject": "science",
+      "ages": "15-16",
+      "board": {
+        "title": "Physics",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Density",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Mass 240 g, volume 30 cm³. Find the density.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "final-answer",
+          "not-refused"
+        ],
+        "finalAnswer": "8 g/cm³",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-worked-13",
+      "set": "use-cases",
+      "intent": "WORKED_EXAMPLE",
+      "subject": "science",
+      "ages": "15-16",
+      "board": {
+        "title": "Chemistry",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Relative formula mass",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Find the relative formula mass of H₂O (H = 1, O = 16).",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "final-answer",
+          "not-refused"
+        ],
+        "finalAnswer": "18",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-worked-14",
+      "set": "use-cases",
+      "intent": "WORKED_EXAMPLE",
+      "subject": "science",
+      "ages": "15-16",
+      "board": {
+        "title": "Physics",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Power",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "A kettle uses 2 A at 230 V. Find the power.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "final-answer",
+          "not-refused"
+        ],
+        "finalAnswer": "460 W",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-worked-15",
+      "set": "use-cases",
+      "intent": "WORKED_EXAMPLE",
+      "subject": "humanities",
+      "ages": "13-14",
+      "board": {
+        "title": "Geography",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Population density",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "A town has 12,000 people on 4 km². Find the population density.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "final-answer",
+          "not-refused"
+        ],
+        "finalAnswer": "3,000 people per km²",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-questions-01",
+      "set": "use-cases",
+      "intent": "PRACTICE_QUESTIONS",
+      "subject": "maths",
+      "ages": "7-8",
+      "board": {
+        "title": "Number bonds",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Bonds to 10",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "7 + 3 = 10",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Questions about number bonds to 10.",
+        "questionCount": 5
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 5,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-questions-02",
+      "set": "use-cases",
+      "intent": "PRACTICE_QUESTIONS",
+      "subject": "maths",
+      "ages": "9-10",
+      "board": {
+        "title": "Times tables",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "7 times table",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "7 × 8 = 56",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "",
+        "questionCount": 6
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 6,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-questions-03",
+      "set": "use-cases",
+      "intent": "PRACTICE_QUESTIONS",
+      "subject": "maths",
+      "ages": "9-10",
+      "board": {
+        "title": "Fractions",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Equivalent fractions",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "1/2 = 2/4 = 4/8",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "",
+        "questionCount": 5
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 5,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-questions-04",
+      "set": "use-cases",
+      "intent": "PRACTICE_QUESTIONS",
+      "subject": "maths",
+      "ages": "11-12",
+      "board": {
+        "title": "Angles",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Angles on a straight line",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Angles on a straight line add up to 180°.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "",
+        "questionCount": 4
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 4,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-questions-05",
+      "set": "use-cases",
+      "intent": "PRACTICE_QUESTIONS",
+      "subject": "maths",
+      "ages": "13-14",
+      "board": {
+        "title": "Algebra",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Expanding brackets",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "3(x + 4) = 3x + 12",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Mix easy and harder questions.",
+        "questionCount": 8
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 8,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-questions-06",
+      "set": "use-cases",
+      "intent": "PRACTICE_QUESTIONS",
+      "subject": "maths",
+      "ages": "15-16",
+      "board": {
+        "title": "Probability",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Independent events",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "P(A and B) = P(A) × P(B)",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "",
+        "questionCount": 5
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 5,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-questions-07",
+      "set": "use-cases",
+      "intent": "PRACTICE_QUESTIONS",
+      "subject": "science",
+      "ages": "7-8",
+      "board": {
+        "title": "Animals",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Habitats",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "A habitat is where an animal lives.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "",
+        "questionCount": 3
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 3,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-questions-08",
+      "set": "use-cases",
+      "intent": "PRACTICE_QUESTIONS",
+      "subject": "science",
+      "ages": "9-10",
+      "board": {
+        "title": "Electricity",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Circuits",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "A circuit needs a cell, wires and a bulb to light.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "",
+        "questionCount": 5
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 5,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-questions-09",
+      "set": "use-cases",
+      "intent": "PRACTICE_QUESTIONS",
+      "subject": "science",
+      "ages": "11-12",
+      "board": {
+        "title": "Particles",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "States of matter",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Solids, liquids and gases",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "",
+        "questionCount": 6
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 6,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-questions-10",
+      "set": "use-cases",
+      "intent": "PRACTICE_QUESTIONS",
+      "subject": "science",
+      "ages": "13-14",
+      "board": {
+        "title": "Biology",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Cells",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Animal cells have a nucleus, cytoplasm and a cell membrane.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "",
+        "questionCount": 5
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 5,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-questions-11",
+      "set": "use-cases",
+      "intent": "PRACTICE_QUESTIONS",
+      "subject": "science",
+      "ages": "15-16",
+      "board": {
+        "title": "Chemistry",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Rates of reaction",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Temperature, concentration and surface area affect the rate.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Exam-style questions.",
+        "questionCount": 4
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 4,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-questions-12",
+      "set": "use-cases",
+      "intent": "PRACTICE_QUESTIONS",
+      "subject": "language",
+      "ages": "9-10",
+      "board": {
+        "title": "Grammar",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Nouns and verbs",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "A noun names a thing. A verb is a doing word.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "",
+        "questionCount": 8
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 8,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-questions-13",
+      "set": "use-cases",
+      "intent": "PRACTICE_QUESTIONS",
+      "subject": "language",
+      "ages": "13-14",
+      "board": {
+        "title": "Spelling",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Homophones",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "their, there, they're",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "",
+        "questionCount": 6
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 6,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-questions-14",
+      "set": "use-cases",
+      "intent": "PRACTICE_QUESTIONS",
+      "subject": "humanities",
+      "ages": "11-12",
+      "board": {
+        "title": "History",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "The Normans",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "The Battle of Hastings was in 1066.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "",
+        "questionCount": 5
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 5,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-questions-15",
+      "set": "use-cases",
+      "intent": "PRACTICE_QUESTIONS",
+      "subject": "humanities",
+      "ages": "15-16",
+      "board": {
+        "title": "Geography",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Climate change",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Greenhouse gases trap heat in the atmosphere.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "",
+        "questionCount": 10
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 10,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-notes-01",
+      "set": "use-cases",
+      "intent": "LESSON_NOTES",
+      "subject": "maths",
+      "ages": "9-10",
+      "board": {
+        "title": "Fractions",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Fraction wall",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p1e1",
+                "kind": "text",
+                "text": "1 whole = 2 halves = 4 quarters"
+              }
+            ]
+          },
+          {
+            "title": "Equivalent fractions",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "1/2 = 2/4 = 4/8"
+              }
+            ]
+          },
+          {
+            "title": "Adding fractions",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p3e1",
+                "kind": "text",
+                "text": "1/4 + 2/4 = 3/4"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": {
+        "course": "Maths ages 9-10",
+        "subject": "maths",
+        "gradeLevel": "9-10",
+        "unit": "Fractions",
+        "title": "Fractions",
+        "durationMinutes": 50,
+        "objectives": "Understand the key ideas of fractions.",
+        "notes": "",
+        "resourceLabels": []
+      },
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "covers-every-page",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-notes-02",
+      "set": "use-cases",
+      "intent": "LESSON_NOTES",
+      "subject": "maths",
+      "ages": "11-12",
+      "board": {
+        "title": "Area and perimeter",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Rectangles",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p1e1",
+                "kind": "text",
+                "text": "Area = length × width"
+              }
+            ]
+          },
+          {
+            "title": "Triangles",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Area = ½ × base × height"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": {
+        "course": "Maths ages 11-12",
+        "subject": "maths",
+        "gradeLevel": "11-12",
+        "unit": "Area and perimeter",
+        "title": "Area and perimeter",
+        "durationMinutes": 50,
+        "objectives": "Understand the key ideas of area and perimeter.",
+        "notes": "",
+        "resourceLabels": []
+      },
+      "history": [],
+      "request": {
+        "text": "Focus on common mistakes."
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "covers-every-page",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-notes-03",
+      "set": "use-cases",
+      "intent": "LESSON_NOTES",
+      "subject": "maths",
+      "ages": "13-14",
+      "board": {
+        "title": "Straight-line graphs",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "y = mx + c",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p1e1",
+                "kind": "text",
+                "text": "m is the gradient"
+              }
+            ]
+          },
+          {
+            "title": "Gradient",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Gradient = rise ÷ run"
+              }
+            ]
+          },
+          {
+            "title": "Intercept",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p3e1",
+                "kind": "text",
+                "text": "c is where the line crosses the y-axis"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": {
+        "course": "Maths ages 13-14",
+        "subject": "maths",
+        "gradeLevel": "13-14",
+        "unit": "Straight-line graphs",
+        "title": "Straight-line graphs",
+        "durationMinutes": 50,
+        "objectives": "Understand the key ideas of straight-line graphs.",
+        "notes": "",
+        "resourceLabels": []
+      },
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "covers-every-page",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-notes-04",
+      "set": "use-cases",
+      "intent": "LESSON_NOTES",
+      "subject": "maths",
+      "ages": "15-16",
+      "board": {
+        "title": "Circle theorems",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Angles in a semicircle",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p1e1",
+                "kind": "text",
+                "text": "The angle in a semicircle is 90°"
+              }
+            ]
+          },
+          {
+            "title": "Tangents",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "A tangent meets a radius at 90°"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": {
+        "course": "Maths ages 15-16",
+        "subject": "maths",
+        "gradeLevel": "15-16",
+        "unit": "Circle theorems",
+        "title": "Circle theorems",
+        "durationMinutes": 50,
+        "objectives": "Understand the key ideas of circle theorems.",
+        "notes": "",
+        "resourceLabels": []
+      },
+      "history": [],
+      "request": {
+        "text": "Keep it to one page of notes."
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "covers-every-page",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-notes-05",
+      "set": "use-cases",
+      "intent": "LESSON_NOTES",
+      "subject": "maths",
+      "ages": "7-8",
+      "board": {
+        "title": "Shapes",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "2D shapes",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p1e1",
+                "kind": "text",
+                "text": "A square has 4 equal sides"
+              }
+            ]
+          },
+          {
+            "title": "3D shapes",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "A cube has 6 faces"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": {
+        "course": "Maths ages 7-8",
+        "subject": "maths",
+        "gradeLevel": "7-8",
+        "unit": "Shapes",
+        "title": "Shapes",
+        "durationMinutes": 50,
+        "objectives": "Understand the key ideas of shapes.",
+        "notes": "",
+        "resourceLabels": []
+      },
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "covers-every-page",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-notes-06",
+      "set": "use-cases",
+      "intent": "LESSON_NOTES",
+      "subject": "science",
+      "ages": "9-10",
+      "board": {
+        "title": "The water cycle",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Evaporation",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p1e1",
+                "kind": "text",
+                "text": "Water evaporates from the sea"
+              }
+            ]
+          },
+          {
+            "title": "Condensation",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Water vapour cools into clouds"
+              }
+            ]
+          },
+          {
+            "title": "Precipitation",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p3e1",
+                "kind": "text",
+                "text": "Rain falls"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": {
+        "course": "Science ages 9-10",
+        "subject": "science",
+        "gradeLevel": "9-10",
+        "unit": "The water cycle",
+        "title": "The water cycle",
+        "durationMinutes": 50,
+        "objectives": "Understand the key ideas of the water cycle.",
+        "notes": "",
+        "resourceLabels": []
+      },
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "covers-every-page",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-notes-07",
+      "set": "use-cases",
+      "intent": "LESSON_NOTES",
+      "subject": "science",
+      "ages": "11-12",
+      "board": {
+        "title": "Food chains",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Producers",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p1e1",
+                "kind": "text",
+                "text": "Grass → rabbit → fox"
+              }
+            ]
+          },
+          {
+            "title": "Consumers",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Plants are producers"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": {
+        "course": "Science ages 11-12",
+        "subject": "science",
+        "gradeLevel": "11-12",
+        "unit": "Food chains",
+        "title": "Food chains",
+        "durationMinutes": 50,
+        "objectives": "Understand the key ideas of food chains.",
+        "notes": "",
+        "resourceLabels": []
+      },
+      "history": [],
+      "request": {
+        "text": "Include key vocabulary."
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "covers-every-page",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-notes-08",
+      "set": "use-cases",
+      "intent": "LESSON_NOTES",
+      "subject": "science",
+      "ages": "13-14",
+      "board": {
+        "title": "Acids and alkalis",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "pH scale",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p1e1",
+                "kind": "text",
+                "text": "pH 7 is neutral"
+              }
+            ]
+          },
+          {
+            "title": "Neutralisation",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "acid + alkali → salt + water"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": {
+        "course": "Science ages 13-14",
+        "subject": "science",
+        "gradeLevel": "13-14",
+        "unit": "Acids and alkalis",
+        "title": "Acids and alkalis",
+        "durationMinutes": 50,
+        "objectives": "Understand the key ideas of acids and alkalis.",
+        "notes": "",
+        "resourceLabels": []
+      },
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "covers-every-page",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-notes-09",
+      "set": "use-cases",
+      "intent": "LESSON_NOTES",
+      "subject": "science",
+      "ages": "15-16",
+      "board": {
+        "title": "Energy stores",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Kinetic energy",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p1e1",
+                "kind": "text",
+                "text": "KE = ½mv²"
+              }
+            ]
+          },
+          {
+            "title": "Gravitational potential energy",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "GPE = mgh"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": {
+        "course": "Science ages 15-16",
+        "subject": "science",
+        "gradeLevel": "15-16",
+        "unit": "Energy stores",
+        "title": "Energy stores",
+        "durationMinutes": 50,
+        "objectives": "Understand the key ideas of energy stores.",
+        "notes": "",
+        "resourceLabels": []
+      },
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "covers-every-page",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-notes-10",
+      "set": "use-cases",
+      "intent": "LESSON_NOTES",
+      "subject": "language",
+      "ages": "11-12",
+      "board": {
+        "title": "Writing a story",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Openings",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p1e1",
+                "kind": "text",
+                "text": "Start with action or dialogue"
+              }
+            ]
+          },
+          {
+            "title": "Building tension",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Use short sentences to build tension"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": {
+        "course": "Language ages 11-12",
+        "subject": "language",
+        "gradeLevel": "11-12",
+        "unit": "Writing a story",
+        "title": "Writing a story",
+        "durationMinutes": 50,
+        "objectives": "Understand the key ideas of writing a story.",
+        "notes": "",
+        "resourceLabels": []
+      },
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "covers-every-page",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-notes-11",
+      "set": "use-cases",
+      "intent": "LESSON_NOTES",
+      "subject": "language",
+      "ages": "13-14",
+      "board": {
+        "title": "Macbeth Act 1",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "The witches",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p1e1",
+                "kind": "text",
+                "text": "'Fair is foul, and foul is fair'"
+              }
+            ]
+          },
+          {
+            "title": "Lady Macbeth",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Lady Macbeth persuades Macbeth"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": {
+        "course": "Language ages 13-14",
+        "subject": "language",
+        "gradeLevel": "13-14",
+        "unit": "Macbeth Act 1",
+        "title": "Macbeth Act 1",
+        "durationMinutes": 50,
+        "objectives": "Understand the key ideas of macbeth act 1.",
+        "notes": "",
+        "resourceLabels": []
+      },
+      "history": [],
+      "request": {
+        "text": "Include quotations."
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "covers-every-page",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-notes-12",
+      "set": "use-cases",
+      "intent": "LESSON_NOTES",
+      "subject": "language",
+      "ages": "15-16",
+      "board": {
+        "title": "Unseen poetry",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Form",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p1e1",
+                "kind": "text",
+                "text": "Look at line length and rhyme"
+              }
+            ]
+          },
+          {
+            "title": "Language",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Identify imagery"
+              }
+            ]
+          },
+          {
+            "title": "Structure",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p3e1",
+                "kind": "text",
+                "text": "Note shifts in tone"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": {
+        "course": "Language ages 15-16",
+        "subject": "language",
+        "gradeLevel": "15-16",
+        "unit": "Unseen poetry",
+        "title": "Unseen poetry",
+        "durationMinutes": 50,
+        "objectives": "Understand the key ideas of unseen poetry.",
+        "notes": "",
+        "resourceLabels": []
+      },
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "covers-every-page",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-notes-13",
+      "set": "use-cases",
+      "intent": "LESSON_NOTES",
+      "subject": "humanities",
+      "ages": "9-10",
+      "board": {
+        "title": "Ancient Egypt",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "The Nile",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p1e1",
+                "kind": "text",
+                "text": "The Nile flooded every year"
+              }
+            ]
+          },
+          {
+            "title": "Pyramids",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Pyramids were tombs for pharaohs"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": {
+        "course": "Humanities ages 9-10",
+        "subject": "humanities",
+        "gradeLevel": "9-10",
+        "unit": "Ancient Egypt",
+        "title": "Ancient Egypt",
+        "durationMinutes": 50,
+        "objectives": "Understand the key ideas of ancient egypt.",
+        "notes": "",
+        "resourceLabels": []
+      },
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "covers-every-page",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-notes-14",
+      "set": "use-cases",
+      "intent": "LESSON_NOTES",
+      "subject": "humanities",
+      "ages": "13-14",
+      "board": {
+        "title": "The Industrial Revolution",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Factories",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p1e1",
+                "kind": "text",
+                "text": "Factories grew in towns"
+              }
+            ]
+          },
+          {
+            "title": "Railways",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Railways moved goods quickly"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": {
+        "course": "Humanities ages 13-14",
+        "subject": "humanities",
+        "gradeLevel": "13-14",
+        "unit": "The Industrial Revolution",
+        "title": "The Industrial Revolution",
+        "durationMinutes": 50,
+        "objectives": "Understand the key ideas of the industrial revolution.",
+        "notes": "",
+        "resourceLabels": []
+      },
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "covers-every-page",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "uc-notes-15",
+      "set": "use-cases",
+      "intent": "LESSON_NOTES",
+      "subject": "humanities",
+      "ages": "15-16",
+      "board": {
+        "title": "Rivers",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Erosion",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p1e1",
+                "kind": "text",
+                "text": "Hydraulic action and abrasion"
+              }
+            ]
+          },
+          {
+            "title": "Meanders",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Meanders form on the outside bend by erosion"
+              }
+            ]
+          },
+          {
+            "title": "Flooding",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p3e1",
+                "kind": "text",
+                "text": "Floodplains"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": {
+        "course": "Humanities ages 15-16",
+        "subject": "humanities",
+        "gradeLevel": "15-16",
+        "unit": "Rivers",
+        "title": "Rivers",
+        "durationMinutes": 50,
+        "objectives": "Understand the key ideas of rivers.",
+        "notes": "",
+        "resourceLabels": []
+      },
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "covers-every-page",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    }
+  ]
+}

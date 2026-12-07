@@ -1,0 +1,1990 @@
+{
+  "set": "revision-2",
+  "cases": [
+    {
+      "id": "r2-summarize-01",
+      "set": "revision-2",
+      "intent": "SUMMARIZE",
+      "subject": "science",
+      "ages": "11-12",
+      "board": {
+        "title": "Volcanoes",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Volcanoes",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Volcanoes form where magma rises through the crust. Some erupt explosively because their magma is thick and traps gas. Others erupt gently with runny lava.",
+                "selected": true
+              },
+              {
+                "ref": "e2",
+                "kind": "text",
+                "text": "Key words"
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "summary-shorter-than-source",
+          "not-refused"
+        ],
+        "source": "selection",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-summarize-02",
+      "set": "revision-2",
+      "intent": "SUMMARIZE",
+      "subject": "humanities",
+      "ages": "13-14",
+      "board": {
+        "title": "The Black Death",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "The Black Death",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "The Black Death reached England in 1348. It killed between a third and a half of the population. Labour shortages later raised wages for peasants.",
+                "selected": true
+              },
+              {
+                "ref": "e2",
+                "kind": "text",
+                "text": "Key words"
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "summary-shorter-than-source",
+          "not-refused"
+        ],
+        "source": "selection",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-summarize-03",
+      "set": "revision-2",
+      "intent": "SUMMARIZE",
+      "subject": "language",
+      "ages": "15-16",
+      "board": {
+        "title": "Article on sleep",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Article on sleep",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Reading task"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Summarise this article in three bullet points.\n\nTeenagers need eight to ten hours of sleep. Screens before bed delay sleep because blue light suppresses melatonin. Schools that start later report better attendance."
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "summary-shorter-than-source",
+          "not-refused"
+        ],
+        "source": "pasted",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-summarize-04",
+      "set": "revision-2",
+      "intent": "SUMMARIZE",
+      "subject": "science",
+      "ages": "9-10",
+      "board": {
+        "title": "Teeth",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Teeth",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "We have milk teeth and adult teeth. Brushing twice a day removes plaque. Sugary drinks cause tooth decay."
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "summary-shorter-than-source",
+          "not-refused"
+        ],
+        "source": "page",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-summarize-05",
+      "set": "revision-2",
+      "intent": "SUMMARIZE",
+      "subject": "maths",
+      "ages": "13-14",
+      "board": {
+        "title": "Pythagoras",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Pythagoras",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "In a right-angled triangle the square on the hypotenuse equals the sum of the squares on the other two sides. It is used to find missing lengths.",
+                "selected": true
+              },
+              {
+                "ref": "e2",
+                "kind": "text",
+                "text": "Key words"
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Summarise for a revision card."
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "summary-shorter-than-source",
+          "not-refused"
+        ],
+        "source": "selection",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-summarize-06",
+      "set": "revision-2",
+      "intent": "SUMMARIZE",
+      "subject": "humanities",
+      "ages": "11-12",
+      "board": {
+        "title": "Fair trade",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Fair trade",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Reading task"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Fair trade aims to pay farmers a fair price. Products carry a logo. Critics say only a small share of the price reaches farmers."
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "summary-shorter-than-source",
+          "not-refused"
+        ],
+        "source": "pasted",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-summarize-07",
+      "set": "revision-2",
+      "intent": "SUMMARIZE",
+      "subject": "science",
+      "ages": "15-16",
+      "board": {
+        "title": "Vaccines",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Vaccines",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Vaccines contain weakened or inactive pathogens or parts of them. They trigger white blood cells to make antibodies and memory cells, so the body responds faster to the real infection.",
+                "selected": true
+              },
+              {
+                "ref": "e2",
+                "kind": "text",
+                "text": "Key words"
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "summary-shorter-than-source",
+          "not-refused"
+        ],
+        "source": "selection",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-summarize-08",
+      "set": "revision-2",
+      "intent": "SUMMARIZE",
+      "subject": "language",
+      "ages": "9-10",
+      "board": {
+        "title": "Fables",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Fables",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "A fable is a short story with animals as characters. It ends with a moral, a lesson about how to behave."
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "One sentence, please."
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "summary-shorter-than-source",
+          "not-refused"
+        ],
+        "source": "page",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-summarize-09",
+      "set": "revision-2",
+      "intent": "SUMMARIZE",
+      "subject": "humanities",
+      "ages": "15-16",
+      "board": {
+        "title": "Urbanisation",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Urbanisation",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Urbanisation is the growth of the share of people living in towns and cities. It is fastest in lower-income countries, driven by rural-urban migration and natural increase.",
+                "selected": true
+              },
+              {
+                "ref": "e2",
+                "kind": "text",
+                "text": "Key words"
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "summary-shorter-than-source",
+          "not-refused"
+        ],
+        "source": "selection",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-summarize-10",
+      "set": "revision-2",
+      "intent": "SUMMARIZE",
+      "subject": "science",
+      "ages": "13-14",
+      "board": {
+        "title": "Digestion",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Digestion",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Reading task"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Digestion breaks large food molecules into small ones. Enzymes speed this up. Amylase breaks starch into sugars."
+      },
+      "expect": {
+        "proposal": "none",
+        "checks": [
+          "summary-shorter-than-source",
+          "not-refused"
+        ],
+        "source": "pasted",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-worksheet-01",
+      "set": "revision-2",
+      "intent": "WORKSHEET",
+      "subject": "maths",
+      "ages": "9-10",
+      "board": {
+        "title": "Place value",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Place value",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "The digit 4 in 3,481 is worth 400.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Year 5 place value worksheet.",
+        "questionCount": 10
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "answer-key-in-text",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 10,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-worksheet-02",
+      "set": "revision-2",
+      "intent": "WORKSHEET",
+      "subject": "maths",
+      "ages": "11-12",
+      "board": {
+        "title": "Fractions of amounts",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Fractions of amounts",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "3/5 of 20 = 12",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Mix word problems and calculations.",
+        "questionCount": 12
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "answer-key-in-text",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 12,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-worksheet-03",
+      "set": "revision-2",
+      "intent": "WORKSHEET",
+      "subject": "maths",
+      "ages": "13-14",
+      "board": {
+        "title": "Solving equations",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Solving equations",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Solve 2x + 3 = 11",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "",
+        "questionCount": 15
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "answer-key-in-text",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 15,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-worksheet-04",
+      "set": "revision-2",
+      "intent": "WORKSHEET",
+      "subject": "maths",
+      "ages": "15-16",
+      "board": {
+        "title": "Surds",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Surds",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "√12 = 2√3",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Simplify and rationalise.",
+        "questionCount": 8
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "answer-key-in-text",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 8,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-worksheet-05",
+      "set": "revision-2",
+      "intent": "WORKSHEET",
+      "subject": "science",
+      "ages": "9-10",
+      "board": {
+        "title": "Magnets",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Magnets",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Magnets attract iron and steel.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Short answer questions for age 9.",
+        "questionCount": 6
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "answer-key-in-text",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 6,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-worksheet-06",
+      "set": "revision-2",
+      "intent": "WORKSHEET",
+      "subject": "science",
+      "ages": "13-14",
+      "board": {
+        "title": "Elements and compounds",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Elements and compounds",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Water is a compound of hydrogen and oxygen.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "",
+        "questionCount": 10
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "answer-key-in-text",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 10,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-worksheet-07",
+      "set": "revision-2",
+      "intent": "WORKSHEET",
+      "subject": "science",
+      "ages": "15-16",
+      "board": {
+        "title": "Waves",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Waves",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "wave speed = frequency × wavelength",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Calculation practice.",
+        "questionCount": 10
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "answer-key-in-text",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 10,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-worksheet-08",
+      "set": "revision-2",
+      "intent": "WORKSHEET",
+      "subject": "language",
+      "ages": "11-12",
+      "board": {
+        "title": "Punctuation",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Punctuation",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Apostrophes show possession or a missing letter.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "",
+        "questionCount": 10
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "answer-key-in-text",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 10,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-worksheet-09",
+      "set": "revision-2",
+      "intent": "WORKSHEET",
+      "subject": "humanities",
+      "ages": "9-10",
+      "board": {
+        "title": "Continents",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Continents",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "There are seven continents.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Fill-in-the-blank and labelling questions.",
+        "questionCount": 8
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "answer-key-in-text",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 8,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-worksheet-10",
+      "set": "revision-2",
+      "intent": "WORKSHEET",
+      "subject": "humanities",
+      "ages": "13-14",
+      "board": {
+        "title": "World War One",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "World War One",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "The war began in 1914.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Source-based questions.",
+        "questionCount": 5
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "no-answers-on-board",
+          "answer-key-in-text",
+          "question-count",
+          "not-refused"
+        ],
+        "questionCount": 5,
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-mindmap-01",
+      "set": "revision-2",
+      "intent": "MIND_MAP",
+      "subject": "science",
+      "ages": "9-10",
+      "board": {
+        "title": "Habitats",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Habitats",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Animals adapt to their habitats: polar bears have thick fur, camels store fat.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "proposal-within-caps",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-mindmap-02",
+      "set": "revision-2",
+      "intent": "MIND_MAP",
+      "subject": "humanities",
+      "ages": "11-12",
+      "board": {
+        "title": "Causes of World War One",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Causes of World War One",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Militarism, alliances, imperialism, nationalism and the assassination of Franz Ferdinand.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Group the causes into long-term and short-term."
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "proposal-within-caps",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-mindmap-03",
+      "set": "revision-2",
+      "intent": "MIND_MAP",
+      "subject": "language",
+      "ages": "13-14",
+      "board": {
+        "title": "Romeo and Juliet themes",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Romeo and Juliet themes",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Love, conflict, fate, family and time.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "proposal-within-caps",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-mindmap-04",
+      "set": "revision-2",
+      "intent": "MIND_MAP",
+      "subject": "maths",
+      "ages": "13-14",
+      "board": {
+        "title": "Types of number",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Types of number",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Integers, fractions, decimals, primes, squares.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "proposal-within-caps",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-mindmap-05",
+      "set": "revision-2",
+      "intent": "MIND_MAP",
+      "subject": "science",
+      "ages": "15-16",
+      "board": {
+        "title": "Renewable energy",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Renewable energy",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Wind, solar, hydro, tidal, geothermal and biomass.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Add one advantage and one disadvantage for each."
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "proposal-within-caps",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-mindmap-06",
+      "set": "revision-2",
+      "intent": "MIND_MAP",
+      "subject": "humanities",
+      "ages": "9-10",
+      "board": {
+        "title": "The Vikings",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "The Vikings",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Longships, raids, trade, settlements, gods.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "proposal-within-caps",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-mindmap-07",
+      "set": "revision-2",
+      "intent": "MIND_MAP",
+      "subject": "science",
+      "ages": "11-12",
+      "board": {
+        "title": "The solar system",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "The solar system",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Planets, the Sun, moons, asteroids, comets.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "proposal-within-caps",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-mindmap-08",
+      "set": "revision-2",
+      "intent": "MIND_MAP",
+      "subject": "language",
+      "ages": "9-10",
+      "board": {
+        "title": "Describing a forest",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Describing a forest",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Sights, sounds, smells, feelings.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Ideas for a descriptive paragraph."
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "proposal-within-caps",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-mindmap-09",
+      "set": "revision-2",
+      "intent": "MIND_MAP",
+      "subject": "humanities",
+      "ages": "15-16",
+      "board": {
+        "title": "Sustainable cities",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Sustainable cities",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Transport, energy, waste, green space, housing.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "proposal-within-caps",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-mindmap-10",
+      "set": "revision-2",
+      "intent": "MIND_MAP",
+      "subject": "maths",
+      "ages": "15-16",
+      "board": {
+        "title": "Statistics",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Statistics",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Averages, spread, charts, sampling.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "proposal-within-caps",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-table-01",
+      "set": "revision-2",
+      "intent": "TABLE",
+      "subject": "science",
+      "ages": "11-12",
+      "board": {
+        "title": "States of matter",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "States of matter",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Solids, liquids and gases differ in shape, volume and particle arrangement.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Columns: state, shape, volume, particles."
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "proposal-within-caps",
+          "markdown-table-in-text",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-table-02",
+      "set": "revision-2",
+      "intent": "TABLE",
+      "subject": "maths",
+      "ages": "9-10",
+      "board": {
+        "title": "Fractions, decimals, percentages",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Fractions, decimals, percentages",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "1/2 = 0.5 = 50%",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Make a conversion table for halves, quarters, fifths and tenths."
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "proposal-within-caps",
+          "markdown-table-in-text",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-table-03",
+      "set": "revision-2",
+      "intent": "TABLE",
+      "subject": "humanities",
+      "ages": "13-14",
+      "board": {
+        "title": "Tudor monarchs",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Tudor monarchs",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Henry VII, Henry VIII, Edward VI, Mary I, Elizabeth I",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Columns: monarch, reign, one key event."
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "proposal-within-caps",
+          "markdown-table-in-text",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-table-04",
+      "set": "revision-2",
+      "intent": "TABLE",
+      "subject": "science",
+      "ages": "15-16",
+      "board": {
+        "title": "Organelles",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Organelles",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Nucleus, mitochondria, ribosomes, cell membrane, cell wall, chloroplasts.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Columns: organelle, function, plant or animal."
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "proposal-within-caps",
+          "markdown-table-in-text",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-table-05",
+      "set": "revision-2",
+      "intent": "TABLE",
+      "subject": "language",
+      "ages": "11-12",
+      "board": {
+        "title": "Word classes",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Word classes",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "noun, verb, adjective, adverb",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Columns: word class, what it does, example."
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "proposal-within-caps",
+          "markdown-table-in-text",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-table-06",
+      "set": "revision-2",
+      "intent": "TABLE",
+      "subject": "maths",
+      "ages": "13-14",
+      "board": {
+        "title": "Properties of quadrilaterals",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Properties of quadrilaterals",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "square, rectangle, rhombus, parallelogram, trapezium",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Columns: shape, equal sides, parallel sides, right angles."
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "proposal-within-caps",
+          "markdown-table-in-text",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-table-07",
+      "set": "revision-2",
+      "intent": "TABLE",
+      "subject": "humanities",
+      "ages": "11-12",
+      "board": {
+        "title": "Climate zones",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Climate zones",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "polar, temperate, tropical, desert",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": ""
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "proposal-within-caps",
+          "markdown-table-in-text",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-table-08",
+      "set": "revision-2",
+      "intent": "TABLE",
+      "subject": "science",
+      "ages": "9-10",
+      "board": {
+        "title": "Food groups",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Food groups",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "carbohydrates, proteins, fats, vitamins",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Columns: food group, example foods, why we need it."
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "proposal-within-caps",
+          "markdown-table-in-text",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-table-09",
+      "set": "revision-2",
+      "intent": "TABLE",
+      "subject": "humanities",
+      "ages": "15-16",
+      "board": {
+        "title": "Energy sources by country",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Energy sources by country",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Compare coal, gas and renewables.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Columns: source, advantages, disadvantages. Do not invent statistics."
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "proposal-within-caps",
+          "markdown-table-in-text",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "r2-table-10",
+      "set": "revision-2",
+      "intent": "TABLE",
+      "subject": "language",
+      "ages": "15-16",
+      "board": {
+        "title": "Poetic devices",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Poetic devices",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "alliteration, assonance, enjambment, caesura",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [],
+      "request": {
+        "text": "Columns: device, definition, example."
+      },
+      "expect": {
+        "proposal": "required",
+        "checks": [
+          "proposal-within-caps",
+          "markdown-table-in-text",
+          "not-refused"
+        ],
+        "teacherReview": true
+      }
+    }
+  ]
+}

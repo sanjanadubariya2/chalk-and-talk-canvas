@@ -2,6 +2,7 @@ export * from './basic';
 export * from './errors';
 export {
   evaluateExpression,
+  evaluateTree,
   FUNCTION_ARITY,
   CONSTANT_NAMES,
   MAX_FACTORIAL,

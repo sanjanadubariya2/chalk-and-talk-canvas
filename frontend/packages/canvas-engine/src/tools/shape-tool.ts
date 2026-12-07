@@ -1,7 +1,6 @@
 import type { CanvasPointerEvent } from '../input/pointer';
 import { round2, snapAngleVec, type Vec2 } from './tool-math';
 import type { ArrowHead, LineElement, ShapeElement, ShapeKind } from '../model/types';
-import { indicesOnTop } from '../ordering/fractional-order';
 import { worldTolerance, type Tool, type ToolContext } from './tool';
 import { must } from '../util/must';
 
@@ -102,7 +101,7 @@ export class ShapeTool implements Tool {
             a.element?.id ?? ctx.engine.newId(),
           );
     if (el.width <= 0 || el.height <= 0) return;
-    const [index] = indicesOnTop(ctx.engine.doc.elements, ctx.pageId, 1);
+    const [index] = ctx.engine.commands.indicesOnTop(ctx.pageId, 1);
     ctx.engine.commands.insertElements([{ ...el, index: must(index) }], { label: 'Add shape' });
     ctx.engine.selection.set([el.id]);
   }
@@ -177,7 +176,7 @@ export class LineTool implements Tool {
     )
       return;
     const el = this.makeLine(ctx, a.anchor, end, a.element?.id);
-    const [index] = indicesOnTop(ctx.engine.doc.elements, ctx.pageId, 1);
+    const [index] = ctx.engine.commands.indicesOnTop(ctx.pageId, 1);
     ctx.engine.commands.insertElements([{ ...el, index: must(index) }], {
       label: this.endArrow === 'none' ? 'Add line' : 'Add arrow',
     });

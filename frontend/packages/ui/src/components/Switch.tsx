@@ -6,6 +6,8 @@ export interface SwitchProps {
   onCheckedChange: (checked: boolean) => void;
   /** Accessible name when there is no visible <label htmlFor={id}>. */
   'aria-label'?: string;
+  /** Id of the text that describes what the switch does. */
+  'aria-describedby'?: string;
   id?: string;
   disabled?: boolean;
   className?: string;

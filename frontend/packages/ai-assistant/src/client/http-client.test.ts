@@ -98,6 +98,26 @@ describe('createHttpAiClient', () => {
     expect((err as AiClientError).failure.code).toBe('PROTOCOL_ERROR');
   });
 
+  // A raw streaming transport (CR-A6-1) does not check 2xx bodies, so the client must.
+  it.each([
+    ['a 204 with no body', () => new Response(null, { status: 204 })],
+    [
+      'an event-stream 200 with a null body',
+      () =>
+        new Response(null, {
+          status: 200,
+          headers: { 'content-type': 'text/event-stream; charset=utf-8' },
+        }),
+    ],
+  ])('treats %s as a protocol error', async (_name, respond) => {
+    const { t } = transport(respond);
+    const err = await collect(
+      createHttpAiClient({ transport: t }).sendMessage('c1', request, {}),
+    ).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AiClientError);
+    expect((err as AiClientError).failure.code).toBe('PROTOCOL_ERROR');
+  });
+
   it('aborts the request on cancel and yields ABORTED', async () => {
     const text =
       'id: 1\nevent: delta\ndata: {"messageId":"0193a0c0-5a00-7c00-8a00-000000000011","blockIndex":0,"text":"Hi"}\n\n';

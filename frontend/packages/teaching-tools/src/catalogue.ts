@@ -99,12 +99,13 @@ export const TOOL_CATALOGUE: readonly ToolDescriptor[] = [
     uiTask: 'Needs backlog task (CR-003 d)',
   },
   {
+    // The canvas plugin is implemented (A4-T3); nothing in the shell inserts it yet.
     id: 'teaching-tools/function-graph',
     name: 'Function graph',
     kind: 'custom-element',
     persisted: true,
-    availability: 'planned',
-    uiTask: 'A4-T3',
+    availability: 'engine-only',
+    uiTask: 'A4-T3 (plugin built; insert and edit UI need the shell)',
   },
   {
     // The canvas plugin is implemented (A4-T7); nothing in the shell inserts it yet.
@@ -126,12 +127,13 @@ export const TOOL_CATALOGUE: readonly ToolDescriptor[] = [
     threeDType: 2,
   },
   {
+    // The canvas plugin is implemented (A4-T5); nothing in the shell inserts it yet.
     id: 'teaching-tools/math',
     name: 'Maths (LaTeX)',
     kind: 'custom-element',
     persisted: true,
-    availability: 'planned',
-    uiTask: 'A4-T5',
+    availability: 'engine-only',
+    uiTask: 'A4-T5 (plugin built; insert and edit UI need the shell)',
   },
   {
     id: 'teaching-tools/pendulum',
