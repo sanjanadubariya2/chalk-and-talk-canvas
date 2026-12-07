@@ -142,13 +142,19 @@ Asset files are never stored in the database. `storage_key` points into the stor
 
 **`lesson_resource`**: id, lesson_id (FK lesson ON DELETE CASCADE), asset_id (FK asset), label varchar(200), position int, created_at.
 
-### 3.5 ai (phase 4; the final shape depends on ADR-009 and the approved AI contract)
+### 3.5 ai (phase 4; AI contract approved 2026-12-07, AR-T10; provider-independent)
 
 **`ai_conversation`**: id, owner_id, board_id NULL (FK board ON DELETE SET NULL), lesson_id NULL, title varchar(200), created_at, updated_at.
 
 **`ai_message`**: id, conversation_id (FK ON DELETE CASCADE), role CHECK in (`USER`,`ASSISTANT`), content jsonb (content blocks, including proposals), status CHECK in (`COMPLETE`,`STREAMING`,`FAILED`,`CANCELLED`), provider varchar(50), model varchar(100), input_tokens int, output_tokens int, created_at.
 
-**`ai_usage_daily`**: owner_id, usage_date, input_tokens, output_tokens, request_count. PK `(owner_id, usage_date)`. Used to enforce per-user quotas.
+**`ai_usage_daily`**: owner_id, usage_date, input_tokens, output_tokens, request_count. PK `(owner_id, usage_date)`. Used to enforce per-user quotas. It has no FK to `ai_conversation` or `ai_message`, and deleting a conversation leaves it untouched (CR-A6-7).
+
+**Approved additions (CC-6 with amendments; AI contract §12.2):**
+- `ai_message`: `intent varchar(30) NULL` CHECK in the nine intents; `context jsonb NULL`; `error_code varchar(50) NULL`; `finish_reason varchar(20) NULL`; `context_revision bigint NULL`.
+- `ai_conversation`: FK `owner_id` → `app_user(id)`; FK `lesson_id` → `lesson(id) ON DELETE SET NULL`. A lesson of a soft-deleted course counts as not found (R4).
+- Indexes: `ix_ai_conversation_owner_updated (owner_id, updated_at DESC)`, `ix_ai_conversation_owner_board (owner_id, board_id)`, `ix_ai_message_conversation_created (conversation_id, created_at)`, partial unique `ux_ai_message_one_streaming (conversation_id) WHERE status = 'STREAMING'`, and `ai_usage_daily (usage_date)`.
+- `DELETE /ai/conversations/{id}` hard-deletes the conversation and its messages (CC-4).
 
 ## 4. Migration plan
 
@@ -159,9 +165,9 @@ Asset files are never stored in the database. `storage_key` points into the stor
 | V003__board_create_tables | A3-T3 (merged 2026-11-23) | board, board_document |
 | V004__asset_create_asset | A3-T4 | asset |
 | V005__board_document_revision | A3-T6 | revisions |
-| V006__curriculum_create_tables | A3-T5 | course, course_unit, lesson, lesson_resource |
-| V007__ai_create_tables | A3-T7 | ai_* |
-| V00n__board_share_link | A3-T9 | board_share_link |
+| V006__board_share_link | A3-T9 (merged) | board_share_link |
+| V007__curriculum_create_tables | A3-T5 | course, course_unit, lesson, lesson_resource |
+| V008__ai_create_tables | A3-T7 | ai_* (after curriculum, because of the `lesson` FK) |
 
 Migration numbers are assigned in merge order. If tasks land in a different order, renumber before merging, never after. Approved under CR-A3-7: board tables take V003 if A3-T3 merges before A3-T4, and the table above is updated in that PR.
 

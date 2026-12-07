@@ -1,14 +1,20 @@
 import { Icons, Tooltip, cn } from '@cat/ui';
 import { useId, type ReactNode } from 'react';
-import { DOCK_TRAYS, REASON_CANVAS, TRAY_INFO } from '../catalogue/catalogue';
+import {
+  DOCK_TRAYS,
+  REASON_BOARD_NOT_OPEN,
+  REASON_CANVAS,
+  TRAY_INFO,
+} from '../catalogue/catalogue';
 import { TRAY_ICON } from '../catalogue/icons';
+import { CANVAS_TOOL_LABEL, useBoardRuntime, useCanvasTool } from './board-runtime';
 import { useBoardUi } from './board-ui-store';
 import { coarseTarget, useExplainUnavailable } from './explain-unavailable';
 import { dockButtonId, trayPanelId } from './ids';
 import type { DockSide } from './use-board-layout';
 import { useRovingFocus } from './use-roving-focus';
 
-const ITEM_IDS = ['select', 'pan', ...DOCK_TRAYS, 'toolbox'] as const;
+const ITEM_IDS = ['select', 'pan', 'pen', ...DOCK_TRAYS, 'toolbox'] as const;
 
 const button = cn(
   'grid shrink-0 place-items-center rounded-md text-text-muted transition-colors duration-(--cat-duration-fast)',
@@ -26,9 +32,10 @@ function Separator({ vertical }: { vertical: boolean }) {
 }
 
 /**
- * The board dock (master-product-definition §2): Select and Pan, the eight category trays and the
- * Toolbox. One tab stop; arrow keys move along it. Select and Pan need the board canvas, so they
- * explain that instead of doing nothing.
+ * The board dock (master-product-definition §2): Select, Pan and the Pen, the eight category trays
+ * and the Toolbox. One tab stop; arrow keys move along it. Select and the Pen switch the canvas tool
+ * once the board is open; until then, and for Pan, which the canvas does not offer yet (pan with
+ * Space and drag, or two fingers), they explain why instead of doing nothing.
  */
 export function Dock({ side, phone }: { side: DockSide; phone: boolean }) {
   const vertical = side !== 'bottom';
@@ -40,25 +47,67 @@ export function Dock({ side, phone }: { side: DockSide; phone: boolean }) {
   const roving = useRovingFocus(ITEM_IDS);
   const explain = useExplainUnavailable();
   const reasonId = useId();
+  const notOpenId = useId();
+  const { runtime } = useBoardRuntime();
+  const activeTool = useCanvasTool((s) => s.tool);
+  const setTool = useCanvasTool((s) => s.setTool);
 
-  const canvasTool = (id: 'select' | 'pan', label: string, shortcut: string, icon: ReactNode) => (
-    <Tooltip content={`${label}: not available yet`} shortcut={shortcut} side={tooltipSide}>
+  const unavailableTool = (
+    id: 'select' | 'pan' | 'pen',
+    label: string,
+    shortcut: string | undefined,
+    icon: ReactNode,
+    reason: string,
+    describedBy: string,
+  ) => (
+    <Tooltip
+      content={`${label}: not available yet`}
+      {...(shortcut ? { shortcut } : {})}
+      side={tooltipSide}
+    >
       <button
         type="button"
         aria-label={label}
         aria-disabled="true"
-        aria-describedby={reasonId}
+        aria-describedby={describedBy}
         className={cn(
           button,
           'size-tool cursor-not-allowed opacity-45 hover:bg-transparent hover:text-text-muted',
         )}
-        onClick={() => explain(label, REASON_CANVAS)}
+        onClick={() => explain(label, reason)}
         {...roving.itemProps(id)}
       >
         {icon}
       </button>
     </Tooltip>
   );
+
+  const canvasTool = (id: 'select' | 'pen', icon: ReactNode) => {
+    const label = CANVAS_TOOL_LABEL[id];
+    if (!runtime) {
+      return unavailableTool(id, label, undefined, icon, REASON_BOARD_NOT_OPEN, notOpenId);
+    }
+    return (
+      <Tooltip content={label} side={tooltipSide}>
+        <button
+          type="button"
+          aria-label={label}
+          aria-pressed={activeTool === id}
+          className={cn(
+            button,
+            'size-tool aria-pressed:bg-primary-subtle aria-pressed:text-primary-text',
+          )}
+          onClick={() => {
+            setTool(id);
+            closeTray();
+          }}
+          {...roving.itemProps(id)}
+        >
+          {icon}
+        </button>
+      </Tooltip>
+    );
+  };
 
   return (
     <div
@@ -81,8 +130,12 @@ export function Dock({ side, phone }: { side: DockSide; phone: boolean }) {
       <span id={reasonId} hidden>
         Not available yet. {REASON_CANVAS}
       </span>
-      {canvasTool('select', 'Select', 'V', <Icons.MousePointer2 />)}
-      {canvasTool('pan', 'Pan', 'H', <Icons.Hand />)}
+      <span id={notOpenId} hidden>
+        Not available yet. {REASON_BOARD_NOT_OPEN}
+      </span>
+      {canvasTool('select', <Icons.MousePointer2 />)}
+      {unavailableTool('pan', 'Pan', 'H', <Icons.Hand />, REASON_CANVAS, reasonId)}
+      {canvasTool('pen', <Icons.PenLine />)}
       <Separator vertical={vertical} />
       {DOCK_TRAYS.map((tray) => {
         const Icon = TRAY_ICON[tray];

@@ -1,24 +1,33 @@
 import { useCallback } from 'react';
+import { runCatalogueAction, toolOfAction } from '../commands/run-action';
 import type { CatalogueEntry } from '../catalogue/catalogue';
-import { openSettingsWindow } from '../windows/open-window';
+import { useBoardRuntime, useCanvasTool } from './board-runtime';
 import { useBoardUi } from './board-ui-store';
 
-/** Runs an available catalogue entry's action. Entries that are not available have none. */
+export { toolOfAction };
+
+/** Runs an available catalogue entry's action (A1-T10). Entries that are not available have none. */
 export function useRunEntry(): (entry: CatalogueEntry, returnFocusId?: string) => void {
   const showSidebarTab = useBoardUi((s) => s.showSidebarTab);
+  const closeTray = useBoardUi((s) => s.closeTray);
+  const setCommandBarOpen = useBoardUi((s) => s.setCommandBarOpen);
+  const setTool = useCanvasTool((s) => s.setTool);
+  const { runtime } = useBoardRuntime();
   return useCallback(
     (entry, returnFocusId) => {
-      switch (entry.action) {
-        case 'open-settings':
-          openSettingsWindow(returnFocusId);
-          break;
-        case 'open-copilot-tab':
-          showSidebarTab('copilot');
-          break;
-        case undefined:
-          break;
-      }
+      if (!entry.action) return;
+      runCatalogueAction(entry.action, {
+        showSidebarTab,
+        selectTool: (tool) => {
+          setTool(tool);
+          // The tool is for the board: get the tray and the command bar out of the way.
+          closeTray();
+          setCommandBarOpen(false);
+        },
+        undo: () => runtime?.engine.commands.undo(),
+        ...(returnFocusId ? { returnFocusId } : {}),
+      });
     },
-    [showSidebarTab],
+    [showSidebarTab, closeTray, setCommandBarOpen, setTool, runtime],
   );
 }

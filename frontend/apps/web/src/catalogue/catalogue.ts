@@ -141,7 +141,13 @@ export type CatalogueAction =
   | 'open-youtube'
   | 'open-search'
   | 'open-translate'
-  | 'open-meeting';
+  | 'open-meeting'
+  | 'tool:select'
+  | 'tool:pen'
+  | 'tool:highlighter'
+  | 'tool:eraser'
+  | 'tool:line'
+  | 'undo';
 
 interface EntryBase {
   /** Stable id, as in the design inventory. */
@@ -171,9 +177,10 @@ export type CatalogueEntry = EntryBase &
 
 /* ---------- Reasons, stated once so every surface says the same thing ---------- */
 
-export const REASON_CANVAS = 'Needs the board canvas, which isn’t connected yet.';
-const CANVAS_ENGINE = (what: string) =>
-  `Needs the board canvas and ${what}, which aren’t available yet.`;
+export const REASON_CANVAS = 'Not connected to the board canvas yet.';
+/** For board controls that work once the board has opened. */
+export const REASON_BOARD_NOT_OPEN = 'Works once the board is open.';
+const CANVAS_ENGINE = (what: string) => `Not available until the board canvas supports ${what}.`;
 const UNSCHEDULED_TOOL = 'This tool isn’t built yet.';
 const UNSCHEDULED_SETTING = 'This setting isn’t built yet.';
 const SPEECH = 'Speech features stay off until their privacy review is complete.';
@@ -224,25 +231,68 @@ function deferred(
   return { id, label, description, group, integration: 4, owner, status: 'deferred', reason };
 }
 
+/** An entry that works in this build, with what choosing it does. */
+function available(
+  group: CatalogueGroupId,
+  owner: string,
+  id: string,
+  label: string,
+  description: string,
+  action: CatalogueAction,
+): CatalogueEntry {
+  return { id, label, description, group, integration: 1, owner, status: 'available', action };
+}
+
 /* ---------- The catalogue, in inventory order ---------- */
 
 const DRAW: CatalogueEntry[] = [
+  available(
+    'draw',
+    'A1-T4',
+    'pen',
+    'Pen',
+    'Smooth freehand ink. Stylus pressure sets the width where the hardware reports it.',
+    'tool:pen',
+  ),
+  available(
+    'draw',
+    'A1-T4',
+    'highlighter',
+    'Highlighter',
+    'Wide, translucent ink that never hides what is underneath.',
+    'tool:highlighter',
+  ),
   ...notAvailable('draw', { integration: 1, owner: 'A2-T3', reason: REASON_CANVAS }, [
-    [
-      'pen',
-      'Pen',
-      'Smooth freehand ink. Stylus pressure sets the width where the hardware reports it.',
-    ],
-    ['highlighter', 'Highlighter', 'Wide, translucent ink that never hides what is underneath.'],
     ['laser', 'Laser pointer', 'A glowing trail that fades after a second. Nothing is saved.'],
-    ['eraser', 'Eraser', 'Removes whole strokes and items it touches. Undo brings them back.'],
+  ]),
+  available(
+    'draw',
+    'A1-T4',
+    'eraser',
+    'Eraser',
+    'Removes whole strokes it touches. Undo brings them back.',
+    'tool:eraser',
+  ),
+  ...notAvailable('draw', { integration: 1, owner: 'A2-T3', reason: REASON_CANVAS }, [
     ['clear', 'Clear page', 'Removes everything on the page in one step, with undo.'],
-    [
-      'select',
-      'Select, move, resize, rotate',
-      'Select items, drag to move, use the corner handles to resize and the round handle to rotate. Delete, duplicate, arrange.',
-    ],
-    ['undo', 'Undo and redo', 'Ctrl Z and Ctrl Shift Z, or the buttons in the top bar.'],
+  ]),
+  available(
+    'draw',
+    'A1-T4',
+    'select',
+    'Select, move, resize, rotate',
+    'Select items, drag to move, use the corner handles to resize and the round handle to rotate. Delete removes them.',
+    'tool:select',
+  ),
+  available(
+    'draw',
+    'A1-T4',
+    'undo',
+    'Undo and redo',
+    'Ctrl Z and Ctrl Shift Z on the board, or the buttons in the top bar.',
+    'undo',
+  ),
+  ...notAvailable('draw', { integration: 1, owner: 'A2-T3', reason: REASON_CANVAS }, [
     [
       'stylus-only',
       'Stylus-only drawing (palm rejection)',
@@ -368,13 +418,15 @@ const TEXT: CatalogueEntry[] = [
 ];
 
 const SHAPES: CatalogueEntry[] = [
+  available(
+    'shapes',
+    'A1-T4',
+    'lines',
+    'Lines and arrows',
+    'Straight lines. Arrows aren’t available yet.',
+    'tool:line',
+  ),
   ...notAvailable('shapes', { integration: 1, owner: 'A2-T6', reason: REASON_CANVAS }, [
-    [
-      'lines',
-      'Lines and arrows',
-      'Straight lines, arrows and double-headed arrows.',
-      { owner: 'A2-T3' },
-    ],
     [
       'shapes-2d',
       '2D shape library',
@@ -865,26 +917,38 @@ const MEDIA_WEB: CatalogueEntry[] = [
         'Worksheets and PDFs',
         'Open a PDF from the library, choose pages and insert them to write on.',
       ],
-      [
-        'youtube',
-        'YouTube video',
-        'Paste a YouTube link to play it in a window next to the board, with "Open on YouTube" always available.',
-        { integration: 1, owner: 'A1-T10', reason: 'The YouTube window isn’t available yet.' },
-      ],
-      [
-        'search',
-        'Google search',
-        'Search the web or images for the topic you are teaching.',
-        { integration: 2, owner: 'A1-T10', reason: LAUNCHER },
-      ],
-      [
-        'translate',
-        'Translate',
-        'Hand a phrase to Google Translate to translate it into another language.',
-        { integration: 2, owner: 'A1-T10', reason: LAUNCHER },
-      ],
     ],
   ),
+  available(
+    'media-web',
+    'A1-T10',
+    'youtube',
+    'YouTube video',
+    'Paste a YouTube link to play it in a window next to the board, with "Open on YouTube" always available.',
+    'open-youtube',
+  ),
+  {
+    ...available(
+      'media-web',
+      'A1-T10',
+      'search',
+      'Google search',
+      'Search the web or images for the topic you are teaching.',
+      'open-search',
+    ),
+    integration: 2,
+  },
+  {
+    ...available(
+      'media-web',
+      'A1-T10',
+      'translate',
+      'Translate',
+      'Hand a phrase to Google Translate to translate it into another language.',
+      'open-translate',
+    ),
+    integration: 2,
+  },
   deferred(
     'media-web',
     'web-page',
@@ -896,6 +960,17 @@ const MEDIA_WEB: CatalogueEntry[] = [
 ];
 
 const LIVE_LESSON: CatalogueEntry[] = [
+  {
+    ...available(
+      'live-lesson',
+      'A1-T10',
+      'meeting',
+      'Join a meeting',
+      'Paste a Zoom, Google Meet, Teams or Webex link and join it in a new tab, then share this board window.',
+      'open-meeting',
+    ),
+    integration: 2,
+  },
   ...notAvailable(
     'live-lesson',
     {
@@ -904,12 +979,6 @@ const LIVE_LESSON: CatalogueEntry[] = [
       reason: 'Screen recording and the document camera aren’t available yet.',
     },
     [
-      [
-        'meeting',
-        'Join a meeting',
-        'Paste a Zoom, Google Meet, Teams or Webex link and join it in a new tab, then share this board window.',
-        { integration: 2, owner: 'A1-T10', reason: LAUNCHER },
-      ],
       [
         'record',
         'Screen recording',
@@ -1003,7 +1072,11 @@ const PAGES_WORKSPACE: CatalogueEntry[] = [
       'saved-device',
       'Saved on this device',
       'Every change is kept in this browser, so a reload or a lost connection never loses the lesson.',
-      { owner: 'A2-T4', reason: 'Needs saving and local recovery, which aren’t available yet.' },
+      {
+        owner: 'A2-T4',
+        reason:
+          'Open boards already keep unsaved changes in this browser and offer to restore them, but opening straight to the last board isn’t built yet.',
+      },
     ],
     [
       'snap',
@@ -1197,7 +1270,11 @@ const APPEARANCE_ACCESS: CatalogueEntry[] = [
         'offline',
         'Offline-aware',
         'Shows when you are offline, keeps teaching tools working, and disables only what needs the internet.',
-        { owner: 'A2-T4', reason: 'Needs saving and local recovery, which aren’t available yet.' },
+        {
+          owner: 'A2-T4',
+          reason:
+            'The board shows when it is offline and saves once the connection is back; the rest isn’t built yet.',
+        },
       ],
       ['low-power', 'Low-power mode', 'Turns off animations and effects for older panels.'],
       [

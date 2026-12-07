@@ -7,6 +7,9 @@ import { runCatalogueAction } from './run-action';
 
 afterEach(() => resetWindows());
 
+const selectTool = vi.fn();
+const undo = vi.fn();
+
 describe('runCatalogueAction', () => {
   it('opens the external-service windows', () => {
     const showSidebarTab = vi.fn();
@@ -16,7 +19,7 @@ describe('runCatalogueAction', () => {
       'open-translate',
       'open-meeting',
     ] as const) {
-      runCatalogueAction(action, { showSidebarTab });
+      runCatalogueAction(action, { showSidebarTab, selectTool, undo });
     }
     expect(useWindows.getState().windows.map((w) => [w.kind, w.title])).toEqual([
       ['youtube', 'YouTube video'],
@@ -29,13 +32,33 @@ describe('runCatalogueAction', () => {
 
   it('opens the Copilot tab and settings, keeping the focus return target', () => {
     const showSidebarTab = vi.fn();
-    runCatalogueAction('open-copilot-tab', { showSidebarTab });
+    runCatalogueAction('open-copilot-tab', { showSidebarTab, selectTool, undo });
     expect(showSidebarTab).toHaveBeenCalledWith('copilot');
-    runCatalogueAction('open-settings', { showSidebarTab, returnFocusId: 'dock-x' });
+    runCatalogueAction('open-settings', {
+      showSidebarTab,
+      selectTool,
+      undo,
+      returnFocusId: 'dock-x',
+    });
     expect(useWindows.getState().windows[0]).toMatchObject({
       kind: 'settings',
       returnFocusId: 'dock-x',
     });
+  });
+});
+
+describe('runCatalogueAction on the board', () => {
+  it('selects canvas tools and undoes through the context', () => {
+    const showSidebarTab = vi.fn();
+    const pick = vi.fn();
+    const undoLast = vi.fn();
+    const ctx = { showSidebarTab, selectTool: pick, undo: undoLast };
+    runCatalogueAction('tool:pen', ctx);
+    runCatalogueAction('tool:eraser', ctx);
+    runCatalogueAction('undo', ctx);
+    expect(pick.mock.calls).toEqual([['pen'], ['eraser']]);
+    expect(undoLast).toHaveBeenCalledTimes(1);
+    expect(useWindows.getState().windows).toEqual([]);
   });
 });
 

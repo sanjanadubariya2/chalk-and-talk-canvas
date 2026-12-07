@@ -1,4 +1,5 @@
 import type { SidebarTabId } from '@cat/contracts';
+import type { CanvasToolId } from '../board/board-runtime';
 import type { CatalogueAction } from '../catalogue/catalogue';
 import { openShellWindow } from '../windows/open-window';
 import type { WindowKind } from '../windows/window-store';
@@ -11,8 +12,30 @@ const WINDOW_FOR: Partial<Record<CatalogueAction, WindowKind>> = {
   'open-meeting': 'meeting',
 };
 
+/** The canvas tool a catalogue action selects, if it selects one. */
+export function toolOfAction(action: CatalogueAction | undefined): CanvasToolId | null {
+  switch (action) {
+    case 'tool:select':
+      return 'select';
+    case 'tool:pen':
+      return 'pen';
+    case 'tool:highlighter':
+      return 'highlighter';
+    case 'tool:eraser':
+      return 'eraser';
+    case 'tool:line':
+      return 'line';
+    default:
+      return null;
+  }
+}
+
 export interface RunActionContext {
   showSidebarTab: (tab: SidebarTabId) => void;
+  /** Picks a canvas tool (board page only). */
+  selectTool: (tool: CanvasToolId) => void;
+  /** Undoes the last board change through the engine history (board page only). */
+  undo: () => void;
   /** Element id that gets focus back when an opened window closes. */
   returnFocusId?: string;
 }
@@ -40,6 +63,18 @@ export function runCatalogueAction(action: CatalogueAction, context: RunActionCo
       }
       return;
     }
+    case 'tool:select':
+    case 'tool:pen':
+    case 'tool:highlighter':
+    case 'tool:eraser':
+    case 'tool:line': {
+      const tool = toolOfAction(action);
+      if (tool) context.selectTool(tool);
+      return;
+    }
+    case 'undo':
+      context.undo();
+      return;
     default: {
       const unhandled: never = action;
       throw new Error(`Unhandled catalogue action: ${String(unhandled)}`);

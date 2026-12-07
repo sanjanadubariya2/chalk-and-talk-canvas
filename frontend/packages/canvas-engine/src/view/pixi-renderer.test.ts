@@ -4,6 +4,7 @@ import type { CanvasDocument, Element, ElementId, StrokeElement } from '../model
 import { indexBetween } from '../ordering/fractional-order';
 import { docWith, PAGE_ID, stroke, testGeometry, uid } from '../test-support/fixtures';
 import { PixiRenderer, warmUpPipelines } from './pixi-renderer';
+import type { OperationGhost } from './renderer';
 import type { ChangeSet } from '../store/patches';
 
 /**
@@ -235,5 +236,88 @@ describe('warmUpPipelines (A2-T2 fix, renderer-spike §6.10)', () => {
     expect(call?.modes).toEqual(['auto', 'no-batch']);
     expect([call?.target.width, call?.target.height]).toEqual([4, 4]);
     expect(call?.container.destroyed).toBe(true);
+  });
+});
+
+describe('PixiRenderer operation ghosts (plugin-api.md §7)', () => {
+  interface GhostInternals {
+    ghostContent: Container;
+    ghostOutline: Graphics;
+    drawOverlay(): void;
+    setViewport(vp: { x: number; y: number; zoom: number }): void;
+  }
+  const make = () => {
+    const renderer = new PixiRenderer({
+      geometry: testGeometry,
+      layoutText: () => ({ width: 0, height: 0, lineHeight: 0, lines: [] }),
+      queryVisible: () => [],
+    });
+    renderer.setDocument(docWith(stroke(uid('s'))), PAGE_ID);
+    return { renderer, internals: renderer as unknown as GhostInternals };
+  };
+  const ghostOf = (over: Partial<OperationGhost> = {}): OperationGhost => ({
+    pageId: PAGE_ID,
+    shown: [stroke(uid('n'), { points: [0, 0, 0.5, 10, 10, 0.5] })],
+    deleted: [stroke(uid('s'))],
+    ...over,
+  });
+
+  it('draws shown elements translucent and outlines both kinds, only on their page', () => {
+    const { renderer, internals } = make();
+    renderer.setGhosts([ghostOf()]);
+    internals.drawOverlay();
+    expect(internals.ghostContent.children).toHaveLength(1);
+    expect(internals.ghostContent.alpha).toBeLessThan(1);
+    expect(internals.ghostOutline.context.instructions.length).toBeGreaterThanOrEqual(2);
+
+    renderer.setGhosts([ghostOf({ pageId: uid('other') })]);
+    internals.drawOverlay();
+    expect(internals.ghostContent.children).toHaveLength(0);
+    expect(internals.ghostOutline.context.instructions).toHaveLength(0);
+  });
+
+  it('runs no plugin code for custom elements, and clears when the ghosts are removed', () => {
+    const { renderer, internals } = make();
+    renderer.setGhosts([
+      ghostOf({
+        deleted: [],
+        shown: [
+          {
+            id: uid('c'),
+            type: 'custom',
+            pageId: PAGE_ID,
+            index: 'a0',
+            x: 0,
+            y: 0,
+            width: 10,
+            height: 10,
+            rotation: 0,
+            opacity: 1,
+            locked: false,
+            customType: 'sample/x',
+            customVersion: 1,
+            data: {},
+          },
+        ],
+      }),
+    ]);
+    internals.drawOverlay();
+    expect(internals.ghostContent.children).toHaveLength(0);
+    expect(internals.ghostOutline.context.instructions.length).toBeGreaterThan(0);
+    renderer.setGhosts([]);
+    internals.drawOverlay();
+    expect(internals.ghostOutline.context.instructions).toHaveLength(0);
+  });
+
+  it('rebuilds only when the ghosts, page or zoom change', () => {
+    const { renderer, internals } = make();
+    renderer.setGhosts([ghostOf()]);
+    internals.drawOverlay();
+    const node = internals.ghostContent.children[0];
+    internals.drawOverlay();
+    expect(internals.ghostContent.children[0]).toBe(node);
+    renderer.setViewport({ x: 0, y: 0, zoom: 2 });
+    internals.drawOverlay();
+    expect(internals.ghostContent.children[0]).not.toBe(node);
   });
 });
