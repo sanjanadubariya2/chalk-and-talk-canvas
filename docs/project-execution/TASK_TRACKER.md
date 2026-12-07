@@ -16,7 +16,7 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | AR-T12 | Board-file format | Done | #48 |
 | AR-T9 | S1–S8 E2E in CI | Not started (S1 spec only) | #88: S1 locally verified against the real backend (2 passed, 2 fixme). CI does not run real-backend specs yet |
 | AR-T3 | Full lesson-flow E2E | Not started | Needs curriculum, import and AI merged |
-| AR-T4 | Performance budgets in CI | Not started | Needs Agent 2's harness |
+| AR-T4 | Performance budgets in CI | Not started | Harness and budgets in #118 (20 budgets OK on D1, agent-reported); CI wiring is Architect work after it merges |
 | AR-T5 | Security and accessibility review | Not started | After feature merges |
 | — | Contract PRs | PR | #91 thumbnail revision 400; #94 CR-A5-12 search; #98 CR batch 4; #103 CR-A4-7 board overlays; #116 AI contract clarifications (A3-T7 review) |
 
