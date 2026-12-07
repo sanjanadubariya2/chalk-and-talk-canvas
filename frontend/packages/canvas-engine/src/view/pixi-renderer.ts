@@ -170,6 +170,11 @@ export class PixiRenderer implements Renderer {
   >();
   /** Custom elements that asked for another `render` (`invalidate`, zoom bucket, asset load). */
   private readonly rerender = new Set<ElementId>();
+  /**
+   * `zoomDependent` custom elements still to render again for the current zoom bucket. They go
+   * through the re-rasterisation queue (`queueRaster`), on screen first, not all in one frame.
+   */
+  private readonly zoomStale = new Set<ElementId>();
   private requestFrame: () => void = () => undefined;
   private doc: CanvasDocument | null = null;
   private pageId: PageId | null = null;
@@ -627,6 +632,7 @@ export class PixiRenderer implements Renderer {
     runtime.abort.abort();
     this.customRuntime.delete(id);
     this.rerender.delete(id);
+    this.zoomStale.delete(id);
   }
 
   private origin(): string {
@@ -765,7 +771,7 @@ export class PixiRenderer implements Renderer {
       this.textRes = next;
       this.sceneDirty = true;
       for (const [id, runtime] of this.customRuntime)
-        if (runtime.zoomDependent) this.rerender.add(id);
+        if (runtime.zoomDependent) this.zoomStale.add(id);
     }
   }
 
@@ -883,19 +889,28 @@ export class PixiRenderer implements Renderer {
   }
 
   /**
-   * Queues the in-view elements whose text or opacity cache is not at `textRes`: those on screen
-   * first, each part in chunk order so a frame's work touches few chunks.
+   * Queues the in-view elements whose text or opacity cache is not at `textRes`, and the
+   * `zoomDependent` custom elements still to render for this zoom bucket (anywhere on the page):
+   * those on screen first, then the rest of the in-view box, then the rest of the page, each part
+   * in chunk order so a frame's work touches few chunks.
    */
   private queueRaster(visible: Box): void {
     const onScreen = new Set(this.pageId ? this.options.queryVisible(this.pageId, visible) : []);
     const first: ElementId[] = [];
     const later: ElementId[] = [];
+    const rest: ElementId[] = [];
     for (const id of this.inViewIds) {
       const entry = this.entries.get(id);
       if (!entry) continue;
       const stale =
-        (entry.texts.length > 0 && entry.textRes !== this.textRes) || entry.el.opacity < 1;
+        this.zoomStale.has(id) ||
+        (entry.texts.length > 0 && entry.textRes !== this.textRes) ||
+        entry.el.opacity < 1;
       if (stale) (onScreen.has(id) ? first : later).push(id);
+    }
+    for (const id of this.zoomStale) {
+      if (this.inViewIds.has(id) || !this.entries.has(id)) continue;
+      (onScreen.has(id) ? first : rest).push(id);
     }
     const chunkIndex = new Map<Container, number>(this.chunks.map((c, i) => [c, i]));
     const chunkOf = (id: ElementId): number => {
@@ -903,12 +918,13 @@ export class PixiRenderer implements Renderer {
       return parent ? (chunkIndex.get(parent) ?? -1) : -1;
     };
     const byChunk = (a: ElementId, b: ElementId) => chunkOf(a) - chunkOf(b);
-    this.raster.reset(first.sort(byChunk), later.sort(byChunk));
+    this.raster.reset(first.sort(byChunk), [...later.sort(byChunk), ...rest.sort(byChunk)]);
   }
 
   /**
    * Re-rasterises queued elements up to one budget ({@link RASTER_BUDGET_US}), at most once per
-   * {@link RASTER_INTERVAL_MS}.
+   * {@link RASTER_INTERVAL_MS}. A `zoomDependent` custom element renders again (plugin `render`),
+   * charged at its measured time.
    */
   private drainRaster(): void {
     if (this.raster.pending === 0) return;
@@ -917,9 +933,16 @@ export class PixiRenderer implements Renderer {
     this.lastRasterAt = now;
     const touched = new Set<Container | null>();
     this.raster.drain((id) => {
-      const entry = this.entries.get(id);
+      let entry = this.entries.get(id);
       if (!entry) return 0;
       let cost = 0;
+      if (this.zoomStale.has(id)) {
+        const t0 = this.now();
+        this.upsert(entry.el);
+        cost += RASTER_ITEM_US + (this.now() - t0) * 1000;
+        entry = this.entries.get(id);
+        if (!entry) return cost;
+      }
       if (entry.texts.length > 0 && entry.textRes !== this.textRes) {
         for (const t of entry.texts) {
           const res = clampTextResolution(this.textRes, { width: t.width, height: t.height });

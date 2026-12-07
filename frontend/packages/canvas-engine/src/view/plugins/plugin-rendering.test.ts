@@ -40,7 +40,12 @@ function custom(name: string, over: Partial<CustomElement> = {}): CustomElement 
 interface Internals {
   entries: Map<ElementId, { texts: { text: string }[]; node: { children: unknown[] } }>;
   rerender: Set<ElementId>;
+  zoomStale: Set<ElementId>;
+  inViewIds: Set<ElementId>;
+  now: () => number;
   flushRerender(): void;
+  queueRaster(visible: { x: number; y: number; width: number; height: number }): void;
+  drainRaster(): void;
 }
 
 function setup(
@@ -49,6 +54,7 @@ function setup(
     els?: CustomElement[];
     zoomDependent?: boolean;
     resolveAsset?: (id: string) => Promise<string | null>;
+    onScreen?: ElementId[];
   } = {},
 ) {
   const calls: RenderContext[] = [];
@@ -70,7 +76,7 @@ function setup(
   const renderer = new PixiRenderer({
     geometry: engine.geometry,
     layoutText: () => ({ width: 0, height: 0, lineHeight: 0, lines: [] }),
-    queryVisible: () => [],
+    queryVisible: () => options.onScreen ?? [],
     customStatus: (el) => engine.customStatus(el),
     plugins,
     origin: ORIGIN,
@@ -210,10 +216,97 @@ describe('plugin rendering (plugin-api.md §6)', () => {
 
   it('zoomDependent elements render again when the zoom bucket changes', () => {
     const { calls, renderer, internals } = setup(() => undefined, { zoomDependent: true });
+    internals.now = () => 0;
+    const before = calls.length;
     renderer.setViewport({ x: 0, y: 0, zoom: 4 });
-    expect(internals.rerender.has(uid('a'))).toBe(true);
+    // Queued for the re-rasterisation pass, not rendered in the frame of the zoom change.
+    expect(internals.zoomStale.has(uid('a'))).toBe(true);
     internals.flushRerender();
+    expect(calls).toHaveLength(before);
+    internals.queueRaster({ x: 0, y: 0, width: 100, height: 100 });
+    internals.drainRaster();
     expect(calls.at(-1)?.zoom).toBe(4);
+    expect(internals.zoomStale.size).toBe(0);
+    expect(renderer.rasterPending()).toBe(false);
+  });
+
+  it('zoomDependent re-renders run within the frame budget, on screen first', () => {
+    // 30 pages: the last 5 on screen, the 15 before them in the in-view margin, the first 10
+    // elsewhere on the page. Each render takes 1 ms (measured).
+    const els = Array.from({ length: 30 }, (_, i) =>
+      custom(`p${i.toString(36)}`, { index: `a${i.toString(36).padStart(2, '0')}` }),
+    );
+    const onScreen = els.slice(-5).map((e) => e.id);
+    let clock = 0;
+    const renderedAt = new Map<ElementId, number[]>();
+    let frame = 0;
+    const { renderer, internals } = setup(
+      (el, ctx) => {
+        clock += 1;
+        if (ctx.zoom === 4) renderedAt.set(el.id, [...(renderedAt.get(el.id) ?? []), frame]);
+      },
+      { zoomDependent: true, els, onScreen },
+    );
+    internals.now = () => clock;
+    renderer.setViewport({ x: 0, y: 0, zoom: 4 });
+    expect(renderedAt.size).toBe(0);
+    const inView = els.slice(10).map((e) => e.id);
+    internals.inViewIds = new Set(inView);
+    internals.queueRaster({ x: 0, y: 0, width: 100, height: 100 });
+    const perFrame: number[] = [];
+    while (renderer.rasterPending() && frame < 100) {
+      frame++;
+      clock += 16;
+      const n = renderedAt.size;
+      internals.drainRaster();
+      perFrame.push(renderedAt.size - n);
+    }
+    // Every page rendered once at the new zoom, a few per frame, never all in one frame.
+    expect(renderedAt.size).toBe(30);
+    expect([...renderedAt.values()].every((f) => f.length === 1)).toBe(true);
+    expect(Math.max(...perFrame)).toBeLessThan(30);
+    expect(Math.max(...perFrame)).toBeLessThanOrEqual(2); // 1 ms + 0.15 ms + one chunk (3 ms)
+    expect(perFrame.length).toBeGreaterThan(10);
+    // On screen first, then the in-view margin, then the rest of the page.
+    const at = (id: ElementId) => renderedAt.get(id)?.[0] ?? Infinity;
+    const tiers = [
+      onScreen,
+      inView.filter((id) => !onScreen.includes(id)),
+      els.slice(0, 10).map((e) => e.id),
+    ];
+    for (let t = 1; t < tiers.length; t++) {
+      expect(Math.max(...(tiers[t - 1] ?? []).map(at))).toBeLessThanOrEqual(
+        Math.min(...(tiers[t] ?? []).map(at)),
+      );
+    }
+    expect(internals.zoomStale.size).toBe(0);
+  });
+
+  it('a queued page that renders for another reason (invalidate) is not rendered twice', () => {
+    const els = [custom('q1', { index: 'a1' }), custom('q2', { index: 'a2' })];
+    const contexts = new Map<ElementId, RenderContext>();
+    const counts = new Map<ElementId, number>();
+    const { renderer, internals } = setup(
+      (el, ctx) => {
+        contexts.set(el.id, ctx);
+        if (ctx.zoom === 4) counts.set(el.id, (counts.get(el.id) ?? 0) + 1);
+      },
+      { zoomDependent: true, els },
+    );
+    let clock = 0;
+    internals.now = () => clock;
+    renderer.setViewport({ x: 0, y: 0, zoom: 4 });
+    internals.queueRaster({ x: 0, y: 0, width: 100, height: 100 });
+    contexts.get(uid('q2'))?.invalidate();
+    internals.flushRerender();
+    expect(counts.get(uid('q2'))).toBe(1);
+    expect(internals.zoomStale.has(uid('q2'))).toBe(false);
+    while (renderer.rasterPending()) {
+      clock += 16;
+      internals.drainRaster();
+    }
+    expect(counts.get(uid('q1'))).toBe(1);
+    expect(counts.get(uid('q2'))).toBe(1);
   });
 
   it('asset() loads through the checked URL and renders again when ready', async () => {
