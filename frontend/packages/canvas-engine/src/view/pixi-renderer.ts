@@ -94,6 +94,11 @@ const RASTER_BUDGET_US = 5_000;
 const RASTER_CHUNK_US = 3_000;
 const RASTER_ITEM_US = 150;
 const RASTER_TEXEL_US = 0.03;
+/**
+ * At most one budget per this interval, whatever the display's refresh rate: on a 300 Hz display a
+ * budget every frame would re-rasterise five times as much per second and stall the GPU.
+ */
+const RASTER_INTERVAL_MS = 16;
 
 /**
  * PixiJS v8 renderer (ADR-004, Provisional). Two WebGL canvases stacked in the host:
@@ -163,6 +168,9 @@ export class PixiRenderer implements Renderer {
   private appliedTextRes = 0;
   /** Elements in view still to re-rasterise at `textRes`, on screen first. */
   private readonly raster = new RasterQueue<ElementId>(RASTER_BUDGET_US);
+  private lastRasterAt = -Infinity;
+  /** Clock for the re-rasterisation interval (tests replace it). */
+  private now: () => number = () => performance.now();
   private backgroundKey: { zoom: number; cull: Box; bg: unknown } | null = null;
   private preview: ToolPreview | null = null;
   private selection: SelectionFrame | null = null;
@@ -348,17 +356,18 @@ export class PixiRenderer implements Renderer {
     const result: FrameResult = { scene: false, overlay: false, ink: false };
     if (!this.mounted || this.destroyed) return result;
     this.flushRerender();
+    // Queued re-rasterisation whose interval has passed redraws the scene.
+    if (this.rasterPending() && this.now() - this.lastRasterAt >= RASTER_INTERVAL_MS) {
+      this.sceneDirty = true;
+    }
     if (this.sceneDirty) {
       this.drawScene();
       this.scene.renderer.render(this.scene.stage);
       this.sceneDirty = false;
       result.scene = true;
-      if (this.rasterPending()) {
-        // More re-rasterisation is queued: draw again next frame.
-        this.sceneDirty = true;
-        result.again = true;
-      }
     }
+    // More re-rasterisation is queued: ask for another frame.
+    if (this.rasterPending()) result.again = true;
     if (this.overlayDirty) {
       this.drawOverlay();
       this.overlay.renderer.render(this.overlay.stage);
@@ -783,8 +792,15 @@ export class PixiRenderer implements Renderer {
     this.raster.reset(first.sort(byChunk), later.sort(byChunk));
   }
 
-  /** Re-rasterises queued elements up to this frame's budget ({@link RASTER_BUDGET_US}). */
+  /**
+   * Re-rasterises queued elements up to one budget ({@link RASTER_BUDGET_US}), at most once per
+   * {@link RASTER_INTERVAL_MS}.
+   */
   private drainRaster(): void {
+    if (this.raster.pending === 0) return;
+    const now = this.now();
+    if (now - this.lastRasterAt < RASTER_INTERVAL_MS) return;
+    this.lastRasterAt = now;
     const touched = new Set<Container | null>();
     this.raster.drain((id) => {
       const entry = this.entries.get(id);

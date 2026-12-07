@@ -331,6 +331,7 @@ describe('PixiRenderer re-rasterisation over frames (performance.md §6)', () =>
     textRes: number;
     queueRaster(visible: Box): void;
     drainRaster(): void;
+    now: () => number;
     chunks: Container[];
     ensureOrder(): void;
   }
@@ -346,6 +347,12 @@ describe('PixiRenderer re-rasterisation over frames (performance.md §6)', () =>
       queryVisible: () => onScreen,
     });
     const internals = renderer as unknown as RasterInternals;
+    let clock = 0;
+    internals.now = () => clock;
+    const tick = () => {
+      clock += 16;
+      internals.drainRaster();
+    };
     renderer.setDocument(docWith(...strokes), PAGE_ID);
     const res = (id: ElementId) => internals.entries.get(id)?.cacheRes;
     expect(strokes.every((s) => res(s.id) === 1)).toBe(true);
@@ -357,7 +364,7 @@ describe('PixiRenderer re-rasterisation over frames (performance.md §6)', () =>
     const doneAt = new Map<ElementId, number>();
     let frames = 0;
     do {
-      internals.drainRaster();
+      tick();
       frames++;
       for (const s of strokes) if (res(s.id) === 4 && !doneAt.has(s.id)) doneAt.set(s.id, frames);
     } while (renderer.rasterPending() && frames < 1_000);
@@ -372,7 +379,7 @@ describe('PixiRenderer re-rasterisation over frames (performance.md §6)', () =>
     expect(doneAt.get(must(onScreen[0]))).toBe(1);
     // Settled: a new pass finds nothing to re-cache.
     internals.queueRaster({ x: 0, y: 0, width: 100, height: 100 });
-    internals.drainRaster();
+    tick();
     expect(renderer.rasterPending()).toBe(false);
   });
 
@@ -386,6 +393,12 @@ describe('PixiRenderer re-rasterisation over frames (performance.md §6)', () =>
       queryVisible: () => [],
     });
     const internals = renderer as unknown as RasterInternals;
+    let clock = 0;
+    internals.now = () => clock;
+    const tick = () => {
+      clock += 16;
+      internals.drainRaster();
+    };
     renderer.setDocument(docWith(...strokes), PAGE_ID);
     internals.ensureOrder();
     expect(internals.chunks).toHaveLength(3);
@@ -398,7 +411,7 @@ describe('PixiRenderer re-rasterisation over frames (performance.md §6)', () =>
     const parentsPerFrame: number[] = [];
     while (true) {
       const before = new Set(strokes.filter((s) => internals.entries.get(s.id)?.cacheRes === 4));
-      internals.drainRaster();
+      tick();
       const now = strokes.filter(
         (s) => !before.has(s) && internals.entries.get(s.id)?.cacheRes === 4,
       );
@@ -407,5 +420,36 @@ describe('PixiRenderer re-rasterisation over frames (performance.md §6)', () =>
     }
     expect(Math.max(...parentsPerFrame)).toBeLessThanOrEqual(2);
     expect(strokes.every((s) => internals.entries.get(s.id)?.cacheRes === 4)).toBe(true);
+  });
+
+  it('spends at most one budget per interval, whatever the refresh rate', () => {
+    const strokes = Array.from({ length: 300 }, (_, i) =>
+      stroke(uid(`v${i.toString(36)}`), { opacity: 0.5 }),
+    );
+    const renderer = new PixiRenderer({
+      geometry: testGeometry,
+      layoutText: () => ({ width: 0, height: 0, lineHeight: 0, lines: [] }),
+      queryVisible: () => [],
+    });
+    const internals = renderer as unknown as RasterInternals;
+    let clock = 0;
+    internals.now = () => clock;
+    renderer.setDocument(docWith(...strokes), PAGE_ID);
+    internals.textRes = 4;
+    internals.inViewIds = new Set(strokes.map((s) => s.id));
+    internals.queueRaster({ x: 0, y: 0, width: 1, height: 1 });
+    const done = () => strokes.filter((s) => internals.entries.get(s.id)?.cacheRes === 4).length;
+    internals.drainRaster();
+    const first = done();
+    expect(first).toBeGreaterThan(0);
+    // 300 Hz frames: nothing more until 16 ms have passed.
+    for (let i = 0; i < 4; i++) {
+      clock += 3.3;
+      internals.drainRaster();
+    }
+    expect(done()).toBe(first);
+    clock += 3.3;
+    internals.drainRaster();
+    expect(done()).toBeGreaterThan(first);
   });
 });
