@@ -43,6 +43,23 @@ export type {
   LiveEdit,
   UnsettableField,
 } from './commands/commands';
+export {
+  applyAssetMap,
+  BoardFileError,
+  boardFileAssetIds,
+  embedAssetBytes,
+  planImport,
+  serializeBoardFile,
+} from './board-file/board-file';
+export type {
+  AppliedImport,
+  AssetToUpload,
+  BoardFileErrorReason,
+  BoardFileExportInput,
+  ImportOptions,
+  ImportPlan,
+  UnresolvedAsset,
+} from './board-file/board-file';
 export { planVisibility } from './commands/visibility';
 export type {
   VisibilityMapping,
