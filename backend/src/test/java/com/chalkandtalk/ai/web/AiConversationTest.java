@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
@@ -399,7 +400,10 @@ class AiConversationTest {
     postRaw(alice, id, message("x".repeat(4001), "EXPLAIN"))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.errors[0].field").value("text"));
-    postRaw(alice, id, message("Hi", "DANCE")).andExpect(status().isBadRequest());
+    postRaw(alice, id, message("Hi", "DANCE"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+        .andExpect(jsonPath("$.errors[0].field").value("intent"));
     postRaw(
             alice,
             id,
@@ -491,6 +495,95 @@ class AiConversationTest {
     mvc.perform(alice.apply(delete(AI + "/" + id)))
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.reason").value("STREAM_IN_PROGRESS"));
+  }
+
+  @Test
+  void malformedJsonIsValidationFailed() throws Exception {
+    String id = conversation(alice, board);
+    postRaw(alice, id, "{\"text\":\"Hi\",")
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+    create(alice, "{\"boardId\":")
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+    assertThat(stub.requests()).isEmpty();
+  }
+
+  @Test
+  void questionCountMustBeAJsonInteger() throws Exception {
+    String id = conversation(alice, board);
+    for (String value : List.of("2.5", "\"2\"", "true", "2.0")) {
+      postRaw(
+              alice,
+              id,
+              "{\"text\":\"Questions\",\"intent\":\"PRACTICE_QUESTIONS\",\"context\":"
+                  + context(List.of())
+                  + ",\"options\":{\"questionCount\":"
+                  + value
+                  + "}}")
+          .andExpect(status().isBadRequest())
+          .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+          .andExpect(jsonPath("$.errors[0].field").value("options.questionCount"));
+    }
+    assertThat(stub.requests()).isEmpty();
+    stub.script(Script.reply("Five questions."));
+    send(
+        alice,
+        id,
+        "{\"text\":\"Questions\",\"intent\":\"PRACTICE_QUESTIONS\",\"context\":"
+            + context(List.of())
+            + ",\"options\":{\"questionCount\":2}}");
+  }
+
+  @Test
+  void errorsBeforeTheStreamAreProblemJsonEvenWhenAskingForEvents() throws Exception {
+    String id = conversation(alice, board);
+    insertStreamingMessage(id);
+    mvc.perform(
+            alice
+                .apply(post(AI + "/" + id + "/messages"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept("text/event-stream")
+                .content(message("Hi", "EXPLAIN")))
+        .andExpect(status().isConflict())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.reason").value("STREAM_IN_PROGRESS"));
+
+    String other = conversation(alice, board);
+    for (int i = 0; i < 4; i++) {
+      send(alice, other, message("Q" + i, "EXPLAIN"));
+    }
+    mvc.perform(
+            alice
+                .apply(post(AI + "/" + other + "/messages"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept("text/event-stream")
+                .content(message("Q5", "EXPLAIN")))
+        .andExpect(status().isTooManyRequests())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.limit").value("REQUESTS_PER_MINUTE"))
+        .andExpect(header().exists("Retry-After"));
+  }
+
+  @Test
+  void anExplicitTitleIsKeptEvenWhenItIsTheDefaultText() throws Exception {
+    String explicit =
+        JsonPath.read(
+            create(alice, "{\"boardId\":\"" + board + "\",\"title\":\"New conversation\"}")
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString(),
+            "$.id");
+    String derived = conversation(alice, board);
+    send(alice, explicit, message("How do fractions work?", "EXPLAIN"));
+    send(alice, derived, message("How do fractions work?", "EXPLAIN"));
+
+    mvc.perform(alice.apply(get(AI + "/" + explicit)))
+        .andExpect(jsonPath("$.title").value("New conversation"));
+    mvc.perform(alice.apply(get(AI + "/" + derived)))
+        .andExpect(jsonPath("$.title").value("How do fractions work?"));
   }
 
   @Test

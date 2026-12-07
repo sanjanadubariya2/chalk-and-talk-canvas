@@ -22,7 +22,8 @@ import org.springframework.stereotype.Repository;
 class AiStore {
 
   private static final String CONVERSATION_COLUMNS =
-      "c.id, c.owner_id, c.board_id, c.lesson_id, c.title, c.created_at, c.updated_at,"
+      "c.id, c.owner_id, c.board_id, c.lesson_id, c.title, c.title_is_default, c.created_at,"
+          + " c.updated_at,"
           + " (SELECT count(*) FROM ai_message m WHERE m.conversation_id = c.id) AS message_count";
 
   private static final RowMapper<ConversationRow> CONVERSATION =
@@ -33,6 +34,7 @@ class AiStore {
               rs.getObject("board_id", UUID.class),
               rs.getObject("lesson_id", UUID.class),
               rs.getString("title"),
+              rs.getBoolean("title_is_default"),
               instant(rs, "created_at"),
               instant(rs, "updated_at"),
               rs.getInt("message_count"));
@@ -63,6 +65,7 @@ class AiStore {
       UUID boardId,
       UUID lessonId,
       String title,
+      boolean titleIsDefault,
       Instant createdAt,
       Instant updatedAt,
       int messageCount) {}
@@ -81,18 +84,24 @@ class AiStore {
 
   // ---- conversations
 
+  /**
+   * @param title the teacher's title, or {@code null} for the default, which the first message
+   *     replaces
+   */
   void insertConversation(
       UUID id, UUID ownerId, UUID boardId, UUID lessonId, String title, Instant now) {
     jdbc.sql(
             """
-            INSERT INTO ai_conversation (id, owner_id, board_id, lesson_id, title, created_at, updated_at)
-            VALUES (:id, :ownerId, :boardId, :lessonId, :title, :now, :now)
+            INSERT INTO ai_conversation
+                   (id, owner_id, board_id, lesson_id, title, title_is_default, created_at, updated_at)
+            VALUES (:id, :ownerId, :boardId, :lessonId, :title, :isDefault, :now, :now)
             """)
         .param("id", id)
         .param("ownerId", ownerId)
         .param("boardId", boardId)
         .param("lessonId", lessonId)
-        .param("title", title)
+        .param("title", title == null ? Text.DEFAULT_TITLE : title)
+        .param("isDefault", title == null)
         .param("now", utc(now))
         .update();
   }
@@ -149,7 +158,9 @@ class AiStore {
   }
 
   void touch(UUID id, String title, Instant now) {
-    jdbc.sql("UPDATE ai_conversation SET updated_at = :now, title = :title WHERE id = :id")
+    jdbc.sql(
+            "UPDATE ai_conversation SET updated_at = :now, title = :title, title_is_default = false"
+                + " WHERE id = :id")
         .param("now", utc(now))
         .param("title", title)
         .param("id", id)

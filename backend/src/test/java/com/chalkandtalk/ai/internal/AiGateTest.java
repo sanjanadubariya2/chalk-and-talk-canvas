@@ -60,6 +60,39 @@ class AiGateTest {
   }
 
   @Test
+  void anEnabledAssistantNeedsAnAsyncTimeoutAboveTheRequestTimeout() {
+    // Default AI_REQUEST_TIMEOUT_SECONDS is 120, so at least 135 s is required.
+    assertThat(gateWithAsyncTimeout("135s").enabled()).isTrue();
+    assertThat(gateWithAsyncTimeout("PT10M").enabled()).isTrue();
+    assertThatThrownBy(() -> gateWithAsyncTimeout("134s"))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("spring.mvc.async.request-timeout")
+        .hasMessageContaining("135s");
+    assertThatThrownBy(() -> gateWithAsyncTimeout(null))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("not set");
+    assertThatThrownBy(() -> gateWithAsyncTimeout("soon"))
+        .isInstanceOf(IllegalStateException.class);
+  }
+
+  @Test
+  void aDisabledAssistantDoesNotCheckTheAsyncTimeout() {
+    MockEnvironment environment = new MockEnvironment();
+    environment.setActiveProfiles("default");
+    assertThat(new AiGate(properties(null, "m", "k"), List.of(KEYED), environment).enabled())
+        .isFalse();
+  }
+
+  private static AiGate gateWithAsyncTimeout(String timeout) {
+    MockEnvironment environment = new MockEnvironment();
+    environment.setActiveProfiles("default");
+    if (timeout != null) {
+      environment.setProperty(AiGate.ASYNC_TIMEOUT_PROPERTY, timeout);
+    }
+    return new AiGate(properties("keyed", "m", "k"), List.of(KEYED), environment);
+  }
+
+  @Test
   void theKeyIsNeverPrinted() {
     assertThat(properties("keyed", "m", "placeholder-value").toString())
         .doesNotContain("placeholder-value")
@@ -70,6 +103,7 @@ class AiGateTest {
       String provider, String model, String key, List<AiProvider> providers, String profile) {
     MockEnvironment environment = new MockEnvironment();
     environment.setActiveProfiles(profile);
+    environment.setProperty(AiGate.ASYNC_TIMEOUT_PROPERTY, "150s");
     return new AiGate(properties(provider, model, key), providers, environment);
   }
 

@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 /** Request bodies of the AI endpoints (AI contract section 3.4). */
 final class AiDtos {
@@ -160,6 +161,7 @@ final class AiDtos {
       return questionCount;
     }
 
+    @JsonDeserialize(using = StrictInteger.class)
     public void setQuestionCount(Integer questionCount) {
       this.questionCount = questionCount;
     }

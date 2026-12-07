@@ -28,8 +28,9 @@ spring:
     problemdetails:
       enabled: true
     async:
-      # Must exceed AI_REQUEST_TIMEOUT_SECONDS so an AI stream always sends its own terminal event
-      # (AI contract sections 6.2 and 13).
+      # Must be at least AI_REQUEST_TIMEOUT_SECONDS + 15 s so an AI stream always sends its own
+      # terminal event (AI contract sections 6.2 and 13); with AI enabled, startup fails otherwise
+      # (AiGate). Override with SPRING_MVC_ASYNC_REQUEST_TIMEOUT when raising the AI timeout.
       request-timeout: 150s
   servlet:
     multipart:

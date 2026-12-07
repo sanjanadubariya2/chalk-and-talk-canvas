@@ -57,6 +57,12 @@ class AiLimits {
   public interface Slot extends AutoCloseable {
     @Override
     void close();
+
+    /**
+     * The message was not accepted after all (a later {@code 409}): releases the slot and removes
+     * it from the per-minute count, which counts only accepted requests (section 2.3).
+     */
+    void reject();
   }
 
   /**
@@ -99,6 +105,7 @@ class AiLimits {
     }
     return new Slot() {
       private boolean released;
+      private boolean rejected;
 
       @Override
       public synchronized void close() {
@@ -106,6 +113,22 @@ class AiLimits {
           released = true;
           openStreams.computeIfPresent(ownerId, (k, n) -> n <= 1 ? null : n - 1);
         }
+      }
+
+      @Override
+      public void reject() {
+        synchronized (AiLimits.this) {
+          synchronized (this) {
+            if (!rejected) {
+              rejected = true;
+              Deque<Instant> recent = messages.get(ownerId);
+              if (recent != null) {
+                recent.removeLastOccurrence(now);
+              }
+            }
+          }
+        }
+        close();
       }
     };
   }

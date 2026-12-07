@@ -9,6 +9,9 @@ CREATE TABLE ai_conversation (
     board_id   uuid         NULL,
     lesson_id  uuid         NULL,
     title      varchar(200) NOT NULL,
+    -- true while the title is the server's default, which the first message may replace; false
+    -- once the teacher gave one (an explicit "New conversation" included) or it was derived.
+    title_is_default boolean NOT NULL DEFAULT false,
     created_at timestamptz  NOT NULL DEFAULT now(),
     updated_at timestamptz  NOT NULL DEFAULT now(),
     CONSTRAINT fk_ai_conversation_owner_id FOREIGN KEY (owner_id) REFERENCES app_user (id),

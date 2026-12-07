@@ -85,8 +85,7 @@ public class AiService {
     }
     limits.admitConversation(ownerId);
     UUID id = Ids.newId(clock);
-    store.insertConversation(
-        id, ownerId, boardId, lessonId, title == null ? Text.DEFAULT_TITLE : title, now());
+    store.insertConversation(id, ownerId, boardId, lessonId, title, now());
     return get(ownerId, id);
   }
 
@@ -199,7 +198,7 @@ public class AiService {
           throw streamInProgress();
         }
         String title =
-            locked.messageCount() == 0 && locked.title().equals(Text.DEFAULT_TITLE)
+            locked.messageCount() == 0 && locked.titleIsDefault()
                 ? Text.titleFrom(command.text())
                 : locked.title();
         store.touch(conversationId, title, now);
@@ -235,7 +234,8 @@ public class AiService {
           assembled.characters(),
           slot);
     } catch (RuntimeException e) {
-      slot.close();
+      // Not accepted (for example a 409 from the re-checks in the transaction): un-count it.
+      slot.reject();
       throw e;
     }
   }

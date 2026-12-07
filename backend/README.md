@@ -254,7 +254,8 @@ Evaluation stops early on hostile input, and the validator's error lists are bou
 ## AI assistant (A3-T7, `docs/api-contracts/ai`)
 
 - **Tables** (`V009__ai_create_tables`): `ai_conversation` (owner, optional board and lesson,
-  title), `ai_message` (role, status `STREAMING`/`COMPLETE`/`FAILED`/`CANCELLED`, content blocks as
+  title, and `title_is_default`, so the first message replaces only a default title, never one the
+  teacher gave), `ai_message` (role, status `STREAMING`/`COMPLETE`/`FAILED`/`CANCELLED`, content blocks as
   `jsonb`, usage, error) and `ai_usage_daily` (tokens per user per UTC day, upserted).
 - **Availability.** AI is enabled only when `AI_PROVIDER` names a provider adapter, `AI_MODEL` is
   set and, if the adapter needs one, `AI_API_KEY` is set. There is **no production adapter yet**
@@ -264,7 +265,13 @@ Evaluation stops early on hostile input, and the validator's error lists are bou
   double in `src/test` with `@Profile("test")`. `AI_PROVIDER=stub` outside the `test` profile stops
   startup.
 - **Request checks** (`AiRequestFilter`, after Spring Security): the feature gate, then `415` for a
-  non-JSON body and `413` above 64 KiB. Unknown JSON fields are `400`.
+  non-JSON body and `413` above 64 KiB. Unknown JSON fields, malformed JSON and values of the wrong
+  type are `400 VALIDATION_FAILED`; a wrong type (an unknown `intent`, or a `questionCount` that is
+  not a JSON integer, such as `2.5` or `"2"`) names the field in `errors[]`. Errors before the stream
+  are `application/problem+json` even when the request asks for `text/event-stream`.
+- **Async timeout:** with AI enabled, startup fails unless `spring.mvc.async.request-timeout`
+  (default `150s`, env `SPRING_MVC_ASYNC_REQUEST_TIMEOUT`) is at least
+  `AI_REQUEST_TIMEOUT_SECONDS` + 15 s, so a stream always ends itself with a terminal event.
 - **Conversations:** create (`201` with `Location`), list (optionally by `boardId`), get with
   messages, delete. A foreign or unknown conversation, board or lesson is `404`.
 - **Messages** (`POST .../messages`) stream `text/event-stream`: `delta` events, then one `done`
@@ -273,7 +280,9 @@ Evaluation stops early on hostile input, and the validator's error lists are bou
   never trusted as context. Guards: `409` with `reason` `STREAM_IN_PROGRESS`, `CONVERSATION_FULL`
   (100 messages) or `BOARD_UNAVAILABLE` (board deleted); `429 RATE_LIMITED` with `limit`
   (`REQUESTS_PER_MINUTE`, `CONCURRENT_STREAMS`, `DAILY_TOKENS`, `SERVICE_DAILY_TOKENS`,
-  `CONVERSATIONS_PER_HOUR`), `retryAfterSeconds`, `resetsAt` and `Retry-After`.
+  `CONVERSATIONS_PER_HOUR`), `retryAfterSeconds`, `resetsAt` (not for `CONCURRENT_STREAMS`) and
+  `Retry-After`. Only accepted messages count towards the per-minute limit: a message refused by
+  the `409` re-checks after admission is un-counted.
 - **Streaming:** the provider runs on its own virtual thread. The request is cancelled on client
   disconnect (detected on the next write or heartbeat), on the idle timeout and on the total
   timeout, and the reply is stored as `CANCELLED` or `FAILED` with the text received so far. The
