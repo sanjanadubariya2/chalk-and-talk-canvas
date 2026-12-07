@@ -45,6 +45,7 @@
             "type" : [ "integer", "null" ]
           }
         },
+        "required" : [ "byteSize", "contentUrl", "createdAt", "height", "id", "kind", "mimeType", "originalFilename", "pageCount", "status", "width" ],
         "type" : "object"
       },
       "BoardResponse" : {
@@ -66,7 +67,7 @@
             "type" : "integer"
           },
           "thumbnailUrl" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "title" : {
             "type" : "string"
@@ -76,6 +77,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "createdAt", "id", "pageCount", "revision", "thumbnailUrl", "title", "updatedAt" ],
         "type" : "object"
       },
       "BoardSummaryResponse" : {
@@ -93,7 +95,7 @@
             "type" : "integer"
           },
           "thumbnailUrl" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "title" : {
             "type" : "string"
@@ -103,6 +105,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "createdAt", "id", "revision", "thumbnailUrl", "title", "updatedAt" ],
         "type" : "object"
       },
       "CapabilitiesResponse" : {
@@ -118,6 +121,7 @@
             "$ref" : "#/components/schemas/Limits"
           }
         },
+        "required" : [ "canvasSchemaVersion", "features", "limits" ],
         "type" : "object"
       },
       "CreateBoardRequest" : {
@@ -171,6 +175,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "createdAt", "expiresAt", "id", "lastAccessedAt", "revokedAt", "status", "url" ],
         "type" : "object"
       },
       "DuplicateBoardRequest" : {
@@ -202,6 +207,7 @@
             "type" : "boolean"
           }
         },
+        "required" : [ "ai", "curriculum", "pdfImport", "revisions", "sharing" ],
         "type" : "object"
       },
       "Limits" : {
@@ -219,6 +225,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "maxDocumentBytes", "maxImageBytes", "maxPdfBytes" ],
         "type" : "object"
       },
       "LoginRequest" : {
@@ -258,6 +265,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "items", "page", "size", "totalItems" ],
         "type" : "object"
       },
       "PageResponseRevisionSummaryResponse" : {
@@ -281,6 +289,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "items", "page", "size", "totalItems" ],
         "type" : "object"
       },
       "RegisterRequest" : {
@@ -312,6 +321,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "revision" ],
         "type" : "object"
       },
       "RevisionSummaryResponse" : {
@@ -325,6 +335,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "createdAt", "revision" ],
         "type" : "object"
       },
       "SaveDocumentResponse" : {
@@ -338,6 +349,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "revision", "updatedAt" ],
         "type" : "object"
       },
       "ShareLinkResponse" : {
@@ -367,6 +379,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "createdAt", "expiresAt", "id", "lastAccessedAt", "revokedAt", "status" ],
         "type" : "object"
       },
       "SharedBoardResponse" : {
@@ -383,6 +396,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "revision", "title", "updatedAt" ],
         "type" : "object"
       },
       "UpdateBoardRequest" : {
@@ -417,6 +431,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "createdAt", "displayName", "email", "id", "role" ],
         "type" : "object"
       }
     }
