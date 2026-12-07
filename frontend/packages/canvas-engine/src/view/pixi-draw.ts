@@ -68,6 +68,21 @@ export interface ElementNode {
   texts: Text[];
 }
 
+/**
+ * A `Graphics` for a committed element, always batched. PixiJS's default (`batchMode: 'auto'`)
+ * batches a Graphics only below 400 vertex attributes and draws a larger one on its own: one
+ * draw call, VAO bind and uniform upload per element on EVERY frame, even when only the camera
+ * moved. Outlined shapes (round joins), long lines and real pen strokes are often over that size,
+ * so a busy page cost about 7 ms of main-thread time per frame for 4,000 shapes on D1
+ * (performance.md §4). Batched geometry is packed when its render-group chunk is rebuilt (a
+ * commit into that chunk), not per frame, so panning and zooming cost the same at any size.
+ */
+export function elementGraphics(): Graphics {
+  const g = new Graphics();
+  g.context.batchMode = 'batch';
+  return g;
+}
+
 /** Draw a polyline, solid or dashed. */
 function strokePolyline(
   g: Graphics,
@@ -94,7 +109,7 @@ function strokePolyline(
 }
 
 function drawStroke(el: StrokeElement): Container {
-  const g = new Graphics();
+  const g = elementGraphics();
   const outline = strokeOutline(el);
   if (outline.length >= 6) g.poly(outline, true).fill({ color: hexToNumber(el.color) });
   return g;
@@ -102,7 +117,7 @@ function drawStroke(el: StrokeElement): Container {
 
 function drawShape(el: ShapeElement, ctx: DrawContext): { node: Container; texts: Text[] } {
   const c = new Container();
-  const g = new Graphics();
+  const g = elementGraphics();
   const [outer, ...holes] = shapeContours(el);
   if (el.fill && outer) {
     g.poly(
@@ -163,7 +178,7 @@ function arrowHead(g: Graphics, tip: Vec2, from: Vec2, head: ArrowHead, style: S
 
 function drawLine(el: LineElement, ctx: DrawContext): { node: Container; texts: Text[] } {
   const c = new Container();
-  const g = new Graphics();
+  const g = elementGraphics();
   const pts = linePoints(el);
   strokePolyline(g, pts, el.stroke, false);
   const first = pts[0];
@@ -203,7 +218,7 @@ function addTextLayout(
 ): Text[] {
   const texts: Text[] = [];
   const color = hexToNumber(el.color);
-  const underline = new Graphics();
+  const underline = elementGraphics();
   let underlined = false;
   for (const line of layout.lines) {
     for (const seg of line.segments) {
@@ -253,7 +268,7 @@ export function placeholder(
   ctx: Pick<DrawContext, 'textResolution'>,
 ): { node: Container; texts: Text[] } {
   const c = new Container();
-  const g = new Graphics();
+  const g = elementGraphics();
   g.rect(x, y, w, h).fill({ color: 0xf1f3f5 });
   strokePolyline(
     g,
