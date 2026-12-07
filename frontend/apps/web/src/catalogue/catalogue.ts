@@ -151,6 +151,7 @@ export type CatalogueAction =
   | 'tool:sticky-note'
   | 'open-shapes'
   | 'open-background'
+  | 'open-find'
   | 'insert:table'
   | 'insert:mindmap'
   | 'insert:tree'
@@ -314,13 +315,15 @@ const DRAW: CatalogueEntry[] = [
       'Fingers pan and pinch-zoom while only the pen draws.',
       { owner: 'A2-T2', reason: CANVAS_ENGINE('pen input') },
     ],
-    [
-      'find',
-      'Find on board',
-      'Search the typed text on every page and jump to it.',
-      { owner: 'unassigned' },
-    ],
   ]),
+  available(
+    'draw',
+    'A1-T14',
+    'find',
+    'Find on board',
+    'Search the typed text on every page and jump to it (Ctrl F). Handwriting isn’t searched.',
+    'open-find',
+  ),
   deferred(
     'draw',
     'smart-shapes',

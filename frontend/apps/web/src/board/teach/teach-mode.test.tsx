@@ -69,6 +69,7 @@ function setup(status?: SaveState['status']) {
         currentPageId: () => PAGE,
         previewVisibility: () => () => undefined,
         visibleCentre: () => ({ x: 0, y: 0 }),
+        reveal: vi.fn(),
         proposalPort: {} as BoardRuntime['proposalPort'],
       }
     : null;

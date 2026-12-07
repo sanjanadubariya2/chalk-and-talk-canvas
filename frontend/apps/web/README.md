@@ -145,6 +145,15 @@ The Teach button in the board actions, and the catalogue's "Present (Teach mode)
 - **Saving:** the save status stays hidden while saves go through. It appears in the Teach bar, with Try again or Resolve, when saving needs attention (offline, an error, a conflict).
 - **Checks:** `teach-mode.test.tsx`, `run-action.test.tsx`, `catalogue.test.ts`, and E2E `CAT_E2E_BACKEND=1 pnpm e2e specs/shell/teach`.
 
+## Find on board (A1-T14)
+
+Ctrl F (Cmd F on a Mac) on the board screen, or the catalogue's "Find on board" (`open-find`), opens the Find on board window (`src/board/find/FindPanel.tsx`). The board is drawn on a canvas, so the browser's own find can't see its text.
+
+- **What's searched:** `findOnBoard` (`find-on-board.ts`) searches the typed text on every page: text boxes and shape labels (sticky notes, table and diagram cells). Case and accents don't matter, so "eleve" finds "Élève". Handwriting is ink, not text, so it isn't searched, and the window says so.
+- **Results:** in page order, then top to bottom and left to right. Each shows the matching line and its page. The list stops at 200 results.
+- **Showing a result:** a result, or Enter for the first one, chooses its page in the URL, switches to the Select tool, and calls `BoardRuntime.reveal`. `reveal` draws that page, centres the item (zooming out only if it doesn't fit 80% of the screen) and selects it.
+- **Checks:** `find-on-board.test.tsx` (search and window, on a real `EngineCore`), `command-bar.test.tsx` (Ctrl F), and E2E `CAT_E2E_BACKEND=1 pnpm e2e specs/shell/find`. The E2E presses Delete after Find to prove the item is selected.
+
 ## Backend proxy
 
 The dev (`pnpm dev`, port 5173) and preview (port 4173) servers forward `/api` and `/actuator` to `API_PROXY_TARGET` (default `http://localhost:8080`). Set it in `frontend/.env` (see `frontend/.env.example`) or the shell environment. It is read only by `vite.config.ts` and never reaches browser code.

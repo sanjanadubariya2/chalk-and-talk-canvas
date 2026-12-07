@@ -12,6 +12,7 @@ const WINDOW_FOR: Partial<Record<CatalogueAction, WindowKind>> = {
   'open-meeting': 'meeting',
   'open-shapes': 'shapes',
   'open-background': 'background',
+  'open-find': 'find',
 };
 
 /** The canvas tool a catalogue action selects, if it selects one. */
@@ -65,7 +66,8 @@ export function runCatalogueAction(action: CatalogueAction, context: RunActionCo
     case 'open-translate':
     case 'open-meeting':
     case 'open-shapes':
-    case 'open-background': {
+    case 'open-background':
+    case 'open-find': {
       const kind = WINDOW_FOR[action];
       if (kind) {
         openShellWindow(

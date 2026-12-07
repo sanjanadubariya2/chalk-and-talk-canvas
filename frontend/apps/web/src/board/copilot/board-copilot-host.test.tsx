@@ -75,6 +75,7 @@ function makeRuntime(flushed: SaveState['status'] = 'saved') {
       revision: session,
     }),
     visibleCentre: () => ({ x: 640, y: 360 }),
+    reveal: vi.fn(),
   };
   return { engine, session, runtime, previewOperations, endPreview };
 }

@@ -13,7 +13,8 @@ export type WindowKind =
   | 'meeting'
   | 'shapes'
   | 'background'
-  | 'insert-format';
+  | 'insert-format'
+  | 'find';
 
 export interface Point {
   x: number;

@@ -20,6 +20,7 @@ export const SHELL_WINDOWS: Record<WindowKind, { title: string; width: number }>
   shapes: { title: 'Shapes', width: 380 },
   background: { title: 'Page background', width: 400 },
   'insert-format': { title: 'Insert a table or diagram', width: 420 },
+  find: { title: 'Find on board', width: 380 },
 };
 
 export interface OpenShellWindowOptions {

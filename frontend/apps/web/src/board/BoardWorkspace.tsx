@@ -5,7 +5,7 @@ import { lazy, Suspense, useEffect, useState, type CSSProperties } from 'react';
 import { useParams } from 'react-router';
 import { useApiClient } from '../api/api-client-context';
 import { CapabilitiesNotice } from '../layout/CapabilitiesNotice';
-import { BOARD_AREA_ID } from '../windows/open-window';
+import { BOARD_AREA_ID, openShellWindow } from '../windows/open-window';
 import { WindowHost } from '../windows/WindowHost';
 import { BoardBottomBars } from './BoardBottomBars';
 import { BoardSidebar } from './BoardSidebar';
@@ -72,14 +72,20 @@ export function BoardWorkspace() {
   const sidebarDocked = layout.sidebarDocked && !teaching;
   const vertical = dockSide !== 'bottom';
 
-  // Ctrl K (Cmd K on a Mac) opens the command bar from anywhere on the board screen, except in
-  // Teach mode, which shows nothing but the teaching tools.
+  // Ctrl K (Cmd K on a Mac) opens the command bar and Ctrl F the Find on board window, from
+  // anywhere on the board screen, except in Teach mode, which shows nothing but the teaching tools.
   useEffect(() => {
     if (teaching) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+      const key = e.key.toLowerCase();
+      if (key === 'k') {
         e.preventDefault();
         setCommandBarOpen(true);
+      } else if (key === 'f') {
+        // The board is drawn on a canvas, so the browser's own find can't see its text.
+        e.preventDefault();
+        openShellWindow('find');
       }
     };
     window.addEventListener('keydown', onKeyDown);
