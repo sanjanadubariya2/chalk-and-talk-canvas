@@ -18,7 +18,7 @@ import { SelectTool } from '../tools/select-tool';
 import type { ToolPreview } from '../tools/tool';
 import { CanvasController, KEY_PAN_PX, type ControllerEnv } from './canvas-controller';
 import { PixiRenderer } from './pixi-renderer';
-import type { FrameResult, Renderer } from './renderer';
+import type { FrameResult, ImageExportRequest, ImageExportResult, Renderer } from './renderer';
 
 /* CR-A1-10: a view-only display filter for replay (A1-T14). */
 
@@ -43,6 +43,11 @@ class FakeRenderer implements Renderer {
   setDisplayFilter?: (ids: ReadonlySet<ElementId> | null) => void = (ids) => {
     this.filters.push(ids);
   };
+  exports: ImageExportRequest[] = [];
+  exportImage = vi.fn(async (request: ImageExportRequest): Promise<ImageExportResult> => {
+    this.exports.push(request);
+    return { blob: new Blob([]), width: 1, height: 1, pixelRatio: request.pixelRatio };
+  });
   renderFrame(): FrameResult {
     return { scene: true, overlay: true, ink: false };
   }
@@ -218,6 +223,17 @@ describe('CanvasController.setDisplayFilter (CR-A1-10)', () => {
     controller.setDisplayFilter([R1]);
     const hit = engine.elementAt(PAGE_ID, { x: 450, y: 450 }, 1);
     expect(hit?.id).toBe(R2);
+  });
+
+  it('exports PNG from the whole document, ignoring the filter', async () => {
+    const { controller, engine, renderer } = await setup();
+    controller.setDisplayFilter([R1]);
+    await controller.exportPng();
+    const request = renderer.exports.at(-1);
+    expect(request?.doc).toBe(engine.doc);
+    expect(Object.keys(request?.doc.elements ?? {})).toEqual(expect.arrayContaining([R1, R2]));
+    // The default bounds cover R2 as well (content bounds of the page, not of the filter).
+    expect((request?.bounds.x ?? 0) + (request?.bounds.width ?? 0)).toBeGreaterThanOrEqual(500);
   });
 
   it('throws for a renderer without display filter support instead of ignoring it', async () => {
