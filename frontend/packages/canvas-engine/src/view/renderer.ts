@@ -98,6 +98,11 @@ export interface Renderer {
    * without it cannot export PNG.
    */
   exportImage?(request: ImageExportRequest): Promise<ImageExportResult>;
+  /**
+   * Draw only these elements (`CanvasController.setDisplayFilter`, CR-A1-10); `null` draws all.
+   * Applies on top of `setHidden`. View only: no effect on the document or hit-testing.
+   */
+  setDisplayFilter?(ids: ReadonlySet<ElementId> | null): void;
   /** Draw whatever is dirty. Called from the binding's single rAF loop. */
   renderFrame(): FrameResult;
   /** Called when async work (an asset load, a plugin's `invalidate`) needs another frame. */

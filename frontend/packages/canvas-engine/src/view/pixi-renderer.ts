@@ -116,6 +116,8 @@ export class PixiRenderer implements Renderer {
   private ghosts: readonly OperationGhost[] = [];
   /** Elements an editor overlay shows instead of the scene (`setHidden`). */
   private hidden: ReadonlySet<ElementId> = new Set();
+  /** The only elements to draw, when a display filter is set (`setDisplayFilter`, CR-A1-10). */
+  private filter: ReadonlySet<ElementId> | null = null;
   /** What the ghost layer was last built for; rebuilt when any of it changes. */
   private ghostKey: {
     ghosts: readonly OperationGhost[];
@@ -327,9 +329,21 @@ export class PixiRenderer implements Renderer {
     this.hidden = new Set(ids);
     for (const id of new Set([...prev, ...this.hidden])) {
       const entry = this.entries.get(id);
-      if (entry) entry.node.visible = !this.hidden.has(id);
+      if (entry) entry.node.visible = this.shown(id);
     }
     this.sceneDirty = true;
+  }
+
+  setDisplayFilter(ids: ReadonlySet<ElementId> | null): void {
+    if (ids === null && this.filter === null) return;
+    this.filter = ids === null ? null : new Set(ids);
+    for (const [id, entry] of this.entries) entry.node.visible = this.shown(id);
+    this.sceneDirty = true;
+  }
+
+  /** Whether an element is drawn: not hidden by an editor and inside the display filter. */
+  private shown(id: ElementId): boolean {
+    return !this.hidden.has(id) && (this.filter === null || this.filter.has(id));
   }
 
   setGhosts(ghosts: readonly OperationGhost[]): void {
@@ -618,7 +632,7 @@ export class PixiRenderer implements Renderer {
       return;
     }
     const entry: Entry = { ...built, el, textRes: this.textRes, cacheRes: null };
-    if (this.hidden.has(el.id)) built.node.visible = false;
+    if (!this.shown(el.id)) built.node.visible = false;
     this.entries.set(el.id, entry);
     const parent = prev?.node.parent;
     if (prev && parent) {
