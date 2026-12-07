@@ -294,7 +294,13 @@ Evaluation stops early on hostile input, and the validator's error lists are bou
 - **Streaming:** the provider runs on its own virtual thread. The request is cancelled on client
   disconnect (detected on the next write or heartbeat), on the idle timeout and on the total
   timeout, and the reply is stored as `CANCELLED` or `FAILED` with the text received so far. The
-  concurrency slot is always released. Log lines on stream threads keep the request ID.
+  concurrency slot is always released. Log lines on stream threads keep the request ID. Every
+  event is flushed to the socket as it is written (`AiConversationController.ResponseFlushingStream`:
+  since Spring Framework 7.0.6 a `StreamingResponseBody`'s own `flush()` is a no-op). The stream
+  runs on its own thread, which Spring MVC never interrupts, so a disconnected reply is always
+  stored. Each `: keep-alive` heartbeat is written in two flushed parts 500 ms apart. A client that
+  closed its connection normally is therefore noticed within one heartbeat (15 s + 0.5 s), not two.
+  `AiStreamSocketTest` checks all of this on a real port.
 - **Housekeeping** (`AiHousekeeping`): a deleted board detaches its conversations (they stay
   readable; new messages are `409 BOARD_UNAVAILABLE`); `STREAMING` rows older than the request
   timeout are marked `FAILED` at startup and every 10 minutes; with

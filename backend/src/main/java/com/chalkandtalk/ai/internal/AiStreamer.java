@@ -43,6 +43,16 @@ public class AiStreamer {
   /** How long to wait for the provider thread after cancelling it (section 6.1: 2 s). */
   static final Duration CANCEL_GRACE = Duration.ofSeconds(2);
 
+  /**
+   * A heartbeat is written in two flushed parts this far apart: {@code ":"}, then {@code "
+   * keep-alive\n\n"}. The client receives the same {@code : keep-alive} comment (section 5.3).
+   * After a client closes its connection normally, the first write still succeeds and only draws a
+   * reset from its side, so a single write per heartbeat would notice the disconnect one interval
+   * late (about 30 s). The second part fails, so a closed client is noticed within one heartbeat
+   * interval plus this delay (section 6.1).
+   */
+  static final Duration HEARTBEAT_PROBE = Duration.ofMillis(500);
+
   private final AiStore store;
   private final AiLimits limits;
   private final AiProperties properties;
@@ -75,8 +85,30 @@ public class AiStreamer {
     record Crashed(RuntimeException error) implements Signal {}
   }
 
-  /** Streams the reply to {@code out}. Never throws; every outcome ends in the database. */
+  /**
+   * Streams the reply to {@code out}. Never throws; every outcome ends in the database.
+   *
+   * <p>The stream runs on its own virtual thread; the calling thread only waits for it. The caller
+   * is Spring MVC's async task, which Spring cancels with an interrupt when the async request fails
+   * (the client went away) or times out. An interrupt during JDBC I/O closes the database
+   * connection, so the reply could not be stored as {@code CANCELLED} and the conversation stayed
+   * {@code STREAMING} ({@code 409 STREAM_IN_PROGRESS}). Spring never interrupts the stream thread:
+   * it notices a closed client on its next write or heartbeat (section 6.1) and finishes normally.
+   */
   public void stream(PreparedStream prepared, OutputStream out) {
+    Thread worker =
+        Thread.ofVirtual()
+            .name("ai-stream-" + prepared.assistantMessageId())
+            .start(() -> run(prepared, out));
+    try {
+      worker.join();
+    } catch (InterruptedException e) {
+      // Spring MVC gave up on the request; the stream thread finishes and stores the reply alone.
+      Thread.currentThread().interrupt();
+    }
+  }
+
+  private void run(PreparedStream prepared, OutputStream out) {
     MDC.put(RequestIds.MDC_KEY, prepared.requestId());
     try {
       new Run(prepared, out).execute();
@@ -114,6 +146,9 @@ public class AiStreamer {
     private boolean clientGone;
     private Thread providerThread;
 
+    /** When the open heartbeat's second part is due; {@code null} while no heartbeat is open. */
+    private Instant heartbeatEndAt;
+
     Run(PreparedStream prepared, OutputStream out) {
       this.prepared = prepared;
       this.out = out;
@@ -147,6 +182,9 @@ public class AiStreamer {
         }
         Instant heartbeatAt = lastWrite.plus(properties.heartbeatInterval());
         Instant wake = min(min(deadline, idleDeadline), heartbeatAt);
+        if (heartbeatEndAt != null) {
+          wake = min(wake, heartbeatEndAt);
+        }
         Signal signal;
         try {
           signal =
@@ -159,9 +197,16 @@ public class AiStreamer {
           return;
         }
         if (signal == null) {
-          if (!clock.instant().isBefore(heartbeatAt)) {
-            write(": keep-alive\n\n");
-            lastWrite = clock.instant();
+          Instant woke = clock.instant();
+          if (heartbeatEndAt != null) {
+            if (!woke.isBefore(heartbeatEndAt)) {
+              endHeartbeat();
+            }
+          } else if (!woke.isBefore(heartbeatAt)) {
+            // The first part of the heartbeat; see HEARTBEAT_PROBE.
+            write(":");
+            heartbeatEndAt = woke.plus(HEARTBEAT_PROBE);
+            lastWrite = woke;
           }
           continue;
         }
@@ -503,6 +548,10 @@ public class AiStreamer {
     // ---- writing
 
     private void event(String name, Map<String, Object> data) {
+      if (heartbeatEndAt != null) {
+        // An event never splits the heartbeat comment.
+        endHeartbeat();
+      }
       write(
           "id: "
               + nextEventId++
@@ -511,6 +560,12 @@ public class AiStreamer {
               + "\ndata: "
               + AiService.JSON.writeValueAsString(data)
               + "\n\n");
+    }
+
+    /** The second part of the heartbeat; it fails if the client has closed its connection. */
+    private void endHeartbeat() {
+      heartbeatEndAt = null;
+      write(" keep-alive\n\n");
     }
 
     /** Writes and flushes; a failure means the client disconnected (section 6.1). */
