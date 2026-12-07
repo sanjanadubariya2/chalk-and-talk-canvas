@@ -90,12 +90,12 @@ Agent 3). No API keys exist anywhere in the frontend.
 
 ## Integration points still owned by other agents
 
-| Needed                                                                                                     | Owner                                    | Until then                                |
-| ---------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------- |
-| `AiHttpTransport` implementation with streaming (`/api/v1` prefix, cookie, `X-XSRF-TOKEN`, raw `Response`) | Agent 1, `@cat/api-client` (CR-A6-1)     | No live client yet (tests use fakes)      |
-| Register `copilotSidebarContribution` and provide `CopilotHostContext` on the board screen (CR-A6-9)       | Agent 1, shell (A1-T8)                   | The shell's own fallback shows in the tab |
-| Create the `ProposalCanvasPort` on the board screen and pass it as `CopilotHost.canvasPort` (CR-A6-10)     | Agent 1, shell (A1-T8)                   | Preview list only                         |
-| The `/api/v1/ai/**` backend                                                                                | Agent 3 (A3-T7), after contract approval | No live AI                                |
+| Needed                                                                                                 | Owner                                       | Until then                                |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------- | ----------------------------------------- |
+| Pass the live client as `CopilotHost.client` (`createApiClientTransport(apiRequestStream)`, below)     | Agent 1, shell (#120 follow-up, after #100) | `client: null`: the tab says it is off    |
+| Register `copilotSidebarContribution` and provide `CopilotHostContext` on the board screen (CR-A6-9)   | Agent 1, shell (A1-T8)                      | The shell's own fallback shows in the tab |
+| Create the `ProposalCanvasPort` on the board screen and pass it as `CopilotHost.canvasPort` (CR-A6-10) | Agent 1, shell (A1-T8)                      | Preview list only                         |
+| The `/api/v1/ai/**` backend                                                                            | Agent 3 (A3-T7), after contract approval    | No live AI                                |
 
 ## Design (product owner, 2026-11-22)
 
@@ -107,15 +107,19 @@ The Copilot is a tab in the collapsible right sidebar, beside Properties and Too
 import {
   CopilotHostContext,
   copilotSidebarContribution,
+  createApiClientTransport,
   createEngineProposalPort,
+  createHttpAiClient,
   type CopilotHost,
 } from '@cat/ai-assistant';
+import { apiRequestStream } from '@cat/api-client';
 
 registry.registerSlot(copilotSidebarContribution); // board.sidebar.right, tab "copilot"
 
 const host: CopilotHost = {
   capabilities: { status, aiEnabled: flags.ai }, // from the shell's capabilities query
-  client, // createHttpAiClient over the @cat/api-client raw transport (CR-A6-1); null until then
+  // A6-T4: the live client over @cat/api-client's raw streaming helper (CR-A6-1). Build it once.
+  client: createHttpAiClient({ transport: createApiClientTransport(apiRequestStream) }),
   context, // board, page, selection and lesson; null while no board is open
   // A6-T3: lets the Copilot preview and place suggestions. `controller` comes from
   // <CanvasView onController>, `session` is the board's PersistenceSession.
@@ -125,6 +129,29 @@ const host: CopilotHost = {
 ```
 
 The tab must sit under the app's `QueryClientProvider` (past conversations are server data).
+
+`createApiClientTransport` (A6-T4) adapts `apiRequestStream` to `AiHttpTransport`. Requests keep
+`application/problem+json` in `Accept`; the `ApiError` that the helper throws for an HTTP error is
+handed back as a problem response, so the contract's messages (§10.1) apply. Network failures,
+aborts and CSRF priming failures are rethrown and reported as an interrupted stream or a stop.
+The 401 handlers and the single `CSRF_INVALID` retry are the API client's.
+
+When `done.proposalsRejected` counts suggestions that the server discarded (contract §9.10,
+revision 5), the answer carries a note that the board suggestion couldn't be used.
+
+## End-to-end tests (S6)
+
+`frontend/e2e/specs/ai-assistant/s6-copilot.spec.ts` runs against the real backend started with
+Agent 3's seeded E2E profile and its test-only stub AI (`docs/modules/backend/e2e.md`). It is
+opt-in, because the CI e2e job has no backend:
+
+```sh
+cd backend && SERVER_PORT=8080 ./gradlew bootTestRun --no-daemon   # E2E_AI_RATE_LIMIT_PER_MINUTE=3 for the rate-limit spec
+CAT_E2E_AI=1 pnpm e2e specs/ai-assistant                           # from frontend/; CAT_E2E_AI_RATE_LIMIT=3 to match
+```
+
+With the backend started as `E2E_AI_PROVIDER=`, the same command checks the "off" state instead.
+The specs need the shell to pass the live client (see above).
 
 The engine draws the ghost only while the proposal's page is the current page (plugin-api.md §7).
 Suggestions target the page that was open when the message was sent; the card does not switch

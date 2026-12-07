@@ -54,6 +54,7 @@ export type {
   RequestOptions,
 } from './client/types';
 export { createHttpAiClient, type HttpAiClientOptions } from './client/http-client';
+export { createApiClientTransport, type RequestStream } from './client/api-client-transport';
 
 export {
   panelReducer,
