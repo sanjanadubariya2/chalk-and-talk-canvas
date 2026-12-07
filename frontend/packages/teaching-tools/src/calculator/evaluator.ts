@@ -12,6 +12,11 @@ export interface EvaluationContext {
   readonly ans?: number;
   /** Value of `M` (memory register). Defaults to 0. */
   readonly memory?: number;
+  /**
+   * Values of extra names, such as `x` for the function graph. Checked with `Object.hasOwn`, so
+   * names like `constructor` never reach JavaScript objects. Built-in names take precedence.
+   */
+  readonly variables?: Readonly<Record<string, number>>;
 }
 
 /** Largest n for which n! is finite in IEEE-754 double precision. */
@@ -262,8 +267,12 @@ function evaluateNode(node: Node, ctx: EvaluationContext): number {
           return ctx.ans ?? 0;
         case 'M':
           return ctx.memory ?? 0;
-        default:
+        default: {
+          const vars = ctx.variables;
+          if (vars && Object.hasOwn(vars, node.name))
+            return checked(vars[node.name] ?? NaN, node.pos);
           return fail('unknown-identifier', `Unknown name "${node.name}"`, node.pos);
+        }
       }
     case 'negate':
       return -evaluateNode(node.operand, ctx);
@@ -319,7 +328,22 @@ export function evaluateExpression(
   ctx: EvaluationContext,
 ): Result<number, CalcError> {
   try {
-    const value = evaluateNode(parse(source), ctx);
+    return evaluateTree(parse(source), ctx);
+  } catch (e) {
+    if (e instanceof CalcFailure) return err(e.calcError);
+    if (e instanceof RangeError)
+      return err({ kind: 'syntax', message: 'Expression is too deeply nested' });
+    return err({ kind: 'syntax', message: 'Could not evaluate expression' });
+  }
+}
+
+/**
+ * Evaluate an already parsed expression (`parse`), for callers that evaluate one expression many
+ * times, such as the function graph. Never throws.
+ */
+export function evaluateTree(tree: Node, ctx: EvaluationContext): Result<number, CalcError> {
+  try {
+    const value = evaluateNode(tree, ctx);
     return ok(value === 0 ? 0 : value);
   } catch (e) {
     if (e instanceof CalcFailure) return err(e.calcError);

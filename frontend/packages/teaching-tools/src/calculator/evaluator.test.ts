@@ -2,7 +2,13 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { formatNumber } from '../shared/number-format';
-import { evaluateExpression, type AngleMode, type EvaluationContext } from './evaluator';
+import {
+  evaluateExpression,
+  evaluateTree,
+  type AngleMode,
+  type EvaluationContext,
+} from './evaluator';
+import { parse } from './parser';
 
 const DEG: EvaluationContext = { angleMode: 'deg' };
 const RAD: EvaluationContext = { angleMode: 'rad' };
@@ -249,5 +255,31 @@ describe('safety: no dynamic code execution', () => {
       expect(text, file).not.toMatch(/new\s+Function\b/);
       expect(text, file).not.toMatch(/(?<![\w.])Function\s*\(/);
     }
+  });
+});
+
+describe('variables and parsed trees (function graph)', () => {
+  it('evaluates extra names from own properties only', () => {
+    const ctx = { angleMode: 'rad', variables: { x: 3 } } as const;
+    expect(evaluateExpression('2x + 1', ctx)).toEqual({ ok: true, value: 7 });
+    expect(evaluateExpression('y', ctx).ok).toBe(false);
+    for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty'])
+      expect(evaluateExpression(name, ctx).ok, name).toBe(false);
+  });
+
+  it('built-in names win over variables', () => {
+    expect(evaluateExpression('pi', { angleMode: 'rad', variables: { pi: 3 } })).toEqual({
+      ok: true,
+      value: Math.PI,
+    });
+  });
+
+  it('evaluateTree reuses one parse and never throws', () => {
+    const tree = parse('sqrt(x)');
+    expect(evaluateTree(tree, { angleMode: 'rad', variables: { x: 9 } })).toEqual({
+      ok: true,
+      value: 3,
+    });
+    expect(evaluateTree(tree, { angleMode: 'rad', variables: { x: -1 } }).ok).toBe(false);
   });
 });
