@@ -216,6 +216,9 @@ A3-T7 (AI backend) must not start until the contract is approved.
 - **CI image pre-pull (Agent 3 → Architect, 2026-12-07): Approved and done.** The backend CI job pre-pulls `postgres:17` and the pinned Silo image with three retries before Gradle runs. This fixes the intermittent Testcontainers `ContainerFetchException`.
   - When either image tag changes, update the job too.
   - Pinning `postgres:17` to a digest in backend and infrastructure is optional; Agent 3 may do it.
+- **CR-A4-7 (Agent 4 → Architect and Agent 1, 2026-12-07): Approved.** A board overlay extension point, recorded in module-boundaries §3.2.
+  - Agent 4 builds the spotlight and screen-shade components against it.
+  - Agent 1 builds the host, after CR-A4-9.
 - **CR-A4-8 (Agent 4 → Agent 1, 2026-12-07): Approved, after the core board tools (#95).** Register `createInstrumentsPlugin()` from `@cat/teaching-tools` (A4-T2) behind the `teachingTools` flag. Add the ruler, protractor, set square and compass tools to the toolbar.
 - **CR-A4-9 (Agent 4 → Agent 1, 2026-12-07): Approved, after CR-A4-8.**
   - Register `model3dPlugin` and add an insert picker.
