@@ -3,8 +3,8 @@ import { create } from 'zustand';
 import type { DockTrayId, ToolsTabId } from '../catalogue/catalogue';
 
 /**
- * Ephemeral UI state of the board screen (CLAUDE.md §4 state placement): which tray, sidebar tab
- * and command bar are open, and where the dock sits. Never server data, never document state.
+ * Ephemeral UI state of the board screen (CLAUDE.md §4 state placement): which tray, sidebar tab,
+ * command bar and page list are open, and where the dock sits. Never server data, never document state.
  * Only the dock position is remembered, per browser, with guarded storage access.
  */
 export type DockSidePreference = 'auto' | 'left' | 'right' | 'bottom';
@@ -24,6 +24,8 @@ export interface BoardUiState {
   sidebarOpen: boolean | null;
   sidebarTab: SidebarTabId;
   commandBarOpen: boolean;
+  /** The page list in the page bar (A1-T14), also opened from the catalogue. */
+  pageListOpen: boolean;
   dockSide: DockSidePreference;
   /** False when the browser refused to store the dock position (it still applies for this visit). */
   dockSidePersisted: boolean;
@@ -36,6 +38,7 @@ export interface BoardUiState {
   showSidebarTab: (tab: SidebarTabId) => void;
   setSidebarTab: (tab: SidebarTabId) => void;
   setCommandBarOpen: (open: boolean) => void;
+  setPageListOpen: (open: boolean) => void;
   setDockSide: (side: DockSidePreference) => void;
 }
 
@@ -77,6 +80,7 @@ function initialState() {
     sidebarOpen: null,
     sidebarTab: 'properties',
     commandBarOpen: false,
+    pageListOpen: false,
     dockSide: readDockSide(),
     dockSidePersisted: true,
   } satisfies Partial<BoardUiState>;
@@ -92,6 +96,7 @@ export const useBoardUi = create<BoardUiState>()((set) => ({
   showSidebarTab: (sidebarTab) => set({ sidebarTab, sidebarOpen: true }),
   setSidebarTab: (sidebarTab) => set({ sidebarTab }),
   setCommandBarOpen: (commandBarOpen) => set({ commandBarOpen }),
+  setPageListOpen: (pageListOpen) => set({ pageListOpen }),
   setDockSide: (dockSide) => set({ dockSide, dockSidePersisted: writeDockSide(dockSide) }),
 }));
 

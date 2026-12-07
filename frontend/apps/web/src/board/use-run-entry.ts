@@ -11,6 +11,7 @@ export function useRunEntry(): (entry: CatalogueEntry, returnFocusId?: string) =
   const showSidebarTab = useBoardUi((s) => s.showSidebarTab);
   const closeTray = useBoardUi((s) => s.closeTray);
   const setCommandBarOpen = useBoardUi((s) => s.setCommandBarOpen);
+  const setPageListOpen = useBoardUi((s) => s.setPageListOpen);
   const setTool = useCanvasTool((s) => s.setTool);
   const { runtime } = useBoardRuntime();
   return useCallback(
@@ -25,9 +26,14 @@ export function useRunEntry(): (entry: CatalogueEntry, returnFocusId?: string) =
           setCommandBarOpen(false);
         },
         undo: () => runtime?.engine.commands.undo(),
+        openPageList: () => {
+          closeTray();
+          setCommandBarOpen(false);
+          setPageListOpen(true);
+        },
         ...(returnFocusId ? { returnFocusId } : {}),
       });
     },
-    [showSidebarTab, closeTray, setCommandBarOpen, setTool, runtime],
+    [showSidebarTab, closeTray, setCommandBarOpen, setPageListOpen, setTool, runtime],
   );
 }

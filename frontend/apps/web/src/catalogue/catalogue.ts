@@ -159,6 +159,7 @@ export type CatalogueAction =
   | 'insert:timeline'
   | 'insert:venn'
   | 'insert:tchart'
+  | 'open-page-list'
   | 'undo';
 
 interface EntryBase {
@@ -1112,13 +1113,23 @@ const PAGES_WORKSPACE: CatalogueEntry[] = [
     'For the page on screen, from the Page background window.',
     'open-background',
   ),
+  available(
+    'pages-workspace',
+    'A1-T14',
+    'pages',
+    'Multiple pages',
+    'Add pages and move between them with the page bar, or with [ and ]. Page thumbnails are not available yet.',
+    'open-page-list',
+  ),
+  available(
+    'pages-workspace',
+    'A1-T14',
+    'page-manage',
+    'Duplicate, delete, rename and reorder pages',
+    'From the page list, with undo.',
+    'open-page-list',
+  ),
   ...notAvailable('pages-workspace', { integration: 1, owner: 'A1-T4', reason: REASON_CANVAS }, [
-    ['pages', 'Multiple pages', 'Add pages, move between them with [ and ], see thumbnails.'],
-    [
-      'page-manage',
-      'Duplicate, delete, rename and reorder pages',
-      'From the page list, with undo.',
-    ],
     [
       'split',
       'Split screen',

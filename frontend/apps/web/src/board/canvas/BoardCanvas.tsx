@@ -4,6 +4,7 @@ import {
   PersistenceSession,
   createUuidV7Generator,
   openBoard,
+  resolveActivePage,
   toPersistenceError,
   type OpenedBoard,
   type PersistenceAdapter,
@@ -33,6 +34,7 @@ import { createBoardFontStack } from './font-stack';
 import { ConflictDialog } from './ConflictDialog';
 import { createHttpPersistenceAdapter } from './http-persistence-adapter';
 import { RecoveryDialog } from './RecoveryDialog';
+import { usePages } from '../pages/pages';
 import { recoveryStore } from './recovery-store';
 
 export interface BoardCanvasProps {
@@ -120,6 +122,13 @@ export default function BoardCanvas({ boardId, title, client, onRuntime }: Board
   }, [boardId, adapter, createLive, attempt]);
 
   const live = phase.kind === 'ready' ? phase.live : null;
+  const pages = usePages(live?.engine ?? null);
+  // What the URL names, for the runtime's `currentPageId` (read on demand, outside render).
+  const chosenPage = useRef<string | null>(null);
+  const pageOnScreen = pages?.current ?? null;
+  useEffect(() => {
+    chosenPage.current = pageOnScreen;
+  }, [pageOnScreen]);
 
   // 2. While the board is open: events, page lifecycle and the unload warning. Leaving the board
   // saves what is left, then stops; unsaved edits stay in local recovery (persistence.md §7).
@@ -165,8 +174,8 @@ export default function BoardCanvas({ boardId, title, client, onRuntime }: Board
         localCopyWorks,
         showConflict: () => setConflictOpen(true),
         retrySave: () => void live.session.flush(),
-        // Pages are not navigable yet (A1-T14): the board shows its first page.
-        currentPageId: () => live.engine.doc.pageOrder[0] ?? '',
+        // The page on screen (A1-T14): the chosen page while it exists, else the first.
+        currentPageId: () => resolveActivePage(live.engine.doc, chosenPage.current),
         previewVisibility: (plan) =>
           controller.current?.previewVisibility(plan) ?? (() => undefined),
         // Built when the Copilot host asks for it, never during render: previews read the canvas
@@ -214,7 +223,7 @@ export default function BoardCanvas({ boardId, title, client, onRuntime }: Board
     <>
       <CanvasView
         engine={live?.engine ?? null}
-        pageId={null}
+        pageId={pages ? pages.current : null}
         tool={toolFor(toolId, polygonSides)}
         style={styleForTool(toolId)}
         onController={onController}

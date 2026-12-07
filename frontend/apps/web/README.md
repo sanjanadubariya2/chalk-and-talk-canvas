@@ -124,6 +124,17 @@ The Copilot tab's content is `@cat/ai-assistant`'s `copilotSidebarContribution`,
 
 Checks: `board-copilot-host.test.tsx` and `board-workspace.test.tsx` (the tab is fourth and honestly off).
 
+## Pages (A1-T14 part 1)
+
+The page bar (`src/board/pages/PageControls.tsx`, inside `PageBar` in `BoardBottomBars.tsx`) has Previous page, the page list ("n / N"), Next page and Add page. Before the board opens, each one says "Works once the board is open".
+
+- **Page on screen:** the URL holds it as `?page=<id>` (system-architecture §4.3, URL state), so a reload keeps the page. `usePages` (`pages.ts`) reads it against the document through the engine's `resolveActivePage`. If the page no longer exists (undo of Add page, a stale link), the first page is shown. Changing page replaces the history entry, so Back still leaves the board. `BoardRuntime.currentPageId()` and the Copilot context follow the same value.
+- **Page list:** shows every page as a radio item (its title, or "Page n"). For the page on screen it has Rename…, Duplicate, Move earlier, Move later and Delete page. A page with content asks before it is deleted; an empty page goes at once. The last page can't be deleted, and Add page and Duplicate are disabled at the 100-page limit.
+- **Undo:** every change is one engine command (`addPage`, `updatePage`, `duplicatePage`, `reorderPages` or `deletePage`), so each is one undo step and is saved like any other edit. Before a page is deleted, the page after it (or before it, for the last page) is shown, using the engine's `pageAfterDelete`.
+- **Keys:** `[` and `]` move to the previous and next page. They're ignored while focus is in a field, a menu, a list or a dialog.
+- **Catalogue:** "Multiple pages" and "Duplicate, delete, rename and reorder pages" are available, and both open the page list (`open-page-list`). Page thumbnails aren't built yet, and the entry says so.
+- **Checks:** `page-controls.test.tsx` on a real `EngineCore`, `board-copilot-host.test.tsx`, `run-action.test.tsx`, `catalogue.test.ts`, and E2E `CAT_E2E_BACKEND=1 pnpm e2e specs/shell/pages`.
+
 ## Backend proxy
 
 The dev (`pnpm dev`, port 5173) and preview (port 4173) servers forward `/api` and `/actuator` to `API_PROXY_TARGET` (default `http://localhost:8080`). Set it in `frontend/.env` (see `frontend/.env.example`) or the shell environment. It is read only by `vite.config.ts` and never reaches browser code.

@@ -8,6 +8,7 @@ import {
 } from '@cat/canvas-engine';
 import type { ShapeElement } from '@cat/contracts';
 import { act, render } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { ALL_OFF, FeaturesContext, type FeaturesValue } from '../../features/features';
 import { BoardRuntimeContext, type BoardRuntime } from '../board-runtime';
@@ -85,13 +86,15 @@ function renderHost(runtime: BoardRuntime | null, value: FeaturesValue) {
     return null;
   }
   render(
-    <FeaturesContext value={value}>
-      <BoardRuntimeContext value={{ phase: runtime ? 'ready' : 'loading', runtime }}>
-        <BoardCopilotHost boardId={BOARD} title="Fractions">
-          <Probe />
-        </BoardCopilotHost>
-      </BoardRuntimeContext>
-    </FeaturesContext>,
+    <MemoryRouter>
+      <FeaturesContext value={value}>
+        <BoardRuntimeContext value={{ phase: runtime ? 'ready' : 'loading', runtime }}>
+          <BoardCopilotHost boardId={BOARD} title="Fractions">
+            <Probe />
+          </BoardCopilotHost>
+        </BoardRuntimeContext>
+      </FeaturesContext>
+    </MemoryRouter>,
   );
   const host = () => {
     if (!seen.current) throw new Error('no Copilot host');

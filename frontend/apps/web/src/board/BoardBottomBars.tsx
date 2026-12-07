@@ -4,6 +4,7 @@ import { openShellWindow } from '../windows/open-window';
 import { barClass } from './bar-class';
 import { useBoardRuntime } from './board-runtime';
 import { BoardActions } from './BoardTopBars';
+import { PageControls } from './pages/PageControls';
 import { UnavailableButton, UnavailableIconButton } from './Unavailable';
 import type { BoardLayout } from './use-board-layout';
 
@@ -70,22 +71,19 @@ function PageBackgroundButton() {
   );
 }
 
-/**
- * Pages: previous, the page list, next and add (unavailable until A1-T14), and the page
- * background.
- */
-export function PageBar() {
+/** Before the board opens: the page controls, each saying it works once the board is open. */
+function PageControlsUnavailable() {
   return (
-    <div role="group" aria-label="Pages" className={cn(barClass, 'flex items-center gap-1 p-1.5')}>
+    <>
       <UnavailableIconButton
         label="Previous page"
-        reason={REASON_CANVAS}
+        reason={REASON_BOARD_NOT_OPEN}
         icon={<Icons.ChevronLeft />}
         tooltipSide="top"
       />
       <UnavailableButton
         label="Page list"
-        reason={REASON_CANVAS}
+        reason={REASON_BOARD_NOT_OPEN}
         text={
           <span aria-hidden className="inline-flex items-center gap-1">
             – / –
@@ -98,16 +96,26 @@ export function PageBar() {
       />
       <UnavailableIconButton
         label="Next page"
-        reason={REASON_CANVAS}
+        reason={REASON_BOARD_NOT_OPEN}
         icon={<Icons.ChevronRight />}
         tooltipSide="top"
       />
       <UnavailableIconButton
         label="Add page"
-        reason={REASON_CANVAS}
+        reason={REASON_BOARD_NOT_OPEN}
         icon={<Icons.Plus />}
         tooltipSide="top"
       />
+    </>
+  );
+}
+
+/** Pages (A1-T14): previous, the page list, next and add, then the page background. */
+export function PageBar() {
+  const { runtime } = useBoardRuntime();
+  return (
+    <div role="group" aria-label="Pages" className={cn(barClass, 'flex items-center gap-1 p-1.5')}>
+      {runtime ? <PageControls engine={runtime.engine} /> : <PageControlsUnavailable />}
       <PageBackgroundButton />
     </div>
   );

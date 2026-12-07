@@ -2,6 +2,7 @@ import { CopilotHostContext, type AssistantContext, type CopilotHost } from '@ca
 import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { useFeatures } from '../../features/features';
 import { useBoardRuntime, type BoardRuntime } from '../board-runtime';
+import { usePages } from '../pages/pages';
 
 const noSub = () => () => undefined;
 
@@ -13,20 +14,14 @@ function useSelectionKey(runtime: BoardRuntime | null): string {
   );
 }
 
-/** "Page 1 of 3" for the page on screen, kept in step with the document. */
+/** "Page 1 of 3" for the page on screen, kept in step with the document and the URL. */
 function usePageLabel(runtime: BoardRuntime | null): { pageId: string; label: string } | null {
-  const key = useSyncExternalStore(
-    runtime ? (cb) => runtime.engine.store.subscribe(cb) : noSub,
-    () => {
-      if (!runtime) return null;
-      const pageId = runtime.currentPageId();
-      const order = runtime.engine.doc.pageOrder;
-      return `${pageId}|${String(order.indexOf(pageId) + 1)}|${String(order.length)}`;
-    },
-  );
-  if (key === null) return null;
-  const [pageId = '', n = '1', of = '1'] = key.split('|');
-  return { pageId, label: `Page ${n} of ${of}` };
+  const pages = usePages(runtime?.engine ?? null);
+  if (!pages) return null;
+  return {
+    pageId: pages.current,
+    label: `Page ${String(pages.index + 1)} of ${String(pages.order.length)}`,
+  };
 }
 
 /**
