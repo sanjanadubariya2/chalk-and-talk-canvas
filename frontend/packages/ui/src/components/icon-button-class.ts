@@ -10,4 +10,6 @@ export const iconButtonClass = (size: 'control' | 'tool' = 'control') =>
     'aria-pressed:bg-primary-subtle aria-pressed:text-primary-text aria-checked:bg-primary-subtle aria-checked:text-primary-text',
     '[&_svg]:size-icon',
     size === 'tool' ? 'size-tool' : 'size-control',
+    // 44 × 44 CSS px on touch screens whatever the UI size (ADR-025).
+    'pointer-coarse:min-h-11 pointer-coarse:min-w-11',
   );

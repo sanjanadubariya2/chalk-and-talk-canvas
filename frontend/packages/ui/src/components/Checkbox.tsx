@@ -33,7 +33,7 @@ export function Checkbox({
         onCheckedChange={(v) => onCheckedChange(v === true)}
         {...(disabled ? { disabled } : {})}
         {...(description ? { 'aria-describedby': descId } : {})}
-        className="group grid size-control shrink-0 place-items-center rounded-sm disabled:cursor-not-allowed disabled:opacity-50"
+        className="group grid size-control shrink-0 place-items-center rounded-sm pointer-coarse:min-h-11 pointer-coarse:min-w-11 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <span
           className={cn(

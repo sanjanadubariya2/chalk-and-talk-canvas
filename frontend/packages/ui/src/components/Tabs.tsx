@@ -18,7 +18,7 @@ export function TabsTrigger({ className, ...rest }: ComponentProps<typeof R.Trig
   return (
     <R.Trigger
       className={cn(
-        '-mb-px inline-flex h-control items-center gap-1.5 border-b-2 border-transparent px-3 text-sm font-medium text-text-muted',
+        '-mb-px inline-flex h-control items-center gap-1.5 border-b-2 border-transparent px-3 text-sm font-medium text-text-muted pointer-coarse:min-h-11',
         'hover:text-text data-[state=active]:border-primary data-[state=active]:text-text [&_svg]:size-[calc(var(--cat-icon)*0.85)] [&_svg]:shrink-0',
         className,
       )}

@@ -19,6 +19,8 @@ export function Switch({ className, ...props }: SwitchProps) {
       {...props}
       className={cn(
         'relative inline-flex h-[calc(var(--cat-control-h)*0.6)] w-[calc(var(--cat-control-h)*1.05)] shrink-0 items-center rounded-full border border-transparent',
+        // A wider invisible hit area on touch screens, so the target reaches 44 px (ADR-025).
+        'pointer-coarse:after:absolute pointer-coarse:after:-inset-3',
         'bg-border-strong transition-colors duration-(--cat-duration-fast) data-[state=checked]:bg-primary disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
