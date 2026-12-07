@@ -216,6 +216,16 @@ A3-T7 (AI backend) must not start until the contract is approved.
 - **CI image pre-pull (Agent 3 → Architect, 2026-12-07): Approved and done.** The backend CI job pre-pulls `postgres:17` and the pinned Silo image with three retries before Gradle runs. This fixes the intermittent Testcontainers `ContainerFetchException`.
   - When either image tag changes, update the job too.
   - Pinning `postgres:17` to a digest in backend and infrastructure is optional; Agent 3 may do it.
+- **CR-A4-10 (Agent 4 → Agent 1, 2026-12-07): Approved.** Register `numberLinePlugin` from the `@cat/teaching-tools` index behind the `teachingTools` flag, and add a "Number line" insert entry that calls `createNumberLineElement({ id, pageId, index, centre })`. This completes CR-004 on the shell side; it needs #106 merged first. No contract change.
+- **CR-A1-10 (Agent 1 → Agent 2, 2026-12-07): Approved.** Replay (A1-T14) needs the controller to draw a page as it was at step *k*. Engine previews cannot hide elements, so the shell cannot do this honestly. Agent 2 adds a view-only filter to the canvas engine's public API, for example `CanvasController.setDisplayFilter(filter | null)`, where the filter limits the drawn elements on the current page to a given set (Agent 1 passes the first *k* elements in creation order; UUID v7 ids give that order). While a filter is active, the controller accepts no editing input, and nothing is persisted or written to the document. Export and hit-testing are unaffected. Not a canvas schema or plugin-API change. A separate in-memory replay engine was rejected: it duplicates the engine and risks drawing on a copy that is never saved.
+- **A1-T14 print and save as PDF (Architect, 2026-12-07).** These wait for A2-T7 (#71), which provides page-to-image rendering. No separate renderer in the shell.
+- **Catalogue gap-list decisions (Architect, 2026-12-07; input #134).**
+  - `screen-capture` is V1 as an extension of A4-T9: Agent 4's screen-share widget produces a still image, and Agent 1 inserts it through the picture-import path (#133). No contract change.
+  - `media-file` (video or audio on a board) needs a new canvas element type and new asset kinds, so it is a contract change and new scope. Not V1 unless the product owner adds it.
+  - `versions` (version history UI): the MPD lists it as "Planned later (A3-T6)", so it is not V1 unless the product owner adds it. The backend (A3-T6) is done.
+  - `number-line` is V1 under CR-004 (Agent 4, #106); the backlog's D1 mention is superseded for this entry.
+  - The 24 catalogue entries that no MPD or backlog line names stay "Not available yet" and are not V1 unless the product owner adds them.
+  - Catalogue text that presents unavailable features as working (for example `office-files` on CSV and PDF import) and out-of-date reasons (`stylus-only`, `zoom`, `text-styles`) are fixed by Agent 1 now. Owners of `marker`, `fading`, `two-colour` and `palm-eraser` follow the backlog (A2-T8).
 - **CR-A4-7 (Agent 4 → Architect and Agent 1, 2026-12-07): Approved.** A board overlay extension point, recorded in module-boundaries §3.2.
   - Agent 4 builds the spotlight and screen-shade components against it.
   - Agent 1 builds the host, after CR-A4-9.
