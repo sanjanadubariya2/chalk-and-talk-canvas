@@ -18,7 +18,7 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | AR-T3 | Full lesson-flow E2E | Not started | Needs curriculum, import and AI merged |
 | AR-T4 | Performance budgets in CI | Not started | Harness and budgets in #118 (20 budgets OK on D1, agent-reported); CI wiring is Architect work after it merges |
 | AR-T5 | Security and accessibility review | Not started | After feature merges |
-| — | Contract PRs | PR | #91 thumbnail revision 400; #94 CR-A5-12 search; #98 CR batch 4; #103 CR-A4-7 board overlays; #116 AI contract clarifications (A3-T7 review) |
+| — | Contract PRs | PR | #91 thumbnail revision 400; #94 CR-A5-12 search; #98 CR batch 4; #103 CR-A4-7 board overlays; #116 AI contract clarifications (merged); #121 A3-T7 records |
 
 ## Agent 1 — shell and design system
 
@@ -64,7 +64,7 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | — | CR-A1-9 | PR | #77 (CI running) |
 | A3-T5 | Curriculum API (V007) | PR | #84 (stacked on #77) |
 | A3-T8 | Board thumbnails (V008) | PR | Contract #87 done; implementation #99 (stacked on #84) |
-| A3-T7 | AI backend (V009), test stub | PR | #113 (stacked on #99); AI off without a provider. Agent 6 contract review: 4 fixes and 2 tests requested, decisions in #116. Missing: §7.3 layout proposals |
+| A3-T7 | AI backend (V009), test stub | PR | #113 (stacked on #99); AI off without a provider. Agent 6 contract review fixed in bafb4e8 (agent-reported: 102 + 349 scoped backend tests pass); decisions #116 (merged), records #121. Missing: §7.3 layout proposals |
 
 ## Agent 4 — teaching tools
 
