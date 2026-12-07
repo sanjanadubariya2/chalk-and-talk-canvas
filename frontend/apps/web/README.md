@@ -59,7 +59,7 @@ Checks: `src/settings/access-settings.test.tsx`, `@cat/ui` `ink-palette.test.tsx
 
 ## Courses, units and lessons (CR-A5-10)
 
-`src/shell/contributions.ts` registers `curriculumRoutes` from `@cat/curriculum` (`/courses`, `/courses/:courseId`, `/lessons/:lessonId`). Each route needs sign-in and the `curriculum` flag. The Courses link (`src/layout/CoursesNavLink.tsx`) in `app.nav` has the same flag. While the server reports `curriculum: false`, the link is hidden and the routes show "Not available". `AppProviders` passes the shell's API client to `CurriculumApiContext`, so curriculum requests share the 401 redirect and the CSRF handling.
+`src/shell/contributions.ts` registers `curriculumRoutes` from `@cat/curriculum` (`/courses`, `/courses/:courseId`, `/lessons/:lessonId`). Each route needs sign-in and the `curriculum` flag. The Courses link (`src/layout/CoursesNavLink.tsx`) in `app.nav` has the same flag. While the server reports `curriculum: false`, the link is hidden and the routes show "Not available". The routes are registered from `src/shell/curriculum-routes.ts` with lazy pages (`src/curriculum/curriculum-pages.tsx`), so `@cat/curriculum` loads on the first visit and stays out of the initial JavaScript (the 250 kB budget). That chunk gives the pages the shell's API client through `CurriculumApiContext`, so curriculum requests share the 401 redirect and the CSRF handling. `curriculum-wiring.test.tsx` checks the ids, paths and sign-in against `curriculumRoutes`.
 
 ## Language (A1-T15 part 1)
 

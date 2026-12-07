@@ -1,4 +1,3 @@
-import { curriculumRoutes } from '@cat/curriculum';
 import { LoginPage } from '../auth/LoginPage';
 import { RegisterPage } from '../auth/RegisterPage';
 import { BoardWorkspace } from '../board/BoardWorkspace';
@@ -6,6 +5,7 @@ import { BoardsNavLink } from '../layout/BoardsNavLink';
 import { CoursesNavLink } from '../layout/CoursesNavLink';
 import { BoardsPage } from '../pages/BoardsPage';
 import { NewBoardPage } from '../pages/NewBoardPage';
+import { CURRICULUM_ROUTES } from './curriculum-routes';
 import { createShellRegistry, type ShellRegistry } from './registry';
 
 /**
@@ -55,9 +55,8 @@ export function createAppRegistry(): ShellRegistry {
   });
   // Courses, units and lessons from @cat/curriculum (A5-T1, CR-A5-10). Behind the `curriculum`
   // flag (CR-A5-9): while the server reports it off, the routes say so and the link is hidden.
-  for (const route of curriculumRoutes) {
-    registry.registerRoute({ ...route, featureFlag: 'curriculum' });
-  }
+  // The pages load on first visit, so @cat/curriculum stays out of the initial bundle.
+  for (const route of CURRICULUM_ROUTES) registry.registerRoute(route);
   registry.registerSlot({
     id: 'shell/courses-nav',
     slot: 'app.nav',

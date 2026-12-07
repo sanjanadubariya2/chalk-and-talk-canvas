@@ -1,5 +1,4 @@
 import { apiClient as defaultApiClient, type ApiClient } from '@cat/api-client';
-import { CurriculumApiContext } from '@cat/curriculum';
 import { I18nProvider, ThemeProvider, ToastProvider, TooltipProvider } from '@cat/ui';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
@@ -47,23 +46,20 @@ export function AppProviders({
     <ApiClientContext value={apiClient}>
       <I18nProvider locale={locale} catalogues={APP_CATALOGUES} onMissing={reportMissingMessage}>
         <AccessAttributes />
-        {/* Feature packages that talk to the server use the shell's client too. */}
-        <CurriculumApiContext value={apiClient}>
-          <ThemeProvider>
-            <QueryClientProvider client={queryClient}>
-              <FeaturesProvider {...features}>
-                <ShellRegistryContext value={registry}>
-                  <CommandRegistryContext value={commandRegistry}>
-                    <ShellIntents />
-                    <TooltipProvider>
-                      <ToastProvider>{children}</ToastProvider>
-                    </TooltipProvider>
-                  </CommandRegistryContext>
-                </ShellRegistryContext>
-              </FeaturesProvider>
-            </QueryClientProvider>
-          </ThemeProvider>
-        </CurriculumApiContext>
+        <ThemeProvider>
+          <QueryClientProvider client={queryClient}>
+            <FeaturesProvider {...features}>
+              <ShellRegistryContext value={registry}>
+                <CommandRegistryContext value={commandRegistry}>
+                  <ShellIntents />
+                  <TooltipProvider>
+                    <ToastProvider>{children}</ToastProvider>
+                  </TooltipProvider>
+                </CommandRegistryContext>
+              </ShellRegistryContext>
+            </FeaturesProvider>
+          </QueryClientProvider>
+        </ThemeProvider>
       </I18nProvider>
     </ApiClientContext>
   );

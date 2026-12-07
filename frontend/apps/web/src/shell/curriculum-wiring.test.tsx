@@ -1,7 +1,9 @@
+import { curriculumRoutes } from '@cat/curriculum';
 import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { jsonResponse, problemResponse, renderApp, withFeatures } from '../test/render-app';
+import { CURRICULUM_ROUTES } from './curriculum-routes';
 
 afterEach(() => localStorage.clear());
 
@@ -47,5 +49,15 @@ describe('curriculum routes and navigation (CR-A5-9, CR-A5-10)', () => {
     });
     await screen.findByRole('heading', { name: 'Sign in' });
     expect(router.state.location.pathname).toBe('/login');
+  });
+
+  it('registers the same routes as @cat/curriculum, with lazy pages behind the flag', () => {
+    const shape = ({ id, path, requiresAuth }: (typeof curriculumRoutes)[number]) => ({
+      id,
+      path,
+      requiresAuth,
+    });
+    expect(CURRICULUM_ROUTES.map(shape)).toEqual(curriculumRoutes.map(shape));
+    expect(CURRICULUM_ROUTES.every((r) => r.featureFlag === 'curriculum')).toBe(true);
   });
 });

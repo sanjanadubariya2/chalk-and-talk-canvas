@@ -71,6 +71,7 @@ export const WEB_MESSAGES_EN = {
   'layout.mainNav': 'Main',
   'layout.boards': 'Boards',
   'layout.courses': 'Courses',
+  'curriculum.loading': 'Opening courses',
 
   'theme.light': 'Light',
   'theme.dark': 'Dark',
