@@ -106,6 +106,8 @@ export interface TextStyle {
   readonly align?: 'left' | 'center' | 'right';
   readonly baseline?: 'top' | 'middle' | 'alphabetic' | 'bottom';
   readonly bold?: boolean;
+  /** Italic, for example variables in mathematics (CR-A4-6). Default false. */
+  readonly italic?: boolean;
 }
 
 /** What the plugin may hand to `bitmap`. The engine uploads it; the plugin keeps ownership. */
