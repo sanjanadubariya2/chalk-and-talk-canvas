@@ -24,6 +24,7 @@ import {
   CanvasController,
   PixiRenderer,
   createPluginRegistry,
+  exportPageSvg,
   createTextLayout,
   type ControllerEnv,
 } from '../src/view/index';
@@ -33,7 +34,12 @@ import { BenchRasteriser, pdfPlugin, pdfScene, type SharpLog } from './pdf';
 interface PerfWindow {
   __PERF__?: { done: boolean; result?: unknown; error?: string };
   /** Fidelity scenario: the runner shows each view, hovers, renders and takes a screenshot. */
-  __FID__?: { show(view: number): Promise<void>; render(): Promise<void> };
+  __FID__?: {
+    show(view: number): Promise<void>;
+    render(): Promise<void>;
+    /** Page export of the scene (A2-T7): the PNG as base64 and the SVG text. */
+    exports?(): Promise<{ png: string; svg: string }>;
+  };
 }
 const perfWindow = window as unknown as PerfWindow;
 perfWindow.__PERF__ = { done: false };
@@ -386,6 +392,22 @@ async function runFidelity(): Promise<Record<string, unknown>> {
     }
   };
   perfWindow.__FID__ = {
+    // PNG through the canvas (`CanvasController.exportPng`) and SVG (`exportPageSvg`), both of
+    // the page's content bounds at 1 pixel per world unit, with the background.
+    async exports() {
+      const png = await controller.exportPng({ pixelRatio: 1 });
+      const bytes = new Uint8Array(await png.blob.arrayBuffer());
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      }
+      const { svg } = await exportPageSvg(engine, scene.pageId, {
+        layoutText: text.layout,
+        plugins,
+        pixelRatio: 1,
+      });
+      return { png: btoa(binary), svg };
+    },
     async show(view) {
       const v = scene.views[view];
       if (!v) throw new Error(`bench: no view ${String(view)}`);

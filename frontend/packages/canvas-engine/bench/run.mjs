@@ -23,11 +23,15 @@
 //                                        selection and a hover, to bench/results/fidelity/<name>/
 //   --scene pdf                          with --scenario fidelity: the PDF scene (bench/pdf.ts) at
 //                                        zoom 0.6, 1.2 and 2.4 instead
+//                                        The standard scene also writes its page export: export-png.png
+//                                        (CanvasController.exportPng), export.svg (exportPageSvg) and
+//                                        export-svg.png (that SVG drawn by the browser)
 //   --compare <a>,<b>                    pixel difference between two labels' screenshots
 import { build, preview, runnerImport } from 'vite';
 import { chromium } from 'playwright-core';
 import { format, resolveConfig } from 'prettier';
 import os from 'node:os';
+import { Buffer } from 'node:buffer';
 import process from 'node:process';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -294,6 +298,7 @@ async function captureFidelity(base, label) {
         clip: { x: 0, y: 0, width: 1280, height: 720 },
       });
     }
+    if (!scene) await captureExports(browser, page, dir);
     writeFileSync(
       join(dir, 'meta.json'),
       await asJson({ gpu: out.result.gpu, date: new Date().toISOString() }, join(dir, 'meta.json')),
@@ -301,6 +306,31 @@ async function captureFidelity(base, label) {
     console.log(`fidelity screenshots: ${dir}`);
   } finally {
     await browser.close();
+  }
+}
+
+/**
+ * The fidelity scene's page export (performance.md §3): the PNG as exported, the SVG text, and the
+ * SVG drawn by the browser at 1 CSS pixel per unit, so both formats go through `--compare`.
+ */
+async function captureExports(browser, page, dir) {
+  const out = await page.evaluate(() => window.__FID__.exports());
+  writeFileSync(join(dir, 'export-png.png'), Buffer.from(out.png, 'base64'));
+  writeFileSync(join(dir, 'export.svg'), out.svg);
+  const size = /<svg[^>]*\swidth="([\d.]+)"[^>]*\sheight="([\d.]+)"/u.exec(out.svg);
+  if (!size) throw new Error('fidelity: the exported SVG has no width and height');
+  const width = Math.ceil(Number(size[1]));
+  const height = Math.ceil(Number(size[2]));
+  const svgPage = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+  try {
+    const src = `data:image/svg+xml;base64,${Buffer.from(out.svg).toString('base64')}`;
+    await svgPage.setContent(
+      `<body style="margin:0"><img id="svg" src="${src}" width="${width}" height="${height}"></body>`,
+    );
+    await svgPage.waitForFunction(() => document.getElementById('svg').complete);
+    await svgPage.locator('#svg').screenshot({ path: join(dir, 'export-svg.png') });
+  } finally {
+    await svgPage.close();
   }
 }
 
@@ -340,7 +370,15 @@ async function compareFidelity(a, b) {
         },
         [read(a), read(b)],
       );
-      console.log(`| ${f} | ${d.pixels} | ${d.differing} | ${d.over16} | ${d.max} |`);
+      console.log(
+        `| ${f} | ${d.pixels} | ${d.sameSize ? d.differing : 'size differs'} | ${d.over16} | ${d.max} |`,
+      );
+    }
+    for (const f of readdirSync(join(fidelityDir, a)).filter((n) => n.endsWith('.svg'))) {
+      const same =
+        readFileSync(join(fidelityDir, a, f), 'utf8') ===
+        readFileSync(join(fidelityDir, b, f), 'utf8');
+      console.log(`| ${f} (text) | | ${same ? 'identical' : 'differs'} | | |`);
     }
   } finally {
     await browser.close();
