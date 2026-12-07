@@ -16,6 +16,8 @@ Owner: Lead Architect · Backend implementer: Agent 3 · Frontend consumer: `@ca
     "code": "VALIDATION_FAILED", "errors": [{ "field": "title", "message": "must not be blank" }],
     "requestId": "..." }
   ```
+  A body value of the wrong JSON type (for example a string or fraction where an integer is required) returns `400 VALIDATION_FAILED` with an `errors[]` entry naming the field as a dotted path (for example `options.questionCount`). JSON that does not parse returns `400 VALIDATION_FAILED` without `errors[]` (A3-T7 review, 2026-12-07; additive).
+
   Stable `code` values and their problem `type` slugs (`https://chalkandtalk.app/problems/<slug>`, CR-A3-2: explicit per code):
 
   | `code` | HTTP | slug |
