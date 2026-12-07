@@ -146,7 +146,14 @@ async function run(name: PerfSceneName): Promise<Record<string, unknown>> {
     layoutText: text.layout,
     queryVisible: (p, b) => engine.visibleIds(p, b),
   });
-  const { env, flush } = manualFrames();
+  const { env, flush, waiting } = manualFrames();
+  /** Frames until the controller stops asking for them (deferred work such as text). */
+  const settle = async () => {
+    for (let i = 0; i < 1 || (waiting() && i < 600); i++) {
+      flush();
+      await frame();
+    }
+  };
   const m0 = performance.now();
   const controller = new CanvasController({
     host,
@@ -222,17 +229,16 @@ async function run(name: PerfSceneName): Promise<Record<string, unknown>> {
   // Command = the engine command; frame = the next controller frame (renderer update, chunk
   // rebuild and the scene render call). Their sum is the hitch a stroke end or a drag step adds.
   const centre = { x: scene.world.width / 2, y: scene.world.height / 2 };
+  // Settle first, so the measured frames hold only the commit's own work.
   controller.setViewport({ x: centre.x - width / 2, y: centre.y - height / 2, zoom: 1 });
-  flush();
-  await frame();
+  await settle();
   const ordered = pageElementsInOrder(engine.doc.elements, scene.pageId);
   // A full page (elements10k) has no room: remove the 23 top-most elements first (untimed), so
   // the 23 appended strokes bring it back to 10,000.
   const room = LIMITS.maxElementsPerPage - ordered.length;
   if (room < 23) {
     engine.commands.deleteElements(ordered.slice(ordered.length - (23 - room)).map((e) => e.id));
-    flush();
-    await frame();
+    await settle();
   }
   const target = ordered[128];
   if (!target) throw new Error('bench: no element at paint position 128');
