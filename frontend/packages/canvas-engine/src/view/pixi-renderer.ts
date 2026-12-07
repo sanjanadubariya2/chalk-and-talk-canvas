@@ -426,7 +426,11 @@ export class PixiRenderer implements Renderer {
       filters.push(f);
       node.filters = [f];
     };
-    let layer: { groupId: ElementId; node: Container } | null = null;
+    // The open composited layer of a translucent group (its members are contiguous).
+    const layer: { groupId: ElementId | null; node: Container | null } = {
+      groupId: null,
+      node: null,
+    };
     for (const el of elements) {
       if (el.type === 'group') continue;
       const built = drawElement(el, ctx);
@@ -434,14 +438,16 @@ export class PixiRenderer implements Renderer {
       composite(built.node, el.opacity);
       const group = el.groupId ? doc.elements[el.groupId] : undefined;
       if (group?.type === 'group' && group.opacity < 1) {
-        if (layer?.groupId !== group.id) {
-          layer = { groupId: group.id, node: new Container() };
+        if (layer.groupId !== group.id || !layer.node) {
+          layer.groupId = group.id;
+          layer.node = new Container();
           composite(layer.node, group.opacity);
           root.addChild(layer.node);
         }
         layer.node.addChild(built.node);
       } else {
-        layer = null;
+        layer.groupId = null;
+        layer.node = null;
         root.addChild(built.node);
       }
     }

@@ -276,8 +276,8 @@ describe('createAssetEmbedder', () => {
   const ORIGIN = 'https://board.test';
   const url = (id: string) => `${ORIGIN}/api/v1/assets/${id}/content`;
   // A Response body with its content type, as the server sends it (Node's fetch types).
-  const blob = (type: string, size = 4): [Uint8Array, ResponseInit] => [
-    new Uint8Array(size),
+  const blob = (type: string, size = 4): [ArrayBuffer, ResponseInit] => [
+    new ArrayBuffer(size),
     { headers: { 'content-type': type } },
   ];
 
