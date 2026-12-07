@@ -128,20 +128,20 @@ describe('plugin API contract', () => {
     renderer.destroy();
   });
 
-  it('rejects overlays and snap providers until they are available', () => {
+  it('accepts overlays and snap providers, with package-prefixed ids', () => {
     const plugins = createPluginRegistry();
+    const overlay = { id: 'sample/x', mount: () => () => undefined };
+    plugins.registerPlugin({ id: 'sample/o', overlays: [overlay] });
+    expect(plugins.overlays()).toEqual([overlay]);
     expect(() =>
       plugins.registerPlugin({
-        id: 'sample/o',
-        overlays: [{ id: 'sample/x', mount: () => () => undefined }],
+        id: 'other/o',
+        overlays: [{ id: 'sample/z', mount: overlay.mount }],
       }),
-    ).toThrow(/not available yet/u);
-    expect(() =>
-      plugins.registerPlugin({
-        id: 'sample/s',
-        snapProviders: [{ id: 'sample/y', snap: () => null }],
-      }),
-    ).toThrow(/not available yet/u);
+    ).toThrow(/package prefix/u);
+    const snap = { id: 'sample/y', snap: () => null };
+    plugins.registerPlugin({ id: 'sample/s', snapProviders: [snap] });
+    expect(plugins.snapProviders()).toEqual([snap]);
   });
 });
 

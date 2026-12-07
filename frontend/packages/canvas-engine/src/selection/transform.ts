@@ -23,6 +23,40 @@ import { must } from '../util/must';
 export interface SelectionFrame {
   box: Box;
   rotation: number;
+  /**
+   * Which resize handles apply (custom element `resize`, plugin-api.md §4): `'free'` (default,
+   * also when absent), `'keep-aspect'` (all handles, proportional), `'width-only'` (e and w
+   * only) or `'none'` (rotate only).
+   */
+  resize?: ResizeMode;
+}
+
+export type ResizeMode = 'free' | 'keep-aspect' | 'width-only' | 'none';
+
+/**
+ * The resize mode of a selection. A single custom element uses its definition's `resize`; in a
+ * multi-selection, an element that cannot be resized freely in both directions (`width-only`,
+ * `none`) disables resizing, and `keep-aspect` makes the whole frame proportional.
+ */
+export function resizeModeOf(leaves: readonly Element[], ctx: GeometryContext): ResizeMode {
+  const modes = leaves.map((el) =>
+    el.type === 'custom' ? (ctx.customElement?.(el)?.model.resize ?? 'free') : 'free',
+  );
+  if (modes.length === 1) return must(modes[0]);
+  if (modes.some((m) => m === 'none' || m === 'width-only')) return 'none';
+  return modes.includes('keep-aspect') ? 'keep-aspect' : 'free';
+}
+
+/** The resize handles shown and hit-tested for a frame. */
+export function resizeHandlesFor(frame: SelectionFrame): readonly ResizeHandle[] {
+  switch (frame.resize) {
+    case 'none':
+      return [];
+    case 'width-only':
+      return ['e', 'w'];
+    default:
+      return RESIZE_HANDLES;
+  }
 }
 
 export type ResizeHandle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
@@ -38,10 +72,12 @@ export function selectionFrame(
   ctx: GeometryContext,
 ): SelectionFrame | null {
   if (leaves.length === 0) return null;
+  const resize = resizeModeOf(leaves, ctx);
+  const mode = resize === 'free' ? {} : { resize };
   if (leaves.length === 1 && must(leaves[0]).groupId === undefined) {
     const el = must(leaves[0]);
     const b = localBox(el, ctx);
-    return b ? { box: b, rotation: el.rotation } : null;
+    return b ? { box: b, rotation: el.rotation, ...mode } : null;
   }
   const boxes = leaves
     .map((el) => {
@@ -50,7 +86,7 @@ export function selectionFrame(
     })
     .filter((b): b is Box => b !== null);
   const box = unionBoxes(boxes);
-  return box ? { box, rotation: 0 } : null;
+  return box ? { box, rotation: 0, ...mode } : null;
 }
 
 /** Unit position of each handle in the frame box (0..1). */
@@ -103,7 +139,7 @@ export function hitTestHandles(
 
   const candidates: [Handle, Vec2][] = [
     ['rotate', { x: c.x, y: y - rotateOffset }],
-    ...RESIZE_HANDLES.map((h): [Handle, Vec2] => {
+    ...resizeHandlesFor(frame).map((h): [Handle, Vec2] => {
       const u = HANDLE_UNIT[h];
       return [h, { x: x + u.x * width, y: y + u.y * height }];
     }),

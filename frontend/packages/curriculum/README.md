@@ -1,6 +1,6 @@
 # @cat/curriculum
 
-Owner: **Agent 5 (Curriculum and Documents)** · Tasks: **A5-T0** (foundations), **A5-T3** (PDF page element and import batch) · Status: logic only, no UI
+Owner: **Agent 5 (Curriculum and Documents)** · Tasks: **A5-T0** (foundations), **A5-T1** (courses, units and lessons UI), **A5-T2** (image import), **A5-T3** (PDF page element and import batch)
 
 This package holds the curriculum library and textbook catalogue model, faceted filtering, book and chapter navigation, the PDF reader foundations, the document import pipeline, and highlights, notes and bookmarks.
 
@@ -43,6 +43,25 @@ This package holds the curriculum library and textbook catalogue model, faceted 
 | `src/annotations/*`             | Highlight, note and bookmark schemas (normalised page coordinates), immutable operations, the repository port                                                                  |
 | `src/import/*`                  | Magic-byte detection (PDF, PNG, JPEG, WebP, GIF; no SVG), size limits from capabilities, and the import pipeline with progress, cancellation and the server's problem messages |
 
+## Courses, units and lessons (A5-T1)
+
+Teachers organise lessons into courses and units, and open each lesson's board. Built against API contract §7.
+
+| Path                    | What it does                                                                                                                                                                                                            |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/courses/types.ts`  | Zod schemas for the §7 responses. A response the contract does not describe fails with `UNEXPECTED_RESPONSE`. Package-local until `@cat/api-client` exports the generated curriculum types (CR-A5-8).                   |
+| `src/courses/api.ts`    | One function per §7 endpoint, plus `GET /boards?q` for the board picker. Each takes the `ApiClient`.                                                                                                                    |
+| `src/courses/hooks.ts`  | TanStack Query hooks with `['curriculum', ...]` keys. `CurriculumApiContext` defaults to the app's `apiClient`. Reordering is optimistic, rolls back when refused, and refetches after the last of several quick moves. |
+| `src/courses/order.ts`  | Pure reorder helpers                                                                                                                                                                                                    |
+| `src/courses/ui/*`      | `CoursesPage` (`/courses`), `CourseOutlinePage` (`/courses/:courseId`) and `LessonPage` (`/lessons/:lessonId`), built from `@cat/ui`                                                                                    |
+| `src/courses/routes.ts` | `curriculumRoutes`: the route contributions for the shell to register (CR-A5-10)                                                                                                                                        |
+
+- **Availability.** Every page is wrapped in `CurriculumGate`. It reads `capabilities.features.curriculum` through the shell's capabilities query and shows **"Not available yet"** when the feature is off or the server cannot be reached. The shell's `FEATURE_FLAGS` have no `curriculum` key (CR-A5-9), so the route contributions cannot carry a `featureFlag`.
+- **Reordering** works by dragging an item, with its Move up and Move down buttons, or with Alt+Up and Alt+Down while focus is inside the item. Focus follows the moved item, and a polite live region announces the new position. A refused reorder restores the previous order and shows a danger toast.
+- **Boards.** A lesson can create its own board (`POST /lessons/{id}/board`), link one of the teacher's boards (searched by title), or unlink it. "Open board" goes to `/boards/:boardId`.
+- **Not available yet:** adding a lesson resource. It needs document upload (A5-T2 and A1-T4). Listing and removing resources work.
+- **Tests** are in `src/__tests__/courses/`. They use the real `@cat/api-client` with an injected `fetch` backed by a test-only, in-memory fake of the §7 endpoints (`fakeServer.ts`), instead of MSW. Requests still go through the real client (CSRF header, problem+json parsing), and no new dependency is needed. A real-backend Playwright spec follows once A3-T5 is merged and the shell registers the routes.
+
 ## Commands
 
 The package uses the canonical workspace toolchain (A1-T1): `tsconfig.json` extends `../../tsconfig.base.json`, and tests run under the workspace Vitest config. There is no package-local Vitest config or lockfile. Run from `frontend/`:
@@ -55,7 +74,7 @@ corepack pnpm test                              # all workspace tests
 corepack pnpm exec vitest run packages/curriculum  # this package only
 ```
 
-Tests live in `src/__tests__/` (the workspace collects `packages/*/src/**/*.test.ts`). Each test file opts into the Node environment with `// @vitest-environment node`, because the PDF tests run pdf.js's legacy build in Node with `@napi-rs/canvas`. All dependencies are pinned exactly: `pdfjs-dist` 6.5.438, `zod` 4.6.7 (the same as `@cat/contracts`), and the dev dependencies `@napi-rs/canvas` 1.2.1 and `pdf-lib` 1.17.1. The package imports `Vec2` from `@cat/contracts`.
+Tests live in `src/__tests__/` (the workspace collects `packages/*/src/**/*.test.ts`). The PDF and catalogue test files opt into the Node environment with `// @vitest-environment node`, because the PDF tests run pdf.js's legacy build in Node with `@napi-rs/canvas`. All dependencies are pinned exactly: `pdfjs-dist` 6.5.438, `zod` 4.6.7 (the same as `@cat/contracts`), and the dev dependencies `@napi-rs/canvas` 1.2.1 and `pdf-lib` 1.17.1. The package imports `Vec2` from `@cat/contracts`.
 
 ## PDF pages on the canvas (A5-T3)
 
@@ -65,9 +84,15 @@ Tests live in `src/__tests__/` (the workspace collects `packages/*/src/**/*.test
 - **Applying the batch is the shell's job** (A1-T4): `engine.applyOperations(pageId, ops)` once the engine exports it, or `engine.commands.insertElements(ops.map((o) => o.element))` until then. Both are one undo step.
 - **Feature flag.** The shell registers the plugin and offers import only when `capabilities.features.pdfImport` is true. The backend keeps that flag false until the upload UI exists.
 
+## Image import (A5-T2)
+
+- **`importFile`** reads an image's dimensions from its header (`readImageDimensions`: PNG, JPEG, GIF, WebP) and refuses anything over **50 megapixels** before uploading (`IMAGE_TOO_LARGE`). This is the server's rule (API §5); the server's answer stays authoritative.
+- **`buildImageInsert({ asset, doc, pageId, newId, viewport? | origin? })`** turns an uploaded image asset into one core `image` element (schema §4.5) with `crop: null`. The element is scaled down, never up, to fit 80% of the visible board area and centred in it. It is returned as `InsertOperation[]`, keyed above the page's top element, validated, and checked against `LIMITS` and the 50 MP rule (`DocumentImportError`). The element holds only the asset id, and the canvas loads it through `resolveAsset` and the engine's URL check.
+- **Applying the batch is the shell's job** (A1-T4), the same way as for PDF pages above.
+
 ## Not in this package yet
 
-- **React UI** for the library, book details, reader and import. It needs `@cat/ui` (A1-T2) and shell routes and slots (A1-T5). Building local primitives would duplicate `@cat/ui`.
+- **React UI** for the library, book details, reader and import.
 - **Upload UI and board insertion** for PDFs (A5-T3) and images (A5-T2). They need the board page (A1-T4).
 - **Real catalogue data.** It waits for the textbook metadata source decision (backlog "Open decisions", CR-001).
 - **Annotation persistence** (CR-002).

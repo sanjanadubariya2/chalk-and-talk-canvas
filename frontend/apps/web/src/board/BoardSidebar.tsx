@@ -63,7 +63,7 @@ function TabFallback({ tab }: { tab: SidebarTabId }) {
           tone="unavailable"
           icon={<Icons.SlidersHorizontal />}
           title="Not available yet"
-          description="Select something on the page to change it. Needs the board canvas, which isn’t connected yet."
+          description="Changing the colour, size and style of selected items isn’t available yet."
         />
       );
     case 'toolbox':
