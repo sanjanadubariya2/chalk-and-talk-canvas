@@ -31,11 +31,11 @@ function registryWithSharing() {
 }
 
 describe('app shell', () => {
-  it('redirects / to the boards placeholder, which says it is not available yet', async () => {
+  it('redirects / to the board list', async () => {
     const { router } = renderApp({ path: '/' });
     expect(await screen.findByRole('heading', { level: 1, name: 'Boards' })).toBeVisible();
     expect(router.state.location.pathname).toBe('/boards');
-    expect(screen.getByText('Not available yet')).toBeVisible();
+    expect(await screen.findByText('No boards yet')).toBeVisible();
     const main = screen.getByRole('main');
     expect(within(main).getByRole('heading', { level: 1 })).toBeVisible();
   });
@@ -56,7 +56,7 @@ describe('app shell', () => {
   it('hides navigation for features whose capability is false, and shows it when true', async () => {
     renderApp({ registry: registryWithSharing(), capabilities: withFeatures({ sharing: false }) });
     const nav = await screen.findByRole('navigation', { name: 'Main' });
-    await screen.findByText('Not available yet');
+    await screen.findByText('No boards yet');
     expect(within(nav).getByRole('link', { name: 'Boards' })).toBeVisible();
     expect(within(nav).queryByRole('link', { name: 'Shared' })).toBeNull();
   });

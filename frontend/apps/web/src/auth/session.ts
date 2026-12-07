@@ -1,6 +1,7 @@
 import { currentUserQueryKey, fetchCurrentUser, logout, type User } from '@cat/api-client';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../api/api-client-context';
+import { clearLocalRecovery } from '../board/local-recovery';
 
 /** The signed-in teacher (server state, TanStack Query). `null` means no session. */
 export function useCurrentUser() {
@@ -31,6 +32,11 @@ export function useSignOut() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => logout(client),
-    onSuccess: () => clearSession(queryClient),
+    onSuccess: () => {
+      clearSession(queryClient);
+      // Local board recovery is per browser, not per teacher (persistence.md §7): shared
+      // classroom computers must not keep the previous teacher's unsaved changes.
+      void clearLocalRecovery().catch(() => undefined);
+    },
   });
 }
