@@ -192,7 +192,7 @@ overlayHost.previewOperations(pageId, operations) → () => void
 - **Canvas invariants are checked on the result, including invariant 2** (`groupId` must reference a group on the same page).
 - The inserted top-level elements are selected afterwards unless `selectInserted` is false.
 
-**`previewOperations` (view):** shows the result as a **ghost** in world space without changing the document. Inserts and updated elements are drawn at reduced opacity with a dashed outline. Elements to be deleted get a dashed red outline. The ghost follows pan and zoom, and calling the returned function removes it. It is a renderer layer, not DOM, so it costs no layout.
+**`previewOperations` (view):** shows the result as a **ghost** in world space without changing the document. Inserts and updated elements are drawn at reduced opacity with a dashed outline. Elements to be deleted get a dashed red outline. The ghost follows pan and zoom, and calling the returned function removes it. It is a renderer layer, not DOM, so it costs no layout. A custom element in the ghost is drawn as its outline only, because plugin code never runs for a preview (accepted by the Lead Architect, 2026-12-07). The ghost is a snapshot of the document when the preview was created.
 
 **Agent 6's `ProposalCanvasPort`** maps one to one: `getSnapshot` reads `engine.doc` and the persistence revision, `showPreview(plan)` calls `previewOperations(plan.pageId, plan.operations)`, and `apply(plan)` calls `applyOperations` and returns a rejected promise when it throws. Agent 1 (A1-T4, CR-A6-2) or a small Agent 6 plugin builds the port, since both can reach the engine and the overlay host.
 
