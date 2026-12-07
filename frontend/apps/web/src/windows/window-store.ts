@@ -6,7 +6,14 @@ import { create } from 'zustand';
  * external services (A1-T10) are shell kinds; teaching-tool windows join in the A4 tasks.
  */
 export type WindowKind =
-  'settings' | 'youtube' | 'search' | 'translate' | 'meeting' | 'shapes' | 'background';
+  | 'settings'
+  | 'youtube'
+  | 'search'
+  | 'translate'
+  | 'meeting'
+  | 'shapes'
+  | 'background'
+  | 'insert-format';
 
 export interface Point {
   x: number;

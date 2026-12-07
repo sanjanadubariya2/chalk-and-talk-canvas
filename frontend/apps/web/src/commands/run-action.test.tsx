@@ -99,3 +99,22 @@ describe('runCatalogueAction for shapes', () => {
     ]);
   });
 });
+
+describe('runCatalogueAction for insert formats', () => {
+  it('opens one insert window, on the format the entry names', () => {
+    const ctx = { showSidebarTab: vi.fn(), selectTool, undo, returnFocusId: 'tray-entry' };
+    runCatalogueAction('insert:mindmap', ctx);
+    expect(useWindows.getState().windows).toMatchObject([
+      {
+        kind: 'insert-format',
+        title: 'Insert a table or diagram',
+        initial: 'mindmap',
+        returnFocusId: 'tray-entry',
+      },
+    ]);
+    runCatalogueAction('insert:tchart', ctx);
+    expect(useWindows.getState().windows).toMatchObject([
+      { kind: 'insert-format', initial: 'tchart' },
+    ]);
+  });
+});

@@ -24,6 +24,8 @@ export interface BoardRuntime {
    * Returns the function that ends the preview.
    */
   previewVisibility(plan: VisibilityPlan): () => void;
+  /** The world point at the middle of the visible board, where inserted content goes. */
+  visibleCentre(): { x: number; y: number };
 }
 
 /** Where opening the board has got to; drives the chrome while the canvas chunk loads. */

@@ -19,6 +19,7 @@ export const SHELL_WINDOWS: Record<WindowKind, { title: string; width: number }>
   meeting: { title: 'Join a meeting', width: 420 },
   shapes: { title: 'Shapes', width: 380 },
   background: { title: 'Page background', width: 400 },
+  'insert-format': { title: 'Insert a table or diagram', width: 420 },
 };
 
 export interface OpenShellWindowOptions {
