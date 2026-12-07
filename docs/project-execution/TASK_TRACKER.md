@@ -41,7 +41,8 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | A1-T17 | Device layouts (ADR-025) | PR | #123: 8 emulation projects (device spec only, about 1.5 min), @cat/ui 44 px coarse minimum, hover-only check, phone pen/pan/pinch E2E. Emulation only; hardware is A1-T9 |
 | A1-T13 | Speech | Blocked | Product-owner choice A/B/C |
 | A1-T9 | Real IFP validation | Blocked | **Hardware** |
-| Pending CRs | CR-A4-7 overlays, CR-A4-8, CR-A4-9, CR-A4-10, CR-A5-11, CR-A5-13 | Not started | Queued after the PRs above |
+| — | CR-A5-11 board import and board plugin registry | PR | #133 (stacked on #125); picture import works; pdfImport off |
+| Pending CRs | CR-A4-7 overlays, CR-A4-8, CR-A4-9, CR-A4-10, CR-A5-13 | Not started | Queued after the PRs above |
 
 ## Agent 2 — canvas engine
 
