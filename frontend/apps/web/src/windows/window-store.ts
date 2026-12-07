@@ -2,10 +2,10 @@ import { create } from 'zustand';
 
 /**
  * Floating tool windows (A1-T6): open, raise, move, minimise and close, always inside the board
- * area. UI state only (CLAUDE.md §4); what a window shows comes from its `kind`. Settings is the
- * first kind; teaching-tool windows join in the A4 tasks.
+ * area. UI state only (CLAUDE.md §4); what a window shows comes from its `kind`. Settings and the
+ * external services (A1-T10) are shell kinds; teaching-tool windows join in the A4 tasks.
  */
-export type WindowKind = 'settings';
+export type WindowKind = 'settings' | 'youtube' | 'search' | 'translate' | 'meeting';
 
 export interface Point {
   x: number;
@@ -26,6 +26,10 @@ export interface ToolWindowState extends Point {
   minimised: boolean;
   /** Element id that gets focus back when the window closes. */
   returnFocusId?: string;
+  /** Text the content opens with (for example a link from a typed command). */
+  initial?: string;
+  /** Bumped when the window is reopened with new `initial` text, so the content starts again. */
+  revision: number;
 }
 
 export interface OpenWindowSpec {
@@ -35,6 +39,7 @@ export interface OpenWindowSpec {
   /** Preferred width in CSS px; narrowed to fit the board area. */
   width: number;
   returnFocusId?: string;
+  initial?: string;
 }
 
 /** Space a new window reserves until it has been measured: its title bar. */
@@ -73,7 +78,13 @@ export const useWindows = create<WindowStore>()((set) => ({
       if (s.windows.some((w) => w.id === spec.id)) {
         return {
           topZ: z,
-          windows: s.windows.map((w) => (w.id === spec.id ? { ...w, z, minimised: false } : w)),
+          windows: s.windows.map((w) => {
+            if (w.id !== spec.id) return w;
+            const { initial } = spec;
+            return initial !== undefined && initial !== w.initial
+              ? { ...w, z, minimised: false, initial, revision: w.revision + 1 }
+              : { ...w, z, minimised: false };
+          }),
         };
       }
       const width = Math.max(0, Math.min(spec.width, bounds.width - 2 * MARGIN));
@@ -85,7 +96,7 @@ export const useWindows = create<WindowStore>()((set) => ({
       );
       return {
         topZ: z,
-        windows: [...s.windows, { ...spec, ...at, width, z, minimised: false }],
+        windows: [...s.windows, { ...spec, ...at, width, z, minimised: false, revision: 0 }],
       };
     }),
 

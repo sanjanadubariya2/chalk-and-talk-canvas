@@ -16,6 +16,8 @@ Owner: Lead Architect · Backend implementer: Agent 3 · Frontend consumer: `@ca
     "code": "VALIDATION_FAILED", "errors": [{ "field": "title", "message": "must not be blank" }],
     "requestId": "..." }
   ```
+  A body value of the wrong JSON type (for example a string or fraction where an integer is required) returns `400 VALIDATION_FAILED` with an `errors[]` entry naming the field as a dotted path (for example `options.questionCount`). JSON that does not parse returns `400 VALIDATION_FAILED` without `errors[]` (A3-T7 review, 2026-12-07; additive).
+
   Stable `code` values and their problem `type` slugs (`https://chalkandtalk.app/problems/<slug>`, CR-A3-2: explicit per code):
 
   | `code` | HTTP | slug |
@@ -35,7 +37,7 @@ Owner: Lead Architect · Backend implementer: Agent 3 · Frontend consumer: `@ca
   | `FEATURE_DISABLED` | 503 | `feature-disabled` |
 
   `422` has exactly one use, which is approved in §4: `422 VALIDATION_FAILED` (slug `validation`) when a document's `schemaVersion` is not the current one, so the client knows to migrate. Every other validation failure is `400 VALIDATION_FAILED` (CR-A3-3). **AI stream-only codes (CC-1, approved with the AI contract):** `AI_PROVIDER_UNAVAILABLE`, `AI_TIMEOUT`, `AI_CONTENT_BLOCKED` and `AI_OUTPUT_INVALID` appear only in SSE `error` events (AI contract §5.4, §10.2), never as HTTP problem codes. Clients treat unknown codes generically.
-- **Problem extension members (CC-2):** `429` responses carry `limit`, `retryAfterSeconds` and `resetsAt`, plus a `Retry-After` header. `409` responses carry `reason`. `412` responses carry `currentRevision`.
+- **Problem extension members (CC-2):** `429` responses carry `limit`, `retryAfterSeconds` and `resetsAt`, plus a `Retry-After` header. A concurrency limit (`CONCURRENT_STREAMS`) has no reset time, so it omits `resetsAt`; clients treat `resetsAt` as optional. `409` responses carry `reason`. `412` responses carry `currentRevision`.
 - **Pagination:** query parameters `?page=0&size=20` (size at most 100). The response looks like this:
   ```json
   { "items": [...], "page": 0, "size": 20, "totalItems": 42 }
@@ -48,7 +50,7 @@ Owner: Lead Architect · Backend implementer: Agent 3 · Frontend consumer: `@ca
 
 ```json
 { "canvasSchemaVersion": 1,
-  "features": { "ai": false, "curriculum": false, "pdfImport": false, "revisions": false, "sharing": false },
+  "features": { "ai": false, "curriculum": false, "curriculumSearch": false, "pdfImport": false, "revisions": false, "sharing": false },
   "limits": { "maxDocumentBytes": 5242880, "maxImageBytes": 20971520, "maxPdfBytes": 52428800 } }
 ```
 
@@ -77,7 +79,7 @@ Validation:
 - `password` must be 12–128 characters.
 - `displayName` must be 1–100 characters after trimming.
 
-`register` returns `409 CONFLICT` if the email is already taken. `login` returns `401` with a generic message for any failure. After 10 failures in 15 minutes for one email or IP, it returns `429`.
+`register` returns `409 CONFLICT` if the email is already taken. `login` returns `401` with a generic message for any failure. After 10 failures in 15 minutes for one email or IP, it returns `429`. `register` is limited per client IP to 50 attempts per hour by default (`AUTH_REGISTER_PER_HOUR_PER_IP`); every attempt counts, including ones that return `409`, so email probing is throttled too. The default allows a school's staff to sign up together from one network (operational readiness, 2026-12-07).
 
 ## 4. Boards
 
@@ -106,6 +108,7 @@ The server never renders documents, so the client renders the thumbnail with the
 
 Errors:
 - `409 CONFLICT` with `reason: "STALE_THUMBNAIL"` when `revision` is older than the stored thumbnail's revision, so a late upload never replaces a newer thumbnail.
+- `400 VALIDATION_FAILED` (field `revision`) when `revision` is higher than the board's current revision. Otherwise a bogus high value would make every later upload stale.
 - `413` and `415` as for asset uploads (§5).
 - `404` for a board the caller does not own.
 
@@ -131,6 +134,8 @@ Revisions (phase 2):
 - `POST /boards/{id}/revisions/{rev}/restore` returns `{ revision }`.
 
 ## 5. Assets
+
+`POST /assets` is limited per user: 60 uploads per hour (`ASSET_UPLOADS_PER_HOUR`) and 1 GiB of uploaded bytes per UTC day (`ASSET_UPLOAD_BYTES_PER_DAY`). Over either limit it returns `429 RATE_LIMITED` with the CC-2 members (§1). Like the login, AI and sharing limits, these are kept in memory per instance (operational readiness, 2026-12-07).
 
 ```ts
 type Asset = { id: string; kind: 'IMAGE' | 'PDF' | 'MODEL_3D'; mimeType: string; byteSize: number;
@@ -190,9 +195,38 @@ type LessonResource = { id; assetId; label; position; asset: Asset };
 - The reorder endpoints return `200` with the reordered list (`Unit[]` or `LessonSummary[]`). Clients may ignore the body.
 - `POST /lessons/{id}/board` takes no body. It creates a new board titled after the lesson, links it, and replaces any existing link (the old board is not deleted).
 - An `assetId` or `boardId` in a request body that the caller does not own returns `404 NOT_FOUND`, the same as a missing one.
-- Free-text fields (`description`, `objectives`, `notes`) are capped at 10,000 characters (`400 VALIDATION_FAILED`). Titles are 1–200 characters.
+- Free-text fields (`description`, `objectives`, `notes`) are capped at 10,000 characters (`400 VALIDATION_FAILED`). Titles are 1–200 characters. `subject` is at most 100 characters and `gradeLevel` at most 50 (CR-A5-12 review).
 - In `PATCH`, an explicit `null` clears a nullable field, and an absent field is left unchanged.
 - Everything under a soft-deleted course returns `404`. Ownership is checked through the course on every resource. The migration is `V007__curriculum_create_tables`.
+
+### Curriculum search (CR-A5-12, approved 2026-12-07)
+
+`GET /curriculum/search?q&page&size` is owner-only. It searches only the caller's own curriculum: there is no institution content and no external catalogue (MPD §4.5).
+
+- `q` is required: trimmed, 2–200 characters, otherwise `400 VALIDATION_FAILED` (field `q`). Every word must match, case-insensitively.
+- `size` is at most 50 (default 20).
+- It searches course `title` and `description`, unit `title`, lesson `title`, `objectives` and `notes`, and lesson-resource `label`.
+- It covers only rows under non-deleted courses. Resources whose asset is deleted are left out.
+- PDF text inside assets is **not** searched in v1.
+
+Response: `200` with `Page<CurriculumSearchHit>`:
+
+```ts
+type CurriculumSearchHit = {
+  kind: 'course' | 'unit' | 'lesson' | 'resource';
+  id: string;
+  title: string;
+  match: { field: 'title' | 'description' | 'objectives' | 'notes' | 'label'; excerpt: string }; // excerpt: plain text, ≤ 200 chars
+  course: { id: string; title: string };
+  unit: { id: string; title: string } | null;
+  lesson: { id: string; title: string; boardId: string | null } | null;
+  assetId: string | null; // resource hits only
+};
+```
+
+- Ordering: title matches first, then other matches. Within each group the order is the implementer's choice, and it is not part of the contract.
+- Clients render `excerpt` as text only.
+- Gate: `features.curriculumSearch` (§2) is `true` only when the endpoint is implemented. The Library tab shows "Not available yet" until then.
 
 ## 8. AI (phase 4; approved 2026-12-07, AR-T10)
 
@@ -201,6 +235,21 @@ The binding detail is `docs/api-contracts/ai/ai-contract-proposal.md`, **revisio
 - `DELETE /ai/conversations/{id}` and `GET /ai/conversations` (summaries only) are exempt from the feature gate (CC-4, CR-A6-6);
 - `CanvasProposal` gains `boardId`, `pageId` and `baseRevision` (CC-3), and a message carries at most one proposal (R1);
 - problem extension members are defined once in §1 (CC-2).
+
+Clarifications from the A3-T7 review (Architect, 2026-12-07; they refine revision 4 and change no endpoint or payload shape):
+- **Deleted board.** When a conversation's board has been deleted, `POST /ai/conversations/{id}/messages` returns `409 BOARD_UNAVAILABLE` before the "different board" `400` check. The conversation stays readable and deletable.
+- **Malformed JSON.** `415 UNSUPPORTED_MEDIA_TYPE` applies when the `Content-Type` is not `application/json`. A body sent as `application/json` that does not parse returns `400 VALIDATION_FAILED`, as everywhere else in the API.
+- **Unknown intent.** An `intent` value outside the enum returns `400 VALIDATION_FAILED` with `errors[]` containing `{ field: "intent" }`, so the client can show a field message.
+- **Numbers are strict.** Integer fields such as `questionCount` reject fractions and numbers sent as strings (`400 VALIDATION_FAILED`).
+- **Explicit titles are kept.** A title is derived from the first message only when the create request had no `title`.
+
+Clarifications from the #124 review (canvas proposals; Architect, 2026-12-07; they amend revision 4 §7, §9 and §10 and change no payload shape):
+- **Table title width.** The title text box spans the table: `width = max(table width, 200)`. This replaces "fixed `width` 520" in §7.3 rule 7; the §9.9 fixture value follows from it.
+- **`done.proposalsRejected`** counts every proposal attempt the server discarded (invalid, a second proposal, or a call under an intent that allows none), plus 1 when an intent that requires a proposal produced none. It can be greater than 1. The panel tells the teacher when a board suggestion could not be used.
+- **Index keys are advisory.** The client re-keys inserts above the page's top element when the teacher applies a proposal. The server generates keys above the highest *valid* fractional-index key on the page and ignores invalid ones, so one malformed key never makes every proposal on that page fail. The canvas schema is unchanged.
+- **Text colour on filled shapes (§7.3 rule 6).** Use whichever of `#FFFFFF` and `#1A1A1A` has the higher WCAG contrast ratio against the fill, instead of a fixed luminance threshold of 0.5.
+- **Empty text.** A text element or list item whose text is empty after clean-up makes the proposal invalid (it is discarded and counted, never repaired). Empty table cells stay allowed and have no label.
+- **Token limit with no output.** A reply that stops at the token limit having produced no text and no valid proposal ends with the `error` event `AI_OUTPUT_INVALID`, not an empty `done`. A reply with some content that stops at the limit still ends with `done`.
 
 **No provider is chosen.** ADR-009 stays open (CR-AR-4). `capabilities.features.ai` is `false`, and the gated endpoints return `503 FEATURE_DISABLED`, until the product owner chooses a provider and the operator configures it through environment variables. A test-profile stub adapter is allowed in backend tests only.
 
