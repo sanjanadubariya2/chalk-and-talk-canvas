@@ -69,6 +69,7 @@ function setup() {
     currentPageId: () => PAGE,
     previewVisibility,
     visibleCentre: () => ({ x: 0, y: 0 }),
+    proposalPort: {} as BoardRuntime['proposalPort'],
   };
   const view = render(
     <BoardRuntimeContext value={{ phase: 'ready', runtime }}>

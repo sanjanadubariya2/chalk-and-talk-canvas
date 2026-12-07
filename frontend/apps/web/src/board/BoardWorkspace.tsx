@@ -12,6 +12,7 @@ import { BoardSidebar } from './BoardSidebar';
 import { BoardActions, BoardIdentity } from './BoardTopBars';
 import { useBoardUi } from './board-ui-store';
 import { BoardRuntimeContext, resetCanvasTool, type BoardRuntimeValue } from './board-runtime';
+import { BoardCopilotHost } from './copilot/BoardCopilotHost';
 import { BoardNotFound } from './BoardNotFound';
 import { CategoryTray } from './CategoryTray';
 import { CommandBar } from './CommandBar';
@@ -120,89 +121,91 @@ export function BoardWorkspace() {
 
   return (
     <BoardRuntimeContext value={valid ? runtime : { phase: 'failed', runtime: null }}>
-      <div
-        className="flex h-dvh flex-col overflow-hidden bg-bg text-text"
-        data-dock-side={dockSide}
-        data-reach={reach || undefined}
-      >
-        <CapabilitiesNotice />
-        <div id={BOARD_AREA_ID} className="relative min-h-0 flex-1 overflow-hidden">
-          <main aria-label="Board" className="absolute inset-y-0" style={canvasArea}>
+      <BoardCopilotHost boardId={boardId} title={board.data?.title}>
+        <div
+          className="flex h-dvh flex-col overflow-hidden bg-bg text-text"
+          data-dock-side={dockSide}
+          data-reach={reach || undefined}
+        >
+          <CapabilitiesNotice />
+          <div id={BOARD_AREA_ID} className="relative min-h-0 flex-1 overflow-hidden">
+            <main aria-label="Board" className="absolute inset-y-0" style={canvasArea}>
+              <div
+                data-testid={BOARD_CANVAS_TEST_ID}
+                className="absolute inset-0 overflow-hidden bg-canvas"
+              >
+                {valid ? (
+                  <Suspense
+                    fallback={
+                      <div className="grid h-full place-items-center">
+                        <Spinner label="Opening the board" />
+                      </div>
+                    }
+                  >
+                    <BoardCanvas
+                      key={boardId}
+                      boardId={boardId}
+                      title={board.data?.title}
+                      client={client}
+                      onRuntime={setRuntime}
+                    />
+                  </Suspense>
+                ) : (
+                  <BoardNotFound />
+                )}
+              </div>
+            </main>
+
             <div
-              data-testid={BOARD_CANVAS_TEST_ID}
-              className="absolute inset-0 overflow-hidden bg-canvas"
+              className="pointer-events-none absolute z-20 flex max-w-[calc(100%-1.5rem)] items-center gap-2 md:max-w-[calc(50%-1.5rem)]"
+              style={{ top: GAP.top, left: leftInset }}
             >
-              {valid ? (
-                <Suspense
-                  fallback={
-                    <div className="grid h-full place-items-center">
-                      <Spinner label="Opening the board" />
-                    </div>
-                  }
-                >
-                  <BoardCanvas
-                    key={boardId}
-                    boardId={boardId}
-                    title={board.data?.title}
-                    client={client}
-                    onRuntime={setRuntime}
-                  />
-                </Suspense>
-              ) : (
-                <BoardNotFound />
+              <BoardIdentity title={title} />
+            </div>
+
+            {!reach && (
+              <div
+                className="pointer-events-none absolute z-20 flex max-w-[calc(100%-1.5rem)] justify-end"
+                style={{
+                  top: phone ? `calc(${GAP.top} + var(--cat-control-h) + 1.5rem)` : GAP.top,
+                  right: rightInset,
+                }}
+              >
+                <BoardActions layout={layout} />
+              </div>
+            )}
+
+            <div
+              className={cn(
+                'pointer-events-none absolute z-[22] flex gap-2',
+                vertical
+                  ? dockSide === 'left'
+                    ? 'flex-row items-start'
+                    : 'flex-row-reverse items-start'
+                  : 'left-1/2 max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-col-reverse items-center',
               )}
-            </div>
-          </main>
-
-          <div
-            className="pointer-events-none absolute z-20 flex max-w-[calc(100%-1.5rem)] items-center gap-2 md:max-w-[calc(50%-1.5rem)]"
-            style={{ top: GAP.top, left: leftInset }}
-          >
-            <BoardIdentity title={title} />
-          </div>
-
-          {!reach && (
-            <div
-              className="pointer-events-none absolute z-20 flex max-w-[calc(100%-1.5rem)] justify-end"
-              style={{
-                top: phone ? `calc(${GAP.top} + var(--cat-control-h) + 1.5rem)` : GAP.top,
-                right: rightInset,
-              }}
+              style={dockArea}
             >
-              <BoardActions layout={layout} />
+              <Dock side={dockSide} phone={phone} />
+              {openTray && <CategoryTray tray={openTray} side={dockSide} />}
             </div>
-          )}
 
-          <div
-            className={cn(
-              'pointer-events-none absolute z-[22] flex gap-2',
-              vertical
-                ? dockSide === 'left'
-                  ? 'flex-row items-start'
-                  : 'flex-row-reverse items-start'
-                : 'left-1/2 max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-col-reverse items-center',
-            )}
-            style={dockArea}
-          >
-            <Dock side={dockSide} phone={phone} />
-            {openTray && <CategoryTray tray={openTray} side={dockSide} />}
+            <div
+              className={cn(
+                'pointer-events-none absolute z-20 flex flex-wrap items-end gap-2',
+                reach ? 'justify-between' : 'justify-center',
+              )}
+              style={bottomBars}
+            >
+              <BoardBottomBars layout={layout} />
+            </div>
+
+            <BoardSidebar layout={layout} />
+            <WindowHost />
+            <CommandBar />
           </div>
-
-          <div
-            className={cn(
-              'pointer-events-none absolute z-20 flex flex-wrap items-end gap-2',
-              reach ? 'justify-between' : 'justify-center',
-            )}
-            style={bottomBars}
-          >
-            <BoardBottomBars layout={layout} />
-          </div>
-
-          <BoardSidebar layout={layout} />
-          <WindowHost />
-          <CommandBar />
         </div>
-      </div>
+      </BoardCopilotHost>
     </BoardRuntimeContext>
   );
 }

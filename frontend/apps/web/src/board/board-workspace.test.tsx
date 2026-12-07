@@ -1,7 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createAppRegistry } from '../shell/contributions';
 import { renderApp, withFeatures } from '../test/render-app';
 import { defined } from '../test/defined';
 
@@ -61,31 +60,24 @@ describe('board workspace', () => {
     expect(within(sidebar).getByRole('tabpanel')).toHaveTextContent(/courses, units and lessons/);
   });
 
-  it('shows an honest Copilot state while the ai capability is off', async () => {
+  it('fills the Copilot tab from @cat/ai-assistant, honestly off while the ai capability is off', async () => {
     renderApp({ path: BOARD, capabilities: withFeatures({ ai: false }) });
     const sidebar = await screen.findByRole('complementary', { name: 'Sidebar' });
     await userEvent.click(within(sidebar).getByRole('tab', { name: 'Copilot' }));
+    expect(await within(sidebar).findByText('The Copilot isn’t available')).toBeVisible();
     expect(
-      await within(sidebar).findByText('The Copilot isn’t available on this server'),
+      within(sidebar).getByText(/Nothing on your boards is sent to an AI service\./),
     ).toBeVisible();
+    // The shell provides the host: the tab's "not connected" fallback never shows.
+    expect(within(sidebar).queryByText(/isn’t connected to th/)).toBeNull();
   });
 
-  it('renders the contribution that fills the Copilot tab when ai is on', async () => {
-    const registry = createAppRegistry();
-    registry.registerSlot({
-      id: 'test/copilot',
-      slot: 'board.sidebar.right',
-      tab: { id: 'copilot', label: 'Copilot', icon: 'Sparkles' },
-      component: () => <p>Copilot panel</p>,
-      order: 0,
-      featureFlag: 'ai',
-    });
-    renderApp({ path: BOARD, registry, capabilities: withFeatures({ ai: true }) });
+  it('keeps the Copilot off while no AI client exists, even when the server reports ai', async () => {
+    renderApp({ path: BOARD, capabilities: withFeatures({ ai: true }) });
     const sidebar = await screen.findByRole('complementary', { name: 'Sidebar' });
-    const copilot = defined(within(sidebar).getAllByRole('tab')[3]);
-    expect(copilot).toHaveAccessibleName('Copilot');
-    await userEvent.click(copilot);
-    expect(await within(sidebar).findByText('Copilot panel')).toBeVisible();
+    await userEvent.click(within(sidebar).getByRole('tab', { name: 'Copilot' }));
+    expect(await within(sidebar).findByText('The Copilot isn’t available')).toBeVisible();
+    expect(within(sidebar).queryByRole('textbox')).toBeNull();
   });
 
   it('collapses and reopens the sidebar from the action bar', async () => {

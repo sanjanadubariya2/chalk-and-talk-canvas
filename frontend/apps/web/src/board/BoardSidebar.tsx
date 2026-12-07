@@ -3,7 +3,6 @@ import {
   EmptyState,
   IconButton,
   Icons,
-  Spinner,
   Tabs,
   TabsContent,
   TabsList,
@@ -11,7 +10,6 @@ import {
   cn,
 } from '@cat/ui';
 import type { CSSProperties } from 'react';
-import { useFeatures } from '../features/features';
 import { useSidebarTabs } from '../shell/use-slot';
 import { barClass } from './bar-class';
 import { useBoardUi } from './board-ui-store';
@@ -20,39 +18,6 @@ import { SIDEBAR_TOGGLE_ID } from './ids';
 import { SIDEBAR_TAB_DEFAULTS, iconNamed } from './sidebar-tabs';
 import { ToolboxSearch } from './ToolboxSearch';
 import type { BoardLayout } from './use-board-layout';
-
-function CopilotUnavailable() {
-  const { status, flags } = useFeatures();
-  if (status === 'loading') {
-    return (
-      <div className="grid place-items-center p-8">
-        <Spinner label="Checking whether the Copilot is available" />
-      </div>
-    );
-  }
-  if (!flags.ai) {
-    return (
-      <EmptyState
-        tone="unavailable"
-        icon={<Icons.Sparkles />}
-        title="The Copilot isn’t available on this server"
-        description={
-          status === 'error'
-            ? 'Server features could not be checked, so the Copilot is off. Nothing is sent anywhere.'
-            : 'No AI service is connected to this server, so the Copilot is off. Nothing is sent anywhere.'
-        }
-      />
-    );
-  }
-  return (
-    <EmptyState
-      tone="unavailable"
-      icon={<Icons.Sparkles />}
-      title="Not available yet"
-      description="The AI service is on, but the Copilot panel isn’t available yet."
-    />
-  );
-}
 
 /** What an unfilled tab shows: an honest state, never sample content. */
 function TabFallback({ tab }: { tab: SidebarTabId }) {
@@ -78,7 +43,16 @@ function TabFallback({ tab }: { tab: SidebarTabId }) {
         />
       );
     case 'copilot':
-      return <CopilotUnavailable />;
+      // The app always fills this tab from @cat/ai-assistant (A1-T8); this covers a registry
+      // without it.
+      return (
+        <EmptyState
+          tone="unavailable"
+          icon={<Icons.Sparkles />}
+          title="Not available yet"
+          description="The Copilot isn’t connected to this board screen. Nothing is sent anywhere."
+        />
+      );
   }
 }
 
