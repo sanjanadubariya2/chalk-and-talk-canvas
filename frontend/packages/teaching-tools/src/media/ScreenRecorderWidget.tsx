@@ -5,6 +5,7 @@ import { defaultNow, useClock, type Now } from '../widgets/use-clock';
 import { WidgetFrame, type WidgetChromeProps } from '../widgets/WidgetFrame';
 import {
   browserMediaApi,
+  CAPTURE_STILL_ERRORS,
   describeMediaError,
   formatBytes,
   recordingFileName,
@@ -16,6 +17,12 @@ export interface ScreenRecorderWidgetProps extends WidgetChromeProps {
   /** Browser media access; replaced in tests. */
   readonly media?: MediaApi;
   readonly now?: Now;
+  /**
+   * Receives a PNG of the shared screen when the teacher presses "Capture still" during a
+   * recording. The host places it on the board (Agent 1, picture import); nothing is kept here.
+   * A rejected promise is reported as "not added". Without this prop the action is not offered.
+   */
+  readonly onCaptureStill?: (still: Blob) => void | Promise<void>;
 }
 
 type Phase =
@@ -41,6 +48,7 @@ export function ScreenRecorderWidget({
   framed,
   media: mediaProp,
   now = defaultNow,
+  onCaptureStill,
 }: ScreenRecorderWidgetProps) {
   const [media] = useState(() => mediaProp ?? browserMediaApi());
   const unsupported = media.screenRecordingUnsupported();
@@ -48,6 +56,8 @@ export function ScreenRecorderWidget({
   const [withMic, setWithMic] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [announcement, setAnnouncement] = useState('');
+  const [capturing, setCapturing] = useState(false);
+  const [captureError, setCaptureError] = useState<string | null>(null);
   const streams = useRef<MediaStream[]>([]);
   const recorder = useRef<RecorderLike | null>(null);
   const url = useRef<string | null>(null);
@@ -84,8 +94,43 @@ export function ScreenRecorderWidget({
     };
   }, [media]);
 
+  /** One frame of the active screen share, handed to the host. The recording carries on. */
+  const captureStill = async () => {
+    const track = streams.current[0]?.getVideoTracks()[0];
+    if (!track || !onCaptureStill || capturing) return;
+    setCapturing(true);
+    setCaptureError(null);
+    const fail = (message: string) => {
+      setCaptureError(message);
+      setAnnouncement('Still not added');
+    };
+    try {
+      let still: Blob | null;
+      try {
+        still = await media.grabFrame(track);
+      } catch {
+        still = null;
+      }
+      if (!open.current) return;
+      if (!still) {
+        fail(CAPTURE_STILL_ERRORS.noFrame);
+        return;
+      }
+      try {
+        await onCaptureStill(still);
+      } catch {
+        if (open.current) fail(CAPTURE_STILL_ERRORS.notAdded);
+        return;
+      }
+      if (open.current) setAnnouncement('Still captured');
+    } finally {
+      if (open.current) setCapturing(false);
+    }
+  };
+
   const start = async () => {
     discard();
+    setCaptureError(null);
     setPhase({ kind: 'asking' });
     let display: MediaStream;
     try {
@@ -179,9 +224,26 @@ export function ScreenRecorderWidget({
                 </span>
                 Recording {formatClock(elapsed)}
               </p>
-              <Button type="button" variant="primary" onClick={() => recorder.current?.stop()}>
-                Stop recording
-              </Button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button type="button" variant="primary" onClick={() => recorder.current?.stop()}>
+                  Stop recording
+                </Button>
+                {onCaptureStill && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={capturing}
+                    onClick={() => void captureStill()}
+                  >
+                    {capturing ? 'Capturing…' : 'Capture still'}
+                  </Button>
+                )}
+              </div>
+              {captureError && (
+                <p role="alert" className="text-sm text-danger">
+                  {captureError}
+                </p>
+              )}
             </div>
           ) : (
             <Button

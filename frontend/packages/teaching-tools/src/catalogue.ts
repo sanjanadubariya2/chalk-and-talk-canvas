@@ -197,7 +197,7 @@ export const TOOL_CATALOGUE: readonly ToolDescriptor[] = [
     kind: 'widget',
     persisted: false,
     availability: 'component',
-    uiTask: 'A4-T9 (widget built; shell mounting A1-T6)',
+    uiTask: 'A4-T9 (widget built, with Capture still; shell mounting A1-T6, still insert #133)',
   },
   {
     id: 'teaching-tools/document-camera',

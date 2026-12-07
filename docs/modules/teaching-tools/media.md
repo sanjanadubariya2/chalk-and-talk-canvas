@@ -26,6 +26,19 @@ There are two widgets in `src/media/`. Both use browser APIs only and keep every
   - "Discard" frees the recording.
 - The recording is held in memory, so very long recordings use a lot of memory. The size is shown.
 
+### Capture still (`screen-capture`, V1, decided in #112)
+
+- **What it does:** while a recording is running, "Capture still" takes one frame of the active `getDisplayMedia` stream as a PNG and passes it to the host's `onCaptureStill(still: Blob)` callback. The recording and the share carry on.
+- **Hosts:** the shell (Agent 1) inserts the still through its picture-import path (#133). This package keeps nothing: it creates no `blob:` URL, saves no file and uploads nothing. Without `onCaptureStill`, the action is not shown, because a still that cannot go anywhere would be a fake action. The zero-prop `Content` and `Panel` contributions do not pass it, so a host that wants the action mounts `ScreenRecorderWidget` with `framed={false}` and `onCaptureStill`.
+- **Permission:** it uses only the stream the teacher already allowed for the recording. It never opens its own prompt and is not offered before recording starts.
+- **No fake success:**
+  - Success means `onCaptureStill` resolved, and only then does the live region say "Still captured".
+  - If there is no frame (the track has ended, or no picture arrives within `FRAME_WAIT_MS`, 2 s), the alert reads `CAPTURE_STILL_ERRORS.noFrame`.
+  - If the host's callback rejects, the alert reads `CAPTURE_STILL_ERRORS.notAdded`.
+  - In both cases the live region says "Still not added" and the recording continues.
+- **One at a time:** the button reads "Capturing…" and is disabled until the host's promise settles. If the widget closes during a capture, nothing is handed to the host.
+- **How:** `MediaApi.grabFrame(track)` plays the track in a detached, muted video element, draws one frame to a canvas at the shared size, and returns `canvas.toBlob(…, 'image/png')`. It does not stop the track.
+
 ## Document camera (`DocumentCameraWidget`)
 
 - **Starting:** Start camera asks for the camera, video only. Once permission is granted and there is more than one camera, a Camera list appears, with labels from the browser.
@@ -40,5 +53,5 @@ There are two widgets in `src/media/`. Both use browser APIs only and keep every
 ## Not done yet
 
 - **Placing a still on the board** needs the asset upload path (A3-T4) and an image element insert, both started by the teacher. That belongs with the shell's image insert (A1), so the still would go through the same upload and `resolveAsset` path as any image. Until then, "Save still to this device" is the honest version.
-- **Mounting:** in A1-T6 tool windows (CR-A4-5). The shell's `live-lesson` entries `record` and `doccam` (owner A4-T9) should link to `teaching-tools/screen-recording` and `teaching-tools/document-camera`. The shell's `screen-capture` and `media-file` entries also name A4-T9 but are not in the A4-T9 scope, so they need assigning.
+- **Mounting:** in A1-T6 tool windows (CR-A4-5). The shell's `live-lesson` entries `record` and `doccam` (owner A4-T9) should link to `teaching-tools/screen-recording` and `teaching-tools/document-camera`. The shell's `screen-capture` entry is the "Capture still" action above (V1, part of A4-T9, #112). The `media-file` entry is not in V1 unless the product owner adds it, because it would need a new canvas element type.
 - **Permissions policy:** the shell must not block `display-capture`, `camera` or `microphone` for its own origin. Agent 1 should check this when mounting.
