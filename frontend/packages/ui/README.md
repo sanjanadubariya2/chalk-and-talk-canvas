@@ -88,6 +88,24 @@ They are built from the theme tokens, so they hold in Light and Dark. They chang
 | `ToastProvider`, `useToast`                                                               | `toast({ title, description, tone, action, duration })`                                                                 | Labelled region (F8); swipe to dismiss; danger toasts last longer                                                       |
 | `InkPalette`                                                                              | `surface` (preset id or background colour), `value` (`InkChoice`), `onChange(choice, hex)`, `legend`                    | Native radio group: arrow keys move the choice; each swatch is named ("Red"); a hint says existing ink keeps its colour |
 
+## Internationalisation (A1-T15)
+
+Messages are ICU MessageFormat strings (`intl-messageformat`), so plurals and word order are written once per language: `{count, plural, one {# page} other {# pages}}`. English is the source and the fallback.
+
+| Export                                                                  | Purpose                                                                                                                                                                                                                      |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createTranslator({ locale, catalogues, fallbackLocale?, onMissing? })` | `t(id, values)`, `parts(id, values)` (values may be elements, returned in order), `has(id)`, `locale`, `dir`. A message missing in the locale falls back to English; an unknown id returns the id and calls `onMissing` once |
+| `I18nProvider`                                                          | Mounted once by apps/web. Sets `lang` and `dir` on `<html>`                                                                                                                                                                  |
+| `useI18n`, `useT`, `useOptionalI18n`                                    | The active translator. Outside a provider, `useI18n` gives English for this package's own strings; `useOptionalI18n` returns null so apps can add their own fallback                                                         |
+| `detectLocale(preferred, supported, fallback)`                          | Exact match, then same language, then the fallback                                                                                                                                                                           |
+| `textDirection(locale)`                                                 | `rtl` or `ltr`, from `Intl.Locale` text info with a script list as backup                                                                                                                                                    |
+| `checkCatalogue(messages, english, locale)`                             | Every id exists in English and every message parses                                                                                                                                                                          |
+| `UI_MESSAGES_EN`                                                        | This package's strings (`ui.*`); apps merge them into their catalogues                                                                                                                                                       |
+
+Components use logical sides (`ms-`/`me-`, `ps-`/`pe-`, `start-`/`end-`, `text-start`, `border-s`, `rounded-s`) so layouts mirror in right-to-left languages. The `cat-i18n` lint rules enforce this and reject literal UI text here and in the shell (see the apps/web README).
+
+Only English ships. Other languages wait for the product owner's decision (D2) and native-speaker review; machine-translated catalogues are not accepted.
+
 ## Data and helpers
 
 | Export                                                                                                                                                | Purpose                                                                                                                                               |

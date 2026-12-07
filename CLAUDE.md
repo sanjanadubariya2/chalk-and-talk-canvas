@@ -17,6 +17,7 @@ Read before starting any work:
 | `docs/database/database-design.md` | PostgreSQL schema and conventions |
 | `docs/agent-tasks/implementation-backlog.md` | Ordered backlog with owners and dependencies |
 | `docs/agent-tasks/agent-N-*.md` | Your current assignment |
+| `docs/project-execution/*.md` | Current status, task tracker, agent handoff and next-session notes |
 
 ## 2. Technology stack (fixed; changes need an ADR)
 
@@ -29,7 +30,7 @@ Read before starting any work:
 
 | Owner | Owns (write access) |
 |---|---|
-| **Lead Architect** | `CLAUDE.md`, `docs/architecture/**`, `docs/api-contracts/**`, `docs/database/**`, `docs/agent-tasks/**`, `contracts/**`, `frontend/packages/contracts/**`, `.github/**` |
+| **Lead Architect** | `CLAUDE.md`, `docs/architecture/**`, `docs/api-contracts/**`, `docs/database/**`, `docs/agent-tasks/**`, `docs/project-execution/**`, `contracts/**`, `frontend/packages/contracts/**`, `.github/**` |
 | **Agent 1: Shell and design system** | `frontend/` root config (`package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, ESLint/Prettier/Tailwind presets), `frontend/apps/web/**`, `frontend/packages/ui/**`, `frontend/packages/api-client/**`, `frontend/e2e/**` |
 | **Agent 2: Canvas engine** | `frontend/packages/canvas-engine/**` |
 | **Agent 3: Backend and database** | `backend/**`, `infrastructure/**`, `contracts/openapi/openapi.json` (generated output only; content changes need an approved contract) |

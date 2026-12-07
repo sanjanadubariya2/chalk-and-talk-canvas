@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { useApiClient } from '../api/api-client-context';
+import { useAppT } from '../i18n/use-app-t';
 import { describeAuthError } from './auth-errors';
 import { AuthLayout } from './AuthLayout';
 import { FormAlert } from './FormAlert';
@@ -13,6 +14,7 @@ import { setSignedIn, useCurrentUser } from './session';
 
 export function RegisterPage() {
   const client = useApiClient();
+  const t = useAppT();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -40,23 +42,23 @@ export function RegisterPage() {
 
   if (user && !create.isSuccess) return <Navigate to={returnTo} replace />;
 
-  const failure = create.isError ? describeAuthError(create.error, 'register') : null;
+  const failure = create.isError ? describeAuthError(create.error, 'register', t) : null;
   const errorFor = (field: Fields) => invalid[field] ?? failure?.fields[field];
   const set = (field: Fields) => (e: { target: { value: string } }) =>
     setValues((v) => ({ ...v, [field]: e.target.value }));
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const errors = validateRegistration(values);
+    const errors = validateRegistration(values, t);
     setInvalid(errors);
     if (Object.keys(errors).length === 0) create.mutate();
   }
 
   return (
-    <AuthLayout title="Create an account">
+    <AuthLayout title={t('auth.register.title')}>
       {failure && <FormAlert message={failure.message} />}
       <form noValidate onSubmit={submit} className="grid gap-4">
-        <Field label="Your name" required error={errorFor('displayName')}>
+        <Field label={t('auth.field.name')} required error={errorFor('displayName')}>
           {(p) => (
             <Input
               {...p}
@@ -67,7 +69,7 @@ export function RegisterPage() {
             />
           )}
         </Field>
-        <Field label="Email" required error={errorFor('email')}>
+        <Field label={t('auth.field.email')} required error={errorFor('email')}>
           {(p) => (
             <Input
               {...p}
@@ -80,9 +82,12 @@ export function RegisterPage() {
           )}
         </Field>
         <Field
-          label="Password"
+          label={t('auth.field.password')}
           required
-          hint={`${AUTH_LIMITS.passwordMin} to ${AUTH_LIMITS.passwordMax} characters.`}
+          hint={t('auth.register.passwordHint', {
+            min: AUTH_LIMITS.passwordMin,
+            max: AUTH_LIMITS.passwordMax,
+          })}
           error={errorFor('password')}
         >
           {(p) => (
@@ -97,16 +102,16 @@ export function RegisterPage() {
           )}
         </Field>
         <Button type="submit" loading={create.isPending} className="w-full pointer-coarse:min-h-11">
-          Create account
+          {t('auth.register.submit')}
         </Button>
       </form>
       <p className="mt-4 text-sm text-text-muted">
-        Already have an account?{' '}
+        {t('auth.register.haveAccount')}{' '}
         <Link
           to={`/login${params.get('returnTo') ? `?returnTo=${encodeURIComponent(returnTo)}` : ''}`}
           className="font-medium text-primary-text underline underline-offset-2"
         >
-          Sign in
+          {t('auth.register.signInLink')}
         </Link>
       </p>
     </AuthLayout>

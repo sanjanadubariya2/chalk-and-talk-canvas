@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { cn } from '../cn';
+import { useT } from '../i18n/i18n-context';
 import { INK_SLOTS, resolveInk, surfaceBackground, type InkChoice, type SurfaceRef } from '../ink';
 import { CANVAS_SURFACES } from '../surfaces';
 
@@ -23,20 +24,14 @@ const choiceKey = (c: InkChoice) =>
  * element is created and stored fixed, so ink already on the board never changes colour.
  * Native radio buttons: Tab enters the group and the arrow keys move the choice.
  */
-export function InkPalette({
-  surface,
-  value,
-  onChange,
-  legend = 'Ink colour',
-  className,
-}: InkPaletteProps) {
+export function InkPalette({ surface, value, onChange, legend, className }: InkPaletteProps) {
+  const t = useT();
   const name = useId();
   const hintId = `${name}-hint`;
   const background = surfaceBackground(surface);
-  const surfaceLabel =
-    CANVAS_SURFACES.find((s) => s.background === background)?.label ?? 'this page';
+  const surfaceLabel = CANVAS_SURFACES.find((s) => s.background === background)?.label ?? 'page';
   const options: { key: string; label: string; choice: InkChoice }[] = [
-    { key: 'default', label: 'Default ink', choice: { kind: 'default' } },
+    { key: 'default', label: t('ui.ink.default'), choice: { kind: 'default' } },
     ...INK_SLOTS.map((slot) => ({
       key: slot.id,
       label: slot.label,
@@ -47,10 +42,9 @@ export function InkPalette({
 
   return (
     <fieldset className={cn('grid gap-2', className)} aria-describedby={hintId}>
-      <legend className="text-sm font-semibold text-text">{legend}</legend>
+      <legend className="text-sm font-semibold text-text">{legend ?? t('ui.ink.legend')}</legend>
       <p id={hintId} className="-mt-1 text-xs text-text-muted">
-        Shades suit {surfaceLabel === 'this page' ? 'this page' : `${surfaceLabel} pages`}. Ink
-        already on the board keeps its colour.
+        {t('ui.ink.hint', { surface: surfaceLabel })}
       </p>
       <div
         className="flex flex-wrap gap-1.5 rounded-md p-1.5"
