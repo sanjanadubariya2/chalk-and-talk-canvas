@@ -2,7 +2,7 @@ import { currentUserQueryKey } from '@cat/api-client';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
-import { problemResponse, renderApp, TEST_USER } from '../test/render-app';
+import { jsonResponse, problemResponse, renderApp, TEST_USER } from '../test/render-app';
 
 afterEach(() => localStorage.clear());
 
@@ -162,15 +162,45 @@ describe('registration page', REDIRECT_TESTS, () => {
   });
 });
 
+/**
+ * A backend whose session can end mid-test. Until `expire()`, and again after a successful sign-in,
+ * the board list answers normally; while expired, every call that needs the session answers 401.
+ * A blanket 401 would also hit the board list the app loads after signing back in, which sends
+ * the teacher straight back to sign-in (main CI, after #53).
+ */
+function expiringSession() {
+  let expired = false;
+  return {
+    expire: () => {
+      expired = true;
+    },
+    login: () => {
+      expired = false;
+      return jsonResponse(TEST_USER);
+    },
+    other: (path: string, method: string) => {
+      if (expired) return problemResponse(401, { code: 'UNAUTHENTICATED' });
+      if (method === 'GET' && /^\/boards(\?|$)/.test(path)) {
+        return jsonResponse({ items: [], page: 0, size: 48, totalItems: 0 });
+      }
+      return problemResponse(404, { code: 'NOT_FOUND' });
+    },
+  };
+}
+
 describe('session end and sign-out', REDIRECT_TESTS, () => {
   it('sends the teacher to sign-in when a request finds the session expired, then back', async () => {
+    const session = expiringSession();
     const { router, backend, queryClient } = renderApp({
       path: '/boards',
-      other: () => problemResponse(401, { code: 'UNAUTHENTICATED' }),
+      login: session.login,
+      other: session.other,
     });
     await screen.findByRole('heading', { name: 'Boards' });
+    await screen.findByText('No boards yet');
 
-    // Any API call that needs the session (for example a board save) answers 401.
+    // The session ends: any API call that needs it (for example a board save) answers 401.
+    session.expire();
     await act(async () => {
       await backend.client.fetch('/boards').catch(() => undefined);
     });
@@ -180,14 +210,20 @@ describe('session end and sign-out', REDIRECT_TESTS, () => {
 
     await signIn();
     await expectRoute(router, '/boards');
+    // The board list loads with the new session, and the teacher stays on it.
+    await screen.findByText('No boards yet');
+    expect(at(router)).toBe('/boards');
   });
 
   it('keeps the page to return to when the session ends on a board', async () => {
+    const session = expiringSession();
     const { router, backend } = renderApp({
       path: '/boards/42',
-      other: () => problemResponse(401, { code: 'UNAUTHENTICATED' }),
+      login: session.login,
+      other: session.other,
     });
     await screen.findByTestId('board-canvas');
+    session.expire();
     await act(async () => {
       await backend.client.fetch('/boards/42/document').catch(() => undefined);
     });
