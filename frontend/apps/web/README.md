@@ -33,6 +33,18 @@ The 51 entries A1-T6 left without an owner are assigned in `docs/agent-tasks/imp
 
 Checks: `src/catalogue/catalogue.test.ts`, `src/board/*.test.tsx`, `src/windows/window-manager.test.tsx`, `src/settings/settings.test.tsx`, and `e2e/specs/shell/board-workspace.spec.ts` (1440 px laptop light and dark, 1920 px touch panel, 1180 and 820 px touch tablets, 360 px phone: layout, target sizes, keyboard, axe). Set `CAT_CAPTURE_SCREENSHOTS=1` to write review screenshots to `docs/modules/design-system/review/a1-t6-2026-12-06/`.
 
+## Language (A1-T15 part 1)
+
+The shell's strings live in `src/i18n/messages.en.ts` (English, ICU MessageFormat). `AppProviders` mounts `I18nProvider` with `APP_CATALOGUES` (the @cat/ui and shell messages) and the locale from `detectAppLocale()`, which matches `navigator.languages` to the shipped catalogues and falls back to English. Components call `useAppT()`; message ids are typed (`MessageId`), so a typo fails the type check. `useAppI18n().parts` formats messages that contain elements, such as the path in “There is no page at {path}.”.
+
+Only English ships (decision D2 is open). Each new language needs the product owner's approval and a native-speaker review; machine translation is not accepted.
+
+A missing id throws in tests, warns in development and shows the id in production.
+
+Checks: `src/i18n/catalogues.test.ts` (ICU validity, no id clash with @cat/ui, no ASCII apostrophes, no unused messages, plurals, English fallback, locale detection), `src/i18n/app-i18n.test.tsx` (`lang` and `dir` on `<html>`), and `tooling/eslint/i18n.test.ts` for the lint rules below.
+
+Not extracted yet (part 2, after A1-T4): `src/board/**`, the feature catalogue (`src/catalogue/**`) and window titles opened from the board.
+
 ## Backend proxy
 
 The dev (`pnpm dev`, port 5173) and preview (port 4173) servers forward `/api` and `/actuator` to `API_PROXY_TARGET` (default `http://localhost:8080`). Set it in `frontend/.env` (see `frontend/.env.example`) or the shell environment. It is read only by `vite.config.ts` and never reaches browser code.
@@ -46,4 +58,6 @@ The dev (`pnpm dev`, port 5173) and preview (port 4173) servers forward `/api` a
 - `no-restricted-imports`: Radix is imported only inside `@cat/ui` (ADR-011).
 - `no-restricted-imports` (CR-A2-4): the canvas-engine core (`packages/canvas-engine/src/**` outside `src/view/**`) imports no `react`, `react-dom`, `pixi.js` or `konva` (including subpaths), and no relative path into `view/`. The Radix restriction applies there too. Dynamic `import()` is not covered by this rule; canvas-engine's `src/core-boundary.test.ts` still checks those.
 - `no-restricted-properties` and `no-restricted-syntax` (CR-A2-6): `canvas-engine`, `teaching-tools`, `curriculum` and `ai-assistant` never write HTML strings into the DOM: no `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`/`writeln`, `createContextualFragment`, `srcdoc` (property, attribute or JSX `srcDoc`), `dangerouslySetInnerHTML` or `DOMParser`.
+- `cat-i18n/no-literal-ui-text` (A1-T15): in `apps/web/src` and `packages/ui/src`, JSX text and literal strings in props people read or hear (`aria-label`, `title`, `placeholder`, `alt`, `label`, `legend`, `hint`, `description`, `message` and others) must come from the catalogue via `t(…)`. Tests, `src/dev/**`, `src/test/**` and, until part 2, `src/board/**` are exempt.
+- `cat-i18n/logical-classes` (A1-T15): in the same files, Tailwind classes use logical sides (`ms-2`, not `ml-2`; `end-0`, not `right-0`; `text-start`, not `text-left`) in `className`, `cn`/`clsx`/`cva` arguments and class records. `left-1/2` centring is allowed.
 - `packages/*/spike/**` is not linted or formatted (A2-T1 renderer spike, CR-A2-3).
