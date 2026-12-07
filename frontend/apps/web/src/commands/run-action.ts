@@ -82,6 +82,20 @@ export function runCatalogueAction(action: CatalogueAction, context: RunActionCo
       if (tool) context.selectTool(tool);
       return;
     }
+    case 'insert:table':
+    case 'insert:mindmap':
+    case 'insert:tree':
+    case 'insert:process':
+    case 'insert:cycle':
+    case 'insert:timeline':
+    case 'insert:venn':
+    case 'insert:tchart':
+      // One window for every format; it opens on the format the entry names.
+      openShellWindow('insert-format', {
+        initial: action.slice('insert:'.length),
+        ...(context.returnFocusId ? { returnFocusId: context.returnFocusId } : {}),
+      });
+      return;
     case 'undo':
       context.undo();
       return;

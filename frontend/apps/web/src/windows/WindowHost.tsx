@@ -8,6 +8,7 @@ import {
   type ExternalPanelProps,
 } from '../external/ExternalPanels';
 import { BackgroundPanel } from '../board/background/BackgroundPanel';
+import { InsertFormatPanel } from '../board/insert/InsertFormatPanel';
 import { ShapePickerPanel } from '../board/shapes/ShapePickerPanel';
 import { SettingsPanel } from '../settings/SettingsPanel';
 import { ToolWindow } from './ToolWindow';
@@ -25,6 +26,7 @@ const WINDOW_CONTENT: Record<
   meeting: { icon: <Icons.Video />, Content: MeetingPanel },
   shapes: { icon: <Icons.Shapes />, Content: ShapePickerPanel },
   background: { icon: <Icons.PaintBucket />, Content: BackgroundPanel },
+  'insert-format': { icon: <Icons.Table2 />, Content: InsertFormatPanel },
 };
 
 /** The layer that holds the open tool windows, above the board chrome and below menus. */

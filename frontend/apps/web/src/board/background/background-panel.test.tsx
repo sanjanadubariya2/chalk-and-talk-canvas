@@ -68,6 +68,7 @@ function setup() {
     retrySave: vi.fn(),
     currentPageId: () => PAGE,
     previewVisibility,
+    visibleCentre: () => ({ x: 0, y: 0 }),
   };
   const view = render(
     <BoardRuntimeContext value={{ phase: 'ready', runtime }}>

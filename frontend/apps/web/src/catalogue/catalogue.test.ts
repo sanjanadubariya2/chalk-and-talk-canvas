@@ -114,6 +114,14 @@ describe('feature catalogue', () => {
     ).toEqual([
       'ai-off',
       'backgrounds',
+      'builder-cycle',
+      'builder-hierarchy',
+      'builder-mindmap',
+      'builder-process',
+      'builder-table',
+      'builder-tchart',
+      'builder-timeline',
+      'builder-venn',
       'devices',
       'easy-read',
       'eraser',
@@ -137,7 +145,7 @@ describe('feature catalogue', () => {
       'undo',
       'youtube',
     ]);
-    expect(countByStatus()).toEqual({ available: 24, 'not-available': 115, deferred: 12 });
+    expect(countByStatus()).toEqual({ available: 32, 'not-available': 107, deferred: 12 });
   });
 
   it('fills every dock tray, and the Tools tray from its four subjects', () => {

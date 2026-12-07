@@ -168,6 +168,13 @@ export default function BoardCanvas({ boardId, title, client, onRuntime }: Board
         currentPageId: () => live.engine.doc.pageOrder[0] ?? '',
         previewVisibility: (plan) =>
           controller.current?.previewVisibility(plan) ?? (() => undefined),
+        visibleCentre: () => {
+          const view = controller.current;
+          if (!view) return { x: 0, y: 0 };
+          const { x, y, zoom } = view.getViewport();
+          const { width, height } = view.getSize();
+          return { x: x + width / 2 / zoom, y: y + height / 2 / zoom };
+        },
       },
     [live, localCopyWorks],
   );

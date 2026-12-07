@@ -101,6 +101,16 @@ A plan made before the content changed is never applied. The window says so inst
 
 `src/board/canvas/font-stack.ts` builds the board's `FontStackResolver`. Text in the `handwriting` and `cursive` families resolves through the `@cat/ui` `handwritingRegistry`: the element's `handwritingStyle` if it names a registered font of that style, else the default. Other families keep the engine's stacks. `BoardCanvas` passes the resolver to `createTextLayout` (measuring and hit-testing) and to `CanvasView` (drawing), and passes `textLayout` so measurements are redone once the fonts load. It imports `@cat/ui/handwriting-fonts.css`, which bundles Playpen Sans and Playwrite GB J, so the fonts load only with the board chunk. Locale defaults are not used yet, because the built-in registry has none. The shared (view-only) board gets the same wiring once A1-T7 merges.
 
+## Insert a table or diagram (A4-T10 builders)
+
+The Insert tray entries Table, Mind map, Tree diagram, Process flow, Cycle diagram, Timeline, Venn diagram and T-chart open one window (`src/board/insert/InsertFormatPanel.tsx`) on the format the entry names (`insert:*` actions).
+
+- The teacher types the content as lines. `format-text.ts` reads it into the builder's input: commas or tabs for table cells, an indented outline for mind maps and trees, and "date: event" for timelines. If the text doesn't fit the format, the window says what to change.
+- `build-format.ts` calls the `@cat/teaching-tools` builders through the package index only. It centres the result on the middle of the visible board (`BoardRuntime.visibleCentre`). Builder limits come back as messages.
+- The operations go through `engine.applyOperations` as one undo step. The result is one group of ordinary shapes, lines and text, with no new element types.
+- Kanban, document block, slide and templates stay "Not available yet": no builder exists for them.
+- Checks: `format-text.test.ts`, `build-format.test.ts`, `insert-format-panel.test.tsx`, and E2E `CAT_E2E_BACKEND=1 pnpm e2e specs/shell/insert-formats`.
+
 ## Backend proxy
 
 The dev (`pnpm dev`, port 5173) and preview (port 4173) servers forward `/api` and `/actuator` to `API_PROXY_TARGET` (default `http://localhost:8080`). Set it in `frontend/.env` (see `frontend/.env.example`) or the shell environment. It is read only by `vite.config.ts` and never reaches browser code.

@@ -151,6 +151,14 @@ export type CatalogueAction =
   | 'tool:sticky-note'
   | 'open-shapes'
   | 'open-background'
+  | 'insert:table'
+  | 'insert:mindmap'
+  | 'insert:tree'
+  | 'insert:process'
+  | 'insert:cycle'
+  | 'insert:timeline'
+  | 'insert:venn'
+  | 'insert:tchart'
   | 'undo';
 
 interface EntryBase {
@@ -189,7 +197,7 @@ const UNSCHEDULED_TOOL = 'This tool isn’t built yet.';
 const UNSCHEDULED_SETTING = 'This setting isn’t built yet.';
 const SPEECH = 'Speech features stay off until their privacy review is complete.';
 const LAUNCHER = 'Opening outside services isn’t available yet.';
-const INSERT_BUILDERS = CANVAS_ENGINE('the insert builders');
+const INSERT_BUILDERS = 'This insert format isn’t built yet.';
 const PROPERTIES = 'The Properties tab for changing a selected item isn’t built yet.';
 const CLASSROOM_WIDGETS = 'Classroom widgets aren’t available yet.';
 const MODEL_3D = 'Interactive 3D models aren’t available yet.';
@@ -513,28 +521,72 @@ const INSERT: CatalogueEntry[] = [
     'unassigned',
     'Needs a document conversion service. Save the file as PDF from Office instead; CSV tables import directly.',
   ),
+  available(
+    'insert',
+    'A4-T10',
+    'builder-table',
+    'Table',
+    'Type one row per line, with cells separated by commas, or paste cells from a spreadsheet. Each cell is a box with its text.',
+    'insert:table',
+  ),
+  available(
+    'insert',
+    'A4-T10',
+    'builder-mindmap',
+    'Mind map',
+    'Type the topic, then an indented outline; branches and leaves are laid out around the topic.',
+    'insert:mindmap',
+  ),
+  available(
+    'insert',
+    'A4-T10',
+    'builder-hierarchy',
+    'Tree diagram',
+    'An indented outline becomes a top-down tree.',
+    'insert:tree',
+  ),
+  available(
+    'insert',
+    'A4-T10',
+    'builder-process',
+    'Process flow',
+    'One step per line becomes boxes joined by arrows.',
+    'insert:process',
+  ),
+  available(
+    'insert',
+    'A4-T10',
+    'builder-cycle',
+    'Cycle diagram',
+    'Stages arranged in a loop with arrows back to the start.',
+    'insert:cycle',
+  ),
+  available(
+    'insert',
+    'A4-T10',
+    'builder-timeline',
+    'Timeline',
+    'Lines written as "date: event" become a timeline.',
+    'insert:timeline',
+  ),
+  available(
+    'insert',
+    'A4-T10',
+    'builder-venn',
+    'Venn diagram',
+    'Two or three overlapping sets, named one per line.',
+    'insert:venn',
+  ),
+  available(
+    'insert',
+    'A4-T10',
+    'builder-tchart',
+    'T-chart',
+    'Two headed columns for comparisons.',
+    'insert:tchart',
+  ),
   ...notAvailable('insert', { integration: 1, owner: 'A4-T10', reason: INSERT_BUILDERS }, [
-    [
-      'builder-table',
-      'Table',
-      'Choose rows and columns, type into cells or import a CSV, and place an editable table.',
-    ],
-    [
-      'builder-mindmap',
-      'Mind map',
-      'Type an indented outline; branches and leaves are laid out around the topic.',
-    ],
-    ['builder-hierarchy', 'Tree diagram', 'An indented outline becomes a top-down tree.'],
-    [
-      'builder-process',
-      'Process flow',
-      'One step per line becomes numbered boxes joined by arrows.',
-    ],
-    ['builder-cycle', 'Cycle diagram', 'Stages arranged in a loop with arrows back to the start.'],
-    ['builder-timeline', 'Timeline', 'Lines written as "date: event" become a timeline.'],
     ['builder-kanban', 'Kanban board', 'Columns of sticky-note cards for group projects.'],
-    ['builder-venn', 'Venn diagram', 'Two overlapping sets with items in each region.'],
-    ['builder-tchart', 'T-chart', 'Two headed columns for comparisons.'],
     [
       'builder-doc',
       'Document block',
