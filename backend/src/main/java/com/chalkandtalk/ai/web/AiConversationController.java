@@ -22,8 +22,12 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.io.FilterOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -138,18 +142,52 @@ class AiConversationController {
       description = "The reply stream",
       content = @Content(mediaType = "text/event-stream", schema = @Schema(type = "string")))
   ResponseEntity<StreamingResponseBody> post(
-      @PathVariable UUID id, @RequestBody PostAiMessageRequest body) {
+      @PathVariable UUID id, @RequestBody PostAiMessageRequest body, HttpServletResponse response) {
     // Section 6.4: captured here, on the request thread, before the response is committed.
     UUID ownerId = currentUser.requireId();
     String requestId = RequestIds.current();
     MessageCommand command = validate(body);
     PreparedStream prepared = ai.prepare(ownerId, requestId, id, command);
-    StreamingResponseBody stream = out -> streamer.stream(prepared, out);
+    StreamingResponseBody stream =
+        out -> streamer.stream(prepared, new ResponseFlushingStream(out, response));
     return ResponseEntity.ok()
         .contentType(EVENT_STREAM)
         .cacheControl(CacheControl.noCache().noTransform())
         .header("X-Accel-Buffering", "no")
         .body(stream);
+  }
+
+  /**
+   * The body stream with a {@code flush()} that reaches the network. Since Spring Framework 7.0.6
+   * the stream handed to a {@link StreamingResponseBody} ignores {@code flush()} unless the {@code
+   * spring.http.response.flush.enabled} Spring property is set (ServletServerHttpResponse); the
+   * response itself has to be flushed. Every event must reach the client as it is written (AI
+   * contract section 5), and a failed flush is how a closed connection is noticed (section 6.1), so
+   * flushing goes to {@link HttpServletResponse#flushBuffer()}. Closing is left to Spring MVC.
+   */
+  static final class ResponseFlushingStream extends FilterOutputStream {
+
+    private final HttpServletResponse response;
+
+    ResponseFlushingStream(OutputStream out, HttpServletResponse response) {
+      super(out);
+      this.response = response;
+    }
+
+    @Override
+    public void write(byte[] bytes, int offset, int length) throws IOException {
+      out.write(bytes, offset, length);
+    }
+
+    @Override
+    public void flush() throws IOException {
+      response.flushBuffer();
+    }
+
+    @Override
+    public void close() throws IOException {
+      flush();
+    }
   }
 
   /** DTO validation (section 3.4); the first failing field is reported. */

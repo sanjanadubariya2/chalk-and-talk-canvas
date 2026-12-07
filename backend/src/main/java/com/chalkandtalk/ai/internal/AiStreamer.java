@@ -75,8 +75,30 @@ public class AiStreamer {
     record Crashed(RuntimeException error) implements Signal {}
   }
 
-  /** Streams the reply to {@code out}. Never throws; every outcome ends in the database. */
+  /**
+   * Streams the reply to {@code out}. Never throws; every outcome ends in the database.
+   *
+   * <p>The stream runs on its own virtual thread; the calling thread only waits for it. The caller
+   * is Spring MVC's async task, which Spring cancels with an interrupt when the async request fails
+   * (the client went away) or times out. An interrupt during JDBC I/O closes the database
+   * connection, so the reply could not be stored as {@code CANCELLED} and the conversation stayed
+   * {@code STREAMING} ({@code 409 STREAM_IN_PROGRESS}). Spring never interrupts the stream thread:
+   * it notices a closed client on its next write or heartbeat (section 6.1) and finishes normally.
+   */
   public void stream(PreparedStream prepared, OutputStream out) {
+    Thread worker =
+        Thread.ofVirtual()
+            .name("ai-stream-" + prepared.assistantMessageId())
+            .start(() -> run(prepared, out));
+    try {
+      worker.join();
+    } catch (InterruptedException e) {
+      // Spring MVC gave up on the request; the stream thread finishes and stores the reply alone.
+      Thread.currentThread().interrupt();
+    }
+  }
+
+  private void run(PreparedStream prepared, OutputStream out) {
     MDC.put(RequestIds.MDC_KEY, prepared.requestId());
     try {
       new Run(prepared, out).execute();
