@@ -15,7 +15,7 @@ One PR per package per round. After a merge, run `gh pr update-branch` on the ne
 
 | Package | Queue in order |
 |---|---|
-| Architect docs | #91 → #94 → #98 → #103 → #112 → #116 (each may conflict in `change-requests.md`; keep both sides) |
+| Architect docs | #117 (CI light runner, merge first once green) → #91 → #94 → #98 → #103 → #112 → #116 (each may conflict in `change-requests.md`; keep both sides) |
 | Agent 1 (`apps/web`) | #49 → #110 → #89 → #95 → #96 → #46 → #102 → #115 |
 | Agent 2 (`canvas-engine`) | #71 → #114 (batchMode fix) → performance-harness PR |
 | Agent 3 (`backend`) | #77 → #84 → #99 → #113 → §7.3 PR. **After #84: redeploy the 8081 backend and tell Agent 5** |
