@@ -2,7 +2,7 @@
 
 Status: **Proposal. Published figures only, read on 2026-12-07. No measured figures. This document does not choose or recommend a provider.** ADR-009 is decided by the product owner and the Lead Architect (delivery plan §4 "Agent 6" and §5; MPD §6 and §7 gate 5). §5 lists the trade-offs and the criteria that decide; it does not rank the candidates.
 Author: Agent 6 · Companions: [`ai-contract-proposal.md`](./ai-contract-proposal.md) (revision 4, approved), [`provider-recommendation.md`](./provider-recommendation.md) (cost model, latency targets, privacy rules and evaluation method; its §8 is superseded)
-Last updated: 2026-12-07 (revision 3 of this document)
+Last updated: 2026-12-07 (revision 4 of this document)
 
 ## 0. Read this first
 
@@ -22,8 +22,11 @@ Last updated: 2026-12-07 (revision 3 of this document)
 | C3 | Mistral AI API (Mistral AI Studio, formerly La Plateforme) | EU-headquartered provider with an EU endpoint | **Regional:** EU and US endpoints (§3.4) |
 | C4 | Self-hosted open-weight model, for example Mistral Small 4 (Apache 2.0), on infrastructure the operator chooses | Data stays on the operator's infrastructure | **Self-hosted** |
 | C5 | Google Gemini on Vertex AI (Google Cloud "Agent Platform") | EU multi-region and some UK processing under Google Cloud terms | **Regional:** `eu` multi-region; some models in London (§3.4) |
+| C1b-AWS | Claude through Amazon Bedrock ("Claude in Amazon Bedrock", `bedrock-mantle` endpoint) | Same models as C1 under AWS data handling; added at the Architect's request (revision 4) | **Regional:** EU inference profile, single-region endpoints in Stockholm and Ireland (§3.10) |
+| C1b-GCP | Claude on Google Cloud (Google managed, Vertex AI) | Same models as C1 under Google Cloud data governance; added at the Architect's request | **Regional:** `eu` multi-region (§3.10) |
+| C2b | OpenAI models sold by Azure (Azure OpenAI in Microsoft Foundry) | Same models as C2 under Microsoft terms; added at the Architect's request | **Regional:** EU Data Zone (§3.10) |
 
-Not assessed in this revision: Claude served through Amazon Bedrock or Google Cloud, and OpenAI models served through Microsoft. Anthropic's pricing page says Bedrock offers "regional endpoints (guaranteed data routing through specific geographic regions)" and Google Cloud offers multi-region endpoints, at a 10 % premium†. These routes could change C1's regional eligibility (§5.1), so the Architect may ask for them to be added as candidates.
+C1b and C2b are **sub-routes**: the same model families as C1 and C2, sold and run by a cloud provider under that provider's terms. They are assessed separately in §3.10, because their prices, regions, limits and data terms differ from the first-party APIs. Where §3.10 says nothing about a criterion, nothing was found; the first-party figure in §3.1 to §3.9 must **not** be assumed to carry over.
 
 Each hosted candidate is compared at a low-cost tier and a mid tier. Which tier a deployment would use is settled by the evaluation (§4), not here.
 
@@ -34,6 +37,9 @@ Each hosted candidate is compared at a low-cost tier and a mid tier. Which tier 
 | C3 | Mistral Small 4 | Mistral Large 4 |
 | C4 | Mistral Small 4 (open weights) | Mistral Large 4 (Mistral Ecosystem Open Weight License; terms to review) |
 | C5 | Gemini 3.5 Flash-Lite | Gemini 3.8 Flash |
+| C1b-AWS | Claude Haiku 5.5 (`anthropic.claude-haiku-5-5`) | Claude Sonnet 5.5 (`anthropic.claude-sonnet-5-5`) |
+| C1b-GCP | Claude Haiku 5.5 | Claude Sonnet 5.5 |
+| C2b | `gpt-6-luna` (version 2026-09-22) | `gpt-6.2-sol` (version 2026-11-17) |
 
 For C5, Google also lists "Gemini 4 Hydrogen" at the same price as Gemini 3.8 Flash from 2027 ($1.50 / $7.50)†, so the C5 mid-tier cost rows would not change if the evaluation used it instead. Google's newest "Pro" model is "Gemini 3.1 Pro Preview"; it is a preview, so it is not a tier here.
 
@@ -76,6 +82,11 @@ These official Google Cloud pages returned only their titles to the fetch tool, 
 - Vertex AI SLA: `https://cloud.google.com/vertex-ai/sla`
 
 The C5 prices in §3.1 therefore come from the **Gemini Developer API** price list, which may differ from Vertex AI rates. Treat the C5 cost rows as an estimate until the Vertex price list is read.
+
+For the sub-routes (§3.10), these prices are also **not available**:
+- C1b-AWS: the Amazon Bedrock pricing page (`https://aws.amazon.com/bedrock/pricing/`†) was read, but its Claude Haiku 5.5 and Claude Sonnet 5.5 price rows were not in the content returned.
+- C1b-GCP: Anthropic's page sends readers to the Vertex AI pricing page, which is the unreadable page above.
+- C2b: on the Azure OpenAI pricing page (`https://azure.microsoft.com/en-us/pricing/details/azure-openai/`†), every price cell for GPT-6 Luna and GPT-6.2 Sol came back as a blank placeholder ("$-"). The prices appear to be filled in by script, which the fetch tool does not run. The Azure pricing calculator was not used.
 
 ## 3. Published figures
 
@@ -143,6 +154,8 @@ All prices are list prices in USD per million tokens, standard (non-batch) tier,
 
 ³ Self-hosting cost is GPU hosting plus operations. It depends on hardware, utilisation and staffing, so it cannot be computed from a price list. To fill it in, size a deployment for the §2.4 morning peak and price it with the chosen host.
 
+The sub-routes C1b and C2b have no cost rows: their price lists could not be read (§2.5, §3.10).
+
 Sources: C1 `https://platform.claude.com/docs/en/about-claude/pricing`†. C2 `https://developers.openai.com/api/docs/pricing`† (short context ≤ 272K input tokens). C3 `https://docs.mistral.ai/inference/pricing`†. C5 `https://aistudio.google.com/docs/pricing`†. C4 licences: `https://docs.mistral.ai/getting-started/models/models_overview/` (read 2026-11-23).
 
 ### 3.2 Latency
@@ -200,6 +213,7 @@ Sources: C1 `https://platform.claude.com/docs/en/manage-claude/data-residency`�
 | C2 `gpt-6-luna`, Build | 2,000,000 TPM ÷ 18,000 (TPM assumed to count input and output) | **111** |
 | C2 Sol family, Build | 1,000,000 TPM ÷ 18,000 | **55** |
 | C3, C5 | Not published | Not available |
+| C1b-AWS, C1b-GCP, C2b | See §3.10 | C1b-AWS 125; C1b-GCP not available; C2b EU Data Zone Tier 1: 5 |
 
 Monthly spend caps also matter: at the typical profile on a mid model ($10.40 per teacher-month), C1's Start cap of $500 covers about 48 active teachers, and C2's Build cap of $500 the same. Low-cost models ($0.52) fit about 960 teachers under either cap. Higher tiers are reached by spend history, so a new deployment starts at the lowest limits.
 
@@ -249,6 +263,49 @@ Context for these terms (MPD §1 and §4.2; contract §8.6):
 
 Sources: C1 `https://support.claude.com/en/articles/9307344-responsible-use-of-anthropic-s-models-guidelines-for-organizations-serving-minors`†. C2 `https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance`†. C3 `https://legal.mistral.ai/terms/commercial-terms-of-service`† and `https://docs.mistral.ai/admin/billing-usage/usage-limits`†. C5 `https://aistudio.google.com/docs/terms`† (redirected from `ai.google.dev/gemini-api/terms`) and `https://cloud.google.com/terms/service-terms`†. Not read: OpenAI Business Terms and Services Agreement (a search snippet shows a clause on personal information of children under 13 and parental consent; it needs reading in full), Anthropic Commercial Terms, Google Cloud education terms.
 
+### 3.10 Cloud sub-routes C1b and C2b
+
+All pages in this section were read on 2026-12-07 (†). The same evidence rules apply: published facts only, "n/f" when the page read does not state it, "not available" when the provider does not publish it or the page could not be read. **No first-party fact from §3.1 to §3.9 is carried over**, even where the model is the same.
+
+**Cost, latency and model support**
+
+| | C1b-AWS (Claude in Amazon Bedrock) | C1b-GCP (Claude on Google Cloud, Google managed) | C2b (Azure OpenAI in Microsoft Foundry) |
+|---|---|---|---|
+| List prices, both tiers | **Not available** (§2.5) | **Not available** (§2.5) | **Not available** (§2.5) |
+| Published price relation | Global endpoint: "No pricing premium". Regional endpoints and inference profiles "carry a 10 percent pricing premium over global endpoints" | Multi-region and regional endpoints cost 10 % more than global | Separate price rows for Global and Data Zone, for short and long context, and for cache writes; all values blank in the page read |
+| Cost per typical request, teacher-month, quota day | Not available (no price) | Not available (no price) | Not available (no price) |
+| Latency | Not available; not measured | Not available; not measured | Not available; not measured. Microsoft says Global Standard customers "with high sustained levels of usage might see more variabilities in response latency" |
+| Haiku 5.5 / `gpt-6-luna` and Sonnet 5.5 / `gpt-6.2-sol` offered | Yes. Access for both is "See Access": "Amazon Bedrock sets access criteria for each Claude model individually"; the criteria are in the AWS console, not read | Yes (Anthropic's Google Cloud page) | Yes. "Some quota tiers require quota requests for the GPT-6 family to deploy these models. Tier 5 and Tier 6 subscriptions have quota by default." |
+| JSON-schema output | "Structured outputs" listed as supported. The C1 constrained-decoding wording (§3.3) is from the Claude API page and is not repeated here | Structured outputs supported | "Structured outputs" listed for both models |
+| Tool calling | "Tool use" supported; strict tool mode n/f | n/f | `gpt-6-luna`: "Functions, tools, and parallel tool calling". `gpt-6.2-sol`: the same, "(Responses API only)". Strict mode n/f (Azure structured-output guide not read) |
+| Streaming | "standard SSE streaming" | n/f | `gpt-6-luna`: "Streaming" listed. `gpt-6.2-sol`: not listed in its capability row |
+| Not supported | Message Batches, Files API, server-side tools, server-side fallback | n/f | — |
+
+**Regions, limits and availability**
+
+| | C1b-AWS | C1b-GCP | C2b |
+|---|---|---|---|
+| Inference regions | **Global** ("dynamic routing across all available regions"). **EU inference profile**: Frankfurt, Zurich, Stockholm, Milan, Spain, Ireland, London and Paris; Zurich and London are outside the EU. **Single region without a profile ("In-region only")** in Europe: Stockholm (`eu-north-1`) and Ireland (`eu-west-1`) only. The region table is for the endpoint, not per model; per-model availability must be confirmed with AWS | **Global**; **multi-region** `us` or `eu` ("any region in the European Union"); single-region endpoints serve only Sonnet 4.6 and earlier, so not these tiers | **Global Standard**: "may be processed in any geography where the relevant model sold by Azure is deployed". **Data Zone (EU)**: "may be processed in that or any other European Union Member Nation"; listed for both models in EU regions including France Central, Germany West Central, Italy North, Poland Central, Spain Central, Sweden Central and West Europe. Data at rest, "including the abuse monitoring data store", stays in the customer-designated geography. **Standard (single region)**: neither model is listed |
+| UK-only processing | No: London is in the Global and EU routes but is not "In-region only" | No | No: UK South is listed for Global Standard only, which can process anywhere |
+| Published uptime SLA | n/f (not read) | n/f (not read) | n/f (not read) |
+| Rate limits | Default "2 million input tokens per minute"; up to 5,000,000 input and 500,000 output TPM "without additional Anthropic approval". RPM is set by AWS: **not available** | Quotas are on Google's page, not read: **not available** | Subscription quota tiers: Free, then 1 to 6. The tier depends on usage, payment history, the Azure offer and any enterprise agreement. **Tier 1**, both models: Data Zone 100 RPM and 100,000 TPM; Global 250 RPM and 250,000 TPM. **Tier 2**: Data Zone 333 RPM and 333,000 TPM; Global 1,000 RPM and 1,000,000 TPM. Free-tier subscriptions cannot request increases |
+| Morning peak (§2.4), lowest published quota | 2,000,000 ÷ 16,000 = **125** teachers (RPM not available) | Not available | EU Data Zone, Tier 1: 100,000 ÷ 18,000 = **5** teachers (RPM allows 50). Global, Tier 1: 250,000 ÷ 18,000 = **13**. EU Data Zone, Tier 2: 333,000 ÷ 18,000 = **18**. TPM is assumed to count input and output, as for C2 |
+| Monthly spend cap | n/f | n/f | n/f. Microsoft: "quota isn't the recommended tool for managing costs" |
+
+**Data, training and terms**
+
+| | C1b-AWS | C1b-GCP | C2b |
+|---|---|---|---|
+| Who handles the data | "Amazon Bedrock governs data handling" (Anthropic). Anthropic personnel have "zero operator access". Model providers "don't have access to Amazon Bedrock logs or to customer prompts and completions" (AWS) | "Data governance follows Google Cloud" (Anthropic's page); the Google Cloud page for partner models was not read | Microsoft hosts the models; they "do NOT interact with any services operated by" OpenAI. Prompts and completions are "NOT available to OpenAI" |
+| Default retention of prompts and outputs | Set by the customer per account, project and Region. Mode `none`: "Zero data retention. No request or response data is written to durable storage by AWS or shared with the model provider." Mode `default`: the model's own policy; "AWS may retain the data for safety and abuse-prevention purposes." Models that need retention are listed by name: Claude Fable 5, 5.1 and 5.2 (all traffic, up to 30 days, possible human review by AWS) and some OpenAI models. **Haiku 5.5 and Sonnet 5.5 are not on that list**; whether `none` is in their `allowed_modes` must be checked through the models endpoint. "Amazon Bedrock does not share your content with model providers for any current mode." An organisation can enforce `none` with a service control policy | n/f for partner models. The C5 facts in §3.6 describe Google's governance for Gemini and are not assumed to apply | Abuse monitoring: prompts and completions flagged for human review are stored in a data store in the customer's geography; **the period is not stated** on the pages read. Automated review does not store them. Reviewers for deployments in the European Economic Area are "located in the European Economic Area". Stateful features (Responses API storage, Assistants threads, stored completions) keep data until the customer deletes it |
+| Zero retention | `none` mode, set by the customer, for models that allow it. ZDR for models that require retention is "evaluated on a per-account, per-model basis" | n/f | **Modified abuse monitoring** (no storage, no human review) needs an application under "Limited Access eligibility criteria". "For models made available on or after November 1, 2026, Modified Abuse Monitoring will no longer be available, beginning on a future date to be announced." The `gpt-6.2-sol` version is dated 2026-11-17; `gpt-6-luna` is 2026-09-22 |
+| Training on API data | Anthropic on Bedrock Commercial Terms: "Anthropic may not train models on Customer Content from Services." | n/f for partner models (Google's §18 statement in §3.7 is about Customer Data in Google services; whether it covers Claude was not confirmed) | Prompts and completions "are NOT used to train any generative AI foundation models without your permission or instruction" |
+| DPA | Anthropic on Bedrock terms: data "will be processed in accordance with the Anthropic Data Processing Addendum" (not read). AWS GDPR material is linked, not read | Google Cloud terms (not read) | The Microsoft Products and Services Data Protection Addendum "governs data processing" (not read) |
+| Certifications | n/f | n/f | n/f (Microsoft compliance offerings linked, not read) |
+| Minimum age or restriction on minors | "Anthropic on Bedrock - Commercial Terms of Service" (version 2025-08-18) apply and incorporate Anthropic's Usage Policy. The terms read do not mention minors; they say "Services under these Terms are not for consumer use." Whether C1's minors guidance (§3.9) applies through the Usage Policy was not checked: the Usage Policy was not read. AWS Service Terms on minors: not read | Google Cloud Service Specific Terms §20(d) (quoted in §3.9) forbids using "a Generative AI Service" in a service "likely to be accessed by individuals under the age of 18". **Whether Claude on Vertex counts as a Generative AI Service under those terms, or is governed only by Anthropic's terms, was not confirmed.** If it does, the C5 reading applies (potentially excluding) | Microsoft Enterprise AI Services Code of Conduct (version 4.0, 2026-05-01): no minimum age or under-18 restriction found. Usage restriction 7 forbids using the services "To exploit any of the vulnerabilities of a person due to their age, disability, or a specific socio- or economic situation" to distort behaviour in a harmful way. Requirement 8: "Provide all necessary notices and obtain all necessary consents as required by applicable law". The Microsoft Product Terms were not read |
+
+Sources (all †): `https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock`; `https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/google-managed`; `https://aws.amazon.com/bedrock/pricing/`; `https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html`; `https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html`; `https://docs.aws.amazon.com/bedrock/latest/userguide/abuse-detection.html`; `https://aws.amazon.com/legal/bedrock/third-party-models/` (first part of the page only); `https://azure.microsoft.com/en-us/pricing/details/azure-openai/`; `https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy` (changed 2026-11-17); `https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/abuse-monitoring`; `https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure`; `https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability`; `https://learn.microsoft.com/en-us/azure/foundry/openai/quotas-limits`; `https://learn.microsoft.com/en-us/azure/foundry/foundry-models/quotas-limits`; `https://learn.microsoft.com/en-us/legal/ai-code-of-conduct`.
+
 ## 4. Measured figures
 
 **None.** No run has been made. Measured runs need:
@@ -276,6 +333,8 @@ Sources: C1 `https://support.claude.com/en/articles/9307344-responsible-use-of-a
 
 All eight hosted models: about **$115**, before regional uplift and thinking tokens. The low-cost tier of each hosted candidate only: about **$13**. C4 needs a GPU host for the run, priced separately.
 
+The sub-routes C1b and C2b are not measured either, and their run cost cannot be estimated until their prices are read (§2.5). A measured run on C1 or C2 does not stand in for C1b or C2b: the serving stack and its limits differ.
+
 Blockers before any run: the evaluation set must be written (`docs/modules/ai-assistant/eval/`, Agent 6; not yet started), and the runner must exist behind the `AiProvider` port (backend test sources, Agent 3, after A3-T7).
 
 ## 5. Trade-offs and the criteria that decide (no recommendation)
@@ -288,7 +347,7 @@ The published facts make some candidates ineligible depending on answers that on
 |---|---|---|
 | Q1 | Must inference run in the EU, in the UK, or is any region acceptable? | Removes candidates outright (§3.4) |
 | Q2 | Is Chalk-and-Talk "directed towards or likely to be accessed by individuals under the age of 18" in the sense of Google's terms, given that pupils see boards in class and through view links? | If yes, C5 is excluded (§3.9) |
-| Q3 | Is up to 30 days of provider-side abuse-monitoring retention acceptable, or must retention be zero? | If zero, ZDR must be negotiated (C1, C2, C3 all need provider approval) or C4 is used (§3.6) |
+| Q3 | Is up to 30 days of provider-side abuse-monitoring retention acceptable, or must retention be zero? | If zero, ZDR must be negotiated (C1, C2, C3 all need provider approval), or C4 is used (§3.6), or C1b-AWS is used with the `none` mode if the chosen models allow it (§3.10) |
 | Q4 | Is a training opt-out that must be set by the customer acceptable, or must training be off by default? | Affects C3 (§3.7) |
 | Q5 | What is the budget per active teacher-month? | Decides the tier, not usually the provider (§3.1) |
 | Q6 | Is the operator willing to run GPU infrastructure? | Required for C4 |
@@ -298,11 +357,22 @@ The published facts make some candidates ineligible depending on answers that on
 | Answer | C1 | C2 | C3 | C4 | C5 |
 |---|---|---|---|---|---|
 | Q1: any region | Eligible | Eligible | Eligible | Eligible | Eligible |
-| Q1: EU only | **Not eligible** on the first-party API (cloud routes not assessed, §1) | Eligible (EU project, via sales) | Eligible (EU endpoint; EU and EFTA data centres) | Eligible | Eligible (`eu` multi-region) |
+| Q1: EU only | **Not eligible** on the first-party API (see C1b, §3.10) | Eligible (EU project, via sales) | Eligible (EU endpoint; EU and EFTA data centres) | Eligible | Eligible (`eu` multi-region) |
 | Q1: UK only | Not eligible | Not eligible (UK is storage only) | Not eligible (no UK endpoint published) | Eligible | Only models offered on `europe-west2` |
 | Q2: yes | Eligible (safeguard terms to read, §3.9) | Eligible | Eligible | Eligible | **Not eligible** without a different agreement with Google |
 | Q3: zero retention required | Needs Legacy ZDR (sales) | Needs ZDR (OpenAI approval) | Needs ZDR (Mistral may approve or deny) | Eligible | Needs logging and caching off; prompt logging for abuse detection has no documented opt-out |
 | Q4: training must be off by default | Eligible | Eligible | Not confirmed (API default not stated) | Eligible | Eligible (paid tier) |
+
+Sub-routes (§3.10):
+
+| Answer | C1b-AWS | C1b-GCP | C2b |
+|---|---|---|---|
+| Q1: any region | Eligible | Eligible | Eligible |
+| Q1: EU only | Eligible: single region in Stockholm or Ireland (+10 %). The EU inference profile also routes to London and Zurich | Eligible (`eu` multi-region, +10 %) | Eligible (EU Data Zone) |
+| Q1: UK only | Not eligible (London is not "In-region only") | Not eligible | Not eligible (no single-region deployment for these models) |
+| Q2: yes | Eligible on the terms read; the Anthropic Usage Policy and AWS Service Terms are unread | **Not confirmed**: depends on whether §20(d) covers Claude on Vertex | Eligible on the Code of Conduct read; the Product Terms are unread |
+| Q3: zero retention required | Eligible if `none` is allowed for the chosen models (customer setting, no approval named) | Not confirmed (n/f) | Needs Modified Abuse Monitoring (Limited Access approval); announced to end for models made available on or after 2026-11-01, which includes `gpt-6.2-sol` |
+| Q4: training must be off by default | Eligible | Not confirmed (n/f) | Eligible |
 
 ### 5.3 Trade-offs per candidate
 
@@ -312,6 +382,9 @@ Each line is a published fact from §3; none is a measured result.
 - **C2 OpenAI.** For: EU regional processing; training off; strict structured outputs and strict function calling; lowest listed low-tier price, tied with C1; the highest published RPM on the lowest paid tier for the low-cost model. Against: 30-day abuse-monitoring retention unless ZDR is approved; EU residency needs a sales contact and a new project; UK is storage only; Sol-family TPM on the Build tier is half the Luna figure; under-13 data needs ZDR first.
 - **C3 Mistral.** For: EU-headquartered; EU endpoint; low mid-tier price (Large 4 at $3.08 per teacher-month, typical). Against: the training default for the API is not stated, so an explicit opt-out is needed; retention for the duration of the agreement under the DPA; ZDR at Mistral's discretion; strict enforcement of structured output and tool calling not documented; no public rate-limit figures; no published SLA figure.
 - **C4 Self-hosted.** For: data never leaves the operator's infrastructure; no provider retention, training or minors terms; any region. Against: GPU hosting and operations cost that cannot be computed from a price list; uptime, scaling, security and model updates are the operator's; structured-output reliability depends on the serving stack; Mistral Large 4's licence needs review.
+- **C1b-AWS Claude in Amazon Bedrock.** For: zero retention is a customer setting (`none`) that can be enforced across an organisation, for models that allow it; content is not shared with Anthropic, and Anthropic has no operator access; single-region inference in Stockholm or Ireland; a default 2,000,000 input TPM. Against: prices, RPM and SLA not available; access to Haiku 5.5 and Sonnet 5.5 is set per model by AWS; the EU inference profile includes London and Zurich; no Batches or Files API; minors terms not fully read.
+- **C1b-GCP Claude on Google Cloud.** For: `eu` multi-region processing. Against: prices, quotas, retention and training terms for partner models not available; the Google under-18 restriction may apply (not confirmed); no single-region endpoint for these tiers.
+- **C2b Azure OpenAI.** For: EU Data Zone processing with data at rest in the customer's geography; not used for training and not available to OpenAI; EEA-based human reviewers for EEA deployments; no under-18 restriction found in the Code of Conduct. Against: prices not available; flagged content may be stored for human review for a period that is not stated; Modified Abuse Monitoring needs approval and is announced to end for newer models, including `gpt-6.2-sol`; the lowest quota tiers are small (5 teachers at the morning peak on EU Data Zone Tier 1); `gpt-6.2-sol` tool calling is Responses API only, and streaming is not listed for it.
 - **C5 Google Vertex AI.** For: EU multi-region and some UK processing; training off on paid services; schema-constrained JSON with streaming. Against: Google's terms bar services "likely to be accessed by individuals under the age of 18" (Q2); no strict tool mode documented, and structured output with function calling is in preview; prompt logging for abuse detection with no documented opt-out; the Vertex price list and SLA could not be read; thinking tokens are billed as output.
 
 ### 5.4 Which criteria decide, and in what order
@@ -329,8 +402,9 @@ Steps 2 to 4 are `provider-recommendation.md` §7.4 unchanged. Published structu
 Before ADR-009 is decided:
 - [ ] The product owner answers Q1 to Q6 (§5.1); Q2 needs a legal reading.
 - [ ] The Vertex AI price list and SLA are read (§2.5), or C5 is withdrawn.
-- [ ] The Architect decides whether to add the cloud routes for C1 (Bedrock, Google Cloud) and C2 (Microsoft) as candidates (§1).
-- [ ] Each eligible candidate's DPA, commercial terms and minors clauses are read in full for the target region: Anthropic Commercial Terms, OpenAI Business Terms and Services Agreement, Mistral DPA and the API training default, Google Cloud terms and any education agreement.
+- [ ] The C1b and C2b prices are read (Bedrock and Vertex price lists, Azure pricing calculator), and the §3.1 arithmetic is done for them (§2.5).
+- [ ] For C1b-AWS: Haiku 5.5 and Sonnet 5.5 access criteria, per-model regions and `allowed_modes` are confirmed with AWS. For C1b-GCP: Google's terms for partner models (retention, training, §20(d)) are read. For C2b: the abuse-monitoring retention period and the Modified Abuse Monitoring end date are confirmed with Microsoft.
+- [ ] Each eligible candidate's DPA, commercial terms and minors clauses are read in full for the target region: Anthropic Commercial Terms and Usage Policy, Anthropic on Bedrock terms and AWS Service Terms, OpenAI Business Terms and Services Agreement, Microsoft Product Terms and DPA, Mistral DPA and the API training default, Google Cloud terms and any education agreement.
 - [ ] The evaluation set is written (Agent 6) and the runner exists (Agent 3, after A3-T7).
 - [ ] The §4 measured runs are approved, run and recorded with dates.
 - [ ] Every source in §3 is re-read on the day and its figures and dates updated. Gemini 3.8 Flash's introductory price ends on 2026-12-31. Facts still dated 2026-11-23 (C2 SLA, C3 function calling, C3 DPA, C4 licences) are re-read.
@@ -345,3 +419,4 @@ Before ADR-009 is decided:
 | 1 | 2026-11-23 | Draft: published figures only, no recommendation |
 | 2 | 2026-12-07 | Refresh of sources (PR #45); added a provisional recommendation at the Architect's request |
 | 3 | 2026-12-07 | Recommendation withdrawn (delivery plan §4: Agent 6 does not choose); §5 replaced by decision questions, eligibility, trade-offs and deciding criteria. Added the cost arithmetic, rate-limit peak arithmetic, separate retention and training sections, and education and child-data terms (§3.9), including Google's under-18 restriction. Re-read the pages marked †. |
+| 4 | 2026-12-07 | Added the cloud sub-routes at the Architect's request: C1b-AWS (Claude in Amazon Bedrock), C1b-GCP (Claude on Google Cloud) and C2b (Azure OpenAI), in §1, §2.5, the new §3.10, the §3.5 peak table, §4, §5.1 to §5.3 and §6. Published facts only; their prices are not available. Still no choice. Merged `main`. |
