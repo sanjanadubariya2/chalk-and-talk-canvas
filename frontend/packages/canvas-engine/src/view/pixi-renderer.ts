@@ -1,3 +1,7 @@
+// No-eval shader and uniform sync (CR from #140): PixiJS v8 otherwise compiles them with
+// `new Function`, which a Content-Security-Policy without 'unsafe-eval' blocks. It must load
+// before any renderer is created; importing it here, where renderers are created, guarantees that.
+import 'pixi.js/unsafe-eval';
 import {
   AlphaFilter,
   Application,
