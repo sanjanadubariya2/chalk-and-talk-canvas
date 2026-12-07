@@ -120,13 +120,17 @@ describe('feature catalogue', () => {
       'highlighter',
       'lines',
       'low-power',
+      'meeting',
       'pen',
       'reduce-motion',
+      'search',
       'select',
       'themes',
+      'translate',
       'undo',
+      'youtube',
     ]);
-    expect(countByStatus()).toEqual({ available: 13, 'not-available': 126, deferred: 12 });
+    expect(countByStatus()).toEqual({ available: 17, 'not-available': 122, deferred: 12 });
   });
 
   it('fills every dock tray, and the Tools tray from its four subjects', () => {

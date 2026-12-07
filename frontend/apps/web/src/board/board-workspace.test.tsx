@@ -141,7 +141,7 @@ describe('board workspace', () => {
     renderApp({ path: BOARD });
     const sidebar = await screen.findByRole('complementary', { name: 'Sidebar' });
     await userEvent.click(within(sidebar).getByRole('tab', { name: 'Toolbox' }));
-    expect(within(sidebar).getByText(/151 features: 13 available/)).toBeVisible();
+    expect(within(sidebar).getByText(/151 features: 17 available/)).toBeVisible();
     await userEvent.type(
       within(sidebar).getByRole('searchbox', { name: 'Search the Toolbox' }),
       'protractor',
@@ -165,14 +165,16 @@ describe('board workspace', () => {
     expect(await screen.findByRole('dialog', { name: 'Settings' })).toBeVisible();
   });
 
-  it('labels external services as opening in a new tab', async () => {
+  it('labels external services as opening in a new tab, and opens their window (A1-T10)', async () => {
     renderApp({ path: BOARD });
     const sidebar = await screen.findByRole('complementary', { name: 'Sidebar' });
     await userEvent.click(within(sidebar).getByRole('tab', { name: 'Toolbox' }));
     await userEvent.type(within(sidebar).getByRole('searchbox'), 'google search');
     const item = await within(sidebar).findByRole('listitem');
     expect(item).toHaveTextContent('Opens in a new tab');
-    expect(item).toHaveTextContent('Opening outside services isn’t available yet.');
+    expect(item).toHaveTextContent('Available');
+    await userEvent.click(within(item).getByRole('button', { name: /^Open/ }));
+    expect(await screen.findByRole('dialog', { name: 'Google search' })).toBeVisible();
   });
 });
 
