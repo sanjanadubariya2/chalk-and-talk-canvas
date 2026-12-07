@@ -42,6 +42,13 @@ Run from `backend/`:
 | `./gradlew spotlessApply` | Formats the sources. |
 | `./gradlew exportOpenApi` | Regenerates `contracts/openapi/openapi.json` (ADR-003). |
 
+**OpenAPI `required` (CR-A1-9).** Response DTOs are records written with Jackson's default
+inclusion, so every field is always present; a value that can be missing is written as `null` and
+declared `@Schema(nullable = true)`. `shared.internal.RequiredResponseFields` (an `OpenApiCustomizer`)
+lists every property of each schema reachable from a response as `required`, so generated
+TypeScript fields are not optional. Request schemas are untouched. `RequiredResponseFieldsTest`
+guards the rule and the null-is-written wire format.
+
 On Windows, use `gradlew.bat` from `cmd`/PowerShell, or `./gradlew` from Git Bash.
 
 Check that the app is up: `curl http://localhost:8080/actuator/health` returns `{"status":"UP"}`.

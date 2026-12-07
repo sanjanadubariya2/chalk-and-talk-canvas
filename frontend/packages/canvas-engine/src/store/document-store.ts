@@ -1,4 +1,5 @@
 import type { CanvasDocument } from '../model/types';
+import { PageKeys } from './page-keys';
 import {
   applyPatches,
   emptyChangeSet,
@@ -24,6 +25,8 @@ export class DocumentStore {
   private readonly listeners = new Set<StoreListener>();
   private batchDepth = 0;
   private pending: ChangeSet = emptyChangeSet();
+  /** Built on first use, then advanced on every commit (`pageKeys`). */
+  private keys: PageKeys | null = null;
 
   constructor(initial: CanvasDocument) {
     this.doc = initial;
@@ -48,6 +51,9 @@ export class DocumentStore {
       throw new Error('DocumentStore.commit: result is based on a stale document');
     if (isEmptyChangeSet(result.changes)) return [];
     this.doc = result.doc;
+    if (this.keys?.source === base.elements)
+      this.keys.advance(result.doc.elements, result.changes.elements);
+    else this.keys = null;
     mergeChangeSets(this.pending, result.changes);
     if (this.batchDepth === 0) this.flush();
     return result.inverse;
@@ -61,8 +67,19 @@ export class DocumentStore {
       pageOrder: true,
     };
     this.doc = doc;
+    this.keys = null;
     mergeChangeSets(this.pending, changes);
     if (this.batchDepth === 0) this.flush();
+  }
+
+  /**
+   * Per-page `index` bookkeeping for the current document (count, key owners, top key). Built on
+   * first use (O(n)), then kept in step with every commit at O(changed elements). Read-only for
+   * callers.
+   */
+  pageKeys(): PageKeys {
+    if (this.keys?.source !== this.doc.elements) this.keys = PageKeys.build(this.doc.elements);
+    return this.keys;
   }
 
   beginBatch(): void {

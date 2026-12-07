@@ -1,6 +1,6 @@
 # Accessibility requirements and test cases: teaching tools
 
-Status: **Draft, preparation only**. Owner: Agent 4. These requirements apply to the Wave 3 widgets (calculators, timer, stopwatch) and the A4-T2 instruments. None of that UI exists yet. The baseline is WCAG 2.2 AA (CLAUDE.md §4).
+Status: **Draft**. Owner: Agent 4. These requirements apply to the widgets (calculators, timer, stopwatch) and the A4-T2 instruments. The widgets are built (`src/widgets/`, A4-T6 and A4-T1); which §6 cases they cover, and which need the shell, is listed in `widgets.md`. The instruments do not exist yet. The baseline is WCAG 2.2 AA (CLAUDE.md §4).
 
 "RTL" here covers both meanings:
 - **§6** lists the React Testing Library cases the task files require.

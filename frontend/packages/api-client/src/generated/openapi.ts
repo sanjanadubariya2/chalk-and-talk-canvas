@@ -436,56 +436,56 @@ export interface components {
     schemas: {
         AssetResponse: {
             /** Format: int64 */
-            byteSize?: number;
-            contentUrl?: string;
+            byteSize: number;
+            contentUrl: string;
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: int32 */
-            height?: number | null;
+            height: number | null;
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** @enum {string} */
-            kind?: "IMAGE" | "PDF" | "MODEL_3D";
-            mimeType?: string;
-            originalFilename?: string;
+            kind: "IMAGE" | "PDF" | "MODEL_3D";
+            mimeType: string;
+            originalFilename: string;
             /** Format: int32 */
-            pageCount?: number | null;
+            pageCount: number | null;
             /** @enum {string} */
-            status?: "PENDING" | "READY" | "FAILED";
+            status: "PENDING" | "READY" | "FAILED";
             /** Format: int32 */
-            width?: number | null;
+            width: number | null;
         };
         BoardResponse: {
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** Format: int32 */
-            pageCount?: number;
+            pageCount: number;
             /** Format: int64 */
-            revision?: number;
-            thumbnailUrl?: string;
-            title?: string;
+            revision: number;
+            thumbnailUrl: string | null;
+            title: string;
             /** Format: date-time */
-            updatedAt?: string;
+            updatedAt: string;
         };
         BoardSummaryResponse: {
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** Format: int64 */
-            revision?: number;
-            thumbnailUrl?: string;
-            title?: string;
+            revision: number;
+            thumbnailUrl: string | null;
+            title: string;
             /** Format: date-time */
-            updatedAt?: string;
+            updatedAt: string;
         };
         CapabilitiesResponse: {
             /** Format: int32 */
-            canvasSchemaVersion?: number;
-            features?: components["schemas"]["Features"];
-            limits?: components["schemas"]["Limits"];
+            canvasSchemaVersion: number;
+            features: components["schemas"]["Features"];
+            limits: components["schemas"]["Limits"];
         };
         CreateBoardRequest: {
             title: string;
@@ -496,59 +496,59 @@ export interface components {
         };
         CreatedShareLinkResponse: {
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: date-time */
-            expiresAt?: string | null;
+            expiresAt: string | null;
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** Format: date-time */
-            lastAccessedAt?: string | null;
+            lastAccessedAt: string | null;
             /** Format: date-time */
-            revokedAt?: string | null;
+            revokedAt: string | null;
             /** @enum {string} */
-            status?: "ACTIVE" | "EXPIRED" | "REVOKED";
+            status: "ACTIVE" | "EXPIRED" | "REVOKED";
             /** @description <origin>/s/<token>. Returned once; it cannot be shown again. */
-            url?: string;
+            url: string;
         };
         DuplicateBoardRequest: {
             title?: string;
         };
         Features: {
-            ai?: boolean;
-            curriculum?: boolean;
-            pdfImport?: boolean;
-            revisions?: boolean;
-            sharing?: boolean;
+            ai: boolean;
+            curriculum: boolean;
+            pdfImport: boolean;
+            revisions: boolean;
+            sharing: boolean;
         };
         Limits: {
             /** Format: int64 */
-            maxDocumentBytes?: number;
+            maxDocumentBytes: number;
             /** Format: int64 */
-            maxImageBytes?: number;
+            maxImageBytes: number;
             /** Format: int64 */
-            maxPdfBytes?: number;
+            maxPdfBytes: number;
         };
         LoginRequest: {
             email: string;
             password: string;
         };
         PageResponseBoardSummaryResponse: {
-            items?: components["schemas"]["BoardSummaryResponse"][];
+            items: components["schemas"]["BoardSummaryResponse"][];
             /** Format: int32 */
-            page?: number;
+            page: number;
             /** Format: int32 */
-            size?: number;
+            size: number;
             /** Format: int64 */
-            totalItems?: number;
+            totalItems: number;
         };
         PageResponseRevisionSummaryResponse: {
-            items?: components["schemas"]["RevisionSummaryResponse"][];
+            items: components["schemas"]["RevisionSummaryResponse"][];
             /** Format: int32 */
-            page?: number;
+            page: number;
             /** Format: int32 */
-            size?: number;
+            size: number;
             /** Format: int64 */
-            totalItems?: number;
+            totalItems: number;
         };
         RegisterRequest: {
             displayName: string;
@@ -558,53 +558,53 @@ export interface components {
         };
         RestoreRevisionResponse: {
             /** Format: int64 */
-            revision?: number;
+            revision: number;
         };
         RevisionSummaryResponse: {
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: int64 */
-            revision?: number;
+            revision: number;
         };
         SaveDocumentResponse: {
             /** Format: int64 */
-            revision?: number;
+            revision: number;
             /** Format: date-time */
-            updatedAt?: string;
+            updatedAt: string;
         };
         ShareLinkResponse: {
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: date-time */
-            expiresAt?: string | null;
+            expiresAt: string | null;
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** Format: date-time */
-            lastAccessedAt?: string | null;
+            lastAccessedAt: string | null;
             /** Format: date-time */
-            revokedAt?: string | null;
+            revokedAt: string | null;
             /** @enum {string} */
-            status?: "ACTIVE" | "EXPIRED" | "REVOKED";
+            status: "ACTIVE" | "EXPIRED" | "REVOKED";
         };
         SharedBoardResponse: {
             /** Format: int64 */
-            revision?: number;
-            title?: string;
+            revision: number;
+            title: string;
             /** Format: date-time */
-            updatedAt?: string;
+            updatedAt: string;
         };
         UpdateBoardRequest: {
             title?: string;
         };
         UserResponse: {
             /** Format: date-time */
-            createdAt?: string;
-            displayName?: string;
-            email?: string;
+            createdAt: string;
+            displayName: string;
+            email: string;
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** @enum {string} */
-            role?: "TEACHER" | "ADMIN";
+            role: "TEACHER" | "ADMIN";
         };
     };
     responses: never;
