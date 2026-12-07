@@ -792,10 +792,10 @@ export interface components {
         };
         AiMessage: {
             content: components["schemas"]["JsonNode"][];
-            context: components["schemas"]["AiContext"];
+            context: components["schemas"]["AiContext"] | null;
             /** Format: date-time */
             createdAt: string;
-            error: components["schemas"]["AiMessageError"];
+            error: components["schemas"]["AiMessageError"] | null;
             /** Format: uuid */
             id: string;
             /** @enum {string|null} */
@@ -804,7 +804,7 @@ export interface components {
             role: "USER" | "ASSISTANT";
             /** @enum {string} */
             status: "COMPLETE" | "STREAMING" | "FAILED" | "CANCELLED";
-            usage: components["schemas"]["AiUsage"];
+            usage: components["schemas"]["AiUsage"] | null;
         };
         AiMessageError: {
             code: string;
