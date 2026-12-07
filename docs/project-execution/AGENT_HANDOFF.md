@@ -34,7 +34,7 @@ Agent IDs are for the current Claude session only. A new session cannot message 
 | 1 — shell | Insert-formats window (A4-T10 builders through the `@cat/teaching-tools` index; `format-text.ts` in `apps/web`), stacked on #102 | #46, #49, #89, #95, #96, #102, #110 | CR-A4-8, CR-A4-9, CR-A5-11 shell side, CR-A5-13; A1-T8; A1-T14 after #71 |
 | 2 — canvas | PixiJS `context.batchMode='batch'` in `elementGraphics()` (`view/pixi-draw.ts`). Conditions: fidelity checks (z-order, highlighter blend, dashes, overlays, plugin paths, PNG/SVG export), commit cost p50/p95, paired before/after numbers in `performance.md` | #71 | Performance harness for AR-T4; S2 E2E |
 | 3 — backend | A3-T7 AI backend, migration V009, provider-independent port with a test stub | #77, #84, #99 | Eval runner (CR batch 4, #98) |
-| 4 — tools | InsertOperation follow-up, number-line, `openEditor` editors, spotlight and shade | #50, #52, #60, #63, #69, #74, #82, #101, #105, #106, #107, #109, #111 | Fix CI failures as rounds reach its PRs |
+| 4 — tools | Idle: queue done (2026-12-07 report). Model-3d measured at 171 fps on the largest model (integrated GPU); IFP figure needs hardware. E2E specs wait on Agent 1 wiring CR-A4-5/7/8/9/10 | #50, #52, #60, #63, #69, #74, #82, #101, #105, #106, #107, #109, #111 | Fix CI failures as rounds reach its PRs |
 | 5 — curriculum | Idle, waiting on merges | #70, #92, #104, #108 | Re-merge `main` into #92 after #70; run course-outline E2E (`agent-5/e2e-curriculum-outline`) after #84 is deployed and #89 merged; pdfImport E2E after CR-A5-11 |
 | 6 — AI | Blocked on A3-T7 | #83, #93, #97, #100 | A6-T4 end-to-end against the test stub after A3-T7 merges |
 

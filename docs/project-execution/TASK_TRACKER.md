@@ -40,7 +40,7 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | A1-T17 | Device layouts (ADR-025) | Not verified | Check status with Agent 1 |
 | A1-T13 | Speech | Blocked | Product-owner choice A/B/C |
 | A1-T9 | Real IFP validation | Blocked | **Hardware** |
-| Pending CRs | CR-A4-8, CR-A4-9, CR-A5-11, CR-A5-13 | Not started | Queued after the PRs above |
+| Pending CRs | CR-A4-7 overlays, CR-A4-8, CR-A4-9, CR-A4-10, CR-A5-11, CR-A5-13 | Not started | Queued after the PRs above |
 
 ## Agent 2 — canvas engine
 

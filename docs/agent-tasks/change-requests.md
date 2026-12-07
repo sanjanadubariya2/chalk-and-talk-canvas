@@ -216,3 +216,4 @@ A3-T7 (AI backend) must not start until the contract is approved.
 - **CI image pre-pull (Agent 3 → Architect, 2026-12-07): Approved and done.** The backend CI job pre-pulls `postgres:17` and the pinned Silo image with three retries before Gradle runs. This fixes the intermittent Testcontainers `ContainerFetchException`.
   - When either image tag changes, update the job too.
   - Pinning `postgres:17` to a digest in backend and infrastructure is optional; Agent 3 may do it.
+- **CR-A4-10 (Agent 4 → Agent 1, 2026-12-07): Approved.** Register `numberLinePlugin` from the `@cat/teaching-tools` index behind the `teachingTools` flag, and add a "Number line" insert entry that calls `createNumberLineElement({ id, pageId, index, centre })`. This completes CR-004 on the shell side; it needs #106 merged first. No contract change.
