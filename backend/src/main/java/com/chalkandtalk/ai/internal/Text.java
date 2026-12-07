@@ -1,5 +1,7 @@
 package com.chalkandtalk.ai.internal;
 
+import tools.jackson.databind.JsonNode;
+
 /** Text clean-up shared by context assembly and reply handling. */
 final class Text {
 
@@ -17,6 +19,19 @@ final class Text {
         .filter(c -> c == '\n' || c == '\t' || !Character.isISOControl(c))
         .forEach(out::appendCodePoint);
     return out.toString();
+  }
+
+  /**
+   * Text for the canvas (contract section 7.3 rule 8): control characters other than newline are
+   * removed, tabs included.
+   */
+  static String clean(String text) {
+    return stripControl(text).replace("\t", "");
+  }
+
+  /** A proposal summary: plain text on one line, whitespace collapsed. */
+  static String oneLineSummary(JsonNode summary) {
+    return stripControl(summary.asString("")).replaceAll("\\s+", " ").trim();
   }
 
   /**

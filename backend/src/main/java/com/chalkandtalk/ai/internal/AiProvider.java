@@ -1,11 +1,13 @@
 package com.chalkandtalk.ai.internal;
 
 import java.util.List;
+import tools.jackson.databind.JsonNode;
 
 /**
  * The port to a model provider (ADR-009: the contract is provider-independent). An adapter turns
- * one {@link Request} into exactly one model call and streams the text back through a {@link Sink}.
- * Adapters are Spring beans; the one whose {@link #id()} equals {@code AI_PROVIDER} is used.
+ * one {@link Request} into exactly one model call and streams the text, and any call of the
+ * proposal tool, back through a {@link Sink}. Adapters are Spring beans; the one whose {@link
+ * #id()} equals {@code AI_PROVIDER} is used.
  *
  * <p>No production adapter exists yet: the product owner has not chosen a provider. The only
  * implementation is the test-profile stub, so {@code features.ai} is {@code false} outside tests.
@@ -42,7 +44,18 @@ public interface AiProvider {
       String data,
       List<Turn> history,
       String userText,
-      int maxOutputTokens) {}
+      int maxOutputTokens,
+      ProposalTool proposalTool) {}
+
+  /**
+   * The one tool the model may call to propose canvas content (contract section 7.3). The adapter
+   * offers it to the model as a function or tool with this name, description and JSON Schema, and
+   * passes each call's arguments to {@link Sink#proposal} unchanged. {@code null} in a request
+   * means the intent allows no proposal: the adapter must not offer any tool.
+   *
+   * @param inputSchema a JSON Schema (draft 2020-12) object for the tool arguments
+   */
+  record ProposalTool(String name, String description, JsonNode inputSchema) {}
 
   /** A previous message of the conversation, already truncated (contract section 8.5). */
   record Turn(boolean assistant, String text) {}
@@ -52,6 +65,12 @@ public interface AiProvider {
 
     /** Appends {@code text} to the reply. Never called with an empty string. */
     void text(String text);
+
+    /**
+     * Reports one call of the {@link ProposalTool}, with its arguments as the provider returned
+     * them (a JSON object as text). The server checks it; the adapter does not need to.
+     */
+    void proposal(String arguments);
 
     /** True once the client disconnected or a timeout fired: stop and return or throw. */
     boolean cancelled();

@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Runs one reply stream (AI contract sections 5 and 6): calls the provider on its own virtual
@@ -44,18 +46,27 @@ public class AiStreamer {
   private final AiStore store;
   private final AiLimits limits;
   private final AiProperties properties;
+  private final ProposalBuilder proposals;
   private final Clock clock;
 
-  AiStreamer(AiStore store, AiLimits limits, AiProperties properties, Clock clock) {
+  AiStreamer(
+      AiStore store,
+      AiLimits limits,
+      AiProperties properties,
+      ProposalBuilder proposals,
+      Clock clock) {
     this.store = store;
     this.limits = limits;
     this.properties = properties;
+    this.proposals = proposals;
     this.clock = clock;
   }
 
   /** What the provider thread reports to the writer. */
   private sealed interface Signal {
     record Delta(String text) implements Signal {}
+
+    record Proposal(String arguments) implements Signal {}
 
     record Finished(AiProvider.Result result) implements Signal {}
 
@@ -89,7 +100,16 @@ public class AiStreamer {
     private final OutputStream out;
     private final BlockingQueue<Signal> signals = new LinkedBlockingQueue<>();
     private final AtomicBoolean cancelled = new AtomicBoolean();
-    private final StringBuilder text = new StringBuilder();
+
+    /**
+     * The reply's content blocks in order (section 3.3): a {@link StringBuilder} per text block and
+     * an {@link ObjectNode} per proposal. {@code content[k]} is {@code blockIndex = k}.
+     */
+    private final List<Object> blocks = new ArrayList<>();
+
+    private int outputCharacters;
+    private boolean proposalSent;
+    private int proposalsRejected;
     private long nextEventId = 1;
     private boolean clientGone;
     private Thread providerThread;
@@ -151,6 +171,11 @@ public class AiStreamer {
             sendDelta(delta.text());
             lastWrite = clock.instant();
           }
+          case Signal.Proposal proposal -> {
+            lastProviderData = clock.instant();
+            handleProposal(proposal.arguments());
+            lastWrite = clock.instant();
+          }
           case Signal.Finished finished -> {
             finishComplete(finished.result());
             return;
@@ -158,7 +183,8 @@ public class AiStreamer {
           case Signal.Failed failed -> {
             AiProvider.ProviderException error = failed.error();
             if (error.kind() == AiProvider.ProviderException.Kind.UNAVAILABLE
-                && text.isEmpty()
+                && blocks.isEmpty()
+                && proposalsRejected == 0
                 && !retried) {
               // Section 10.2: one retry is allowed before the first delta.
               retried = true;
@@ -223,6 +249,13 @@ public class AiStreamer {
                             }
 
                             @Override
+                            public void proposal(String arguments) {
+                              if (!cancelled.get()) {
+                                signals.add(new Signal.Proposal(arguments));
+                              }
+                            }
+
+                            @Override
                             public boolean cancelled() {
                               return cancelled.get();
                             }
@@ -256,11 +289,16 @@ public class AiStreamer {
       } catch (InterruptedException e) {
         Thread.currentThread().interrupt();
       }
-      // Text already delivered to the queue was generated (and billed); keep it.
+      // Text already delivered to the queue was generated (and billed); keep it. A proposal that
+      // was never sent is dropped: the stored content must match the events (section 5.2).
       Signal leftover;
       while ((leftover = signals.poll()) != null) {
         if (leftover instanceof Signal.Delta delta) {
-          text.append(Text.stripControl(delta.text()));
+          String clean = Text.stripControl(delta.text());
+          if (!clean.isEmpty()) {
+            textBlock().append(clean);
+            outputCharacters += clean.length();
+          }
         }
       }
     }
@@ -270,7 +308,10 @@ public class AiStreamer {
       if (clean.isEmpty()) {
         return;
       }
-      text.append(clean);
+      StringBuilder block = textBlock();
+      int blockIndex = blocks.size() - 1;
+      block.append(clean);
+      outputCharacters += clean.length();
       int start = 0;
       while (start < clean.length() && !clientGone) {
         int end = Math.min(clean.length(), start + MAX_DELTA_CHARS);
@@ -279,23 +320,80 @@ public class AiStreamer {
         }
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("messageId", prepared.assistantMessageId().toString());
-        data.put("blockIndex", 0);
+        data.put("blockIndex", blockIndex);
         data.put("text", clean.substring(start, end));
         event("delta", data);
         start = end;
       }
     }
 
+    /** The text block that deltas append to: the last block, or a new one after a proposal. */
+    private StringBuilder textBlock() {
+      if (!blocks.isEmpty() && blocks.getLast() instanceof StringBuilder last) {
+        return last;
+      }
+      StringBuilder block = new StringBuilder();
+      blocks.add(block);
+      return block;
+    }
+
+    /**
+     * Section 7: checks and lays out one call of the proposal tool. A valid proposal becomes the
+     * next block and a {@code proposal} event; an invalid one, or one more than the intent allows
+     * (section 9.10: at most one per reply), is discarded and counted in {@code
+     * done.proposalsRejected}. Nothing is applied to the board.
+     */
+    private void handleProposal(String arguments) {
+      outputCharacters += arguments == null ? 0 : arguments.length();
+      ProposalBuilder.Target target = prepared.proposalTarget();
+      if (proposalSent) {
+        reject("a reply carries at most one proposal");
+        return;
+      }
+      ProposalBuilder.Outcome outcome = proposals.build(target, arguments);
+      if (!outcome.accepted()) {
+        reject(outcome.rejection());
+        return;
+      }
+      proposalSent = true;
+      int blockIndex = blocks.size();
+      blocks.add(outcome.proposal());
+      Map<String, Object> data = new LinkedHashMap<>();
+      data.put("messageId", prepared.assistantMessageId().toString());
+      data.put("blockIndex", blockIndex);
+      data.put("proposal", outcome.proposal());
+      event("proposal", data);
+    }
+
+    private void reject(String reason) {
+      proposalsRejected++;
+      // The model's arguments may contain board text: log the reason only.
+      log.warn(
+          "AI proposal discarded for owner {} message {}: {}",
+          prepared.ownerId(),
+          prepared.assistantMessageId(),
+          reason);
+    }
+
     // ---- endings
 
     private void finishComplete(AiProvider.Result result) {
       long input = orEstimate(result.inputTokens(), estimateInput());
-      long output = orEstimate(result.outputTokens(), estimate(text.length()));
+      long output = orEstimate(result.outputTokens(), estimate(outputCharacters));
       String finishReason = result.maxTokens() ? "MAX_TOKENS" : "END_TURN";
-      if (text.isEmpty() && !result.maxTokens()) {
-        // Section 7.3 rule 9: no text and no proposal.
+      if (blocks.isEmpty() && !result.maxTokens()) {
+        // Section 7.3 rule 9: no text and no valid proposal.
         finishFailed(StreamError.AI_OUTPUT_INVALID, result);
         return;
+      }
+      if (!proposalSent
+          && proposalsRejected == 0
+          && !result.maxTokens()
+          && prepared.proposalTarget().intent().proposalRule()
+              == AiIntent.ProposalRule.EXACTLY_ONE) {
+        // Section 9.10: the intent requires a proposal and the model ended without one; the
+        // teacher gets the text only, reported as one rejected proposal (sections 9.2 to 9.9).
+        reject("the reply ended without the required proposal");
       }
       boolean stored =
           store.finish(
@@ -326,7 +424,7 @@ public class AiStreamer {
       data.put("finishReason", finishReason);
       data.put("usage", Map.of("inputTokens", input, "outputTokens", output));
       data.put("contextRevision", prepared.contextRevision());
-      data.put("proposalsRejected", 0);
+      data.put("proposalsRejected", proposalsRejected);
       data.put(
           "quota",
           Map.of(
@@ -340,7 +438,7 @@ public class AiStreamer {
       Long reportedInput = result == null ? null : result.inputTokens();
       Long reportedOutput = result == null ? null : result.outputTokens();
       long input = orEstimate(reportedInput, estimateInput());
-      long output = orEstimate(reportedOutput, estimate(text.length()));
+      long output = orEstimate(reportedOutput, estimate(outputCharacters));
       store.finish(
           prepared.assistantMessageId(), "FAILED", content(), error.name(), null, input, output);
       recordUsage(input, output);
@@ -370,7 +468,7 @@ public class AiStreamer {
      */
     private void finishCancelled() {
       long input = estimateInput();
-      long output = estimate(text.length());
+      long output = estimate(outputCharacters);
       store.finish(
           prepared.assistantMessageId(), "CANCELLED", content(), null, null, input, output);
       recordUsage(input, output);
@@ -386,8 +484,15 @@ public class AiStreamer {
     }
 
     private String content() {
-      return AiService.JSON.writeValueAsString(
-          text.isEmpty() ? List.of() : List.of(Map.of("type", "text", "text", text.toString())));
+      List<Map<String, Object>> content = new ArrayList<>();
+      for (Object block : blocks) {
+        if (block instanceof StringBuilder text) {
+          content.add(Map.of("type", "text", "text", text.toString()));
+        } else {
+          content.add(Map.of("type", "proposal", "proposal", block));
+        }
+      }
+      return AiService.JSON.writeValueAsString(content);
     }
 
     private long estimateInput() {

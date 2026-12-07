@@ -117,7 +117,8 @@ verifies this in `ModularityTest`.
 - `shared`: error codes, problem-details advice, request IDs, UUID v7 `Ids`, `PageResponse`, clock
 - `identity`: `app_user`, sessions, security filter chain, `CurrentUser` (api)
 - `board`: `board`, `board_document`, `board_document_revision`, `board_share_link`,
-  `BoardDeleted`, `BoardDocumentQuery`, `BoardLinking` and `BoardResponse` (api)
+  `BoardDeleted`, `BoardDocumentQuery`, `CanvasDocumentCheck`, `BoardLinking` and
+  `BoardResponse` (api)
 - `system`: capabilities; features that depend on runtime configuration report through
   `shared.api.FeatureAvailability`
 - `asset`: `asset` table, upload validation, the `ObjectStorage` port and its adapters, and
@@ -274,8 +275,8 @@ Evaluation stops early on hostile input, and the validator's error lists are bou
   `AI_REQUEST_TIMEOUT_SECONDS` + 15 s, so a stream always ends itself with a terminal event.
 - **Conversations:** create (`201` with `Location`), list (optionally by `boardId`), get with
   messages, delete. A foreign or unknown conversation, board or lesson is `404`.
-- **Messages** (`POST .../messages`) stream `text/event-stream`: `delta` events, then one `done`
-  or `error` event, with `: keep-alive` comments after 15 s of silence. The context (board document,
+- **Messages** (`POST .../messages`) stream `text/event-stream`: `delta` and `proposal` events,
+  then one `done` or `error` event, with `: keep-alive` comments after 15 s of silence. The context (board document,
   selection, page, lesson) is assembled on the server from the IDs the client sends; client text is
   never trusted as context. Guards: `409` with `reason` `STREAM_IN_PROGRESS`, `CONVERSATION_FULL`
   (100 messages) or `BOARD_UNAVAILABLE` (board deleted); `429 RATE_LIMITED` with `limit`
@@ -291,8 +292,31 @@ Evaluation stops early on hostile input, and the validator's error lists are bou
   readable; new messages are `409 BOARD_UNAVAILABLE`); `STREAMING` rows older than the request
   timeout are marked `FAILED` at startup and every 10 minutes; with
   `AI_CONVERSATION_RETENTION_DAYS` set, old conversations are purged daily (usage rows are kept).
-- **Not yet:** layout proposals (AI contract §7.3) are not produced, so the intents that expect a
-  proposal answer with text only. Rate limits and concurrency slots are in memory (per instance).
+- **Proposals** (AI contract §7): the model never writes canvas JSON. Intents that allow a
+  proposal (§9.10) offer the provider one tool, `propose_canvas_content`, whose arguments are a
+  small layout description (`LayoutTools`, a JSON Schema per intent): a stack of headings,
+  paragraphs, numbered steps or questions and section titles; a mind map (centre, 2 to 8
+  branches, up to 4 children each); or a table (header and up to 11 rows, at most 6 columns).
+  Practice questions and worksheets get no kind for answers, and the instructions say answers
+  never go on the board. `ProposalBuilder` treats the arguments as untrusted input:
+  - strict JSON parsing (duplicate keys and trailing content rejected), then the tool's JSON
+    Schema (unknown properties rejected);
+  - layout by the server (§7.3): new UUID v7 IDs not used in the document, `index` keys after the
+    page's highest (a port of `fractional-indexing`'s `generateNKeysBetween`), the placement, else
+    40 units right of the selection, else 40 below the page content, else `(0, 0)`, rounded to
+    2 decimals; `text` (sans, 32 or 24, width 520, left), `shape` (rectangle or ellipse) and
+    `line` only; plain text runs (Markdown not interpreted, control characters removed, at most
+    2,000 characters per element); text and line colours by page-background luminance and accents
+    from a fixed palette;
+  - validation: at most one proposal per reply, the intent's operation cap, 256 KiB, the client's
+    §7.5 insert rules, and the save validation (JSON Schema, invariants, element limit, 5 MiB) of
+    the base document plus the proposal, through `board.api.CanvasDocumentCheck`.
+
+  A failing call is discarded, not repaired, and counted in `done.proposalsRejected`; so is a
+  required proposal (`exactly 1` in §9.10) that never came on a normal end. A reply with neither
+  text nor a valid proposal ends with `AI_OUTPUT_INVALID`. A valid proposal is the next content
+  block and one `proposal` event. Nothing is ever written to the board by the server: the teacher
+  applies a proposal on the client. Rate limits and concurrency slots are in memory (per instance).
 
 ## Client IP behind a proxy
 
@@ -362,8 +386,8 @@ longer accepted, so a multipart body is never parsed before the request is authe
   by a crashed upload is kept for 24 hours before the sweeper removes it. `PENDING`
   and `FAILED` are never written: processing is synchronous. `capabilities.features.pdfImport`
   stays `false` until the PDF import feature (A5-T3) ships.
-- AI: no production provider adapter exists, so AI is disabled outside tests. Layout proposals
-  (AI contract §7.3) are not implemented.
+- AI: no production provider adapter exists, so AI is disabled outside tests. The v1 server emits
+  only `insert` proposals (AI contract §7.2); text heights for placement are estimates (§15 Q9).
 - All rate limits (login, shared-board viewers per IP, Copy board per user, AI requests and
   streams per user) are in memory: per
   instance, reset on restart. A distributed limiter is required before multi-instance production.
