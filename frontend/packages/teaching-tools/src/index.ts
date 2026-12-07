@@ -10,6 +10,7 @@
 export * from './calculator';
 export * from './catalogue';
 export * from './geometry';
+export * from './insert-formats';
 export * from './interaction/instrument-pose';
 export * from './math';
 export * from './number-line/number-line';
