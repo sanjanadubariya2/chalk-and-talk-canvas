@@ -1,1 +1,39 @@
 @import '@cat/ui/tailwind.css';
+
+/* Print or save as PDF (A1-T14): only the page pictures in board/file/print-sheets.ts print. */
+.cat-print-root {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 10mm;
+  }
+
+  body > :not(.cat-print-root) {
+    display: none !important;
+  }
+
+  .cat-print-root {
+    display: block;
+  }
+
+  .cat-print-sheet {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    block-size: calc(100vh - 1px);
+    break-inside: avoid;
+    break-after: page;
+  }
+
+  .cat-print-sheet:last-child {
+    break-after: auto;
+  }
+
+  .cat-print-sheet img {
+    max-inline-size: 100%;
+    max-block-size: 100%;
+    object-fit: contain;
+  }
+}

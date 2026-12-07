@@ -85,12 +85,19 @@ export function PageBar() {
  * The bottom row: zoom (not on phones) and pages, centred; at flat-panel density the board actions
  * join them, spread across the bottom within reach (master-product-definition §3.5).
  */
-export function BoardBottomBars({ layout }: { layout: BoardLayout }) {
+export function BoardBottomBars({
+  layout,
+  title,
+}: {
+  layout: BoardLayout;
+  /** The board's title, for file names (File menu). */
+  title: string | undefined;
+}) {
   return (
     <>
       {!layout.phone && <ZoomBar />}
       <PageBar />
-      {layout.reach && <BoardActions layout={layout} />}
+      {layout.reach && <BoardActions layout={layout} title={title} />}
     </>
   );
 }

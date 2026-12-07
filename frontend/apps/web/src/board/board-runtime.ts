@@ -1,4 +1,6 @@
 import type { EngineCore, PersistenceSession, SaveState } from '@cat/canvas-engine';
+import type { BoardFileApi } from './canvas/board-files';
+import type { ReplaySession } from './canvas/replay';
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 
@@ -16,6 +18,13 @@ export interface BoardRuntime {
   showConflict(): void;
   /** Saves now, for example after an error or after signing in again. */
   retrySave(): void;
+  /**
+   * Starts replaying the page on screen (A1-T14) through the canvas's display filter, or returns
+   * null when the page has nothing on it or the canvas isn't running.
+   */
+  startReplay(): ReplaySession | null;
+  /** Printing, picture export and board files (A1-T14 File menu). */
+  readonly files: BoardFileApi;
 }
 
 /** Where opening the board has got to; drives the chrome while the canvas chunk loads. */

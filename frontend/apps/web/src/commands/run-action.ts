@@ -36,6 +36,10 @@ export interface RunActionContext {
   selectTool: (tool: CanvasToolId) => void;
   /** Undoes the last board change through the engine history (board page only). */
   undo: () => void;
+  /** Starts replaying the page on screen (board page only). */
+  startReplay: () => void;
+  /** Opens the board's File menu: print, export, board files (board page only). */
+  openFileMenu: () => void;
   /** Element id that gets focus back when an opened window closes. */
   returnFocusId?: string;
 }
@@ -74,6 +78,12 @@ export function runCatalogueAction(action: CatalogueAction, context: RunActionCo
     }
     case 'undo':
       context.undo();
+      return;
+    case 'start-replay':
+      context.startReplay();
+      return;
+    case 'open-file-menu':
+      context.openFileMenu();
       return;
     default: {
       const unhandled: never = action;

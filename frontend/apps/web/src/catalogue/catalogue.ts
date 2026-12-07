@@ -147,7 +147,9 @@ export type CatalogueAction =
   | 'tool:highlighter'
   | 'tool:eraser'
   | 'tool:line'
-  | 'undo';
+  | 'undo'
+  | 'start-replay'
+  | 'open-file-menu';
 
 interface EntryBase {
   /** Stable id, as in the design inventory. */
@@ -1012,11 +1014,16 @@ const LIVE_LESSON: CatalogueEntry[] = [
       'Shows what you say as captions across the bottom of the screen while you teach.',
       { owner: 'A1-T13', featureFlag: 'speech', reason: SPEECH },
     ],
-    [
-      'replay',
-      'Replay drawing',
-      'Replays the page item by item in the order it was made, to recap how a solution was built.',
-    ],
+  ]),
+  available(
+    'live-lesson',
+    'unassigned',
+    'replay',
+    'Replay drawing',
+    'Replays the page item by item in the order it was made, to recap how a solution was built.',
+    'start-replay',
+  ),
+  ...notAvailable('live-lesson', { integration: 1, owner: 'unassigned', reason: REASON_CANVAS }, [
     [
       'screen-capture',
       'Draw on a screen capture',
@@ -1095,16 +1102,24 @@ const PAGES_WORKSPACE: CatalogueEntry[] = [
   ),
 ];
 
-const SHARE_EXPORT: CatalogueEntry[] = notAvailable(
-  'share-export',
-  { integration: 1, owner: 'unassigned', reason: REASON_CANVAS },
-  [
-    ['export-image', 'Export page as PNG or SVG', 'A picture of the current page.'],
-    [
-      'board-file',
-      'Save and open a board file',
-      'Save the whole board as a file and open it again on any device.',
-    ],
+const SHARE_EXPORT: CatalogueEntry[] = [
+  available(
+    'share-export',
+    'unassigned',
+    'export-image',
+    'Export page as PNG or SVG',
+    'A picture of the current page.',
+    'open-file-menu',
+  ),
+  available(
+    'share-export',
+    'unassigned',
+    'board-file',
+    'Save and open a board file',
+    'Save the whole board as a file and open it again on any device.',
+    'open-file-menu',
+  ),
+  ...notAvailable('share-export', { integration: 1, owner: 'unassigned', reason: REASON_CANVAS }, [
     [
       'share-link',
       'Share a link to the board',
@@ -1117,19 +1132,24 @@ const SHARE_EXPORT: CatalogueEntry[] = notAvailable(
           'Share links aren’t available yet. No link is created, and nobody else can open this board.',
       },
     ],
-    [
-      'export-pdf',
-      'Print or save as PDF',
-      'Prints every page of the board on its own sheet; choose "Save as PDF" in the print dialog.',
-    ],
+  ]),
+  available(
+    'share-export',
+    'unassigned',
+    'export-pdf',
+    'Print or save as PDF',
+    'Prints every page of the board on its own sheet; choose "Save as PDF" in the print dialog.',
+    'open-file-menu',
+  ),
+  ...notAvailable('share-export', { integration: 3, owner: 'A3-T6', reason: REASON_CANVAS }, [
     [
       'versions',
       'Version history',
       'Restore an earlier version.',
-      { integration: 3, owner: 'A3-T6', reason: 'Version history isn’t available yet.' },
+      { reason: 'Version history isn’t available yet.' },
     ],
-  ],
-);
+  ]),
+];
 
 const CURRICULUM: CatalogueEntry[] = notAvailable(
   'curriculum',

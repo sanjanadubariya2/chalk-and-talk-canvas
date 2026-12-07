@@ -70,7 +70,10 @@ export function FeatureEntryItem({
   );
 }
 
-/** "Use" for a canvas tool (pressed while it is the active tool), "Open" for anything else. */
+/**
+ * "Use" for a canvas tool (pressed while it is the active tool), "Start" for replay, "Open" for
+ * anything else.
+ */
 function RunButton({
   entry,
   onRun,
@@ -80,7 +83,13 @@ function RunButton({
 }) {
   const active = useCanvasTool((s) => s.tool);
   const tool = toolOfAction(entry.action);
-  const verb = tool ? 'Use' : entry.action === 'undo' ? 'Undo' : 'Open';
+  const verb = tool
+    ? 'Use'
+    : entry.action === 'undo'
+      ? 'Undo'
+      : entry.action === 'start-replay'
+        ? 'Start'
+        : 'Open';
   return (
     <Button
       size="sm"

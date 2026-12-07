@@ -5,3 +5,4 @@ export const dockButtonId = (tray: DockTrayId) => `board-dock-${tray}`;
 export const trayPanelId = (tray: DockTrayId) => `board-tray-${tray}`;
 export const MORE_BUTTON_ID = 'board-more';
 export const SIDEBAR_TOGGLE_ID = 'board-sidebar-toggle';
+export const FILE_MENU_BUTTON_ID = 'board-file-menu';

@@ -16,6 +16,7 @@ import { BoardNotFound } from './BoardNotFound';
 import { CategoryTray } from './CategoryTray';
 import { CommandBar } from './CommandBar';
 import { Dock } from './Dock';
+import { ReplayBar } from './replay/ReplayBar';
 import { useBoardLayout } from './use-board-layout';
 
 /** The canvas, with the renderer and the engine: its own chunk, loaded with the board. */
@@ -62,6 +63,9 @@ export function BoardWorkspace() {
   const openTray = useBoardUi((s) => s.openTray);
   const setCommandBarOpen = useBoardUi((s) => s.setCommandBarOpen);
   const closeTray = useBoardUi((s) => s.closeTray);
+  const replaying = useBoardUi((s) => s.replay !== null);
+  const setReplay = useBoardUi((s) => s.setReplay);
+  const setFileMenuOpen = useBoardUi((s) => s.setFileMenuOpen);
   const { phone, dockSide, reach, sidebarDocked } = layout;
   const vertical = dockSide !== 'bottom';
 
@@ -82,9 +86,11 @@ export function BoardWorkspace() {
     () => () => {
       closeTray();
       setCommandBarOpen(false);
+      setReplay(null);
+      setFileMenuOpen(false);
       resetCanvasTool();
     },
-    [closeTray, setCommandBarOpen],
+    [closeTray, setCommandBarOpen, setReplay, setFileMenuOpen],
   );
 
   const title = !valid
@@ -169,7 +175,7 @@ export function BoardWorkspace() {
                 right: rightInset,
               }}
             >
-              <BoardActions layout={layout} />
+              <BoardActions layout={layout} title={board.data?.title} />
             </div>
           )}
 
@@ -195,8 +201,17 @@ export function BoardWorkspace() {
             )}
             style={bottomBars}
           >
-            <BoardBottomBars layout={layout} />
+            <BoardBottomBars layout={layout} title={board.data?.title} />
           </div>
+
+          {replaying && (
+            <div
+              className="pointer-events-none absolute inset-x-0 z-30 flex justify-center px-3"
+              style={{ top: BELOW_TOP_BAR }}
+            >
+              <ReplayBar />
+            </div>
+          )}
 
           <BoardSidebar layout={layout} />
           <WindowHost />
