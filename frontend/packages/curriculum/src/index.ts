@@ -98,3 +98,7 @@ export { CourseOutlinePage } from './courses/ui/CourseOutlinePage';
 export { LessonPage } from './courses/ui/LessonPage';
 export { CurriculumGate } from './courses/ui/CurriculumGate';
 export { curriculumRoutes } from './courses/routes';
+
+// Importing files into an open board (A5-T2, A5-T3): the real uploader and the board import call
+export * from './board/assetUploader';
+export * from './board/boardImport';
