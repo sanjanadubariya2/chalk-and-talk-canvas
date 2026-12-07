@@ -76,6 +76,13 @@ credentials, so the app refuses to start without them.
 | `STORAGE_S3_ACCESS_KEY_ID` / `STORAGE_S3_SECRET_ACCESS_KEY` | empty | Static keys; empty uses the AWS default credentials chain |
 | `STORAGE_S3_CREATE_BUCKET` | `false` | Create the bucket at startup if missing (local Silo convenience) |
 | `ASSET_ORPHAN_SWEEP_CRON` | `0 17 3 * * *` | When the orphaned-object sweeper runs (Spring cron; `-` disables) |
+| `AI_PROVIDER` / `AI_MODEL` / `AI_API_KEY` | empty | AI provider adapter, model and credential (A3-T7). Empty disables AI. No production adapter exists yet, and `stub` is refused outside the `test` profile. |
+| `AI_MAX_OUTPUT_TOKENS` | `4000` | Output tokens per AI reply |
+| `AI_RATE_LIMIT_PER_MINUTE` / `AI_MAX_CONCURRENT_STREAMS` | `10` / `2` | AI messages per user per sliding minute; open streams per user |
+| `AI_DAILY_TOKEN_QUOTA` / `AI_SERVICE_DAILY_TOKEN_QUOTA` | `300000` / empty (no cap) | Tokens per user, and for all users, per UTC day |
+| `AI_CONVERSATIONS_PER_HOUR` | `30` | AI conversations created per user per sliding hour |
+| `AI_REQUEST_TIMEOUT_SECONDS` / `AI_PROVIDER_IDLE_TIMEOUT_SECONDS` | `120` / `30` | Total generation time; longest gap in provider output |
+| `AI_CONVERSATION_RETENTION_DAYS` | empty (keep) | Purge AI conversations not updated for this many days (daily job) |
 | `TRUSTED_PROXIES` | empty | Comma-separated reverse-proxy addresses or CIDR ranges whose `X-Forwarded-For` is honoured for per-IP rate limits. Empty ignores the header. |
 
 The JVM runs in UTC (`ChalkAndTalkApplication.main`). This also avoids PostgreSQL rejecting legacy
@@ -85,13 +92,14 @@ host time-zone names such as `Asia/Calcutta`.
 
 | Area | Endpoints | Notes |
 |---|---|---|
-| System | `GET /api/v1/system/capabilities` *(public)*, `GET /actuator/health` *(public)*, `GET /actuator/info` *(public)* | A feature is `true` only once implemented (curriculum, revisions, sharing) |
+| System | `GET /api/v1/system/capabilities` *(public)*, `GET /actuator/health` *(public)*, `GET /actuator/info` *(public)* | A feature is `true` only once implemented (curriculum, revisions, sharing). `ai` is `true` only while a supported AI provider is configured |
 | Auth (identity) | `GET /auth/csrf`, `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | Argon2id hashing (`{argon2}` delegating format), Spring Session JDBC, session-ID and CSRF-token rotation on login, login rate limit |
 | Boards | `GET/POST /boards`, `GET/PATCH/DELETE /boards/{id}`, `PUT/DELETE /boards/{id}/thumbnail` | Owner-only (404 otherwise), soft delete, `BoardDeleted` event, `q` search. See "Board thumbnails" below |
 | Revisions and duplicate | `GET /boards/{id}/revisions`, `GET /boards/{id}/revisions/{rev}`, `POST /boards/{id}/revisions/{rev}/restore`, `POST /boards/{id}/duplicate` | Owner-only. See "Revisions and duplicate" below |
 | Sharing | `GET/POST/DELETE /boards/{id}/share-links`, `DELETE /boards/{id}/share-links/{linkId}`, `GET /shared/{token}` *(public)*, `GET /shared/{token}/document` *(public)*, `GET /shared/{token}/assets/{assetId}/content` *(public)*, `POST /shared/{token}/copy` | See "Sharing" below |
 | Assets | `POST /assets`, `GET /assets/{id}`, `GET /assets/{id}/content`, `DELETE /assets/{id}` | Owner-only (404 otherwise). See "Assets" below |
 | Curriculum | `GET/POST /courses`, `GET/PATCH/DELETE /courses/{id}`, `GET /courses/{id}/outline`, `POST /courses/{id}/units`, `PUT /courses/{id}/units/order`, `PATCH/DELETE /units/{id}`, `POST /units/{id}/lessons`, `PUT /units/{id}/lessons/order`, `GET/PATCH/DELETE /lessons/{id}`, `POST/PUT /lessons/{id}/board`, `POST /lessons/{id}/resources`, `DELETE /lessons/{id}/resources/{resourceId}` | Owner-only. See "Curriculum" below |
+| AI assistant | `GET/POST /ai/conversations`, `GET/DELETE /ai/conversations/{id}`, `POST /ai/conversations/{id}/messages` (SSE) | Owner-only. Disabled (`503 FEATURE_DISABLED`) until a provider adapter exists. See "AI assistant" below |
 | Canvas document | `GET/PUT /boards/{id}/document` | `ETag`/`If-Match`, atomic compare-and-swap (`412` with `currentRevision`), `428`, `413` above 5 MB, `422` for an unsupported `schemaVersion`, full JSON Schema validation plus the invariants (see below) |
 
 All paths are under `/api/v1`. Errors are RFC 9457 `application/problem+json` with `code` and
@@ -110,12 +118,14 @@ verifies this in `ModularityTest`.
 - `identity`: `app_user`, sessions, security filter chain, `CurrentUser` (api)
 - `board`: `board`, `board_document`, `board_document_revision`, `board_share_link`,
   `BoardDeleted`, `BoardDocumentQuery`, `BoardLinking` and `BoardResponse` (api)
-- `system`: capabilities
+- `system`: capabilities; features that depend on runtime configuration report through
+  `shared.api.FeatureAvailability`
 - `asset`: `asset` table, upload validation, the `ObjectStorage` port and its adapters, and
   `AssetCopier` and `AssetContentStreamer` (api) for Duplicate, Copy board and shared viewing,
   and `AssetLookup` and `AssetResponse` (api) for lesson resources
 - `curriculum`: `course`, `course_unit`, `lesson`, `lesson_resource` (A3-T5)
-- `ai`: empty shell for a later task (A3-T7)
+- `ai`: `ai_conversation`, `ai_message`, `ai_usage_daily` (A3-T7); uses `BoardDocumentQuery`,
+  `BoardLinking` and `curriculum.api.LessonContextQuery`
 
 Pages are not a table. Per ADR-005 they live inside the `jsonb` canvas document, which the
 backend validates on save but does not model element by element.
@@ -241,6 +251,55 @@ Evaluation stops early on hostile input, and the validator's error lists are bou
 - **`DELETE /boards/{id}/thumbnail`**: `204`, idempotent; clears both columns and discards the asset.
 - **`thumbnailUrl`** is `/api/v1/assets/{thumbnailAssetId}/content` in `Board` and `BoardSummary`, or `null`. If the owner deletes the asset through `DELETE /assets/{id}`, the row is only marked deleted, so the board reads check the IDs through `AssetLookup` (one query per list page) and report `null`. Shared-board responses never include it. Duplicate and Copy board do not copy it.
 
+## AI assistant (A3-T7, `docs/api-contracts/ai`)
+
+- **Tables** (`V009__ai_create_tables`): `ai_conversation` (owner, optional board and lesson,
+  title, and `title_is_default`, so the first message replaces only a default title, never one the
+  teacher gave), `ai_message` (role, status `STREAMING`/`COMPLETE`/`FAILED`/`CANCELLED`, content blocks as
+  `jsonb`, usage, error) and `ai_usage_daily` (tokens per user per UTC day, upserted).
+- **Availability.** AI is enabled only when `AI_PROVIDER` names a provider adapter, `AI_MODEL` is
+  set and, if the adapter needs one, `AI_API_KEY` is set. There is **no production adapter yet**
+  (ADR-009 leaves the provider open), so outside tests AI is always disabled:
+  `capabilities.features.ai` is `false` and every AI endpoint except the conversation list and
+  delete returns `503 FEATURE_DISABLED`. The only adapter is `StubAiProvider`, a scriptable test
+  double in `src/test` with `@Profile("test")`. `AI_PROVIDER=stub` outside the `test` profile stops
+  startup.
+- **Request checks** (`AiRequestFilter`, after Spring Security): the feature gate, then `415` for a
+  non-JSON body and `413` above 64 KiB. Unknown JSON fields, malformed JSON and values of the wrong
+  type are `400 VALIDATION_FAILED`; a wrong type (an unknown `intent`, or a `questionCount` that is
+  not a JSON integer, such as `2.5` or `"2"`) names the field in `errors[]`. Errors before the stream
+  are `application/problem+json` even when the request asks for `text/event-stream`.
+- **Async timeout:** with AI enabled, startup fails unless `spring.mvc.async.request-timeout`
+  (default `150s`, env `SPRING_MVC_ASYNC_REQUEST_TIMEOUT`) is at least
+  `AI_REQUEST_TIMEOUT_SECONDS` + 15 s, so a stream always ends itself with a terminal event.
+- **Conversations:** create (`201` with `Location`), list (optionally by `boardId`), get with
+  messages, delete. A foreign or unknown conversation, board or lesson is `404`.
+- **Messages** (`POST .../messages`) stream `text/event-stream`: `delta` events, then one `done`
+  or `error` event, with `: keep-alive` comments after 15 s of silence. The context (board document,
+  selection, page, lesson) is assembled on the server from the IDs the client sends; client text is
+  never trusted as context. Guards: `409` with `reason` `STREAM_IN_PROGRESS`, `CONVERSATION_FULL`
+  (100 messages) or `BOARD_UNAVAILABLE` (board deleted); `429 RATE_LIMITED` with `limit`
+  (`REQUESTS_PER_MINUTE`, `CONCURRENT_STREAMS`, `DAILY_TOKENS`, `SERVICE_DAILY_TOKENS`,
+  `CONVERSATIONS_PER_HOUR`), `retryAfterSeconds`, `resetsAt` (not for `CONCURRENT_STREAMS`) and
+  `Retry-After`. Only accepted messages count towards the per-minute limit: a message refused by
+  the `409` re-checks after admission is un-counted.
+- **Streaming:** the provider runs on its own virtual thread. The request is cancelled on client
+  disconnect (detected on the next write or heartbeat), on the idle timeout and on the total
+  timeout, and the reply is stored as `CANCELLED` or `FAILED` with the text received so far. The
+  concurrency slot is always released. Log lines on stream threads keep the request ID. Every
+  event is flushed to the socket as it is written (`AiConversationController.ResponseFlushingStream`:
+  since Spring Framework 7.0.6 a `StreamingResponseBody`'s own `flush()` is a no-op). The stream
+  runs on its own thread, which Spring MVC never interrupts, so a disconnected reply is always
+  stored. Each `: keep-alive` heartbeat is written in two flushed parts 500 ms apart. A client that
+  closed its connection normally is therefore noticed within one heartbeat (15 s + 0.5 s), not two.
+  `AiStreamSocketTest` checks all of this on a real port.
+- **Housekeeping** (`AiHousekeeping`): a deleted board detaches its conversations (they stay
+  readable; new messages are `409 BOARD_UNAVAILABLE`); `STREAMING` rows older than the request
+  timeout are marked `FAILED` at startup and every 10 minutes; with
+  `AI_CONVERSATION_RETENTION_DAYS` set, old conversations are purged daily (usage rows are kept).
+- **Not yet:** layout proposals (AI contract §7.3) are not produced, so the intents that expect a
+  proposal answer with text only. Rate limits and concurrency slots are in memory (per instance).
+
 ## Client IP behind a proxy
 
 Per-IP rate limits (login, shared-board viewers) key on `shared.api.ClientAddresses`. By default
@@ -309,7 +368,10 @@ longer accepted, so a multipart body is never parsed before the request is authe
   by a crashed upload is kept for 24 hours before the sweeper removes it. `PENDING`
   and `FAILED` are never written: processing is synchronous. `capabilities.features.pdfImport`
   stays `false` until the PDF import feature (A5-T3) ships.
-- All rate limits (login, shared-board viewers per IP, Copy board per user) are in memory: per
+- AI: no production provider adapter exists, so AI is disabled outside tests. Layout proposals
+  (AI contract §7.3) are not implemented.
+- All rate limits (login, shared-board viewers per IP, Copy board per user, AI requests and
+  streams per user) are in memory: per
   instance, reset on restart. A distributed limiter is required before multi-instance production.
 - A disabled account keeps an existing session until it expires. `GET /auth/me` ends it.
 - No "workspace" model exists. It is not in the approved contracts (CR-001).

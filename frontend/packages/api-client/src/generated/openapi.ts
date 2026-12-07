@@ -4,6 +4,68 @@
  */
 
 export interface paths {
+    "/api/v1/ai/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the caller's conversations, newest first
+         * @description Summaries only. Available while the AI assistant is disabled.
+         */
+        get: operations["list_3"];
+        put?: never;
+        /** Create a conversation bound to one board */
+        post: operations["create_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/conversations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a conversation with all its messages */
+        get: operations["get_6"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a conversation and its messages
+         * @description Available while the AI assistant is disabled. Usage records are kept.
+         */
+        delete: operations["delete_6"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/conversations/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a message and stream the reply as Server-Sent Events
+         * @description Every check runs before the stream starts and fails as application/problem+json. Once the response is text/event-stream, failures arrive as an `error` event. Events: delta, proposal, done, error (AI contract section 5).
+         */
+        post: operations["post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assets": {
         parameters: {
             query?: never;
@@ -251,7 +313,7 @@ export interface paths {
             cookie?: never;
         };
         /** List the board's revision snapshots, newest first */
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -681,6 +743,90 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AiContext: {
+            /** Format: uuid */
+            boardId: string;
+            /** Format: uuid */
+            lessonId: string | null;
+            pageId: string;
+            selectedElementIds: string[];
+        };
+        AiContextRequest: {
+            /** Format: uuid */
+            boardId: string;
+            /** Format: uuid */
+            lessonId: string | null;
+            pageId: string;
+            selectedElementIds: string[];
+        };
+        AiConversation: {
+            /** Format: uuid */
+            boardId: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            lessonId: string | null;
+            /** Format: int32 */
+            messageCount: number;
+            messages: components["schemas"]["AiMessage"][];
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AiConversationSummary: {
+            /** Format: uuid */
+            boardId: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            lessonId: string | null;
+            /** Format: int32 */
+            messageCount: number;
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AiMessage: {
+            content: components["schemas"]["JsonNode"][];
+            context: components["schemas"]["AiContext"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            error: components["schemas"]["AiMessageError"] | null;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string|null} */
+            intent: "EXPLAIN" | "WORKED_EXAMPLE" | "PRACTICE_QUESTIONS" | "LESSON_NOTES" | "GENERAL" | "SUMMARIZE" | "WORKSHEET" | "MIND_MAP" | "TABLE" | null;
+            /** @enum {string} */
+            role: "USER" | "ASSISTANT";
+            /** @enum {string} */
+            status: "COMPLETE" | "STREAMING" | "FAILED" | "CANCELLED";
+            usage: components["schemas"]["AiUsage"] | null;
+        };
+        AiMessageError: {
+            code: string;
+            message: string;
+        };
+        AiMessageOptions: {
+            placement?: components["schemas"]["AiPlacement"];
+            /** Format: int32 */
+            questionCount?: number;
+        };
+        AiPlacement: {
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
+        };
+        AiUsage: {
+            /** Format: int64 */
+            inputTokens: number;
+            /** Format: int64 */
+            outputTokens: number;
+        };
         AssetResponse: {
             /** Format: int64 */
             byteSize: number;
@@ -763,6 +909,14 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        CreateAiConversationRequest: {
+            /** Format: uuid */
+            boardId: string;
+            /** Format: uuid */
+            lessonId?: string | null;
+            /** @description Trimmed; defaults from the first message */
+            title?: string;
+        };
         CreateBoardRequest: {
             title: string;
         };
@@ -817,6 +971,7 @@ export interface components {
             revisions: boolean;
             sharing: boolean;
         };
+        JsonNode: unknown;
         LessonResourceResponse: {
             asset: components["schemas"]["AssetResponse"];
             /** Format: uuid */
@@ -870,6 +1025,15 @@ export interface components {
             email: string;
             password: string;
         };
+        PageResponseAiConversationSummary: {
+            items: components["schemas"]["AiConversationSummary"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
         PageResponseBoardSummaryResponse: {
             items: components["schemas"]["BoardSummaryResponse"][];
             /** Format: int32 */
@@ -896,6 +1060,13 @@ export interface components {
             size: number;
             /** Format: int64 */
             totalItems: number;
+        };
+        PostAiMessageRequest: {
+            context: components["schemas"]["AiContextRequest"];
+            /** @enum {string} */
+            intent: "EXPLAIN" | "WORKED_EXAMPLE" | "PRACTICE_QUESTIONS" | "LESSON_NOTES" | "GENERAL" | "SUMMARIZE" | "WORKSHEET" | "MIND_MAP" | "TABLE";
+            options?: components["schemas"]["AiMessageOptions"];
+            text: string;
         };
         RegisterRequest: {
             displayName: string;
@@ -1006,6 +1177,129 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_3: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+                boardId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageResponseAiConversationSummary"];
+                };
+            };
+        };
+    };
+    create_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAiConversationRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiConversation"];
+                };
+            };
+        };
+    };
+    get_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiConversation"];
+                };
+            };
+        };
+    };
+    delete_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description reason STREAM_IN_PROGRESS */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostAiMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description The reply stream */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+        };
+    };
     upload: {
         parameters: {
             query?: never;
@@ -1435,7 +1729,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query?: {
                 page?: number;

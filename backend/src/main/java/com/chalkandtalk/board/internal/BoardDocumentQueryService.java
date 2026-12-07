@@ -14,9 +14,11 @@ class BoardDocumentQueryService implements BoardDocumentQuery {
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final BoardDocumentStore documents;
+  private final BoardRepository boards;
 
-  BoardDocumentQueryService(BoardDocumentStore documents) {
+  BoardDocumentQueryService(BoardDocumentStore documents, BoardRepository boards) {
     this.documents = documents;
+    this.boards = boards;
   }
 
   @Override
@@ -24,6 +26,11 @@ class BoardDocumentQueryService implements BoardDocumentQuery {
   public Optional<CurrentDocument> findCurrent(UUID boardId, UUID ownerId) {
     return documents
         .find(boardId, ownerId)
-        .map(stored -> new CurrentDocument(JSON.readTree(stored.content()), stored.revision()));
+        .flatMap(stored ->
+            boards
+                .findByIdAndOwnerIdAndDeletedAtIsNull(boardId, ownerId)
+                .map(board ->
+                    new CurrentDocument(
+                        JSON.readTree(stored.content()), stored.revision(), board.getTitle())));
   }
 }

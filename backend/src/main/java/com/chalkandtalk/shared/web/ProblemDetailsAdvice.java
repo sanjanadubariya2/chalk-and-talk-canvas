@@ -20,6 +20,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.csrf.CsrfException;
@@ -33,6 +34,8 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.exc.MismatchedInputException;
 
 /**
  * Renders every error as RFC 9457 {@code application/problem+json} with the stable {@code code} and
@@ -178,6 +181,44 @@ public class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
                             error.getDefaultMessage())))
             .toList();
     return handleExceptionInternal(ex, validationProblem(errors), headers, status, request);
+  }
+
+  /**
+   * An unreadable body is {@code 400}. When the JSON was well-formed but a value had the wrong type
+   * (an unknown enum constant, a string or a fraction where an integer is required), the problem
+   * lists the field (API section 8, clarifications from the A3-T7 review). Malformed JSON has no
+   * field.
+   */
+  @Override
+  protected @Nullable ResponseEntity<Object> handleHttpMessageNotReadable(
+      HttpMessageNotReadableException ex,
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
+    if (ex.getCause() instanceof MismatchedInputException mismatch) {
+      String field = fieldPath(mismatch.getPath());
+      if (!field.isEmpty()) {
+        List<FieldViolation> errors = List.of(error(field, "has an invalid value or type"));
+        return handleExceptionInternal(ex, validationProblem(errors), headers, status, request);
+      }
+    }
+    return super.handleHttpMessageNotReadable(ex, headers, status, request);
+  }
+
+  /** {@code options.questionCount}, {@code context.selectedElementIds[2]}; {@code ""} if none. */
+  static String fieldPath(List<JacksonException.Reference> path) {
+    StringBuilder field = new StringBuilder();
+    for (JacksonException.Reference reference : path) {
+      if (reference.getPropertyName() != null) {
+        if (!field.isEmpty()) {
+          field.append('.');
+        }
+        field.append(reference.getPropertyName());
+      } else if (reference.getIndex() >= 0) {
+        field.append('[').append(reference.getIndex()).append(']');
+      }
+    }
+    return field.toString();
   }
 
   /** Enriches every problem produced by the Spring MVC base handler. */

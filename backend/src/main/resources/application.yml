@@ -27,6 +27,11 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+    async:
+      # Must be at least AI_REQUEST_TIMEOUT_SECONDS + 15 s so an AI stream always sends its own
+      # terminal event (AI contract sections 6.2 and 13); with AI enabled, startup fails otherwise
+      # (AiGate). Override with SPRING_MVC_ASYNC_REQUEST_TIMEOUT when raising the AI timeout.
+      request-timeout: 150s
   servlet:
     multipart:
       # Uploads are spooled to disk from the first byte (never held in memory) and checked per kind
@@ -122,6 +127,21 @@ chalkandtalk:
       retain: 50
       # When the retention job runs (Spring cron; "-" disables). Default: hourly at :23.
       prune-cron: ${BOARD_REVISION_PRUNE_CRON:0 23 * * * *}
+  ai:
+    # AI assistant (A3-T7, AI contract section 13). Disabled unless a supported provider, a model
+    # and (if the adapter needs one) a key are configured. No provider adapter exists yet.
+    provider: ${AI_PROVIDER:}
+    model: ${AI_MODEL:}
+    api-key: ${AI_API_KEY:}
+    max-output-tokens: ${AI_MAX_OUTPUT_TOKENS:4000}
+    rate-limit-per-minute: ${AI_RATE_LIMIT_PER_MINUTE:10}
+    max-concurrent-streams: ${AI_MAX_CONCURRENT_STREAMS:2}
+    daily-token-quota: ${AI_DAILY_TOKEN_QUOTA:300000}
+    service-daily-token-quota: ${AI_SERVICE_DAILY_TOKEN_QUOTA:}
+    conversations-per-hour: ${AI_CONVERSATIONS_PER_HOUR:30}
+    request-timeout-seconds: ${AI_REQUEST_TIMEOUT_SECONDS:120}
+    provider-idle-timeout-seconds: ${AI_PROVIDER_IDLE_TIMEOUT_SECONDS:30}
+    conversation-retention-days: ${AI_CONVERSATION_RETENTION_DAYS:}
   auth:
     # API contract section 3: 10 failed logins per 15 minutes per email and per IP.
     login-max-failures: 10

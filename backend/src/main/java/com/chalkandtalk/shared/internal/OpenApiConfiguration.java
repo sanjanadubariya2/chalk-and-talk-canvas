@@ -27,4 +27,13 @@ class OpenApiConfiguration {
   OpenApiCustomizer requiredResponseFields() {
     return new RequiredResponseFields();
   }
+
+  /**
+   * Makes nullable {@code $ref} properties {@code oneOf [ref, null]}; see {@link
+   * NullableReferences}.
+   */
+  @Bean
+  OpenApiCustomizer nullableReferences() {
+    return new NullableReferences();
+  }
 }
