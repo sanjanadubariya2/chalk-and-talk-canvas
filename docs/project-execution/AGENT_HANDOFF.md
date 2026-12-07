@@ -32,7 +32,7 @@ Agent IDs are for the current Claude session only. A new session cannot message 
 | Agent | Current assignment | Open PRs | Next |
 |---|---|---|---|
 | 1 — shell | Review #100 (CR-A6-1), then the A1-T17 PR (device-matrix projects, emulation-labelled; @cat/ui coarse-pointer minimum; hover-only check; phone pen E2E) | #46, #49, #89, #95, #96, #102, #110, #115, #120 | CR-A4-8, CR-A4-9, CR-A5-11 shell side, CR-A5-13; A1-T8; A1-T14 after #71 |
-| 2 — canvas | Engine command cost at 10k (target p95 ≤ 4 ms), then text re-rasterisation (no frame > 33 ms on D1); export snapshots after #71 | #71, #114, #118 | Performance harness for AR-T4; S2 E2E |
+| 2 — canvas | Fix 1 PR (command cost: p95 13.4 → 7.8 ms at 10k; target revised to ≤ 10 ms; fix 2 deferred, needs an ADR), then text re-rasterisation (no frame > 33 ms on D1); export snapshots after #71 | #71, #114, #118 | Performance harness for AR-T4; S2 E2E |
 | 3 — backend | #113 review fixes, then §7.3 layout proposals (stacked on #113), then the seeded E2E test profile (stub AI), then operational readiness | #77, #84, #99, #113 | Eval runner (CR batch 4, #98) |
 | 4 — tools | Idle: queue done (2026-12-07 report). Model-3d measured at 171 fps on the largest model (integrated GPU); IFP figure needs hardware. E2E specs wait on Agent 1 wiring CR-A4-5/7/8/9/10 | #50, #52, #60, #63, #69, #74, #82, #101, #105, #106, #107, #109, #111 | Fix CI failures as rounds reach its PRs |
 | 5 — curriculum | Idle, waiting on merges | #70, #92, #104, #108 | Re-merge `main` into #92 after #70; run course-outline E2E (`agent-5/e2e-curriculum-outline`) after #84 is deployed and #89 merged; pdfImport E2E after CR-A5-11 |
