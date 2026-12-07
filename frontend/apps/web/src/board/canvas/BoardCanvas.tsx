@@ -20,6 +20,7 @@ import {
   bindPageLifecycle,
   browserConnectivity,
   createTextLayout,
+  type CanvasController,
 } from '@cat/canvas-engine/view';
 import { Spinner } from '@cat/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -30,11 +31,13 @@ import {
   type BoardRuntimeValue,
   type CanvasToolId,
 } from '../board-runtime';
+import { createBoardFileApi } from './board-files';
 import { BoardOpenFailed } from './BoardOpenFailed';
 import { ConflictDialog } from './ConflictDialog';
 import { createHttpPersistenceAdapter } from './http-persistence-adapter';
 import { RecoveryDialog } from './RecoveryDialog';
 import { recoveryStore } from './recovery-store';
+import { replayOrder, startReplay } from './replay';
 
 export interface BoardCanvasProps {
   boardId: string;
@@ -89,6 +92,8 @@ export default function BoardCanvas({ boardId, title, client, onRuntime }: Board
   const [attempt, setAttempt] = useState(0);
   const [conflictOpen, setConflictOpen] = useState(false);
   const [localCopyWorks, setLocalCopyWorks] = useState(true);
+  // The mounted canvas's controller: replay and the File menu's pictures go through it.
+  const [controller, setController] = useState<CanvasController | null>(null);
 
   const createLive = useCallback(
     (start: SessionStart): Live => createSession(start, adapter, text.measureText),
@@ -160,17 +165,31 @@ export default function BoardCanvas({ boardId, title, client, onRuntime }: Board
   }, [live]);
 
   // 3. Tell the chrome (save status, undo and redo, tools).
-  const runtime = useMemo<BoardRuntime | null>(
-    () =>
-      live && {
-        engine: live.engine,
-        session: live.session,
-        localCopyWorks,
-        showConflict: () => setConflictOpen(true),
-        retrySave: () => void live.session.flush(),
+  const runtime = useMemo<BoardRuntime | null>(() => {
+    if (!live) return null;
+    const { engine } = live;
+    // The canvas shows the document's first page (`pageId={null}`).
+    const pageOnScreen = () => engine.doc.pageOrder[0] ?? '';
+    return {
+      engine,
+      session: live.session,
+      localCopyWorks,
+      showConflict: () => setConflictOpen(true),
+      retrySave: () => void live.session.flush(),
+      startReplay: () => {
+        const order = replayOrder(engine.doc, pageOnScreen());
+        return controller && order.length > 0 ? startReplay(controller, order) : null;
       },
-    [live, localCopyWorks],
-  );
+      files: createBoardFileApi({
+        engine,
+        client,
+        controller: () => controller,
+        pageOnScreen,
+        layoutText: text.layout,
+        resolveAsset,
+      }),
+    };
+  }, [live, localCopyWorks, client, text, controller]);
   const publicPhase: BoardPhase =
     phase.kind === 'offer' ? 'recovery' : phase.kind === 'ready' ? 'ready' : phase.kind;
   useEffect(() => {
@@ -199,6 +218,7 @@ export default function BoardCanvas({ boardId, title, client, onRuntime }: Board
         layoutText={text.layout}
         resolveAsset={resolveAsset}
         debugLongFrames={DEBUG_LONG_FRAMES}
+        onController={setController}
         aria-label="Lesson board"
         className="bg-canvas"
         containerStyle={{ position: 'absolute', inset: 0 }}

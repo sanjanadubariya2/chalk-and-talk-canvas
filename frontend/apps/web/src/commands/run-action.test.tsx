@@ -9,6 +9,8 @@ afterEach(() => resetWindows());
 
 const selectTool = vi.fn();
 const undo = vi.fn();
+const startReplay = vi.fn();
+const openFileMenu = vi.fn();
 
 describe('runCatalogueAction', () => {
   it('opens the external-service windows', () => {
@@ -19,7 +21,7 @@ describe('runCatalogueAction', () => {
       'open-translate',
       'open-meeting',
     ] as const) {
-      runCatalogueAction(action, { showSidebarTab, selectTool, undo });
+      runCatalogueAction(action, { showSidebarTab, selectTool, undo, startReplay, openFileMenu });
     }
     expect(useWindows.getState().windows.map((w) => [w.kind, w.title])).toEqual([
       ['youtube', 'YouTube video'],
@@ -32,12 +34,20 @@ describe('runCatalogueAction', () => {
 
   it('opens the Copilot tab and settings, keeping the focus return target', () => {
     const showSidebarTab = vi.fn();
-    runCatalogueAction('open-copilot-tab', { showSidebarTab, selectTool, undo });
+    runCatalogueAction('open-copilot-tab', {
+      showSidebarTab,
+      selectTool,
+      undo,
+      startReplay,
+      openFileMenu,
+    });
     expect(showSidebarTab).toHaveBeenCalledWith('copilot');
     runCatalogueAction('open-settings', {
       showSidebarTab,
       selectTool,
       undo,
+      startReplay,
+      openFileMenu,
       returnFocusId: 'dock-x',
     });
     expect(useWindows.getState().windows[0]).toMatchObject({
@@ -52,12 +62,24 @@ describe('runCatalogueAction on the board', () => {
     const showSidebarTab = vi.fn();
     const pick = vi.fn();
     const undoLast = vi.fn();
-    const ctx = { showSidebarTab, selectTool: pick, undo: undoLast };
+    const replay = vi.fn();
+    const fileMenu = vi.fn();
+    const ctx = {
+      showSidebarTab,
+      selectTool: pick,
+      undo: undoLast,
+      startReplay: replay,
+      openFileMenu: fileMenu,
+    };
     runCatalogueAction('tool:pen', ctx);
     runCatalogueAction('tool:eraser', ctx);
     runCatalogueAction('undo', ctx);
+    runCatalogueAction('start-replay', ctx);
+    runCatalogueAction('open-file-menu', ctx);
     expect(pick.mock.calls).toEqual([['pen'], ['eraser']]);
     expect(undoLast).toHaveBeenCalledTimes(1);
+    expect(replay).toHaveBeenCalledTimes(1);
+    expect(fileMenu).toHaveBeenCalledTimes(1);
     expect(useWindows.getState().windows).toEqual([]);
   });
 });

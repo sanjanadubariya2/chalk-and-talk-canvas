@@ -19,7 +19,7 @@ Checks: `src/**/*.test.ts(x)` (registry, flags, provider failure path, routing, 
 
 `/boards/:boardId` is a full-screen route (registered with `{ layout: 'full-screen' }`, so it renders outside `AppLayout`) in the prototype layout. Every control that needs something not built yet is `aria-disabled`, says why in its description and tooltip, and explains itself when pressed. Nothing pretends to work.
 
-- **Catalogue** (`src/catalogue`): one frozen list of the 151 entries in `docs/modules/design-system/feature-inventory.md`, each with tray or group, ADR-021 integration category, owner, optional feature flag and a production status (`available`, `not-available` or `deferred`) with a reason. Reasons, labels and descriptions are plain teacher-facing language: they never contain backlog, ADR or change-request ids (a catalogue test enforces this). Tracking lives in `owner` (the backlog task, or `deferred`) and the optional `tracking` field, neither of which is rendered. Currently 9 available, 130 not available yet, 12 deferred. `query.ts` searches it (case- and accent-insensitive, every word must match); `catalogue.test.ts` checks it against the inventory and `@cat/teaching-tools`. The dock trays, the Toolbox tab and the command bar all read this list, so a status changes in one place.
+- **Catalogue** (`src/catalogue`): one frozen list of the 151 entries in `docs/modules/design-system/feature-inventory.md`, each with tray or group, ADR-021 integration category, owner, optional feature flag and a production status (`available`, `not-available` or `deferred`) with a reason. Reasons, labels and descriptions are plain teacher-facing language: they never contain backlog, ADR or change-request ids (a catalogue test enforces this). Tracking lives in `owner` (the backlog task, or `deferred`) and the optional `tracking` field, neither of which is rendered. Currently 21 available, 118 not available yet, 12 deferred. `query.ts` searches it (case- and accent-insensitive, every word must match); `catalogue.test.ts` checks it against the inventory and `@cat/teaching-tools`. The dock trays, the Toolbox tab and the command bar all read this list, so a status changes in one place.
 - **Layout** (`src/board`): the dock (a toolbar with roving focus: Select, Pan, the eight trays, the Toolbox button) sits left by default, right or bottom per settings, and at the bottom below 1024 px; trays list available entries and fold the rest under "Not available yet" (open by default when nothing in the tray is available, still collapsible). Top bars hold the identity group and the action bar; bottom bars hold zoom and pages, with no fake numbers. The right sidebar has the four fixed tabs (ADR-023); below 1280 px it overlays the canvas and on phones it is a bottom sheet. At touch density the action bar moves to the bottom row and the sidebar starts lower. Ctrl/Cmd+K (or the find button) opens the command bar over the catalogue and the shell actions.
 - **UI store** (`src/board/board-ui-store.ts`, Zustand): open tray, Tools tab, sidebar open state and tab, command bar, dock side. Only the dock side is persisted (`cat.ui.board`, guarded storage access). No server data lives here.
 - **Window manager** (`src/windows`, Zustand): non-modal tool windows that open centred and cascade, raise on focus, move by pointer drag or with the arrow keys on the move handle, minimise and close (returning focus), and stay inside the board area. Settings (appearance, UI size, dock position, server feature status, planned settings marked "Not available yet") is the first window.
@@ -88,6 +88,36 @@ Not extracted yet (part 2, after A1-T4): `src/board/**`, the feature catalogue (
 **Connected to the board.** The dock trays, the Toolbox and the command bar run catalogue entries through `useRunEntry` (`board/use-run-entry.ts`), which calls `runCatalogueAction`; tool and undo actions reach the canvas through the context it is given. The command bar (`board/CommandBar.tsx`) also interprets what is typed: when a phrase matches an intent, for example “search for volcanoes” or “play” and a YouTube link, that intent is offered first and Enter runs it. A phrase the registry understands but refuses (for example an unknown language) shows its reason instead of the results. The YouTube, Google search, Translate and Join a meeting entries are available.
 
 Checks: `src/external/*.test.ts(x)`, `src/commands/*.test.ts(x)`, `src/board/command-bar.test.tsx` (typed phrases, refusals, catalogue entries) and `src/board/board-workspace.test.tsx`.
+
+## Replay drawing and the File menu (A1-T14)
+
+**Replay drawing** (catalogue entry `replay`, Live lesson tray, command bar). It replays the page on screen item by item, in the order the items were made.
+
+- **Order.** Every new element gets a UUID v7, whose first 48 bits are its creation time, so `replayOrder` (`src/board/canvas/replay.ts`) sorts by that time. Items made in the same millisecond, and ids that are not v7, keep their paint order; ids that are not v7 come last. Groups are not steps, because their members draw.
+- **View only.** Replay uses only `CanvasController.setDisplayFilter` (CR-A1-10). The document, history, selection and autosave are untouched, nothing is persisted, and the canvas takes no edits until the replay stops.
+- **The bar** (`src/board/replay/ReplayBar.tsx`). It offers Start again, back, play or pause, forward, a position slider and Stop. Stop has focus when the bar opens, and Escape stops too.
+- **Stopping.** Any change to the board history, such as Undo in the top bar, stops the replay and says so. So does leaving the board.
+- **State.** The session handle lives in the board UI store (`replay`). Replacing or clearing it ends the session, so the canvas draws everything again.
+
+**File menu** (`src/board/file/FileMenu.tsx`, in the action bar). Until the board has opened, it explains that it works once the board is open.
+
+- **Print or save as PDF.** Each page is exported with the engine's `exportPng` and put on its own sheet in a container that only the print stylesheet in `src/index.css` shows. The browser's print dialog then opens, and "Save as PDF" is one of its destinations. The sheets and their object URLs are removed on `afterprint`.
+- **Export page as PNG or SVG.** The page on screen is exported with `exportPng` or `exportPageSvg`, with pictures embedded through `createAssetEmbedder`, and downloaded as `<title>.png` or `<title>.svg`.
+- **Save board file.** This follows board-file-format.md §6. `serializeBoardFile` writes the whole board, with each picture's bytes and its `GET /assets/{id}` metadata embedded. A picture that cannot be fetched is left out and counted.
+- **Too big to save.** If the file would pass 64 MiB or 200 embedded files, the menu offers "Save without pictures" instead.
+- **Open board file.** This follows §4: size check, `planImport` (migration, validation, embedded-file checks, fresh ids), upload through `@cat/curriculum`'s asset uploader (loaded only then), `applyAssetMap`, `POST /boards`, then `PUT /document` with `If-Match: "1"`. If that `PUT` fails, the new board is deleted again. If some pictures could not be imported, a dialog says how many before opening the new board.
+
+**Bundle.** The work runs in the lazy canvas chunk, through `BoardRuntime.startReplay` and `BoardRuntime.files` (`src/board/canvas/board-files.ts`). The main chunk holds only the bar, the menu and type imports.
+
+**Not yet.** Replay and export use the first page, which is the page the canvas shows until page navigation lands. Printing produces pictures of pages, not vector output.
+
+Checks:
+
+- `src/board/canvas/replay.test.ts`, `board-files.test.ts`;
+- `src/board/replay/replay-bar.test.tsx`;
+- `src/board/file/file-menu.test.tsx`;
+- `src/commands/run-action.test.tsx`;
+- `e2e/specs/shell/replay-and-file-menu.spec.ts` against the real backend: replay leaves the server document and revision unchanged; PNG and SVG downloads; save and reopen a board file; a non-board file is refused; print with `window.print` stubbed and print media emulated.
 
 ## Backend proxy
 

@@ -21,6 +21,7 @@ import { useBoardRuntime, useHistoryState, useSaveState } from './board-runtime'
 import { useBoardUi } from './board-ui-store';
 import { coarseTarget, unavailableClass } from './explain-unavailable';
 import { MORE_BUTTON_ID, SIDEBAR_TOGGLE_ID } from './ids';
+import { FileMenu } from './file/FileMenu';
 import { SaveStatus } from './SaveStatus';
 import { UnavailableButton, UnavailableIconButton } from './Unavailable';
 import type { BoardLayout } from './use-board-layout';
@@ -196,10 +197,17 @@ function MoreMenu({ side }: { side: Side }) {
 
 /**
  * The board action bar: undo and redo, find, split screen, the microphone (only with the `speech`
- * flag, ADR-024), the sidebar toggle, Share, Teach and More. At the top on laptops and tablets;
+ * flag, ADR-024), the sidebar toggle, Share, Teach, File and More. At the top on laptops and tablets;
  * at the bottom, within reach, at flat-panel density (master-product-definition §3.5).
  */
-export function BoardActions({ layout }: { layout: BoardLayout }) {
+export function BoardActions({
+  layout,
+  title,
+}: {
+  layout: BoardLayout;
+  /** The board's title, for file names (File menu). */
+  title: string | undefined;
+}) {
   const { flags } = useFeatures();
   const setSidebarOpen = useBoardUi((s) => s.setSidebarOpen);
   const setCommandBarOpen = useBoardUi((s) => s.setCommandBarOpen);
@@ -257,6 +265,7 @@ export function BoardActions({ layout }: { layout: BoardLayout }) {
         tooltipSide={side}
         {...(phone ? { text: null } : {})}
       />
+      <FileMenu title={title} side={side} />
       <MoreMenu side={side} />
     </div>
   );
