@@ -14,7 +14,7 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | AR-T10 | AI contract revision 4 | Done | #44 |
 | AR-T11 | Speech privacy assessment | Done (assessment) | #81. Waiting on product-owner choice A/B/C |
 | AR-T12 | Board-file format | Done | #48 |
-| AR-T9 | S1–S8 E2E in CI | Not started (S1 spec only) | #88: S1 locally verified against the real backend (2 passed, 2 fixme). CI does not run real-backend specs yet |
+| AR-T9 | S1–S8 E2E in CI | Not started (S1 spec only; backend E2E profile in #130) | #88: S1 locally verified against the real backend (2 passed, 2 fixme). CI does not run real-backend specs yet |
 | AR-T3 | Full lesson-flow E2E | Not started | Needs curriculum, import and AI merged |
 | AR-T4 | Performance budgets in CI | Not started | Harness and budgets in #118 (20 budgets OK on D1, agent-reported); CI wiring is Architect work after it merges |
 | AR-T5 | Security and accessibility review | Not started | After feature merges |
@@ -105,4 +105,4 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | A6-T2 | Copilot panel | Done (package side) | #47; shell host is A1-T8 |
 | A6-T3 | Proposal preview and apply | Done | #67 |
 | A6-T5 | Provider comparison | Done | #83 (ce7dbaf); eval set #97. Product owner asked ADR-009 Q1–Q6 on 2026-12-07 |
-| A6-T4 | End-to-end against the test stub | Blocked | A3-T7. Privacy controls #93; raw stream helper (CR-A6-1) #100 |
+| A6-T4 | End-to-end against the test stub | Active | Against #130 locally. Privacy controls #93; raw stream helper #100; contract revision 5 #129 |
