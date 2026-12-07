@@ -57,6 +57,23 @@ export interface CustomElementModel<D = unknown> {
   readonly resize?: 'free' | 'keep-aspect' | 'width-only' | 'none';
   /** Short plain-text description for screen readers and placeholders, such as "Number line 0 to 10". */
   describe?(el: CustomElement<D>): string;
+  /**
+   * Asset ids that `data` references (board-file-format.md §5, CR-AR-5). Board-file export embeds
+   * them, together with every `ImageElement.assetId`. Default: none.
+   */
+  assetRefs?(data: D): string[];
+  /**
+   * `data` with its asset and element ids replaced through the old-to-new maps, on board-file
+   * import (CR-AR-5). The result is validated with `dataSchema` again. Without it, the element is
+   * imported unchanged and references in `data` do not resolve.
+   */
+  remapRefs?(data: D, map: RefMap): D;
+}
+
+/** Old-to-new id maps for `remapRefs` (board-file import). */
+export interface RefMap {
+  readonly assets: ReadonlyMap<string, string>;
+  readonly elements: ReadonlyMap<string, string>;
 }
 
 // ---------------------------------------------------------------------------------------------
