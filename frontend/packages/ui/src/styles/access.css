@@ -1,0 +1,54 @@
+/*
+ * Appearance and access settings (A1-T18, ADR-025, WCAG 2.2 AA). apps/web sets these attributes on
+ * <html> from the teacher's settings; they change the interface only, never board content, ink or
+ * page backgrounds.
+ *
+ *   data-high-contrast  hairlines drawn as control outlines (3:1), secondary text at full strength,
+ *                       thicker focus rings
+ *   data-easy-read      more space between letters, words and lines, and no slanted text
+ *   data-reduce-motion  no animations or transitions (the device setting already does this alone)
+ *   data-low-power      reduce-motion plus no shadows, blur or translucency, for older panels
+ *
+ * Values reference the active theme's tokens, so they hold in Light and Dark.
+ */
+
+:root[data-high-contrast] {
+  --cat-text-muted: var(--cat-text);
+  --cat-text-subtle: var(--cat-text);
+  --cat-border: var(--cat-border-strong);
+  --cat-focus-width: 3px;
+}
+
+:root[data-easy-read] body {
+  letter-spacing: 0.04em;
+  word-spacing: 0.12em;
+}
+:root[data-easy-read] :is(p, li, dd, dt, label, legend, small, blockquote) {
+  line-height: 1.65;
+}
+:root[data-easy-read] :is(em, i, cite, var, dfn, address) {
+  font-style: normal;
+}
+
+:root:is([data-reduce-motion], [data-low-power]) {
+  --cat-duration-fast: 0ms;
+  --cat-duration-base: 0ms;
+}
+:root:is([data-reduce-motion], [data-low-power]) *,
+:root:is([data-reduce-motion], [data-low-power]) *::before,
+:root:is([data-reduce-motion], [data-low-power]) *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+:root[data-low-power] {
+  --cat-shadow-xs: none;
+  --cat-shadow-sm: none;
+  --cat-shadow-md: 0 0 0 1px var(--cat-border-strong);
+  --cat-shadow-lg: 0 0 0 1px var(--cat-border-strong);
+}
+:root[data-low-power] * {
+  backdrop-filter: none !important;
+}

@@ -7,6 +7,7 @@ import { CommandRegistryContext } from './commands/command-context';
 import { createCommandRegistry, type CommandRegistry } from './commands/registry';
 import { ShellIntents } from './commands/ShellIntents';
 import { FeaturesProvider, type FeaturesProviderProps } from './features/FeaturesProvider';
+import { AccessAttributes } from './settings/AccessAttributes';
 import type { ShellRegistry } from './shell/registry';
 import { ShellRegistryContext } from './shell/shell-context';
 
@@ -39,6 +40,7 @@ export function AppProviders({
   const commandRegistry = commands ?? ownCommands;
   return (
     <ApiClientContext value={apiClient}>
+      <AccessAttributes />
       <ThemeProvider>
         <QueryClientProvider client={queryClient}>
           <FeaturesProvider {...features}>
