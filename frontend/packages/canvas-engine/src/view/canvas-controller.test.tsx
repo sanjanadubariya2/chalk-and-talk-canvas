@@ -9,7 +9,14 @@ import type { ToolPreview } from '../tools/tool';
 import { CanvasController, KEY_PAN_PX, type ControllerEnv } from './canvas-controller';
 import { CanvasView } from './CanvasView';
 import { CommandError } from '../commands/commands';
-import type { FrameResult, OperationGhost, RenderSize, Renderer } from './renderer';
+import type {
+  FrameResult,
+  OperationGhost,
+  RenderSize,
+  Renderer,
+  RendererOptions,
+} from './renderer';
+import { FONT_STACKS } from './text-layout';
 
 class FakeRenderer implements Renderer {
   mounted: RenderSize | null = null;
@@ -153,6 +160,18 @@ async function setup(
 }
 
 describe('CanvasController', () => {
+  it('refreshText lays the page out again and redraws, and is a no-op after destroy', async () => {
+    const { controller, renderer, engine } = await setup();
+    const rebuild = vi.spyOn(engine.index, 'rebuild');
+    const documents = renderer.documents;
+    controller.refreshText();
+    expect(rebuild).toHaveBeenCalledWith(engine.doc.elements);
+    expect(renderer.documents).toBe(documents + 1);
+    controller.destroy();
+    controller.refreshText();
+    expect(renderer.documents).toBe(documents + 1);
+  });
+
   it('mounts at the measured size with a capped backing resolution (ADR-025)', async () => {
     const { renderer } = await setup({ width: 3840, height: 2160, dpr: 1 });
     expect(renderer.mounted).toEqual({ width: 3840, height: 2160, resolution: 0.625, dpr: 1 });
@@ -340,6 +359,58 @@ describe('CanvasController.previewOperations (plugin-api.md §7)', () => {
 
 describe('<CanvasView>', () => {
   const layoutText = () => ({ width: 10, height: 10, lineHeight: 10, lines: [] });
+
+  it('passes the font stack resolver to the renderer, with the built-in stacks by default', async () => {
+    const engine = makeEngine();
+    const options: RendererOptions[] = [];
+    const create = (o: RendererOptions) => {
+      options.push(o);
+      return new FakeRenderer();
+    };
+    const props = { engine, pageId: PAGE_ID, tool: new PenTool(), layoutText, env: fakeEnv().env };
+    const { rerender } = render(<CanvasView {...props} createRenderer={create} />);
+    await act(() => Promise.resolve());
+    expect(options[0]?.fontStack?.('serif')).toBe(FONT_STACKS.serif);
+    rerender(
+      <CanvasView
+        {...props}
+        createRenderer={create}
+        fontStack={(f, id) => `"${f} ${id}", cursive`}
+      />,
+    );
+    expect(options[0]?.fontStack?.('cursive', 'gb')).toBe('"cursive gb", cursive');
+    expect(options).toHaveLength(1);
+  });
+
+  it('lays text out again when web fonts finish loading', async () => {
+    const fonts = new EventTarget();
+    Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
+    try {
+      const renderer = new FakeRenderer();
+      const textLayout = { invalidate: vi.fn() };
+      const { unmount } = render(
+        <CanvasView
+          engine={makeEngine()}
+          pageId={PAGE_ID}
+          tool={new PenTool()}
+          layoutText={layoutText}
+          textLayout={textLayout}
+          createRenderer={() => renderer}
+          env={fakeEnv().env}
+        />,
+      );
+      await act(() => Promise.resolve());
+      const documents = renderer.documents;
+      fonts.dispatchEvent(new Event('loadingdone'));
+      expect(textLayout.invalidate).toHaveBeenCalledOnce();
+      expect(renderer.documents).toBe(documents + 1);
+      unmount();
+      fonts.dispatchEvent(new Event('loadingdone'));
+      expect(textLayout.invalidate).toHaveBeenCalledOnce();
+    } finally {
+      Reflect.deleteProperty(document, 'fonts');
+    }
+  });
 
   it('renders an accessible, focusable application region and mounts the renderer', async () => {
     const engine = makeEngine();

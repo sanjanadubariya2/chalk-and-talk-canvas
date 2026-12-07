@@ -64,6 +64,8 @@ The persisted model **is** the approved schema v1. The engine adds no persisted 
 
 Text layout is renderer- and font-specific, so the engine **never guesses it**. A `TextMeasurer` is injected through `GeometryContext` and supplied by the renderer or the DOM binding.
 
+**Fonts (A2-T6, ADR-016).** The engine does not import `@cat/ui`, so the app injects a `FontStackResolver` `(family, handwritingStyle?) => CSS font stack`, built on the `@cat/ui` handwriting registry, into `createTextLayout`, `<CanvasView fontStack>` (renderer, plugin `RenderContext.text`, text editor overlay). Without one, the built-in `FONT_STACKS` apply. `resolveFontStack` falls back to the built-in stack when the resolver throws or returns an empty or unsafe stack (containing `;{}<>`), and an unknown family is drawn as `handwriting`. Each `TextLayout` records the stack it was measured with, and the renderer draws with that same stack. Nothing is written back: `fontFamily` and `handwritingStyle` stay exactly as stored, so an unknown style loses no data. Web fonts change metrics when they load, so `<CanvasView textLayout>` listens to `document.fonts` `loadingdone`, calls `invalidate()` and `controller.refreshText()` (index rebuild and redraw).
+
 ## 3. Coordinate systems and transforms **[implemented]** (`viewport/viewport.ts`)
 
 | Space         | Origin                         | Units                                |
@@ -237,7 +239,7 @@ interface Renderer {
 | `<CanvasView>`         | React wrapper: a focusable `role="application"` region with an accessible name. It remounts the renderer only when the engine or resolution config changes; the tool, page and style update in place. It shows an explicit error state if WebGL cannot start. **`engine={null}` while the board loads:** the view mounts the renderer at once and runs its warm-up frames (pipelines, ink surface) during the document fetch, then hands the mounted renderer to the controller (`rendererMounted`) when the engine arrives. `PixiRenderer.resize` ignores an unchanged size, so the hand-over keeps the ink warm-up. **`debugLongFrames`** (development only) starts `startLongFrameLogger`: long animation frames (`long-animation-frame`, else `longtask`) of 50 ms or more are logged with their longest scripts and the canvas frames (scene, overlay, ink) that ran inside them. Pass a stable value; a new options object restarts the logger. `useEngineSelector` subscribes components to document slices.                                                                                                                                                                                                                                                                                                                                                     |
 | Backing-resolution cap | `DEFAULT_MAX_BACKING_PIXELS` = 2560 × 1440 (≈ 3.7 MP), in 1/8 steps, never above DPR and never below 0.5. A 4K panel at 100 % renders at 0.625 (2400 × 1350 backing). Measured rationale: `renderer-spike.md` §6. Configurable per view (`maxBackingPixels`) for A1-T9 tuning on real panels.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
-Not in A2-T2 (by scope): the plugin `RenderContext` and plugin overlay host (A2-T3), the DOM text editor overlay (A2-T3; the binding forwards `TextEditRequest` through `onTextEditRequest`), `cursive` and `handwritingStyle` fonts (A2-T6), and image asset URLs. Images need an `AssetResolver` from A1-T4; without one they render a labelled "Image not available" placeholder, and unknown custom types render a labelled placeholder (schema §1.5).
+Not in A2-T2 (by scope): the plugin `RenderContext` and plugin overlay host (A2-T3), the DOM text editor overlay (A2-T3; the binding forwards `TextEditRequest` through `onTextEditRequest`), `cursive` and `handwritingStyle` fonts (A2-T6, see §2), and image asset URLs. Images need an `AssetResolver` from A1-T4; without one they render a labelled "Image not available" placeholder, and unknown custom types render a labelled placeholder (schema §1.5).
 
 ## 13. Plugin integration requirements (input to A2-T3; the API itself needs Architect approval)
 
@@ -274,3 +276,38 @@ Open questions for the Architect's A2-T3 plugin API review (the proposed answers
 ## 15. Persistence, autosave and local recovery **[implemented in A2-T4; types approved 2026-12-06]** (`src/persistence/`, browser parts in `src/view/persistence/`)
 
 Full design: `persistence.md`. The engine owns autosave (2 s debounce, 10 s max wait), the ADR-020 save-status model (`saved`, `saving`, `unsaved`, `offline`, `error`, `conflict`), retry with backoff, `412` handling and IndexedDB recovery. It does this through a shell-supplied `PersistenceAdapter`, and the engine never calls HTTP. `openBoard` migrates on load (schema §6) and turns local recovery into an explicit offer. `PersistenceSession` subscribes to `DocumentStore` and, like the renderer, never mutates the document, except `reload()`, which is the user's explicit choice to take the server copy (`DocumentStore.replace`, undo history cleared). The adapter, error and state types were approved on 2026-12-06 as an engine-owned public interface (module-boundaries §3.2a).
+
+## 16. Page export: PNG and SVG **[implemented in A2-T7]** (`src/view/export/`, `PixiRenderer.exportImage`)
+
+Both exports only read the document. Neither changes the document, the history or the view. The default area is the page content plus 24 world units of padding (`pageContentBounds`); an empty page exports as 800 × 600. Callers may pass `bounds` instead, for example the visible viewport. One world unit is one CSS pixel, and an export is at most 32,768 units a side.
+
+- **SVG:** `exportPageSvg(engine, pageId, { layoutText, plugins, fontStack, embedAsset, loadBitmap, bounds, padding, background })` returns `{ svg, bounds }`, a standalone file.
+  - **Order and contents:** the background colour and pattern, then the elements in page order. Each element keeps its opacity and its rotation about the centre of its local box. Members of a translucent group are composited in one `<g opacity>` (CR-A2-5).
+  - **Text:** written as SVG text with the canvas's layout and font stack. Every text and attribute value is escaped, and characters XML forbids are dropped, so content is never parsed as markup.
+  - **Images:** embedded as `data:` URLs, PNG, JPEG, GIF and WebP only, and never linked. `createAssetEmbedder(resolveAsset)` fetches only `checkAssetUrl` URLs (same origin, the asset's own content route) and refuses other types and files over 32 MB. A missing image exports as the canvas's labelled placeholder.
+  - **Custom elements:** their plugin's `render` runs against an SVG `RenderContext` (plugin-api.md §6), at zoom 1. When a plugin draws a loading state or calls `invalidate()`, the element is drawn again once its assets settle, up to `timeoutMs` (default 5 s). Unknown, newer or failing types export as placeholders. `assetUrl` answers `null` during export.
+- **PNG:** `CanvasController.exportPng({ pageId, bounds, padding, pixelRatio = 2, background, timeoutMs })` returns `{ blob, width, height, pixelRatio }`.
+  - It draws the page offscreen through the mounted `PixiRenderer` (`exportImage`) with the same drawing code as the canvas. The picture therefore uses the loaded web fonts, including the bundled handwriting fonts, which an SVG rasterised in an `<img>` could not.
+  - The page's images load first, up to `timeoutMs`. Translucent elements and groups are composited once with `AlphaFilter`.
+  - The pixel ratio is lowered to stay within 8,192 px a side and 32 MP (`MAX_EXPORT_SIDE`, `MAX_EXPORT_PIXELS`).
+- The File menu and Export image UI belong to A1-T14.
+
+## 17. Board files **[implemented in A2-T7]** (`src/board-file/`, board-file-format.md, AR-T12)
+
+The engine side is pure: no `fetch`, no storage. Agent 1 makes the network calls in board-file-format §4 step 6 and §6: `POST /assets`, `POST /boards`, `PUT` the document, and fetching asset bytes for export.
+
+- **Export:**
+  - `boardFileAssetIds(doc, plugins)` returns the assets to embed: every `ImageElement.assetId`, plus custom element ids through the plugin's `assetRefs` on its current-version data.
+  - `embedAssetBytes(bytes, { mimeType, originalFilename })` builds an `EmbeddedAsset`: byte size, SHA-256 and base64.
+  - `serializeBoardFile(doc, { title, exportedAt, assets })` validates the document and the envelope (`BoardFileSchema`). It throws `BoardFileError` (`too-many-assets`, `too-large`, `invalid`) instead of writing a file that import would refuse, so the UI can offer "without pictures and documents".
+- **Import, step 1: `planImport(text, { plugins, newId, migrations })` returns `{ title, document, assetsToUpload, unresolved, pageIds, elementIds }`.**
+  - It checks the size and envelope (`parseBoardFile`), then migrates and validates the document. The canvas limits apply here: 5 MB, 100 pages and 10,000 elements per page.
+  - It checks each referenced embedded asset's decoded size and SHA-256. A mismatch drops only that asset (`size-mismatch`, `hash-mismatch`). Referenced assets that are not embedded are `not-embedded`.
+  - It gives every page and element a fresh UUID v7 and rewrites the keys, `pageId`, `groupId` and `pageOrder`. Element `index` values are kept.
+  - Failures throw `BoardFileError` with the `parseBoardFile` reasons. A `schemaVersion` newer than the app supports gives `newer-version`.
+  - The SHA-256 and base64 code is pure (`util/bytes.ts`), so planning stays synchronous.
+- **Import, step 2: `applyAssetMap(plan, uploaded, { plugins })` returns `{ document, unresolved, remapFailures }`.**
+  - It rewrites image `assetId`s, and custom element data through `remapRefs` with the asset and element id maps. The result must pass `dataSchema` again; otherwise the element keeps its data and is listed in `remapFailures`.
+  - Unregistered types, and types without `remapRefs`, are kept unchanged.
+  - Assets that were not uploaded become `not-uploaded`. Elements with unresolved assets keep their reference and render the missing-asset placeholder.
+  - The caller then sets `document.boardId` from `POST /boards`.

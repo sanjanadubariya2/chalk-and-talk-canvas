@@ -1,8 +1,8 @@
 # AI Provider Recommendation (input to ADR-009)
 
-Status: **Input to A6-T5; §8 superseded.** Under CR-AR-4 (product owner, 2026-11-22), ADR-009 is provider-independent. The current recommendation, for the product owner to decide (ADR-009), is in [`provider-comparison.md`](./provider-comparison.md) §5 (A6-T5, refreshed 2026-12-07). The §8 recommendation below is kept for traceability only and is **not** a proposal. §1, §2, §4, §5, §6 and §7 still apply as provider-neutral inputs.
+Status: **Input to A6-T5; §8 superseded.** Under CR-AR-4 (product owner, 2026-11-22), ADR-009 is provider-independent. The provider comparison is [`provider-comparison.md`](./provider-comparison.md) (A6-T5). It makes no recommendation: the product owner and the Architect decide ADR-009 from its §5 decision questions and criteria. The §8 recommendation below is kept for traceability only and is **not** a proposal. §1, §2, §4, §5, §6 and §7 still apply as provider-neutral inputs.
 Author: Agent 6 · Companions: [`ai-contract-proposal.md`](./ai-contract-proposal.md), [`provider-comparison.md`](./provider-comparison.md)
-Last updated: 2026-12-07 (Anthropic figures re-checked; pointers to the refreshed comparison); content otherwise as of 2026-11-21
+Last updated: 2026-12-07 (Anthropic figures re-checked; pointers to the comparison, which no longer recommends); content otherwise as of 2026-11-21
 
 ## 0. How current this is, and a disclosure
 
@@ -247,7 +247,7 @@ Among the candidates that pass every threshold, choose the **cheapest per comple
 
 ## 8. Recommendation (superseded by CR-AR-4; kept for traceability)
 
-> **Superseded on 2026-11-22.** This section is not a proposal. ADR-009 stays provider-independent. The current recommendation, for the product owner to decide (ADR-009), is `provider-comparison.md` §5. The text below is one input to that comparison.
+> **Superseded on 2026-11-22.** This section is not a proposal. ADR-009 stays provider-independent. The provider comparison (`provider-comparison.md`, A6-T5) makes no recommendation; the product owner and the Architect decide ADR-009. The text below is one input to that comparison.
 
 ### 8.1 Recommended decision for ADR-009
 

@@ -14,7 +14,7 @@ import type { ChangeSet } from '../store/patches';
 import type { ToolPreview } from '../tools/tool';
 import type { Viewport } from '../viewport/viewport';
 import type { CustomElementDefinition } from './plugins/plugin-api';
-import type { TextLayout } from './text-layout';
+import type { FontStackResolver, TextLayout } from './text-layout';
 
 /** CSS size of the view plus the backing resolution chosen by `backingResolution`. */
 export interface RenderSize {
@@ -44,6 +44,8 @@ export interface RendererOptions {
   customStatus?: (el: CustomElement) => CustomStatus;
   /** Page origin for the asset URL check (`checkAssetUrl`). Default `location.origin`. */
   origin?: string;
+  /** Font stacks for `RenderContext.text` (A2-T6); text elements use their layout's stack. */
+  fontStack?: FontStackResolver;
 }
 
 /**
@@ -90,6 +92,12 @@ export interface Renderer {
   setGhosts?(ghosts: readonly OperationGhost[]): void;
   /** Elements not to draw, such as the text an editor overlay is showing instead. */
   setHidden?(ids: ReadonlySet<ElementId>): void;
+  /**
+   * Draws `pageId` of `doc` over the world box `bounds` into a PNG, at `pixelRatio` pixels per
+   * world unit (A2-T7). Waits for the page's images first, up to `timeoutMs`. Optional: a renderer
+   * without it cannot export PNG.
+   */
+  exportImage?(request: ImageExportRequest): Promise<ImageExportResult>;
   /** Draw whatever is dirty. Called from the binding's single rAF loop. */
   renderFrame(): FrameResult;
   /** Called when async work (an asset load, a plugin's `invalidate`) needs another frame. */
@@ -97,4 +105,22 @@ export interface Renderer {
   /** Plugin registrations changed: redraw every custom element. */
   refreshCustom?(): void;
   destroy(): void;
+}
+
+export interface ImageExportRequest {
+  readonly doc: CanvasDocument;
+  readonly pageId: PageId;
+  readonly bounds: Box;
+  readonly pixelRatio: number;
+  /** Draw the page background colour and pattern. */
+  readonly background: boolean;
+  readonly timeoutMs: number;
+}
+
+export interface ImageExportResult {
+  readonly blob: Blob;
+  readonly width: number;
+  readonly height: number;
+  /** The ratio used: lower than requested when the image would exceed the size cap. */
+  readonly pixelRatio: number;
 }

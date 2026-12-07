@@ -2,6 +2,7 @@ import { Toast as R } from 'radix-ui';
 import { X } from 'lucide-react';
 import { useCallback, useState, type ReactNode } from 'react';
 import { cn } from '../cn';
+import { useT } from '../i18n/i18n-context';
 import { ToastContext, type ToastOptions } from './toast-context';
 
 interface ToastItem extends ToastOptions {
@@ -21,6 +22,7 @@ let nextId = 1;
  * can be swiped away on touch, and F8 moves focus to the toast region.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const tr = useT();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const show = useCallback((t: ToastOptions) => {
     setToasts((list) => [...list.slice(-2), { ...t, id: nextId++ }]);
@@ -29,7 +31,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   return (
     <ToastContext.Provider value={show}>
-      <R.Provider swipeDirection="down" label="Notifications">
+      <R.Provider swipeDirection="down" label={tr('ui.toast.region')}>
         {children}
         {toasts.map((t) => {
           const tone = t.tone ?? 'neutral';
@@ -42,14 +44,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 if (!open) remove(t.id);
               }}
               className={cn(
-                'grid grid-cols-[1fr_auto] items-start gap-x-3 gap-y-1 rounded-lg border p-3 pr-2 shadow-lg animate-in',
+                'grid grid-cols-[1fr_auto] items-start gap-x-3 gap-y-1 rounded-lg border p-3 pe-2 shadow-lg animate-in',
                 'data-[swipe=move]:translate-y-(--radix-toast-swipe-move-y) data-[swipe=end]:translate-y-(--radix-toast-swipe-end-y)',
                 tones[tone],
               )}
             >
               <R.Title className="text-sm font-semibold">{t.title}</R.Title>
               <R.Close
-                aria-label="Dismiss"
+                aria-label={tr('ui.toast.dismiss')}
                 className="row-span-2 grid size-control-sm place-items-center rounded-sm text-text-muted hover:bg-hover"
               >
                 <X className="size-4" />

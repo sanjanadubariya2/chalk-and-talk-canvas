@@ -1,23 +1,24 @@
 import { isApiError } from '@cat/api-client';
+import type { AppT } from '../../i18n/catalogues';
 
 /** A failed boards request in plain words. Never shows server internals. */
-export function describeBoardsError(error: unknown): string {
-  if (!isApiError(error)) return 'Something went wrong. Try again.';
-  if (error.code === 'NETWORK_ERROR') return 'The server can’t be reached. Check the connection.';
+export function describeBoardsError(error: unknown, t: AppT): string {
+  if (!isApiError(error)) return t('boards.error.generic');
+  if (error.code === 'NETWORK_ERROR') return t('boards.error.network');
   switch (error.status) {
     case 400:
       return error.fieldErrors[0]?.message
-        ? `The server did not accept this: ${error.fieldErrors[0].message}.`
-        : 'The server did not accept this.';
+        ? t('boards.error.rejectedBecause', { reason: error.fieldErrors[0].message })
+        : t('boards.error.rejected');
     case 401:
-      return 'Your session has ended. Sign in again.';
+      return t('boards.error.signedOut');
     case 404:
-      return 'This board no longer exists. It may have been deleted.';
+      return t('boards.error.notFound');
     case 429:
       return error.retryAfterSeconds
-        ? `Too many requests. Try again in ${error.retryAfterSeconds} seconds.`
-        : 'Too many requests. Try again in a moment.';
+        ? t('boards.error.rateLimitedFor', { seconds: error.retryAfterSeconds })
+        : t('boards.error.rateLimited');
     default:
-      return 'Something went wrong on the server. Try again in a moment.';
+      return t('boards.error.server');
   }
 }

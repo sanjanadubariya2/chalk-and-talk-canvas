@@ -54,7 +54,8 @@ spring_session, spring_session_attributes          (Spring Session JDBC)
 | id | uuid | PK |
 | owner_id | uuid | NOT NULL, FK → app_user(id) |
 | title | varchar(200) | NOT NULL |
-| thumbnail_asset_id | uuid | NULL, FK → asset(id) ON DELETE SET NULL (phase 2) |
+| thumbnail_asset_id | uuid | NULL, FK → asset(id) ON DELETE SET NULL (A3-T8, V008) |
+| thumbnail_revision | bigint | NULL; the board revision the thumbnail was rendered from (A3-T8, V008) |
 | created_at, updated_at | timestamptz | NOT NULL |
 | deleted_at | timestamptz | NULL |
 | version | bigint | NOT NULL |
@@ -144,7 +145,7 @@ Asset files are never stored in the database. `storage_key` points into the stor
 
 ### 3.5 ai (phase 4; AI contract approved 2026-12-07, AR-T10; provider-independent)
 
-**`ai_conversation`**: id, owner_id, board_id NULL (FK board ON DELETE SET NULL), lesson_id NULL, title varchar(200), created_at, updated_at.
+**`ai_conversation`**: id, owner_id, board_id NULL (FK board ON DELETE SET NULL), lesson_id NULL, title varchar(200), title_is_default boolean NOT NULL DEFAULT false, created_at, updated_at. `title_is_default` is true only when the server supplied the title, so the first message replaces a default title but never one the teacher gave (A3-T7 review, 2026-12-07).
 
 **`ai_message`**: id, conversation_id (FK ON DELETE CASCADE), role CHECK in (`USER`,`ASSISTANT`), content jsonb (content blocks, including proposals), status CHECK in (`COMPLETE`,`STREAMING`,`FAILED`,`CANCELLED`), provider varchar(50), model varchar(100), input_tokens int, output_tokens int, created_at.
 
@@ -167,7 +168,8 @@ Asset files are never stored in the database. `storage_key` points into the stor
 | V005__board_document_revision | A3-T6 | revisions |
 | V006__board_share_link | A3-T9 (merged) | board_share_link |
 | V007__curriculum_create_tables | A3-T5 | course, course_unit, lesson, lesson_resource |
-| V008__ai_create_tables | A3-T7 | ai_* (after curriculum, because of the `lesson` FK) |
+| V008__board_thumbnail | A3-T8 | `board.thumbnail_asset_id`, `board.thumbnail_revision` |
+| V009__ai_create_tables | A3-T7 | ai_* (after curriculum, because of the `lesson` FK) |
 
 Migration numbers are assigned in merge order. If tasks land in a different order, renumber before merging, never after. Approved under CR-A3-7: board tables take V003 if A3-T3 merges before A3-T4, and the table above is updated in that PR.
 
