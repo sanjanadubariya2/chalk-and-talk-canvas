@@ -22,10 +22,12 @@ Kinds:
 | Function graph | custom element (proposed, A4-T3) | see schema §4.7 | — | `CustomElementDefinition` |
 | 3D solid drawing and net (**ADR-022 Type 1**) | **custom element (proposed)** `teaching-tools/solid` | A 2D vector drawing of a cube, cuboid, prism, pyramid, cylinder, cone, sphere, hemisphere or octahedron in an oblique, isometric or elevated view, hidden edges dashed or left out. Or its net, with fold lines dashed. Not interactive 3D: rotating needs Type 2. | `src/solids/` (plugin implemented, A4-T7) | `CustomElementDefinition`, `RenderContext.path` with `dash: [on, off]`, `describe`; an edit form needs `openEditor` |
 | 3D model (**ADR-022 Type 2**) | custom element (proposed, A4-T4) | see schema §4.7 | — | `CustomElementDefinition`, DOM/WebGL overlay |
-| Maths (LaTeX) | custom element (proposed, A4-T5) | see schema §4.7 | — | `CustomElementDefinition` |
+| Maths (LaTeX) | **custom element (proposed)** `teaching-tools/math` (A4-T5) | A typeset formula from a closed TeX subset (fractions, roots, scripts, brackets, Greek letters, common symbols), sized to its formula and fitted on resize. Spoken in words by `describe`. | `src/math/` (plugin implemented, A4-T5) | `CustomElementDefinition`, `RenderContext.text` and `path`, `describe`; italic needs `TextStyle.italic` (CR-A4-6); an edit form needs `openEditor` |
 
 ## Proposed new `customType`
 
 `teaching-tools/number-line`, `customVersion: 1`. The full proposal, superseding the earlier sketch, is in `proposals/number-line-custom-element.md` (CR-004). It persists mathematical configuration only, with no generated ticks and no direction field.
+
+`teaching-tools/math`, `customVersion: 1` (A4-T5). The proposal is in `proposals/math-custom-element.md`. The plugin is implemented against the approved plugin API. The §4.7 row still says "Proposed" and needs the Architect's approval.
 
 `teaching-tools/solid`, `customVersion: 1` (A4-T7, ADR-022 Type 1). The proposal is in `proposals/solid-custom-element.md`. The plugin is implemented against the approved plugin API. The `customType` still needs the Architect's approval into schema §4.7.
