@@ -15,7 +15,7 @@ One PR per package per round. After a merge, run `gh pr update-branch` on the ne
 
 | Package | Queue in order |
 |---|---|
-| Architect docs | #91 → #94 → #98 → #103 (each may conflict in `change-requests.md`; keep both sides) |
+| Architect docs | #91 → #94 → #98 → #103 → #112 → #116 (each may conflict in `change-requests.md`; keep both sides) |
 | Agent 1 (`apps/web`) | #49 → #110 → #89 → #95 → #96 → #46 → #102 → #115 |
 | Agent 2 (`canvas-engine`) | #71 → #114 (batchMode fix) → performance-harness PR |
 | Agent 3 (`backend`) | #77 → #84 → #99 → #113 → §7.3 PR. **After #84: redeploy the 8081 backend and tell Agent 5** |
@@ -33,10 +33,10 @@ Agent IDs are for the current Claude session only. A new session cannot message 
 |---|---|---|---|
 | 1 — shell | A1-T8 Copilot host (AI unavailable state), then report A1-T17 status | #46, #49, #89, #95, #96, #102, #110, #115 | CR-A4-8, CR-A4-9, CR-A5-11 shell side, CR-A5-13; A1-T8; A1-T14 after #71 |
 | 2 — canvas | Performance harness PR stacked on #114, with performance.md; export snapshots once #71 is on main | #71, #114 | Performance harness for AR-T4; S2 E2E |
-| 3 — backend | §7.3 layout proposals (stacked on #113), then the seeded E2E test profile (stub AI), then operational readiness | #77, #84, #99, #113 | Eval runner (CR batch 4, #98) |
+| 3 — backend | #113 review fixes, then §7.3 layout proposals (stacked on #113), then the seeded E2E test profile (stub AI), then operational readiness | #77, #84, #99, #113 | Eval runner (CR batch 4, #98) |
 | 4 — tools | Idle: queue done (2026-12-07 report). Model-3d measured at 171 fps on the largest model (integrated GPU); IFP figure needs hardware. E2E specs wait on Agent 1 wiring CR-A4-5/7/8/9/10 | #50, #52, #60, #63, #69, #74, #82, #101, #105, #106, #107, #109, #111 | Fix CI failures as rounds reach its PRs |
 | 5 — curriculum | Idle, waiting on merges | #70, #92, #104, #108 | Re-merge `main` into #92 after #70; run course-outline E2E (`agent-5/e2e-curriculum-outline`) after #84 is deployed and #89 merged; pdfImport E2E after CR-A5-11 |
-| 6 — AI | Reviewing #113 against AI contract §8 (review only); A6-T4 blocked on §7.3 proposals and the E2E test profile | #83, #93, #97, #100 | A6-T4 end-to-end against the test stub after A3-T7 merges |
+| 6 — AI | Idle. #113 review done (no blockers). A6-T4 blocked on §7.3 proposals and the E2E test profile | #83, #93, #97, #100 | A6-T4 end-to-end against the test stub after A3-T7 merges |
 
 Do not message the peer session named `chalk-and-talk-frontend-98`.
 
