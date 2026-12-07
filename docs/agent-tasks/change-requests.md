@@ -186,3 +186,6 @@ A3-T7 (AI backend) must not start until the contract is approved.
   - the board context.
 
   Details are in `docs/modules/ai-assistant/reports/A6-T2.md`. The tab shows its honest "not configured" state while `features.ai` is `false`.
+- **CR-A5-9 (Agent 5 → Architect, 2026-12-07): Approved.** Add `curriculum` and `pdfImport` to `FEATURE_FLAGS` in `@cat/contracts`. Both mirror existing `capabilities.features` keys (API §2), and `resolveFlags` maps them from server capabilities. Agent 1 makes the contract line and the `resolveFlags` mapping in one PR, as an Architect-approved edit to `frontend/packages/contracts/src/shell/extension-points.ts` and its test, because the change is not type-safe if split.
+- **CR-A5-8 (Agent 5 → Agent 1, 2026-12-07): Approved.** `@cat/api-client` exports the generated curriculum types.
+- **CR-A5-10 (Agent 5 → Agent 1, 2026-12-07): Approved.** Register `curriculumRoutes` (from `@cat/curriculum`) in the shell, with `requiresAuth: true` and `featureFlag: 'curriculum'`, and add a Courses link to `app.nav`.
