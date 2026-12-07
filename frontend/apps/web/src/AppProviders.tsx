@@ -1,5 +1,5 @@
 import { apiClient as defaultApiClient, type ApiClient } from '@cat/api-client';
-import { ThemeProvider, ToastProvider, TooltipProvider } from '@cat/ui';
+import { I18nProvider, ThemeProvider, ToastProvider, TooltipProvider } from '@cat/ui';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { ApiClientContext } from './api/api-client-context';
@@ -7,6 +7,7 @@ import { CommandRegistryContext } from './commands/command-context';
 import { createCommandRegistry, type CommandRegistry } from './commands/registry';
 import { ShellIntents } from './commands/ShellIntents';
 import { FeaturesProvider, type FeaturesProviderProps } from './features/FeaturesProvider';
+import { APP_CATALOGUES, detectAppLocale, reportMissingMessage } from './i18n/catalogues';
 import { AccessAttributes } from './settings/AccessAttributes';
 import type { ShellRegistry } from './shell/registry';
 import { ShellRegistryContext } from './shell/shell-context';
@@ -20,13 +21,15 @@ export interface AppProvidersProps {
   commands?: CommandRegistry;
   /** Test seam for the capabilities client and client flags. */
   features?: Omit<FeaturesProviderProps, 'children'>;
+  /** BCP 47 locale. Defaults to the browser's languages matched to the shipped catalogues. */
+  locale?: string;
   children: ReactNode;
 }
 
 /**
- * Global providers. Only apps/web mounts these (module-boundaries §2): appearance, server state
- * (TanStack Query), the API client, feature flags, the shell and command registries, tooltips and
- * toasts.
+ * Global providers. Only apps/web mounts these (module-boundaries §2): language, appearance,
+ * server state (TanStack Query), the API client, feature flags, the shell and command registries,
+ * tooltips and toasts.
  */
 export function AppProviders({
   queryClient,
@@ -34,27 +37,30 @@ export function AppProviders({
   apiClient = defaultApiClient,
   features,
   commands,
+  locale = detectAppLocale(),
   children,
 }: AppProvidersProps) {
   const [ownCommands] = useState(createCommandRegistry);
   const commandRegistry = commands ?? ownCommands;
   return (
     <ApiClientContext value={apiClient}>
-      <AccessAttributes />
-      <ThemeProvider>
-        <QueryClientProvider client={queryClient}>
-          <FeaturesProvider {...features}>
-            <ShellRegistryContext value={registry}>
-              <CommandRegistryContext value={commandRegistry}>
-                <ShellIntents />
-                <TooltipProvider>
-                  <ToastProvider>{children}</ToastProvider>
-                </TooltipProvider>
-              </CommandRegistryContext>
-            </ShellRegistryContext>
-          </FeaturesProvider>
-        </QueryClientProvider>
-      </ThemeProvider>
+      <I18nProvider locale={locale} catalogues={APP_CATALOGUES} onMissing={reportMissingMessage}>
+        <AccessAttributes />
+        <ThemeProvider>
+          <QueryClientProvider client={queryClient}>
+            <FeaturesProvider {...features}>
+              <ShellRegistryContext value={registry}>
+                <CommandRegistryContext value={commandRegistry}>
+                  <ShellIntents />
+                  <TooltipProvider>
+                    <ToastProvider>{children}</ToastProvider>
+                  </TooltipProvider>
+                </CommandRegistryContext>
+              </ShellRegistryContext>
+            </FeaturesProvider>
+          </QueryClientProvider>
+        </ThemeProvider>
+      </I18nProvider>
     </ApiClientContext>
   );
 }

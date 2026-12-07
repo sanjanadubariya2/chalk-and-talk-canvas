@@ -43,6 +43,7 @@ import type {
 } from './renderer';
 import { strokeOutline } from './stroke-outline';
 import { clampTextResolution, nextTextResolution } from './text-resolution';
+import { resolveFontStack } from './text-layout';
 
 interface Entry extends ElementNode {
   el: Element;
@@ -437,6 +438,7 @@ export class PixiRenderer implements Renderer {
       zoom: this.viewport.zoom,
       resolution: this.size.resolution,
       textResolution: this.textRes,
+      fontStack: (family) => resolveFontStack(this.options.fontStack, family),
       signal: abort.signal,
       asset: (assetId) => {
         runtime.assets.add(assetId);

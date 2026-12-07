@@ -14,6 +14,7 @@ import {
   type TranslateLanguage,
   type YouTubeVideo,
 } from './links';
+import { useAppT } from '../i18n/use-app-t';
 import { useOnline } from './use-online';
 
 /**
@@ -25,8 +26,6 @@ export interface ExternalPanelProps {
   /** Text the window opens with, for example a link from a typed command. */
   initial?: string;
 }
-
-const NEW_TAB = 'opens in a new tab';
 
 function OfflineNotice({ children }: { children: ReactNode }) {
   return (
@@ -42,6 +41,7 @@ function OfflineNotice({ children }: { children: ReactNode }) {
 
 /** A real link to an outside page, labelled as opening a new tab. */
 function NewTabLink({ href, children }: { href: string; children: ReactNode }) {
+  const t = useAppT();
   return (
     <a
       href={href}
@@ -50,7 +50,7 @@ function NewTabLink({ href, children }: { href: string; children: ReactNode }) {
       className="inline-flex items-center gap-1 text-sm font-medium text-primary underline underline-offset-2 hover:text-primary-hover pointer-coarse:min-h-11"
     >
       {children}
-      <span className="text-text-muted">({NEW_TAB})</span>
+      <span className="text-text-muted">{t('external.newTab')}</span>
       <Icons.ExternalLink aria-hidden className="size-3.5" />
     </a>
   );
@@ -59,6 +59,7 @@ function NewTabLink({ href, children }: { href: string; children: ReactNode }) {
 /* ---------- YouTube (category 1: in-app embed of an external player) ---------- */
 
 export function YouTubePanel({ initial = '' }: ExternalPanelProps) {
+  const t = useAppT();
   const online = useOnline();
   const [link, setLink] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -81,27 +82,27 @@ export function YouTubePanel({ initial = '' }: ExternalPanelProps) {
   return (
     <div className="grid gap-3">
       <form className="flex items-end gap-2" onSubmit={play} noValidate>
-        <Field label="YouTube link" error={error} className="min-w-0 flex-1">
+        <Field label={t('external.youtube.link')} error={error} className="min-w-0 flex-1">
           {(p) => (
             <Input
               {...p}
               type="url"
               inputMode="url"
-              placeholder="https://www.youtube.com/watch?v=…"
+              placeholder={t('external.youtube.placeholder')}
               value={link}
               onChange={(e) => setLink(e.target.value)}
             />
           )}
         </Field>
         <Button type="submit" variant="primary" icon={<Icons.Play />}>
-          Play
+          {t('external.youtube.play')}
         </Button>
       </form>
       {video &&
         (online ? (
           <iframe
             key={video.id + String(video.start ?? '')}
-            title="YouTube video player"
+            title={t('external.youtube.player')}
             src={youTubeEmbedUrl(video)}
             className="aspect-video w-full rounded-md border border-border bg-black"
             allow="encrypted-media; picture-in-picture; fullscreen"
@@ -110,14 +111,12 @@ export function YouTubePanel({ initial = '' }: ExternalPanelProps) {
             allowFullScreen
           />
         ) : (
-          <OfflineNotice>
-            You’re offline. The video plays here again when the connection is back.
-          </OfflineNotice>
+          <OfflineNotice>{t('external.youtube.offline')}</OfflineNotice>
         ))}
       {video && (
         <p className="text-sm text-text-muted">
-          If the video doesn’t play here, the school network may block it.{' '}
-          <NewTabLink href={youTubeWatchUrl(video)}>Open on YouTube</NewTabLink>
+          {t('external.youtube.blocked')}{' '}
+          <NewTabLink href={youTubeWatchUrl(video)}>{t('external.youtube.open')}</NewTabLink>
         </p>
       )}
     </div>
@@ -127,13 +126,14 @@ export function YouTubePanel({ initial = '' }: ExternalPanelProps) {
 /* ---------- Google search (category 2) ---------- */
 
 export function SearchPanel({ initial = '' }: ExternalPanelProps) {
+  const t = useAppT();
   const online = useOnline();
   const [query, setQuery] = useState(initial);
   const [error, setError] = useState<string | null>(null);
 
   function search(kind: SearchKind) {
     if (!query.trim()) {
-      setError('Type what to search for.');
+      setError(t('external.search.empty'));
       return;
     }
     setError(null);
@@ -149,7 +149,7 @@ export function SearchPanel({ initial = '' }: ExternalPanelProps) {
         search('web');
       }}
     >
-      <Field label="Search for" error={error} hint={`Google ${NEW_TAB}; nothing is searched here.`}>
+      <Field label={t('external.search.label')} error={error} hint={t('external.search.hint')}>
         {(p) => (
           <Input
             {...p}
@@ -160,10 +160,10 @@ export function SearchPanel({ initial = '' }: ExternalPanelProps) {
           />
         )}
       </Field>
-      {!online && <OfflineNotice>You’re offline. Searching needs the internet.</OfflineNotice>}
+      {!online && <OfflineNotice>{t('external.search.offline')}</OfflineNotice>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="primary" icon={<Icons.Search />} disabled={!online}>
-          Search Google ({NEW_TAB})
+          {t('external.search.web')}
         </Button>
         <Button
           type="button"
@@ -171,7 +171,7 @@ export function SearchPanel({ initial = '' }: ExternalPanelProps) {
           disabled={!online}
           onClick={() => search('images')}
         >
-          Search images ({NEW_TAB})
+          {t('external.search.images')}
         </Button>
       </div>
     </form>
@@ -183,6 +183,7 @@ export function SearchPanel({ initial = '' }: ExternalPanelProps) {
 const LANGUAGE_OPTIONS = TRANSLATE_LANGUAGES.map((l) => ({ value: l.code, label: l.label }));
 
 export function TranslatePanel({ initial = '' }: ExternalPanelProps) {
+  const t = useAppT();
   const online = useOnline();
   const [text, setText] = useState(initial);
   const [to, setTo] = useState<TranslateLanguage>('hi');
@@ -192,7 +193,7 @@ export function TranslatePanel({ initial = '' }: ExternalPanelProps) {
   function translate(e: FormEvent) {
     e.preventDefault();
     if (!text.trim()) {
-      setError('Type the words to translate.');
+      setError(t('external.translate.empty'));
       return;
     }
     setError(null);
@@ -202,9 +203,9 @@ export function TranslatePanel({ initial = '' }: ExternalPanelProps) {
   return (
     <form className="grid gap-3" noValidate onSubmit={translate}>
       <Field
-        label="Words to translate"
+        label={t('external.translate.label')}
         error={error}
-        hint={`Google Translate ${NEW_TAB}; the text is sent to Google.`}
+        hint={t('external.translate.hint')}
       >
         {(p) => (
           <TextArea
@@ -218,9 +219,9 @@ export function TranslatePanel({ initial = '' }: ExternalPanelProps) {
         )}
       </Field>
       <p id={countId} className="-mt-2 text-xs text-text-subtle">
-        {text.length} of {TRANSLATE_MAX_CHARS.toLocaleString()} characters
+        {t('external.translate.count', { count: text.length, max: TRANSLATE_MAX_CHARS })}
       </p>
-      <Field label="Into">
+      <Field label={t('external.translate.into')}>
         {(p) => (
           <Select
             {...p}
@@ -230,10 +231,10 @@ export function TranslatePanel({ initial = '' }: ExternalPanelProps) {
           />
         )}
       </Field>
-      {!online && <OfflineNotice>You’re offline. Translating needs the internet.</OfflineNotice>}
+      {!online && <OfflineNotice>{t('external.translate.offline')}</OfflineNotice>}
       <div>
         <Button type="submit" variant="primary" icon={<Icons.Languages />} disabled={!online}>
-          Translate ({NEW_TAB})
+          {t('external.translate.submit')}
         </Button>
       </div>
     </form>
@@ -243,6 +244,7 @@ export function TranslatePanel({ initial = '' }: ExternalPanelProps) {
 /* ---------- Join a meeting (category 2) ---------- */
 
 export function MeetingPanel({ initial = '' }: ExternalPanelProps) {
+  const t = useAppT();
   const online = useOnline();
   const [link, setLink] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -260,11 +262,7 @@ export function MeetingPanel({ initial = '' }: ExternalPanelProps) {
 
   return (
     <form className="grid gap-3" noValidate onSubmit={join}>
-      <Field
-        label="Meeting link"
-        error={error}
-        hint="Zoom, Google Meet, Microsoft Teams or Webex. The meeting runs in its own tab; share this board window from there."
-      >
+      <Field label={t('external.meeting.label')} error={error} hint={t('external.meeting.hint')}>
         {(p) => (
           <Input
             {...p}
@@ -275,10 +273,10 @@ export function MeetingPanel({ initial = '' }: ExternalPanelProps) {
           />
         )}
       </Field>
-      {!online && <OfflineNotice>You’re offline. Meetings need the internet.</OfflineNotice>}
+      {!online && <OfflineNotice>{t('external.meeting.offline')}</OfflineNotice>}
       <div>
         <Button type="submit" variant="primary" icon={<Icons.Video />} disabled={!online}>
-          Join meeting ({NEW_TAB})
+          {t('external.meeting.submit')}
         </Button>
       </div>
     </form>
