@@ -56,9 +56,11 @@ export * from './annotations/repository';
 // Document import interface
 export * from './import/fileType';
 export * from './import/importer';
+export * from './import/imageDimensions';
 
-// Canvas elements and imports (A5-T3). Registered by the shell only when
-// `capabilities.features.pdfImport` is true; the backend keeps it false until the UI exists.
+// Canvas elements and imports (A5-T3, A5-T2). The shell applies the insert batches (A1-T4).
+// The PDF plugin is registered only when `capabilities.features.pdfImport` is true; the backend
+// keeps it false until the upload UI exists.
 export {
   buildInsertBatch,
   DocumentImportError,
@@ -84,6 +86,7 @@ export {
   DOCUMENTS_PLUGIN_ID,
 } from './canvas/pdfPagePlugin';
 export * from './canvas/pdfImport';
+export * from './canvas/imageImport';
 
 // Courses, units and lessons (A5-T1): API, query hooks, pages and route contributions
 export * from './courses/types';

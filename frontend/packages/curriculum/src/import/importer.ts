@@ -1,7 +1,7 @@
 /**
  * The document import interface: one pipeline for picked, dropped and pasted files.
  *
- *   check (magic bytes, size) → upload via an injected `AssetUploader` → result
+ *   check (magic bytes, size, image pixels) → upload via an injected `AssetUploader` → result
  *
  * The uploader is a port. The real implementation will use `@cat/api-client`
  * and `POST /assets` (A5-T2 and A5-T3, after A3-T4). There is no upload code in
@@ -16,6 +16,11 @@ import {
   type DetectedType,
   type ImportLimits,
 } from './fileType';
+import {
+  imageTooLargeMessage,
+  isWithinImagePixelLimit,
+  readImageFileDimensions,
+} from './imageDimensions';
 
 /** The subset of the contract `Asset` (API contracts §5) that import needs. Draft, package-local. */
 export interface ImportedAsset {
@@ -107,6 +112,15 @@ export async function importFile(
   if (!check.ok) {
     emit({ type: 'rejected', filename, code: check.code, message: check.message });
     return { status: 'rejected', filename, code: check.code, message: check.message };
+  }
+  if (check.detected.kind === 'image') {
+    // The server's 50 MP rule (API §5), checked from the header before uploading.
+    const dims = await readImageFileDimensions(file);
+    if (dims && !isWithinImagePixelLimit(dims)) {
+      const message = imageTooLargeMessage(filename, dims);
+      emit({ type: 'rejected', filename, code: 'IMAGE_TOO_LARGE', message });
+      return { status: 'rejected', filename, code: 'IMAGE_TOO_LARGE', message };
+    }
   }
   if (!file.name?.trim()) filename = fallbackFilename(origin, check.detected);
 

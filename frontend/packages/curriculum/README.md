@@ -1,6 +1,6 @@
 # @cat/curriculum
 
-Owner: **Agent 5 (Curriculum and Documents)** · Tasks: **A5-T0** (foundations), **A5-T1** (courses, units and lessons UI), **A5-T3** (PDF page element and import batch)
+Owner: **Agent 5 (Curriculum and Documents)** · Tasks: **A5-T0** (foundations), **A5-T1** (courses, units and lessons UI), **A5-T2** (image import), **A5-T3** (PDF page element and import batch)
 
 This package holds the curriculum library and textbook catalogue model, faceted filtering, book and chapter navigation, the PDF reader foundations, the document import pipeline, and highlights, notes and bookmarks.
 
@@ -83,6 +83,12 @@ Tests live in `src/__tests__/` (the workspace collects `packages/*/src/**/*.test
 - **`importPdfAsset({ asset, bytes, loader, doc, pageId, newId, pages?, origin?, targetWidth? })`** turns an uploaded PDF asset into `InsertOperation[]`. It produces one element per selected page, in a vertical column at printed size (1 pt = 4/3 world units) or at `targetWidth`. The elements are keyed above the page's top element and validated. It imports at most 100 pages per call and refuses a batch that would exceed `LIMITS` (`DocumentImportError`). Page sizes are read from the uploaded bytes, so no URL is needed. `buildPdfPageInserts` is the pure core.
 - **Applying the batch is the shell's job** (A1-T4): `engine.applyOperations(pageId, ops)` once the engine exports it, or `engine.commands.insertElements(ops.map((o) => o.element))` until then. Both are one undo step.
 - **Feature flag.** The shell registers the plugin and offers import only when `capabilities.features.pdfImport` is true. The backend keeps that flag false until the upload UI exists.
+
+## Image import (A5-T2)
+
+- **`importFile`** reads an image's dimensions from its header (`readImageDimensions`: PNG, JPEG, GIF, WebP) and refuses anything over **50 megapixels** before uploading (`IMAGE_TOO_LARGE`). This is the server's rule (API §5); the server's answer stays authoritative.
+- **`buildImageInsert({ asset, doc, pageId, newId, viewport? | origin? })`** turns an uploaded image asset into one core `image` element (schema §4.5) with `crop: null`. The element is scaled down, never up, to fit 80% of the visible board area and centred in it. It is returned as `InsertOperation[]`, keyed above the page's top element, validated, and checked against `LIMITS` and the 50 MP rule (`DocumentImportError`). The element holds only the asset id, and the canvas loads it through `resolveAsset` and the engine's URL check.
+- **Applying the batch is the shell's job** (A1-T4), the same way as for PDF pages above.
 
 ## Not in this package yet
 
