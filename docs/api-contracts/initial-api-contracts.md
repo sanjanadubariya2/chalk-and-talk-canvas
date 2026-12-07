@@ -95,6 +95,22 @@ type Board = BoardSummary & { pageCount: number };
 | `DELETE /boards/{id}` | — | `204` (soft delete). Publishes a `BoardDeleted` event. |
 | `POST /boards/{id}/duplicate` | `{ title? }` | `201` with `Board` (phase 2) |
 
+### Thumbnails (A3-T8, approved 2026-12-07)
+
+The server never renders documents, so the client renders the thumbnail with the engine's PNG export (A2-T7) and uploads it after a successful save, debounced.
+
+| Method and path | Request | Response |
+|---|---|---|
+| `PUT /boards/{id}/thumbnail` | Owner only. Multipart `file` (PNG or WebP, checked by magic bytes, at most 256 KB and 640×640 px) and `revision`, the board revision it was rendered from. | `200` with `Board`. The image is stored as an `IMAGE` asset owned by the board owner. Any previous thumbnail asset is soft-deleted and goes through the normal sweeper. |
+| `DELETE /boards/{id}/thumbnail` | Owner only | `204` |
+
+Errors:
+- `409 CONFLICT` with `reason: "STALE_THUMBNAIL"` when `revision` is older than the stored thumbnail's revision, so a late upload never replaces a newer thumbnail.
+- `413` and `415` as for asset uploads (§5).
+- `404` for a board the caller does not own.
+
+`thumbnailUrl` is `/api/v1/assets/{thumbnailAssetId}/content` (owner-checked), or `null`. Shared viewers (§9) never receive it. Duplicate and Copy board do not copy the thumbnail.
+
 ### Canvas document
 
 | Method and path | Request | Response |

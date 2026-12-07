@@ -9,13 +9,15 @@ import {
 } from '../../tools/text-tool';
 import type { TextEditRequest } from '../../tools/tool';
 import type { OverlayHost } from '../plugins/plugin-api';
-import { cssFont, LINE_HEIGHT } from '../text-layout';
+import { cssFont, LINE_HEIGHT, resolveFontStack, type FontStackResolver } from '../text-layout';
 
 export interface TextEditorOptions {
   /** Hide the element being edited on the canvas while the editor shows it (`Renderer.setHidden`). */
   setHidden?(ids: ReadonlySet<ElementId>): void;
   /** Called once when the editor closes, after any commit. */
   onClose?(): void;
+  /** The app's font stacks (A2-T6), so the editor shows the element's handwriting font. */
+  fontStack?: FontStackResolver;
 }
 
 /** Selection blue, as the canvas draws it. */
@@ -90,7 +92,12 @@ export function openTextEditor(
   s.background = 'transparent';
   s.resize = 'none';
   s.overflow = 'hidden';
-  s.font = cssFont(base.fontFamily, base.fontSize, {});
+  s.font = cssFont(
+    base.fontFamily,
+    base.fontSize,
+    {},
+    resolveFontStack(options.fontStack, base.fontFamily, base.handwritingStyle),
+  );
   s.lineHeight = String(LINE_HEIGHT);
   s.color = base.color;
   s.caretColor = base.color;

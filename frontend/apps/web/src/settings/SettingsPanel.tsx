@@ -3,12 +3,13 @@ import {
   Button,
   Icons,
   Spinner,
+  Switch,
   THEME_PREFERENCES,
   useTheme,
   type DensityPreference,
   type ThemePreference,
 } from '@cat/ui';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import {
   DOCK_SIDE_PREFERENCES,
   useBoardUi,
@@ -16,6 +17,7 @@ import {
 } from '../board/board-ui-store';
 import { useFeatures } from '../features/features';
 import { describeCapabilitiesError } from '../layout/describe-capabilities-error';
+import { useAccessSettings, type AccessSettings } from './access-settings';
 import { ChoiceGroup, type Choice } from './ChoiceGroup';
 
 const THEME_LABEL: Record<ThemePreference, string> = { light: 'Light', dark: 'Dark', auto: 'Auto' };
@@ -62,7 +64,6 @@ const SERVER_FEATURES: { key: keyof Capabilities['features']; label: string }[] 
 /** Settings that are planned but do nothing yet: shown with the reason, never as a dead control. */
 const NOT_YET: { label: string; reason: string }[] = [
   { label: 'Language', reason: 'Other interface languages aren’t available yet.' },
-  { label: 'Low-power mode', reason: 'This setting isn’t built yet.' },
   {
     label: 'Draw with stylus only',
     reason: 'Needs the board canvas and pen input, which aren’t available yet.',
@@ -75,6 +76,57 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <h3 className="font-heading text-sm font-bold">{title}</h3>
       {children}
     </section>
+  );
+}
+
+const ACCESS_ROWS: { key: keyof AccessSettings; label: string; hint: string }[] = [
+  {
+    key: 'highContrast',
+    label: 'High contrast',
+    hint: 'Stronger borders, darker secondary text and thicker focus rings.',
+  },
+  {
+    key: 'easyRead',
+    label: 'Easy-read text',
+    hint: 'More space between letters, words and lines, and no slanted text.',
+  },
+  {
+    key: 'reduceMotion',
+    label: 'Reduce motion',
+    hint: 'Stops animations in the interface. When off, the device’s own setting still applies.',
+  },
+  {
+    key: 'lowPower',
+    label: 'Low-power mode',
+    hint: 'For older panels: no animations, shadows or blur.',
+  },
+];
+
+function AccessSwitch({ setting }: { setting: (typeof ACCESS_ROWS)[number] }) {
+  const id = useId();
+  const on = useAccessSettings((s) => s[setting.key]);
+  const set = useAccessSettings((s) => s.set);
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="grid gap-0.5">
+        <label
+          htmlFor={id}
+          className="flex min-h-6 items-center font-medium pointer-coarse:min-h-11"
+        >
+          {setting.label}
+        </label>
+        <span id={`${id}-hint`} className="text-xs text-text-muted">
+          {setting.hint}
+        </span>
+      </div>
+      <Switch
+        id={id}
+        aria-describedby={`${id}-hint`}
+        checked={on}
+        onCheckedChange={(checked) => set(setting.key, checked)}
+        className="mt-0.5"
+      />
+    </div>
   );
 }
 
@@ -143,7 +195,8 @@ export function SettingsPanel() {
   const dockSide = useBoardUi((s) => s.dockSide);
   const setDockSide = useBoardUi((s) => s.setDockSide);
   const dockPersisted = useBoardUi((s) => s.dockSidePersisted);
-  const notStored = !persisted || !dockPersisted;
+  const accessPersisted = useAccessSettings((s) => s.persisted);
+  const notStored = !persisted || !dockPersisted || !accessPersisted;
 
   return (
     <div className="text-sm">
@@ -163,6 +216,14 @@ export function SettingsPanel() {
           choices={THEME_CHOICES}
           onChange={setTheme}
         />
+      </Section>
+      <Section title="Reading and display">
+        <p className="-mt-2 text-xs text-text-muted">
+          These change the interface only, never what is on the board.
+        </p>
+        {ACCESS_ROWS.map((row) => (
+          <AccessSwitch key={row.key} setting={row} />
+        ))}
       </Section>
       <Section title="Device">
         <ChoiceGroup
