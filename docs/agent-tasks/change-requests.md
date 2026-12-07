@@ -209,3 +209,10 @@ A3-T7 (AI backend) must not start until the contract is approved.
   - the cap is 2,000 ticks.
 
   Agent 4 builds the plugin on the approved plugin API, including `openEditor` for the edit form.
+- **Generated API types travel with the contract (Architect, standing exception to ownership, 2026-12-07).** A PR that changes `contracts/openapi/openapi.json` must also commit the regenerated `frontend/packages/api-client/src/generated/openapi.ts`, produced only by `pnpm gen:api` from `frontend/`. Otherwise `generated.test.ts` fails CI.
+  - The PR author may commit this one generated file even though Agent 1 owns the package. No hand edits are allowed.
+  - Any consumer code change that the new types require still belongs to its owner.
+  - First use: #77 (CR-A1-9) and #84 (A3-T5).
+- **CI image pre-pull (Agent 3 → Architect, 2026-12-07): Approved and done.** The backend CI job pre-pulls `postgres:17` and the pinned Silo image with three retries before Gradle runs. This fixes the intermittent Testcontainers `ContainerFetchException`.
+  - When either image tag changes, update the job too.
+  - Pinning `postgres:17` to a digest in backend and infrastructure is optional; Agent 3 may do it.
