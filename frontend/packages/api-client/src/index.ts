@@ -87,5 +87,7 @@ import { createApiClient } from './client';
 export const apiClient = createApiClient();
 export const apiFetch = apiClient.fetch;
 export const apiRequest = apiClient.request;
+/** The raw streaming helper (CR-A6-1): resolves with the unread 2xx `Response`. */
+export const apiRequestStream = apiClient.requestStream;
 export const primeCsrf = apiClient.primeCsrf;
 export const onUnauthorized = apiClient.onUnauthorized;
