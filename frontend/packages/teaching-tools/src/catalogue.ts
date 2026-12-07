@@ -135,4 +135,22 @@ export const TOOL_CATALOGUE: readonly ToolDescriptor[] = [
     availability: 'engine-only',
     uiTask: 'A4-T5 (plugin built; insert and edit UI need the shell)',
   },
+  {
+    id: 'teaching-tools/pendulum',
+    name: 'Pendulum simulation',
+    kind: 'widget',
+    persisted: false,
+    availability: 'component',
+    uiTask: 'A4-T8 (widget built; shell mounting A1-T6)',
+    threeDType: 3,
+  },
+  {
+    id: 'teaching-tools/projectile',
+    name: 'Projectile simulation',
+    kind: 'widget',
+    persisted: false,
+    availability: 'component',
+    uiTask: 'A4-T8 (widget built; shell mounting A1-T6)',
+    threeDType: 3,
+  },
 ];
