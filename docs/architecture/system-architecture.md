@@ -138,7 +138,10 @@ Cross-cutting choices:
 - Validation uses Jakarta Bean Validation on DTOs. Canvas documents are additionally validated against `contracts/canvas/canvas-document.schema.json`.
 - Persistence uses Spring Data JPA. Canvas content is stored as `jsonb` and mapped as a string or `JsonNode`, so the backend does not model elements.
 - Configuration comes from `application.yml` with environment variable overrides. No secrets live in the repository.
-- Observability uses Actuator (`/actuator/health` and `/actuator/info` are public; everything else is restricted), structured JSON logs and a request ID filter.
+- Observability uses Actuator (only `/actuator/health` is public; everything else is restricted), structured JSON logs and a request ID filter. `/actuator/info` is not exposed on either port (2026-12-07, decided on #140: nothing uses it, and it would disclose build details).
+  - **Health (2026-12-07).** `/actuator/health` (which includes the database check) is the container health check and the readiness signal. No separate liveness or readiness endpoints in v1.
+  - **Metrics (2026-12-07).** Micrometer Prometheus metrics are available only on a separate management port (`MANAGEMENT_PORT`), which the deployment does not publish; Prometheus scrapes it on the internal network. That port exposes `health` and `prometheus` only, never `env`, `heapdump`, `configprops` or similar. With `MANAGEMENT_PORT` unset there is no metrics endpoint. The public `/actuator/health` stays on the main port.
+  - **Single-image deployment (2026-12-07).** The production image may serve the built web app from the backend. Anonymous `GET` is allowed for paths outside `/api/**`, `/actuator/**` and `/v3/**` only when the web-app directory is configured. Unknown `/api/**` paths stay `404` problem+json, and a missing static file stays `404` (only app routes fall back to `index.html`). Responses carry the security headers (CSP, `X-Content-Type-Options`, `Referrer-Policy`, frame protection); `index.html` is not cached and hashed assets are cached long-term.
 
 ## 6. Security model
 

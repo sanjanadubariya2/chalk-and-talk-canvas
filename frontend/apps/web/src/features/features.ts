@@ -48,6 +48,8 @@ export function resolveFlags(
   return {
     ai: capabilities.features.ai,
     sharing: capabilities.features.sharing,
+    curriculum: capabilities.features.curriculum,
+    pdfImport: capabilities.features.pdfImport,
     speech: client.speech,
     teachingTools: client.teachingTools,
   };

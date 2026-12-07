@@ -1,7 +1,7 @@
-import { Graphics, Sprite, Text, Texture, type Container } from 'pixi.js';
+import { Sprite, Text, Texture, type Container, type Graphics } from 'pixi.js';
 import type { Box, Vec2 } from '../../math/geometry';
 import { dashPattern, dashPolyline } from '../dash';
-import { familyList } from '../pixi-draw';
+import { elementGraphics, familyList } from '../pixi-draw';
 import { FONT_STACKS } from '../text-layout';
 import type {
   AssetState,
@@ -147,7 +147,7 @@ export function createPixiRenderContext(
       count(c.length);
       if (!c.every((p) => finite(p.x, p.y))) throw new Error('non-finite coordinate');
     }
-    const g = new Graphics();
+    const g = elementGraphics();
     const [outer, ...holes] = clean;
     if (style.fill && outer && outer.length >= 3) {
       g.poly(

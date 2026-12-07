@@ -1,4 +1,14 @@
-import { Application, Assets, Container, Graphics, RenderTexture, type Texture } from 'pixi.js';
+import {
+  AlphaFilter,
+  Application,
+  Assets,
+  Container,
+  Graphics,
+  Rectangle,
+  RenderTexture,
+  type ICanvas,
+  type Texture,
+} from 'pixi.js';
 import { localBox } from '../geometry/element-geometry';
 import {
   boxCenter,
@@ -36,12 +46,15 @@ import type { AssetState, BitmapSource } from './plugins/plugin-api';
 import { dashPolyline } from './dash';
 import type {
   FrameResult,
+  ImageExportRequest,
+  ImageExportResult,
   OperationGhost,
   RenderSize,
   Renderer,
   RendererOptions,
 } from './renderer';
 import { strokeOutline } from './stroke-outline';
+import { RasterQueue } from './raster-queue';
 import { clampTextResolution, nextTextResolution } from './text-resolution';
 import { resolveFontStack } from './text-layout';
 
@@ -77,6 +90,27 @@ const IN_VIEW_MARGIN = 0.5;
  */
 const CHUNK_SIZE = 256;
 const RECULL_ZOOM_IN = 2;
+/**
+ * Re-rasterisation after the text resolution changes (zoom bucket, DPR) or text comes into view is
+ * spread over frames: each frame takes queued elements until their estimated cost reaches
+ * {@link RASTER_BUDGET_US}, what is on screen first, grouped by render-group chunk. Until its turn
+ * an element keeps its previous texture, drawn scaled. Re-rasterising everything at once made
+ * frames of up to 450 ms at 1,000 texts on D1 (performance.md §6).
+ *
+ * Estimated costs, fitted on D1 (Chrome, `elements10k`): a new texture invalidates its chunk's
+ * instruction set, so the first element re-rasterised in a chunk costs about 3 ms; each text or
+ * opacity cache adds about 0.15 ms plus 0.03 µs per texel at the new resolution. With a 5 ms
+ * budget no pan/zoom frame went over 33 ms on D1; with 8 ms a few did.
+ */
+const RASTER_BUDGET_US = 5_000;
+const RASTER_CHUNK_US = 3_000;
+const RASTER_ITEM_US = 150;
+const RASTER_TEXEL_US = 0.03;
+/**
+ * At most one budget per this interval, whatever the display's refresh rate: on a 300 Hz display a
+ * budget every frame would re-rasterise five times as much per second and stall the GPU.
+ */
+const RASTER_INTERVAL_MS = 16;
 
 /**
  * PixiJS v8 renderer (ADR-004, Provisional). Two WebGL canvases stacked in the host:
@@ -104,6 +138,8 @@ export class PixiRenderer implements Renderer {
   private ghosts: readonly OperationGhost[] = [];
   /** Elements an editor overlay shows instead of the scene (`setHidden`). */
   private hidden: ReadonlySet<ElementId> = new Set();
+  /** The only elements to draw, when a display filter is set (`setDisplayFilter`, CR-A1-10). */
+  private filter: ReadonlySet<ElementId> | null = null;
   /** What the ghost layer was last built for; rebuilt when any of it changes. */
   private ghostKey: {
     ghosts: readonly OperationGhost[];
@@ -144,6 +180,11 @@ export class PixiRenderer implements Renderer {
   private inViewZoom = 1;
   private inViewIds = new Set<ElementId>();
   private appliedTextRes = 0;
+  /** Elements in view still to re-rasterise at `textRes`, on screen first. */
+  private readonly raster = new RasterQueue<ElementId>(RASTER_BUDGET_US);
+  private lastRasterAt = -Infinity;
+  /** Clock for the re-rasterisation interval (tests replace it). */
+  private now: () => number = () => performance.now();
   private backgroundKey: { zoom: number; cull: Box; bg: unknown } | null = null;
   private preview: ToolPreview | null = null;
   private selection: SelectionFrame | null = null;
@@ -315,9 +356,21 @@ export class PixiRenderer implements Renderer {
     this.hidden = new Set(ids);
     for (const id of new Set([...prev, ...this.hidden])) {
       const entry = this.entries.get(id);
-      if (entry) entry.node.visible = !this.hidden.has(id);
+      if (entry) entry.node.visible = this.shown(id);
     }
     this.sceneDirty = true;
+  }
+
+  setDisplayFilter(ids: ReadonlySet<ElementId> | null): void {
+    if (ids === null && this.filter === null) return;
+    this.filter = ids === null ? null : new Set(ids);
+    for (const [id, entry] of this.entries) entry.node.visible = this.shown(id);
+    this.sceneDirty = true;
+  }
+
+  /** Whether an element is drawn: not hidden by an editor and inside the display filter. */
+  private shown(id: ElementId): boolean {
+    return !this.hidden.has(id) && (this.filter === null || this.filter.has(id));
   }
 
   setGhosts(ghosts: readonly OperationGhost[]): void {
@@ -329,12 +382,18 @@ export class PixiRenderer implements Renderer {
     const result: FrameResult = { scene: false, overlay: false, ink: false };
     if (!this.mounted || this.destroyed) return result;
     this.flushRerender();
+    // Queued re-rasterisation whose interval has passed redraws the scene.
+    if (this.rasterPending() && this.now() - this.lastRasterAt >= RASTER_INTERVAL_MS) {
+      this.sceneDirty = true;
+    }
     if (this.sceneDirty) {
       this.drawScene();
       this.scene.renderer.render(this.scene.stage);
       this.sceneDirty = false;
       result.scene = true;
     }
+    // More re-rasterisation is queued: ask for another frame.
+    if (this.rasterPending()) result.again = true;
     if (this.overlayDirty) {
       this.drawOverlay();
       this.overlay.renderer.render(this.overlay.stage);
@@ -354,7 +413,7 @@ export class PixiRenderer implements Renderer {
     if (this.ink?.warming) {
       this.ink.warmStep();
       result.ink = true;
-      result.again = this.ink.warming;
+      result.again = (result.again ?? false) || this.ink.warming;
     }
     return result;
   }
@@ -366,6 +425,94 @@ export class PixiRenderer implements Renderer {
   refreshCustom(): void {
     for (const e of [...this.entries.values()]) if (e.el.type === 'custom') this.upsert(e.el);
     this.sceneDirty = true;
+  }
+
+  /**
+   * PNG export (A2-T7): draws the page offscreen with the same drawing code as the canvas, so the
+   * picture uses the loaded web fonts (bundled handwriting fonts included). Images on the page
+   * are loaded first, up to `timeoutMs`; the rest show the canvas's placeholder. Translucent
+   * elements and groups are composited once (`AlphaFilter`), as on the canvas.
+   */
+  async exportImage(request: ImageExportRequest): Promise<ImageExportResult> {
+    if (this.destroyed) throw new Error('the renderer was destroyed');
+    const { doc, pageId, bounds, background } = request;
+    const page = doc.pages[pageId];
+    if (!page) throw new Error(`page "${pageId}" does not exist`);
+    const pixelRatio = exportPixelRatio(bounds, request.pixelRatio);
+    const elements = pageElementsInOrder(doc.elements, pageId);
+
+    // Load the page's images through the canvas's own texture cache.
+    const deadline = Date.now() + request.timeoutMs;
+    const assets = elements.flatMap((el) => (el.type === 'image' ? [el.assetId] : []));
+    for (const id of assets) this.imageTexture(id);
+    while (assets.some((id) => this.pendingAssets.has(id)) && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 25));
+      if (this.destroyed) throw new Error('the renderer was destroyed');
+    }
+
+    const root = new Container();
+    if (background) {
+      const g = new Graphics();
+      g.rect(bounds.x, bounds.y, bounds.width, bounds.height).fill({
+        color: hexToNumber(page.background.color),
+      });
+      const geo = patternGeometry(page.background, bounds, 1);
+      const { color, alpha } = patternColor(page.background);
+      for (const [x1, y1, x2, y2] of geo.lines) g.moveTo(x1, y1).lineTo(x2, y2);
+      if (geo.lines.length > 0) g.stroke({ width: geo.weight, color: hexToNumber(color), alpha });
+      for (const d of geo.dots) g.circle(d.x, d.y, geo.weight);
+      if (geo.dots.length > 0) g.fill({ color: hexToNumber(color), alpha });
+      root.addChild(g);
+    }
+    const ctx: DrawContext = { ...this.drawContext(), textResolution: pixelRatio };
+    const filters: AlphaFilter[] = [];
+    const composite = (node: Container, alpha: number) => {
+      if (alpha >= 1) return;
+      node.alpha = 1;
+      const f = new AlphaFilter({ alpha });
+      filters.push(f);
+      node.filters = [f];
+    };
+    // The open composited layer of a translucent group (its members are contiguous).
+    const layer: { groupId: ElementId | null; node: Container | null } = {
+      groupId: null,
+      node: null,
+    };
+    for (const el of elements) {
+      if (el.type === 'group') continue;
+      const built = drawElement(el, ctx);
+      if (!built) continue;
+      composite(built.node, el.opacity);
+      const group = el.groupId ? doc.elements[el.groupId] : undefined;
+      if (group?.type === 'group' && group.opacity < 1) {
+        if (layer.groupId !== group.id || !layer.node) {
+          layer.groupId = group.id;
+          layer.node = new Container();
+          composite(layer.node, group.opacity);
+          root.addChild(layer.node);
+        }
+        layer.node.addChild(built.node);
+      } else {
+        layer.groupId = null;
+        layer.node = null;
+        root.addChild(built.node);
+      }
+    }
+
+    try {
+      const canvas = this.scene.renderer.extract.canvas({
+        target: root,
+        frame: new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height),
+        resolution: pixelRatio,
+        antialias: true,
+      });
+      const blob = await canvasToPng(canvas);
+      return { blob, width: canvas.width, height: canvas.height, pixelRatio };
+    } finally {
+      // Shared image textures stay in the cache; only this export's objects go.
+      root.destroy({ children: true, texture: false, textureSource: false });
+      for (const f of filters) f.destroy();
+    }
   }
 
   destroy(): void {
@@ -518,7 +665,7 @@ export class PixiRenderer implements Renderer {
       return;
     }
     const entry: Entry = { ...built, el, textRes: this.textRes, cacheRes: null };
-    if (this.hidden.has(el.id)) built.node.visible = false;
+    if (!this.shown(el.id)) built.node.visible = false;
     this.entries.set(el.id, entry);
     const parent = prev?.node.parent;
     if (prev && parent) {
@@ -551,15 +698,17 @@ export class PixiRenderer implements Renderer {
    * elements are therefore rendered once into a texture at the zoom-aware resolution and the
    * texture is drawn with the element's alpha. Re-cached when the zoom bucket changes, like text.
    */
-  private applyOpacityCache(entry: Entry): void {
-    if (entry.el.opacity >= 1) return;
+  /** Returns the texels re-cached (0 when the cache was already at the current resolution). */
+  private applyOpacityCache(entry: Entry): number {
+    if (entry.el.opacity >= 1) return 0;
     const bounds = entry.node.getLocalBounds();
-    if (bounds.width <= 0 || bounds.height <= 0) return;
+    if (bounds.width <= 0 || bounds.height <= 0) return 0;
     const res = clampTextResolution(this.textRes, bounds);
-    if (entry.cacheRes === res) return;
+    if (entry.cacheRes === res) return 0;
     if (entry.cacheRes !== null) entry.node.cacheAsTexture(false);
     entry.node.cacheAsTexture({ resolution: res, antialias: true });
     entry.cacheRes = res;
+    return bounds.width * bounds.height * res * res;
   }
 
   private lastChunkWithRoom(): Container {
@@ -719,22 +868,74 @@ export class PixiRenderer implements Renderer {
     const cull = this.inViewBox ?? visible;
     this.drawBackground(cull, vp.zoom);
 
-    // Zoom-aware text (ADR-004 condition 2), only for what is in view.
+    // Zoom-aware text (ADR-004 condition 2), only for what is in view, spread over frames.
     if (recull || this.appliedTextRes !== this.textRes) {
-      for (const id of this.inViewIds) {
-        const entry = this.entries.get(id);
-        if (!entry) continue;
-        if (entry.texts.length > 0 && entry.textRes !== this.textRes) {
-          for (const t of entry.texts) {
-            t.resolution = clampTextResolution(this.textRes, { width: t.width, height: t.height });
-          }
-          entry.textRes = this.textRes;
-        }
-        this.applyOpacityCache(entry);
-      }
+      this.queueRaster(visible);
       for (const g of this.groupLayers.values()) this.applyGroupCache(g);
       this.appliedTextRes = this.textRes;
     }
+    this.drainRaster();
+  }
+
+  /** Whether in-view elements still wait for re-rasterisation at the current resolution. */
+  rasterPending(): boolean {
+    return this.raster.pending > 0;
+  }
+
+  /**
+   * Queues the in-view elements whose text or opacity cache is not at `textRes`: those on screen
+   * first, each part in chunk order so a frame's work touches few chunks.
+   */
+  private queueRaster(visible: Box): void {
+    const onScreen = new Set(this.pageId ? this.options.queryVisible(this.pageId, visible) : []);
+    const first: ElementId[] = [];
+    const later: ElementId[] = [];
+    for (const id of this.inViewIds) {
+      const entry = this.entries.get(id);
+      if (!entry) continue;
+      const stale =
+        (entry.texts.length > 0 && entry.textRes !== this.textRes) || entry.el.opacity < 1;
+      if (stale) (onScreen.has(id) ? first : later).push(id);
+    }
+    const chunkIndex = new Map<Container, number>(this.chunks.map((c, i) => [c, i]));
+    const chunkOf = (id: ElementId): number => {
+      const parent = this.entries.get(id)?.node.parent;
+      return parent ? (chunkIndex.get(parent) ?? -1) : -1;
+    };
+    const byChunk = (a: ElementId, b: ElementId) => chunkOf(a) - chunkOf(b);
+    this.raster.reset(first.sort(byChunk), later.sort(byChunk));
+  }
+
+  /**
+   * Re-rasterises queued elements up to one budget ({@link RASTER_BUDGET_US}), at most once per
+   * {@link RASTER_INTERVAL_MS}.
+   */
+  private drainRaster(): void {
+    if (this.raster.pending === 0) return;
+    const now = this.now();
+    if (now - this.lastRasterAt < RASTER_INTERVAL_MS) return;
+    this.lastRasterAt = now;
+    const touched = new Set<Container | null>();
+    this.raster.drain((id) => {
+      const entry = this.entries.get(id);
+      if (!entry) return 0;
+      let cost = 0;
+      if (entry.texts.length > 0 && entry.textRes !== this.textRes) {
+        for (const t of entry.texts) {
+          const res = clampTextResolution(this.textRes, { width: t.width, height: t.height });
+          t.resolution = res;
+          cost += RASTER_ITEM_US + t.width * t.height * res * res * RASTER_TEXEL_US;
+        }
+        entry.textRes = this.textRes;
+      }
+      const cached = this.applyOpacityCache(entry);
+      if (cached > 0) cost += RASTER_ITEM_US + cached * RASTER_TEXEL_US;
+      if (cost > 0 && !touched.has(entry.node.parent)) {
+        touched.add(entry.node.parent);
+        cost += RASTER_CHUNK_US;
+      }
+      return cost;
+    });
   }
 
   /** Background pattern over the cull box; redrawn on zoom (screen-constant weight) or recull. */
@@ -928,4 +1129,30 @@ export function warmUpPipelines(app: Pick<Application, 'renderer'>): void {
     container.destroy({ children: true });
     target.destroy(true);
   }
+}
+
+/** Largest PNG side and area: within every WebGL2 GPU's texture limit, and memory-safe. */
+export const MAX_EXPORT_SIDE = 8192;
+export const MAX_EXPORT_PIXELS = 33_554_432;
+
+/** The requested pixel ratio, lowered so the image stays within the export caps. */
+export function exportPixelRatio(bounds: Box, requested: number): number {
+  const want = Number.isFinite(requested) && requested > 0 ? requested : 1;
+  const fit = Math.min(
+    MAX_EXPORT_SIDE / bounds.width,
+    MAX_EXPORT_SIDE / bounds.height,
+    Math.sqrt(MAX_EXPORT_PIXELS / (bounds.width * bounds.height)),
+  );
+  return Math.min(want, fit);
+}
+
+async function canvasToPng(canvas: ICanvas): Promise<Blob> {
+  if (canvas.convertToBlob) return canvas.convertToBlob({ type: 'image/png' });
+  const html = canvas as unknown as HTMLCanvasElement;
+  return new Promise<Blob>((resolve, reject) => {
+    html.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error('the PNG could not be encoded'))),
+      'image/png',
+    );
+  });
 }
