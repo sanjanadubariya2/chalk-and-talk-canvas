@@ -33,6 +33,8 @@ function setup(initial?: string) {
     currentPageId: () => PAGE,
     previewVisibility: () => () => undefined,
     visibleCentre: () => ({ x: 600, y: 400 }),
+    importDeps: () => null,
+    importFile: vi.fn(),
     proposalPort: {} as BoardRuntime['proposalPort'],
   };
   render(

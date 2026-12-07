@@ -80,7 +80,13 @@ function RunButton({
 }) {
   const active = useCanvasTool((s) => s.tool);
   const tool = toolOfAction(entry.action);
-  const verb = tool ? 'Use' : entry.action === 'undo' ? 'Undo' : 'Open';
+  const verb = tool
+    ? 'Use'
+    : entry.action === 'undo'
+      ? 'Undo'
+      : entry.action === 'import-image'
+        ? 'Add'
+        : 'Open';
   return (
     <Button
       size="sm"

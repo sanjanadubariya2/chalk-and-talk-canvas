@@ -67,6 +67,8 @@ function setup(engine: EngineCore | null = makeEngine(), url = '/boards/b') {
     currentPageId: () => PAGE,
     previewVisibility: () => () => undefined,
     visibleCentre: () => ({ x: 0, y: 0 }),
+    importDeps: () => null,
+    importFile: vi.fn(),
     proposalPort: {} as BoardRuntime['proposalPort'],
   };
   render(

@@ -160,6 +160,7 @@ export type CatalogueAction =
   | 'insert:venn'
   | 'insert:tchart'
   | 'open-page-list'
+  | 'import-image'
   | 'undo';
 
 interface EntryBase {
@@ -203,6 +204,9 @@ const PROPERTIES = 'The Properties tab for changing a selected item isn’t buil
 const CLASSROOM_WIDGETS = 'Classroom widgets aren’t available yet.';
 const MODEL_3D = 'Interactive 3D models aren’t available yet.';
 const INSTRUMENTS = CANVAS_ENGINE('the instruments');
+/** The ink behaviours inside product decision D1 (implementation-backlog A2-T8). */
+const INK_BEHAVIOUR = 'This drawing behaviour isn’t built yet.';
+const A2_T8 = { owner: 'A2-T8', tracking: 'D1', reason: INK_BEHAVIOUR } as const;
 
 /* ---------- Entry builders ---------- */
 
@@ -311,7 +315,11 @@ const DRAW: CatalogueEntry[] = [
       'stylus-only',
       'Stylus-only drawing (palm rejection)',
       'Fingers pan and pinch-zoom while only the pen draws.',
-      { owner: 'A2-T2', reason: CANVAS_ENGINE('pen input') },
+      {
+        owner: 'A2-T2',
+        reason:
+          'Once the board has seen a pen, fingers pan and zoom instead of drawing, and a resting palm is ignored while the pen is down. A setting to choose this yourself isn’t built yet.',
+      },
     ],
     [
       'find',
@@ -341,18 +349,20 @@ const DRAW: CatalogueEntry[] = [
       'marker',
       'Marker',
       'A broad, even felt-tip line for headings and diagrams that must be seen from the back.',
+      A2_T8,
     ],
     [
       'fading',
       'Fading ink',
       'Write or draw to explain; the ink fades after about three seconds and is never saved.',
+      A2_T8,
     ],
     ['fill', 'Fill', 'Tap a shape, solid or sticky note to fill it with the current colour.'],
     [
       'two-colour',
       'Two-colour pen',
       'Turn the stylus round, or hold its eraser button, to write in a second colour.',
-      { owner: 'A2-T2', reason: CANVAS_ENGINE('pen input') },
+      A2_T8,
     ],
     [
       'eraser-options',
@@ -368,7 +378,7 @@ const DRAW: CatalogueEntry[] = [
     'unassigned',
     'The eraser removes whole strokes in this version.',
   ),
-  ...notAvailable('draw', { integration: 1, owner: 'A2-T2', reason: CANVAS_ENGINE('pen input') }, [
+  ...notAvailable('draw', { integration: 1, ...A2_T8 }, [
     [
       'palm-eraser',
       'Palm eraser',
@@ -399,7 +409,10 @@ const TEXT: CatalogueEntry[] = [
       'text-styles',
       'Regular, Print and Cursive styles',
       'Regular is the default. Print and joined Cursive handwriting styles are bundled, so they work offline.',
-      { owner: 'A2-T6', reason: CANVAS_ENGINE('handwriting text') },
+      {
+        owner: 'A2-T6',
+        reason: 'The board can show Print and Cursive text, but choosing a style isn’t built yet.',
+      },
     ],
     [
       'text-format',
@@ -503,16 +516,13 @@ const SHAPES: CatalogueEntry[] = [
 ];
 
 const INSERT: CatalogueEntry[] = [
-  ...notAvailable(
+  available(
     'insert',
-    { integration: 1, owner: 'A5-T2', reason: CANVAS_ENGINE('image import') },
-    [
-      [
-        'image',
-        'Picture from device',
-        'Pick a PNG, JPEG, WebP or GIF; it is placed on the page and can be resized, rotated and annotated.',
-      ],
-    ],
+    'A5-T2',
+    'image',
+    'Picture from device',
+    'Pick a PNG, JPEG, WebP or GIF; it is placed on the page and can be resized, rotated and annotated.',
+    'import-image',
   ),
   deferred(
     'insert',
@@ -520,7 +530,7 @@ const INSERT: CatalogueEntry[] = [
     'Word, Excel and PowerPoint files',
     'Insert Office documents.',
     'unassigned',
-    'Needs a document conversion service. Save the file as PDF from Office instead; CSV tables import directly.',
+    'Needs a document conversion service, which isn’t planned for this version.',
   ),
   available(
     'insert',
@@ -611,8 +621,11 @@ const INSERT: CatalogueEntry[] = [
     [
       'pdf-import',
       'PDF document',
-      'Each page of a PDF from your device becomes a board page you can write on.',
-      { owner: 'A5-T3', reason: CANVAS_ENGINE('PDF import') },
+      'The pages of a PDF from your device become a column of pages on the board page you are on, ready to write on.',
+      {
+        owner: 'A5-T3',
+        reason: 'PDF import is switched off on this server until it has passed its checks.',
+      },
     ],
     [
       'media-file',
@@ -1140,7 +1153,11 @@ const PAGES_WORKSPACE: CatalogueEntry[] = [
       'zoom',
       'Zoom, pan and fit',
       'Pinch, Ctrl + wheel, the zoom buttons, or Fit.',
-      { owner: 'A2-T2' },
+      {
+        owner: 'A2-T2',
+        reason:
+          'Pinch, Ctrl + wheel and the + and − keys already zoom the board. The zoom buttons and Fit aren’t built yet.',
+      },
     ],
     [
       'templates',
