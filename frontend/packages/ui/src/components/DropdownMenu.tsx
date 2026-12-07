@@ -16,7 +16,7 @@ export const DropdownMenuGroup = R.Group;
 export const DropdownMenuRadioGroup = R.RadioGroup;
 
 const item =
-  'flex min-h-control-sm cursor-default select-none items-center gap-2.5 rounded-sm px-2.5 text-sm text-text outline-none ' +
+  'flex min-h-control-sm pointer-coarse:min-h-11 cursor-default select-none items-center gap-2.5 rounded-sm px-2.5 text-sm text-text outline-none ' +
   'data-highlighted:bg-hover data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:size-[calc(var(--cat-icon)*0.9)] [&_svg]:text-text-muted';
 
 export function DropdownMenuContent({

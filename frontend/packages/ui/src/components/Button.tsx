@@ -19,7 +19,9 @@ const base =
   'inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium select-none ' +
   'transition-colors duration-(--cat-duration-fast) ease-standard ' +
   'disabled:cursor-not-allowed disabled:opacity-50 aria-busy:cursor-progress ' +
-  '[&_svg]:size-[calc(var(--cat-icon)*0.9)] [&_svg]:shrink-0';
+  '[&_svg]:size-[calc(var(--cat-icon)*0.9)] [&_svg]:shrink-0 ' +
+  // 44 CSS px on touch screens whatever the UI size (ADR-025).
+  'pointer-coarse:min-h-11';
 
 const variants: Record<ButtonVariant, string> = {
   primary:

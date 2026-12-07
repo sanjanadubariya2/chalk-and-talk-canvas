@@ -11,7 +11,8 @@ const control =
   'w-full rounded-sm border border-border-strong bg-surface text-sm text-text placeholder:text-text-subtle ' +
   'transition-[border-color,box-shadow] duration-(--cat-duration-fast) ' +
   'focus:outline-none focus:border-primary focus:ring-3 focus:ring-primary-subtle ' +
-  'aria-invalid:border-danger aria-invalid:focus:ring-danger-subtle disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:opacity-60';
+  'aria-invalid:border-danger aria-invalid:focus:ring-danger-subtle disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:opacity-60 ' +
+  'pointer-coarse:min-h-11';
 
 export function Input({
   className,
