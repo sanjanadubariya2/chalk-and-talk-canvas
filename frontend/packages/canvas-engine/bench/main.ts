@@ -54,7 +54,7 @@ function gpuRenderer(): string | null {
 }
 
 /** Frames driven by this page: one controller frame per call to `flush` (renderer-spike §6). */
-function manualFrames(): { env: ControllerEnv; flush: () => void } {
+function manualFrames(): { env: ControllerEnv; flush: () => void; waiting: () => boolean } {
   let pending: ((t: number) => void) | null = null;
   const env: ControllerEnv = {
     requestFrame: (cb) => {
@@ -71,7 +71,7 @@ function manualFrames(): { env: ControllerEnv; flush: () => void } {
     pending = null;
     cb?.(performance.now());
   };
-  return { env, flush };
+  return { env, flush, waiting: () => pending !== null };
 }
 
 /** A pen stroke of 240 pressure samples: well over PixiJS's 400-attribute batching threshold. */
@@ -328,7 +328,7 @@ async function runFidelity(): Promise<Record<string, unknown>> {
     customStatus: (el) => engine.customStatus(el),
     plugins,
   });
-  const { env, flush } = manualFrames();
+  const { env, flush, waiting } = manualFrames();
   const controller = new CanvasController({
     host,
     engine,
@@ -340,8 +340,10 @@ async function runFidelity(): Promise<Record<string, unknown>> {
   });
   await controller.start();
   engine.selection.set(new Set([scene.selected]));
+  // At least 3 frames, then until the controller stops asking for frames (work the renderer
+  // spreads over frames, such as text re-rasterisation, has settled).
   const render = async () => {
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 3 || (waiting() && i < 200); i++) {
       flush();
       await frame();
     }
