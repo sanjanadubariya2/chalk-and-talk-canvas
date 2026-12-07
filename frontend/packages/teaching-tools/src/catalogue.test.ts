@@ -1,15 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { TOOL_CATALOGUE } from './catalogue';
+import { TEACHING_TOOL_WIDGETS } from './widgets';
 
 /**
- * Guard for CLAUDE.md §4 "No fake functionality". No tool has a UI or canvas
- * integration yet, so none may be marked as usable. When a widget genuinely
- * ships, add the new availability value AND its RTL/axe/E2E evidence in the same PR.
+ * Guard for CLAUDE.md §4 "No fake functionality". No tool is mounted by the shell
+ * yet, so none may be marked as usable. 'component' is allowed only for a widget
+ * that this package exports as a slot contribution with RTL and axe tests
+ * (src/widgets). When a tool is genuinely offered, add the new availability value
+ * AND its E2E evidence in the same PR.
  */
 describe('tool catalogue honesty', () => {
-  it('every tool is engine-only or planned', () => {
+  it('every tool is component, engine-only or planned', () => {
     for (const tool of TOOL_CATALOGUE)
-      expect(['engine-only', 'planned'], tool.id).toContain(tool.availability);
+      expect(['component', 'engine-only', 'planned'], tool.id).toContain(tool.availability);
+  });
+
+  it('a tool is a component exactly when a widget contribution exists for it', () => {
+    const contributed = new Set<string>(TEACHING_TOOL_WIDGETS.map((c) => c.id));
+    for (const tool of TOOL_CATALOGUE) {
+      expect(tool.availability === 'component', tool.id).toBe(contributed.has(tool.id));
+      if (tool.availability === 'component') expect(tool.kind, tool.id).toBe('widget');
+    }
   });
 
   it('ids are unique and namespaced', () => {
