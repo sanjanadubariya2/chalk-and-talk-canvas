@@ -1,0 +1,28 @@
+# E2E profile (test sources only; see docs/modules/backend/e2e.md). Active together with the test
+# profile when E2eApplication runs. No credentials: the database is a throwaway Testcontainers
+# PostgreSQL with random credentials, and the seeded teacher's password is random per run unless
+# E2E_SEED_PASSWORD is set.
+chalkandtalk:
+  ai:
+    # The test-only stub (AiGate refuses it outside the test profile). E2E_AI_PROVIDER= (empty)
+    # starts the backend with the assistant disabled, for the "AI unavailable" scenario.
+    provider: ${E2E_AI_PROVIDER:stub}
+    model: e2e-stub
+    # Parallel Playwright workers share one backend; keep the limits out of their way.
+    rate-limit-per-minute: ${E2E_AI_RATE_LIMIT_PER_MINUTE:120}
+    conversations-per-hour: 1000
+    max-concurrent-streams: 8
+  assets:
+    storage:
+      type: filesystem
+      filesystem:
+        root: ${java.io.tmpdir}/chalkandtalk-e2e-assets
+  auth:
+    # Plain-HTTP localhost.
+    session-cookie-secure: false
+e2e:
+  seed:
+    # Empty: a random address and password per run. Both are written to the seed file.
+    email: ${E2E_SEED_EMAIL:}
+    password: ${E2E_SEED_PASSWORD:}
+    file: ${E2E_SEED_FILE:build/e2e/seed.json}
