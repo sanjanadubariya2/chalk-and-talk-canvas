@@ -127,11 +127,12 @@ export const TOOL_CATALOGUE: readonly ToolDescriptor[] = [
     threeDType: 2,
   },
   {
+    // The canvas plugin is implemented (A4-T5); nothing in the shell inserts it yet.
     id: 'teaching-tools/math',
     name: 'Maths (LaTeX)',
     kind: 'custom-element',
     persisted: true,
-    availability: 'planned',
-    uiTask: 'A4-T5',
+    availability: 'engine-only',
+    uiTask: 'A4-T5 (plugin built; insert and edit UI need the shell)',
   },
 ];
