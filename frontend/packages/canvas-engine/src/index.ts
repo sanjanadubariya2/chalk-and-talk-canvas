@@ -62,6 +62,7 @@ export { ShapeTool, LineTool, dragBox, DEFAULT_SHAPE_SIZE } from './tools/shape-
 export {
   TextTool,
   commitTextEdit,
+  editRichText,
   plainTextToRichText,
   richTextToPlainText,
   isRichTextEmpty,
@@ -85,6 +86,7 @@ export type {
   ElementOperation,
   ApplyOperationsOptions,
   ApplyOperationsResult,
+  RefMap,
 } from './plugins/plugin-api';
 export type { CustomStatus } from './plugins/custom-elements';
 
