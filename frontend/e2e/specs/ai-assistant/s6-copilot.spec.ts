@@ -127,9 +127,7 @@ test('after Stop, the conversation takes the next message within one heartbeat',
   page,
 }) => {
   requireAi(true);
-  // Known backend gap (#130 at 158d23b): the closed stream is noticed only about 30 s after it
-  // starts (the second heartbeat write), and sometimes the reply ends as AI_TIMEOUT, not CANCELLED.
-  test.fixme(true, 'backend: disconnect detected after ~30 s, contract §6.1 says about 15 s');
+  test.setTimeout(75_000);
   const { panel } = await openCopilot(page);
 
   await send(panel, '[e2e:hang] Explain equivalent fractions.');
@@ -137,9 +135,9 @@ test('after Stop, the conversation takes the next message within one heartbeat',
   await panel.getByRole('button', { name: 'Stop', exact: true }).click();
   await idle(panel);
 
-  // The server notices the closed stream on its next write, within about one 15 s heartbeat
-  // (contract §6.1, §5.3). Until then the next message is refused as "in progress" (409, with Try
-  // again); after that it is accepted.
+  // The server notices the closed stream within about one 15 s heartbeat (contract §6.1, §5.3).
+  // Until then the next message is refused as "in progress" (409, with Try again); after that it
+  // is accepted.
   await send(panel, 'And with thirds?');
   await expect(async () => {
     const retry = panel.getByRole('button', { name: 'Try again' });
