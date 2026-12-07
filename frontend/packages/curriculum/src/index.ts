@@ -102,6 +102,7 @@ export { curriculumRoutes } from './courses/routes';
 // Importing files into an open board (A5-T2, A5-T3): the real uploader and the board import call
 export * from './board/assetUploader';
 export * from './board/boardImport';
+export * from './board/assetSource';
 
 // The right sidebar's Library tab: the teacher's courses, the PDF reader and notebook search
 export * from './library/libraryHost';

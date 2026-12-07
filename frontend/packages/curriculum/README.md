@@ -100,6 +100,7 @@ The shell's insert menu, drop and paste handlers call **`importFileIntoBoard(fil
 - PDFs need `pdfLoader: browserPdfLoader` (pdf.js in a module Worker) and the documents plugin registered in the engine. Pass both only while `capabilities.features.pdfImport` is true. Without `pdfLoader`, PDFs are rejected before upload.
 - `pages` (for example `"1-3, 5"`) chooses PDF pages. The default is all pages, at most 100.
 - If placing fails after the upload succeeded, the asset stays on the server unused.
+- **`importAssetIntoBoard(assetId, { source, target, viewport, accept?, pdfLoader?, pages?, signal? })`** places an asset the teacher already uploaded, for example a lesson resource, without uploading it again. `source` is `createApiAssetSource(apiClient)`. It reads the asset with `GET /assets/{id}`, and pdf.js reads a PDF from the owner-checked `GET /assets/{id}/content` endpoint (byte ranges, session cookie). The checks and the placement are the same as for a fresh upload. A missing, deleted or foreign asset is `rejected` with `NOT_FOUND`.
 
 ## Library sidebar tab
 
