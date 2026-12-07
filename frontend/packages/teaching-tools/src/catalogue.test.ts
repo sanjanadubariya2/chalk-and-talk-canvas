@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TOOL_CATALOGUE } from './catalogue';
+import { TEACHING_TOOLS_BOARD_OVERLAYS } from './board-overlays';
 import { TEACHING_TOOL_WIDGETS } from './widgets';
 
 /**
@@ -15,11 +16,14 @@ describe('tool catalogue honesty', () => {
       expect(['component', 'engine-only', 'planned'], tool.id).toContain(tool.availability);
   });
 
-  it('a tool is a component exactly when a widget contribution exists for it', () => {
-    const contributed = new Set<string>(TEACHING_TOOL_WIDGETS.map((c) => c.id));
+  it('a tool is a component exactly when a widget or board overlay contribution exists', () => {
+    const widgets = new Set<string>(TEACHING_TOOL_WIDGETS.map((c) => c.id));
+    const overlays = new Set<string>(TEACHING_TOOLS_BOARD_OVERLAYS.map((c) => c.id));
     for (const tool of TOOL_CATALOGUE) {
-      expect(tool.availability === 'component', tool.id).toBe(contributed.has(tool.id));
-      if (tool.availability === 'component') expect(tool.kind, tool.id).toBe('widget');
+      const contributed = widgets.has(tool.id) || overlays.has(tool.id);
+      expect(tool.availability === 'component', tool.id).toBe(contributed);
+      if (widgets.has(tool.id)) expect(tool.kind, tool.id).toBe('widget');
+      if (overlays.has(tool.id)) expect(tool.kind, tool.id).toBe('board-overlay');
     }
   });
 

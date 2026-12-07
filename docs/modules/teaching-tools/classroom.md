@@ -31,5 +31,19 @@ There are three widgets in `src/classroom/`, built from `@cat/ui`. None is persi
 ## Not in this PR
 
 - **Screen recording and document camera:** the next A4-T9 PR.
-- **Spotlight and screen shade (CR-A4-7):** these darken or cover the board itself, so they need a host that draws above the board viewport, either an engine screen-space overlay (plugin-api.md §8) or a shell layer. A tool window can't do it. The catalogue lists them as `planned`.
+- **Spotlight and screen shade (CR-A4-7, approved 2026-12-07):** these are board overlays (module-boundaries §3.2) exported as `TEACHING_TOOLS_BOARD_OVERLAYS`. Each is a `BoardOverlayContribution` whose `Component` takes `BoardOverlayProps` (`width`, `height`, `onClose`, `focusBoard`, `reducedMotion`). The catalogue lists them as `component`, kind `board-overlay`. The shell's host is Agent 1's part of CR-A4-7.
+  - **Spotlight:** darkens the board except a circle.
+    - Only the ring and the toolbar take the pointer; the dark area and the hole pass input through.
+    - Drag the ring to move it. Arrow keys move it (Shift for bigger steps), `+` and `−` resize it, and Home centres it. Esc or Close spotlight closes it.
+    - Smaller and Larger buttons resize it too.
+    - A polite live region says where it is ("Spotlight 60% across, 50% down, medium").
+  - **Screen shade:** covers the board and reveals it from the top or from the left ("Reveal from the left" / "Reveal from the top").
+    - It blocks input only where it covers the board.
+    - Drag it to move the edge. Arrow keys along its axis reveal and cover (Shift for bigger steps), Home covers everything, End reveals everything, and Esc or Close shade closes it.
+    - The edge animates for 150 ms, except with reduced motion or while dragging.
+    - It announces "Screen shade: 30% revealed from the top".
+  - **Both:**
+    - They take focus as a named `role="group"`, and closing calls `onClose` and then `focusBoard`.
+    - Positions are fractions of the viewport, so a resize keeps them, and nothing is persisted.
+    - Tests: `src/board-overlays/board-overlays.test.tsx` (RTL and axe).
 - The shell's `classroom` catalogue also lists quiz cards, the show-of-hands poll, spin the wheel and word guess with owner A4-T9. They are not in the A4-T9 backlog scope. The Architect needs to assign them, or confirm they belong to a later task.

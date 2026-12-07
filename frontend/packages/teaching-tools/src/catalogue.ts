@@ -8,7 +8,7 @@
  * (`TEACHING_TOOL_WIDGETS`), but the shell does not mount it yet, so it is still
  * not offered as working until the shell integration and its E2E test land.
  */
-export type ToolKind = 'widget' | 'overlay' | 'custom-element';
+export type ToolKind = 'widget' | 'overlay' | 'board-overlay' | 'custom-element';
 export type ToolAvailability = 'component' | 'engine-only' | 'planned';
 
 export interface ToolDescriptor {
@@ -178,18 +178,18 @@ export const TOOL_CATALOGUE: readonly ToolDescriptor[] = [
   {
     id: 'teaching-tools/spotlight',
     name: 'Spotlight',
-    kind: 'widget',
+    kind: 'board-overlay',
     persisted: false,
-    availability: 'planned',
-    uiTask: 'A4-T9 (needs a board-level overlay host; CR-A4-7)',
+    availability: 'component',
+    uiTask: 'A4-T9 (built; the shell board overlay host is CR-A4-7, Agent 1)',
   },
   {
     id: 'teaching-tools/screen-shade',
     name: 'Screen shade',
-    kind: 'widget',
+    kind: 'board-overlay',
     persisted: false,
-    availability: 'planned',
-    uiTask: 'A4-T9 (needs a board-level overlay host; CR-A4-7)',
+    availability: 'component',
+    uiTask: 'A4-T9 (built; the shell board overlay host is CR-A4-7, Agent 1)',
   },
   {
     id: 'teaching-tools/screen-recording',

@@ -9,6 +9,7 @@
  * simulations (A4-T8, ADR-022 Type 3), and the dice, name picker and team points
  * classroom widgets (A4-T9).
  */
+export * from './board-overlays';
 export * from './calculator';
 export * from './catalogue';
 export * from './classroom';
