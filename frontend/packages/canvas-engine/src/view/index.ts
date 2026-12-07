@@ -13,10 +13,21 @@ export type {
   ControllerEnv,
 } from './canvas-controller';
 export { ContentViolation } from './overlay/content-guard';
-export { PixiRenderer } from './pixi-renderer';
+export { PixiRenderer, MAX_EXPORT_SIDE, MAX_EXPORT_PIXELS } from './pixi-renderer';
+export { exportPageSvg, pageContentBounds } from './export/svg-export';
+export type {
+  EmbeddedImage,
+  PageExportOptions,
+  PageSvg,
+  PngExportOptions,
+} from './export/svg-export';
+export { createAssetEmbedder, MAX_EMBED_BYTES } from './export/asset-embed';
+export type { AssetEmbedder, AssetEmbedderOptions } from './export/asset-embed';
 export type {
   AssetResolver,
   FrameResult,
+  ImageExportRequest,
+  ImageExportResult,
   OperationGhost,
   RenderSize,
   Renderer,
