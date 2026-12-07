@@ -504,6 +504,9 @@ async function runPdf(): Promise<Record<string, unknown>> {
       maxFrameCpuMs: round2(Math.max(...cpu)),
       frames: cpu.length,
       framesOver33ms: dts.filter((d) => d > 33.4).length,
+      // The controller frame CPU of each of those: small values mean the time went elsewhere
+      // (page rasterisation tasks between frames, GPU), not to the renderer.
+      over33FrameCpuMs: cpu.filter((_, i) => (dts[i] ?? 0) > 33.4).map(round2),
       maxFrameMs: round2(Math.max(...dts)),
       onScreenSharpMs: after(onScreen.map((id) => sharpAt(id, to))),
       allSharpMs: after(ids.map((id) => sharpAt(id, to))),
