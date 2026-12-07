@@ -30,6 +30,7 @@ import { dashPattern, dashPolyline } from './dash';
 import { createPixiRenderContext, type RenderHooks } from './plugins/pixi-render-context';
 import type { CustomElementDefinition } from './plugins/plugin-api';
 import { measureLabel } from './line-label';
+import { shapeLabelText } from './shape-label';
 import { strokeOutline } from './stroke-outline';
 import { defaultFontStack, FONT_STACKS, type TextLayout } from './text-layout';
 
@@ -120,17 +121,8 @@ function drawShape(el: ShapeElement, ctx: DrawContext): { node: Container; texts
     for (const contour of shapeContours(el)) strokePolyline(g, contour, el.stroke, true);
   c.addChild(g);
   const texts: Text[] = [];
-  if (el.label && el.label.paragraphs.some((p) => p.runs.some((r) => r.text.trim()))) {
-    const label: TextElement = {
-      ...el,
-      type: 'text',
-      text: el.label,
-      width: el.width,
-      fontFamily: 'sans',
-      fontSize: 20,
-      color: '#1E1E1E',
-      align: 'center',
-    };
+  const label = shapeLabelText(el);
+  if (label) {
     const layout = ctx.layoutText(label);
     const top = el.y + (el.height - layout.height) / 2;
     texts.push(...addTextLayout(c, label, layout, el.x, top, ctx.textResolution));
