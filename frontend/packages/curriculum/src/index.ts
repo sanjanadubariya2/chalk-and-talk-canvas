@@ -1,9 +1,10 @@
 /**
  * @cat/curriculum: public entry point. Other packages import only from here.
  *
- * Status: A5-T0 foundations plus the A5-T3 `curriculum/pdf-page` element and PDF import batch.
- * No UI. The package builds insert batches but never applies them: the shell does (A1-T4).
- * See README.md.
+ * A5-T0 foundations (catalogue, PDF, annotations, import), the A5-T3 `curriculum/pdf-page`
+ * element and PDF import batch, and the A5-T1 courses, units and lessons UI, which talks to the
+ * server through @cat/api-client. The package builds insert batches but never applies them: the
+ * shell does (A1-T4). See README.md.
  */
 
 // Catalogue: structures, sources, validation
@@ -55,9 +56,11 @@ export * from './annotations/repository';
 // Document import interface
 export * from './import/fileType';
 export * from './import/importer';
+export * from './import/imageDimensions';
 
-// Canvas elements and imports (A5-T3). Registered by the shell only when
-// `capabilities.features.pdfImport` is true; the backend keeps it false until the UI exists.
+// Canvas elements and imports (A5-T3, A5-T2). The shell applies the insert batches (A1-T4).
+// The PDF plugin is registered only when `capabilities.features.pdfImport` is true; the backend
+// keeps it false until the upload UI exists.
 export {
   buildInsertBatch,
   DocumentImportError,
@@ -83,3 +86,15 @@ export {
   DOCUMENTS_PLUGIN_ID,
 } from './canvas/pdfPagePlugin';
 export * from './canvas/pdfImport';
+export * from './canvas/imageImport';
+
+// Courses, units and lessons (A5-T1): API, query hooks, pages and route contributions
+export * from './courses/types';
+export * from './courses/api';
+export * from './courses/order';
+export * from './courses/hooks';
+export { CoursesPage } from './courses/ui/CoursesPage';
+export { CourseOutlinePage } from './courses/ui/CourseOutlinePage';
+export { LessonPage } from './courses/ui/LessonPage';
+export { CurriculumGate } from './courses/ui/CurriculumGate';
+export { curriculumRoutes } from './courses/routes';

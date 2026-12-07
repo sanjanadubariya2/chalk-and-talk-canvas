@@ -1,8 +1,16 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { ToastProvider, TooltipProvider } from '@cat/ui';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { entriesInTray } from '../catalogue/query';
 import { renderApp } from '../test/render-app';
+import {
+  BoardRuntimeContext,
+  resetCanvasTool,
+  useCanvasTool,
+  type BoardRuntime,
+} from './board-runtime';
+import { Dock } from './Dock';
 import { defined } from '../test/defined';
 
 afterEach(() => {
@@ -15,7 +23,7 @@ async function renderBoard() {
 }
 
 describe('board dock', () => {
-  it('lists Select, Pan, the eight trays and the Toolbox, in prototype order', async () => {
+  it('lists Select, Pan and Pen, the eight trays and the Toolbox, in prototype order', async () => {
     const dock = await renderBoard();
     expect(
       within(dock)
@@ -24,6 +32,7 @@ describe('board dock', () => {
     ).toEqual([
       'Select',
       'Pan',
+      'Pen',
       'Draw',
       'Text',
       'Shapes',
@@ -47,6 +56,8 @@ describe('board dock', () => {
     await userEvent.keyboard('{ArrowDown}');
     expect(within(dock).getByRole('button', { name: 'Pan' })).toHaveFocus();
     await userEvent.keyboard('{ArrowDown}');
+    expect(within(dock).getByRole('button', { name: 'Pen' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
     expect(within(dock).getByRole('button', { name: 'Draw' })).toHaveFocus();
     expect(within(dock).getByRole('button', { name: 'Draw' })).toHaveAttribute('tabindex', '0');
     expect(within(dock).getByRole('button', { name: 'Select' })).toHaveAttribute('tabindex', '-1');
@@ -60,12 +71,13 @@ describe('board dock', () => {
     expect(within(dock).getByRole('button', { name: 'Select' })).toHaveFocus();
   });
 
-  it('explains that Select and Pan need the canvas, instead of doing nothing', async () => {
+  it('explains that Select and the Pen need an open board, instead of doing nothing', async () => {
     const dock = await renderBoard();
     const select = within(dock).getByRole('button', { name: 'Select' });
     expect(select).toHaveAttribute('aria-disabled', 'true');
-    expect(select).toHaveAccessibleDescription(
-      'Not available yet. Needs the board canvas, which isn’t connected yet.',
+    expect(select).toHaveAccessibleDescription('Not available yet. Works once the board is open.');
+    expect(within(dock).getByRole('button', { name: 'Pan' })).toHaveAccessibleDescription(
+      'Not available yet. Not connected to the board canvas yet.',
     );
     await userEvent.click(select);
     expect(await screen.findByText('Select isn’t available yet')).toBeInTheDocument();
@@ -100,29 +112,33 @@ describe('board dock', () => {
     expect(within(dock).getByRole('button', { name: 'Classroom' })).toHaveFocus();
   });
 
-  it('lists unavailable entries under an open "Not available yet" fold, each with its reason', async () => {
+  it('lists the working Draw tools first and folds the rest under "Not available yet"', async () => {
     const dock = await renderBoard();
     await userEvent.click(within(dock).getByRole('button', { name: 'Draw' }));
     const tray = await screen.findByRole('region', { name: 'Draw' });
-    const count = entriesInTray('draw').length;
-    expect(tray).toHaveTextContent('Nothing in Draw works in this version yet.');
-    const summary = within(tray).getByText(`Not available yet (${count})`);
+    const unavailable = entriesInTray('draw').filter((e) => e.status !== 'available');
+    const summary = within(tray).getByText(`Not available yet (${unavailable.length})`);
     const details = summary.closest('details');
-    // Nothing in Draw works yet, so the fold starts open; it still collapses and reopens.
-    expect(details).toHaveAttribute('open');
-    await userEvent.click(summary);
+    // Some Draw tools work, so the fold starts closed; it opens and closes again.
     expect(details).not.toHaveAttribute('open');
     await userEvent.click(summary);
     expect(details).toHaveAttribute('open');
     const items = within(defined(details)).getAllByRole('listitem');
-    expect(items).toHaveLength(count);
-    const pen = items.find((li) => li.textContent?.startsWith('Pen'));
-    expect(pen).toHaveTextContent('Not available yet');
-    expect(pen).toHaveTextContent('Needs the board canvas, which isn’t connected yet.');
+    expect(items).toHaveLength(unavailable.length);
+    const laser = items.find((li) => li.textContent?.startsWith('Laser pointer'));
+    expect(laser).toHaveTextContent('Not available yet');
+    expect(laser).toHaveTextContent('Not connected to the board canvas yet.');
     const deferred = items.find((li) => li.textContent?.startsWith('Smart shape recognition'));
     expect(deferred).toHaveTextContent('Deferred');
     // Nothing unavailable can be pressed.
     expect(within(defined(details)).queryAllByRole('button')).toHaveLength(0);
+
+    // A working tool is chosen from the tray, which then gets out of the way.
+    const use = within(tray).getByRole('button', { name: 'Use Highlighter' });
+    expect(use).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(use);
+    expect(useCanvasTool.getState().tool).toBe('highlighter');
+    expect(screen.queryByRole('region', { name: 'Draw' })).toBeNull();
   });
 
   it('has the Maths, Geometry, Science and Geography tabs and a search in the Tools tray', async () => {
@@ -156,5 +172,34 @@ describe('board dock', () => {
       'aria-selected',
       'true',
     );
+  });
+});
+
+describe('board dock with an open board', () => {
+  afterEach(() => resetCanvasTool());
+
+  it('switches between Select and the Pen, showing which one is in use', async () => {
+    // The dock only needs to know that a board is open; it never reads the engine.
+    const runtime = {} as BoardRuntime;
+    render(
+      <TooltipProvider>
+        <ToastProvider>
+          <BoardRuntimeContext value={{ phase: 'ready', runtime }}>
+            <Dock side="left" phone={false} />
+          </BoardRuntimeContext>
+        </ToastProvider>
+      </TooltipProvider>,
+    );
+    const select = screen.getByRole('button', { name: 'Select' });
+    const pen = screen.getByRole('button', { name: 'Pen' });
+    expect(pen).toHaveAttribute('aria-pressed', 'true');
+    expect(select).toHaveAttribute('aria-pressed', 'false');
+    expect(select).not.toHaveAttribute('aria-disabled');
+    await userEvent.click(select);
+    expect(useCanvasTool.getState().tool).toBe('select');
+    expect(select).toHaveAttribute('aria-pressed', 'true');
+    expect(pen).toHaveAttribute('aria-pressed', 'false');
+    // Pan is not a canvas tool yet: it still explains itself.
+    expect(screen.getByRole('button', { name: 'Pan' })).toHaveAttribute('aria-disabled', 'true');
   });
 });
