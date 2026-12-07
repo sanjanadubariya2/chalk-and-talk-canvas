@@ -1,3 +1,4 @@
+import { copilotSidebarContribution } from '@cat/ai-assistant';
 import { LoginPage } from '../auth/LoginPage';
 import { RegisterPage } from '../auth/RegisterPage';
 import { BoardWorkspace } from '../board/BoardWorkspace';
@@ -51,5 +52,8 @@ export function createAppRegistry(): ShellRegistry {
     component: BoardsNavLink,
     order: 0,
   });
+  // A1-T8 (CR-A6-9): the Copilot fills the sidebar's fixed Copilot tab. No flag: with
+  // `features.ai` off the tab shows its own honest state (BoardCopilotHost provides the data).
+  registry.registerSlot(copilotSidebarContribution);
   return registry;
 }

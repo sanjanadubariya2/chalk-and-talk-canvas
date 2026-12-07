@@ -111,6 +111,19 @@ The Insert tray entries Table, Mind map, Tree diagram, Process flow, Cycle diagr
 - Kanban, document block, slide and templates stay "Not available yet": no builder exists for them.
 - Checks: `format-text.test.ts`, `build-format.test.ts`, `insert-format-panel.test.tsx`, and E2E `CAT_E2E_BACKEND=1 pnpm e2e specs/shell/insert-formats`.
 
+## Copilot tab host (A1-T8, CR-A6-9, CR-A6-10)
+
+The Copilot tab's content is `@cat/ai-assistant`'s `copilotSidebarContribution`, registered in `src/shell/contributions.ts`; the shell builds no Copilot UI. `src/board/copilot/BoardCopilotHost.tsx` wraps the board screen in `CopilotHostContext` and provides:
+
+- **capabilities:** `features.ai` from the server (loading, ready or error). While AI is off, the tab shows its own "The Copilot isn’t available" state and nothing is sent.
+- **client:** `null` until the raw streaming request helper exists in `@cat/api-client` (CR-A6-1). Until then the tab stays in that same state even if the server reports AI.
+- **context:** board id and title, the page on screen ("Page 1 of N") and the selection, which updates as it changes. `lessonId` and `lessonTitle` are `null`, because boards aren't linked to lessons yet.
+- **canvasPort:** `createEngineProposalPort` over the engine. Previews go through `CanvasController.previewOperations`, and Apply is one undo step. It's built in the canvas chunk (`BoardRuntime.proposalPort`), so engine code stays out of the main chunk.
+- **flushPendingSave:** saves now and rejects unless the board ends up saved. The panel then shows its save-failed state instead of sending stale context.
+- **getPlacement:** the middle of the visible board.
+
+Checks: `board-copilot-host.test.tsx` and `board-workspace.test.tsx` (the tab is fourth and honestly off).
+
 ## Backend proxy
 
 The dev (`pnpm dev`, port 5173) and preview (port 4173) servers forward `/api` and `/actuator` to `API_PROXY_TARGET` (default `http://localhost:8080`). Set it in `frontend/.env` (see `frontend/.env.example`) or the shell environment. It is read only by `vite.config.ts` and never reaches browser code.

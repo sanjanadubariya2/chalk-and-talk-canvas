@@ -1,3 +1,4 @@
+import type { ProposalCanvasPort } from '@cat/ai-assistant';
 import type { EngineCore, PersistenceSession, SaveState, VisibilityPlan } from '@cat/canvas-engine';
 import type { ShapeKind } from '@cat/contracts';
 import { createContext, useContext, useSyncExternalStore } from 'react';
@@ -24,6 +25,11 @@ export interface BoardRuntime {
    * Returns the function that ends the preview.
    */
   previewVisibility(plan: VisibilityPlan): () => void;
+  /**
+   * Copilot proposals (CR-A6-10): previewed through the canvas, applied as one undo step. Built in
+   * the canvas chunk, so the engine's code stays out of the main chunk.
+   */
+  readonly proposalPort: ProposalCanvasPort;
   /** The world point at the middle of the visible board, where inserted content goes. */
   visibleCentre(): { x: number; y: number };
 }

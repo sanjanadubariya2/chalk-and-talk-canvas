@@ -33,6 +33,7 @@ function setup(initial?: string) {
     currentPageId: () => PAGE,
     previewVisibility: () => () => undefined,
     visibleCentre: () => ({ x: 600, y: 400 }),
+    proposalPort: {} as BoardRuntime['proposalPort'],
   };
   render(
     <TooltipProvider>

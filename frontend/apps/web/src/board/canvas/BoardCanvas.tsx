@@ -17,6 +17,7 @@ import {
   browserConnectivity,
   createTextLayout,
 } from '@cat/canvas-engine/view';
+import { createEngineProposalPort } from '@cat/ai-assistant';
 import { Spinner } from '@cat/ui';
 import '@cat/ui/handwriting-fonts.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -168,6 +169,18 @@ export default function BoardCanvas({ boardId, title, client, onRuntime }: Board
         currentPageId: () => live.engine.doc.pageOrder[0] ?? '',
         previewVisibility: (plan) =>
           controller.current?.previewVisibility(plan) ?? (() => undefined),
+        // Built when the Copilot host asks for it, never during render: previews read the canvas
+        // controller only when one is drawn.
+        get proposalPort() {
+          return createEngineProposalPort({
+            engine: live.engine,
+            preview: {
+              previewOperations: (pageId, operations) =>
+                controller.current?.previewOperations(pageId, operations) ?? (() => undefined),
+            },
+            revision: live.session,
+          });
+        },
         visibleCentre: () => {
           const view = controller.current;
           if (!view) return { x: 0, y: 0 };
