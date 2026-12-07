@@ -5,6 +5,12 @@
 # Actions are pinned to commit SHAs; the tag each SHA was resolved from is in the comment.
 name: CI
 
+# Runner (product owner, 2026-12-07): the GitHub-hosted minutes for this private repository ran out,
+# so every job runs on the self-hosted runner labelled `cat-ci`. It is GitHub's official
+# ghcr.io/actions/actions-runner image (Ubuntu 24.04) in Docker Desktop on the development PC,
+# with the Docker socket mounted for Testcontainers. To return to hosted runners, replace
+# `[self-hosted, cat-ci]` with `ubuntu-24.04`. See docs/agent-tasks/ci-runner.md.
+
 on:
   push:
     branches: [main]
@@ -24,7 +30,7 @@ jobs:
   # AI contract), so those paths count as frontend.
   changes:
     name: Changed areas
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, cat-ci]
     outputs:
       frontend: ${{ steps.areas.outputs.frontend }}
       backend: ${{ steps.areas.outputs.backend }}
@@ -49,7 +55,7 @@ jobs:
     name: Frontend (lint, typecheck, test, build, e2e)
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, cat-ci]
     timeout-minutes: 20
     defaults:
       run:
@@ -70,7 +76,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test
+      - run: pnpm test --maxWorkers=2
       - run: pnpm build
       - name: Install Playwright Chromium
         run: pnpm --filter @cat/e2e exec playwright install --with-deps chromium
@@ -89,7 +95,7 @@ jobs:
     name: Backend (build and tests)
     needs: changes
     if: needs.changes.outputs.backend == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, cat-ci]
     timeout-minutes: 30
     defaults:
       run:
@@ -128,7 +134,7 @@ jobs:
     name: OpenAPI export is up to date
     needs: changes
     if: needs.changes.outputs.backend == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, cat-ci]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -149,7 +155,7 @@ jobs:
 
   secret-scan:
     name: Secret scan (gitleaks)
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, cat-ci]
     timeout-minutes: 10
     env:
       GITLEAKS_VERSION: 8.30.1
