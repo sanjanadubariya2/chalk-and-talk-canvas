@@ -212,6 +212,14 @@ Clarifications from the A3-T7 review (Architect, 2026-12-07; they refine revisio
 - **Numbers are strict.** Integer fields such as `questionCount` reject fractions and numbers sent as strings (`400 VALIDATION_FAILED`).
 - **Explicit titles are kept.** A title is derived from the first message only when the create request had no `title`.
 
+Clarifications from the #124 review (canvas proposals; Architect, 2026-12-07; they amend revision 4 §7, §9 and §10 and change no payload shape):
+- **Table title width.** The title text box spans the table: `width = max(table width, 200)`. This replaces "fixed `width` 520" in §7.3 rule 7; the §9.9 fixture value follows from it.
+- **`done.proposalsRejected`** counts every proposal attempt the server discarded (invalid, a second proposal, or a call under an intent that allows none), plus 1 when an intent that requires a proposal produced none. It can be greater than 1. The panel tells the teacher when a board suggestion could not be used.
+- **Index keys are advisory.** The client re-keys inserts above the page's top element when the teacher applies a proposal. The server generates keys above the highest *valid* fractional-index key on the page and ignores invalid ones, so one malformed key never makes every proposal on that page fail. The canvas schema is unchanged.
+- **Text colour on filled shapes (§7.3 rule 6).** Use whichever of `#FFFFFF` and `#1A1A1A` has the higher WCAG contrast ratio against the fill, instead of a fixed luminance threshold of 0.5.
+- **Empty text.** A text element or list item whose text is empty after clean-up makes the proposal invalid (it is discarded and counted, never repaired). Empty table cells stay allowed and have no label.
+- **Token limit with no output.** A reply that stops at the token limit having produced no text and no valid proposal ends with the `error` event `AI_OUTPUT_INVALID`, not an empty `done`. A reply with some content that stops at the limit still ends with `done`.
+
 **No provider is chosen.** ADR-009 stays open (CR-AR-4). `capabilities.features.ai` is `false`, and the gated endpoints return `503 FEATURE_DISABLED`, until the product owner chooses a provider and the operator configures it through environment variables. A test-profile stub adapter is allowed in backend tests only.
 
 The original constraints, all satisfied by the approved contract:
