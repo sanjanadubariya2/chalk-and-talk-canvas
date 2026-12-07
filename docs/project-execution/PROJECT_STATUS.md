@@ -27,7 +27,7 @@ Owner: Lead Architect. Last updated: 2026-12-07 (session 3). The repository is t
 
 - Round 1 of the merge queue: #91, #77, #70, #49, #71, #50, #83 (CI running). Order and rules: [AGENT_HANDOFF.md](AGENT_HANDOFF.md).
 - Agent 3: A3-T7 is in #113; §7.3 layout proposals next, then the seeded E2E test profile.
-- Agent 2: PixiJS `batchMode` performance fix for 10k-element scenes, with paired before/after measurements.
+- Agent 2: #114 batchMode fix open (25.1 → 79.6 fps, agent-reported); harness PR next.
 - Agent 1: insert-formats window (stacked on #102).
 - Agent 4: number-line, editors, spotlight and shade (PRs open).
 
