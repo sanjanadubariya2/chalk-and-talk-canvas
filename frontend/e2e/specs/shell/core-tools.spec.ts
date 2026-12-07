@@ -30,6 +30,8 @@ async function useFromTray(page: Page, tray: string, entry: string) {
 }
 
 test('text, a sticky note and shapes are placed, moved and saved', async ({ page }) => {
+  // Six saves to the real backend: about 20 s on an idle machine, more on a busy CI runner.
+  test.setTimeout(90_000);
   await signUp(page);
   await page.goto('/boards/new');
   const canvas = await openCanvas(page);

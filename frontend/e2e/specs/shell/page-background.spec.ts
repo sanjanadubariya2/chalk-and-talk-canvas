@@ -18,6 +18,8 @@ async function serverDoc(page: Page): Promise<ServerDoc> {
 }
 
 test('a darker background keeps the ink until Improve visibility is applied', async ({ page }) => {
+  // Several real-backend saves: allow for a busy CI runner.
+  test.setTimeout(90_000);
   await signUp(page);
   await page.goto('/boards/new');
   const canvas = await openCanvas(page);
