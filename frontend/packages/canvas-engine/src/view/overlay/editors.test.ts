@@ -10,6 +10,7 @@ import { CanvasController, type ControllerEnv } from '../canvas-controller';
 import { createPluginRegistry } from '../plugins/registry';
 import type { CustomElementDefinition, OverlayHost } from '../plugins/plugin-api';
 import type { FrameResult, Renderer } from '../renderer';
+import type { FontStackResolver } from '../text-layout';
 
 class FakeRenderer implements Renderer {
   hidden: ReadonlySet<ElementId> = new Set();
@@ -76,6 +77,7 @@ async function setup(
   opts: {
     tool?: 'select' | 'pen' | 'text';
     elements?: (CustomElement | TextElement | ReturnType<typeof rect>)[];
+    fontStack?: FontStackResolver;
   } = {},
 ) {
   const plugins = createPluginRegistry();
@@ -130,6 +132,7 @@ async function setup(
     renderer,
     env,
     plugins,
+    ...(opts.fontStack ? { fontStack: opts.fontStack } : {}),
   });
   await controller.start();
   return {
@@ -317,6 +320,16 @@ describe('text editor overlay (A2-T3)', () => {
     });
     expect(renderer.hidden.size).toBe(0);
     expect(engine.commands.history.undoLabel()).toBe('Edit text');
+  });
+
+  it('shows the element in its handwriting font (A2-T6)', async () => {
+    const t = text(uid('t'), { fontFamily: 'cursive', handwritingStyle: 'playwrite-gb-j' });
+    const fontStack = vi.fn<FontStackResolver>(() => '"Playwrite GB J", cursive');
+    const { host } = await setup({ elements: [t], fontStack });
+    click(host, 35, 12);
+    click(host, 35, 12);
+    expect(fontStack).toHaveBeenCalledWith('cursive', 'playwrite-gb-j');
+    expect(area(host).style.font).toContain('Playwrite GB J');
   });
 
   it('deletes text edited to empty, and commits when the tool changes', async () => {

@@ -25,12 +25,25 @@ export type {
 export { backingResolution, DEFAULT_MAX_BACKING_PIXELS, MIN_RESOLUTION } from './resolution';
 export { nextTextResolution, clampTextResolution } from './text-resolution';
 export { createCanvasMeasureString, createTextLayout } from './dom-text';
-export { layoutText, FONT_STACKS, LINE_HEIGHT, cssFont } from './text-layout';
-export type { TextLayout, LaidOutLine, LaidOutSegment, MeasureString } from './text-layout';
+export type { TextLayoutOptions } from './dom-text';
+export {
+  layoutText,
+  FONT_STACKS,
+  LINE_HEIGHT,
+  cssFont,
+  defaultFontStack,
+  resolveFontStack,
+} from './text-layout';
+export type {
+  TextLayout,
+  LaidOutLine,
+  LaidOutSegment,
+  MeasureString,
+  FontStackResolver,
+} from './text-layout';
 export { strokeOutline } from './stroke-outline';
 
 // Plugin API, view half (A2-T3, approved 2026-12-06; docs/modules/canvas-engine/plugin-api.md).
-// Snap providers are not available yet (§12); registering them throws.
 export { createPluginRegistry } from './plugins/registry';
 export type { AppPluginRegistry } from './plugins/registry';
 export type {

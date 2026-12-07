@@ -2,6 +2,7 @@ import { Dialog as R } from 'radix-ui';
 import { X } from 'lucide-react';
 import { useRef, type ReactNode, type RefObject } from 'react';
 import { cn } from '../cn';
+import { useT } from '../i18n/i18n-context';
 import { IconButton } from './IconButton';
 
 export interface DialogProps {
@@ -33,6 +34,7 @@ export function Dialog({
 }: DialogProps) {
   // Controlled dialogs are often opened from elsewhere (a menu item, a shortcut), so Radix has no
   // Trigger to return focus to. Remember what had focus when the dialog opened and restore it.
+  const t = useT();
   const returnFocus = useRef<HTMLElement | null>(null);
   return (
     <R.Root open={open} onOpenChange={onOpenChange}>
@@ -70,7 +72,12 @@ export function Dialog({
               )}
             </div>
             <R.Close asChild>
-              <IconButton label="Close" icon={<X />} tooltip={false} className="-mt-1 -mr-2" />
+              <IconButton
+                label={t('ui.dialog.close')}
+                icon={<X />}
+                tooltip={false}
+                className="-mt-1 -me-2"
+              />
             </R.Close>
           </div>
           {children}

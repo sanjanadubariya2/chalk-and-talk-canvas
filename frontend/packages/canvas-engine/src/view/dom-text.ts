@@ -1,8 +1,16 @@
 import type { TextMeasurer } from '../geometry/element-geometry';
 import type { TextElement } from '../model/types';
-import { layoutText, type MeasureString, type TextLayout } from './text-layout';
+import {
+  layoutText,
+  type FontStackResolver,
+  type MeasureString,
+  type TextLayout,
+} from './text-layout';
 
-/** String widths from a canvas 2D context, cached per font and string. */
+/**
+ * String widths from a canvas 2D context, cached per font and string. `clear()` empties the cache
+ * (a web font finished loading and the same font string now measures differently).
+ */
 export function createCanvasMeasureString(
   context: Pick<CanvasRenderingContext2D, 'font' | 'measureText'> | null = typeof document ===
   'undefined'
@@ -10,7 +18,11 @@ export function createCanvasMeasureString(
     : document.createElement('canvas').getContext('2d'),
 ): MeasureString {
   const cache = new Map<string, number>();
-  return (text, font) => {
+  const measure: MeasureString & { clear(): void } = Object.assign(
+    (text: string, font: string) => measureOne(text, font),
+    { clear: () => cache.clear() },
+  );
+  const measureOne = (text: string, font: string): number => {
     const key = `${font}\u0000${text}`;
     const hit = cache.get(key);
     if (hit !== undefined) return hit;
@@ -27,24 +39,42 @@ export function createCanvasMeasureString(
     cache.set(key, width);
     return width;
   };
+  return measure;
+}
+
+export interface TextLayoutOptions {
+  /** Font stacks per style and `handwritingStyle` (A2-T6); pass the same one to `<CanvasView>`. */
+  fontStack?: FontStackResolver;
 }
 
 /**
  * Text layout cached per element object. Elements are immutable, so a new object means new
- * content. Feeds both the renderer and `GeometryContext.measureText`.
+ * content. Feeds both the renderer and `GeometryContext.measureText`. `invalidate()` drops the
+ * cache, for example after a web font finished loading (`CanvasController.refreshText`).
  */
-export function createTextLayout(measure: MeasureString = createCanvasMeasureString()): {
+export function createTextLayout(
+  measure: MeasureString = createCanvasMeasureString(),
+  options: TextLayoutOptions = {},
+): {
   layout(el: TextElement): TextLayout;
   measureText: TextMeasurer;
+  invalidate(): void;
 } {
-  const cache = new WeakMap<TextElement, TextLayout>();
+  let cache = new WeakMap<TextElement, TextLayout>();
   const layout = (el: TextElement): TextLayout => {
     let l = cache.get(el);
     if (!l) {
-      l = layoutText(el, measure);
+      l = layoutText(el, measure, options.fontStack);
       cache.set(el, l);
     }
     return l;
   };
-  return { layout, measureText: (el) => layout(el) };
+  return {
+    layout,
+    measureText: (el) => layout(el),
+    invalidate: () => {
+      cache = new WeakMap();
+      (measure as { clear?: () => void }).clear?.();
+    },
+  };
 }

@@ -20,6 +20,8 @@ export interface RenderHooks {
   resolution: number;
   /** Zoom-aware text resolution (texels per world unit) for `text`. */
   textResolution: number;
+  /** CSS font stack for a schema font family (the app's `FontStackResolver`, A2-T6). */
+  fontStack?(family: string): string;
   signal: AbortSignal;
   asset(assetId: string): AssetState;
   assetUrl(assetId: string): Promise<string | null>;
@@ -189,7 +191,8 @@ export function createPixiRenderContext(
     text(value, at, style: TextStyle) {
       if (!finite(at.x, at.y, style.fontSize) || !(style.fontSize > 0))
         throw new Error('invalid text position or size');
-      const stack = FONT_STACKS[style.fontFamily] ?? FONT_STACKS.sans;
+      const stack =
+        hooks.fontStack?.(style.fontFamily) ?? FONT_STACKS[style.fontFamily] ?? FONT_STACKS.sans;
       const t = new Text({
         // Plain text only (plugin-api.md §1.6): Pixi `Text` draws characters, never markup.
         text: String(value).slice(0, MAX_TEXT_LENGTH),
@@ -198,6 +201,7 @@ export function createPixiRenderContext(
           fontSize: style.fontSize,
           fill: colour(style.color),
           fontWeight: style.bold ? 'bold' : 'normal',
+          fontStyle: style.italic ? 'italic' : 'normal',
           align: style.align ?? 'left',
         },
         // Refined per text by the renderer's zoom pass (clampTextResolution), like text elements.
