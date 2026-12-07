@@ -35,7 +35,7 @@ Owner: Lead Architect · Backend implementer: Agent 3 · Frontend consumer: `@ca
   | `FEATURE_DISABLED` | 503 | `feature-disabled` |
 
   `422` has exactly one use, which is approved in §4: `422 VALIDATION_FAILED` (slug `validation`) when a document's `schemaVersion` is not the current one, so the client knows to migrate. Every other validation failure is `400 VALIDATION_FAILED` (CR-A3-3). **AI stream-only codes (CC-1, approved with the AI contract):** `AI_PROVIDER_UNAVAILABLE`, `AI_TIMEOUT`, `AI_CONTENT_BLOCKED` and `AI_OUTPUT_INVALID` appear only in SSE `error` events (AI contract §5.4, §10.2), never as HTTP problem codes. Clients treat unknown codes generically.
-- **Problem extension members (CC-2):** `429` responses carry `limit`, `retryAfterSeconds` and `resetsAt`, plus a `Retry-After` header. `409` responses carry `reason`. `412` responses carry `currentRevision`.
+- **Problem extension members (CC-2):** `429` responses carry `limit`, `retryAfterSeconds` and `resetsAt`, plus a `Retry-After` header. A concurrency limit (`CONCURRENT_STREAMS`) has no reset time, so it omits `resetsAt`; clients treat `resetsAt` as optional. `409` responses carry `reason`. `412` responses carry `currentRevision`.
 - **Pagination:** query parameters `?page=0&size=20` (size at most 100). The response looks like this:
   ```json
   { "items": [...], "page": 0, "size": 20, "totalItems": 42 }
@@ -201,6 +201,13 @@ The binding detail is `docs/api-contracts/ai/ai-contract-proposal.md`, **revisio
 - `DELETE /ai/conversations/{id}` and `GET /ai/conversations` (summaries only) are exempt from the feature gate (CC-4, CR-A6-6);
 - `CanvasProposal` gains `boardId`, `pageId` and `baseRevision` (CC-3), and a message carries at most one proposal (R1);
 - problem extension members are defined once in §1 (CC-2).
+
+Clarifications from the A3-T7 review (Architect, 2026-12-07; they refine revision 4 and change no endpoint or payload shape):
+- **Deleted board.** When a conversation's board has been deleted, `POST /ai/conversations/{id}/messages` returns `409 BOARD_UNAVAILABLE` before the "different board" `400` check. The conversation stays readable and deletable.
+- **Malformed JSON.** `415 UNSUPPORTED_MEDIA_TYPE` applies when the `Content-Type` is not `application/json`. A body sent as `application/json` that does not parse returns `400 VALIDATION_FAILED`, as everywhere else in the API.
+- **Unknown intent.** An `intent` value outside the enum returns `400 VALIDATION_FAILED` with `errors[]` containing `{ field: "intent" }`, so the client can show a field message.
+- **Numbers are strict.** Integer fields such as `questionCount` reject fractions and numbers sent as strings (`400 VALIDATION_FAILED`).
+- **Explicit titles are kept.** A title is derived from the first message only when the create request had no `title`.
 
 **No provider is chosen.** ADR-009 stays open (CR-AR-4). `capabilities.features.ai` is `false`, and the gated endpoints return `503 FEATURE_DISABLED`, until the product owner chooses a provider and the operator configures it through environment variables. A test-profile stub adapter is allowed in backend tests only.
 
