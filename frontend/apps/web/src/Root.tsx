@@ -1,8 +1,9 @@
-import { createQueryClient } from '@cat/api-client';
+import { apiClient, createQueryClient } from '@cat/api-client';
 import { ThemeProvider, ToastProvider, TooltipProvider } from '@cat/ui';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { AppProviders } from './AppProviders';
+import { installUnauthorizedRedirect } from './auth/unauthorized-redirect';
 import { isGalleryLocation } from './dev/gallery-route';
 import { createAppRoutes } from './router';
 import { createAppRegistry } from './shell/contributions';
@@ -40,6 +41,11 @@ function App() {
       router: createBrowserRouter(createAppRoutes(appRegistry)),
     };
   });
+  // A1-T3: any request that finds the session gone sends the teacher to sign in.
+  useEffect(
+    () => installUnauthorizedRedirect(apiClient, queryClient, router),
+    [queryClient, router],
+  );
   return (
     <AppProviders queryClient={queryClient} registry={registry}>
       <RouterProvider router={router} />

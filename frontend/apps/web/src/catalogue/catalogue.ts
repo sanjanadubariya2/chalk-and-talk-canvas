@@ -135,7 +135,15 @@ export type IntegrationCategory = 1 | 2 | 3 | 4;
 export type ProductionStatus = 'available' | 'not-available' | 'deferred';
 
 /** What an available entry does when chosen. Only actions that work in this build exist. */
-export type CatalogueAction = 'open-settings' | 'open-copilot-tab';
+export type CatalogueAction =
+  | 'open-settings'
+  | 'open-copilot-tab'
+  | 'tool:select'
+  | 'tool:pen'
+  | 'tool:highlighter'
+  | 'tool:eraser'
+  | 'tool:line'
+  | 'undo';
 
 interface EntryBase {
   /** Stable id, as in the design inventory. */
@@ -145,8 +153,8 @@ interface EntryBase {
   group: CatalogueGroupId;
   integration: IntegrationCategory;
   /**
-   * Backlog task that delivers it (for example A4-T6), or 'unassigned' when no backlog row exists
-   * yet. Internal tracking only: never rendered.
+   * Backlog task that delivers it (for example A4-T6), or 'deferred' when out of v1. Entries
+   * written as 'unassigned' get their owner from CATALOGUE_OWNERSHIP. Internal only: never rendered.
    */
   owner: string;
   /** Extra internal tracking reference, such as a change request. Never rendered. */
@@ -165,9 +173,10 @@ export type CatalogueEntry = EntryBase &
 
 /* ---------- Reasons, stated once so every surface says the same thing ---------- */
 
-export const REASON_CANVAS = 'Needs the board canvas, which isn’t connected yet.';
-const CANVAS_ENGINE = (what: string) =>
-  `Needs the board canvas and ${what}, which aren’t available yet.`;
+export const REASON_CANVAS = 'Not connected to the board canvas yet.';
+/** For board controls that work once the board has opened. */
+export const REASON_BOARD_NOT_OPEN = 'Works once the board is open.';
+const CANVAS_ENGINE = (what: string) => `Not available until the board canvas supports ${what}.`;
 const UNSCHEDULED_TOOL = 'This tool isn’t built yet.';
 const UNSCHEDULED_SETTING = 'This setting isn’t built yet.';
 const SPEECH = 'Speech features stay off until their privacy review is complete.';
@@ -218,25 +227,68 @@ function deferred(
   return { id, label, description, group, integration: 4, owner, status: 'deferred', reason };
 }
 
+/** An entry that works in this build, with what choosing it does. */
+function available(
+  group: CatalogueGroupId,
+  owner: string,
+  id: string,
+  label: string,
+  description: string,
+  action: CatalogueAction,
+): CatalogueEntry {
+  return { id, label, description, group, integration: 1, owner, status: 'available', action };
+}
+
 /* ---------- The catalogue, in inventory order ---------- */
 
 const DRAW: CatalogueEntry[] = [
+  available(
+    'draw',
+    'A1-T4',
+    'pen',
+    'Pen',
+    'Smooth freehand ink. Stylus pressure sets the width where the hardware reports it.',
+    'tool:pen',
+  ),
+  available(
+    'draw',
+    'A1-T4',
+    'highlighter',
+    'Highlighter',
+    'Wide, translucent ink that never hides what is underneath.',
+    'tool:highlighter',
+  ),
   ...notAvailable('draw', { integration: 1, owner: 'A2-T3', reason: REASON_CANVAS }, [
-    [
-      'pen',
-      'Pen',
-      'Smooth freehand ink. Stylus pressure sets the width where the hardware reports it.',
-    ],
-    ['highlighter', 'Highlighter', 'Wide, translucent ink that never hides what is underneath.'],
     ['laser', 'Laser pointer', 'A glowing trail that fades after a second. Nothing is saved.'],
-    ['eraser', 'Eraser', 'Removes whole strokes and items it touches. Undo brings them back.'],
+  ]),
+  available(
+    'draw',
+    'A1-T4',
+    'eraser',
+    'Eraser',
+    'Removes whole strokes it touches. Undo brings them back.',
+    'tool:eraser',
+  ),
+  ...notAvailable('draw', { integration: 1, owner: 'A2-T3', reason: REASON_CANVAS }, [
     ['clear', 'Clear page', 'Removes everything on the page in one step, with undo.'],
-    [
-      'select',
-      'Select, move, resize, rotate',
-      'Select items, drag to move, use the corner handles to resize and the round handle to rotate. Delete, duplicate, arrange.',
-    ],
-    ['undo', 'Undo and redo', 'Ctrl Z and Ctrl Shift Z, or the buttons in the top bar.'],
+  ]),
+  available(
+    'draw',
+    'A1-T4',
+    'select',
+    'Select, move, resize, rotate',
+    'Select items, drag to move, use the corner handles to resize and the round handle to rotate. Delete removes them.',
+    'tool:select',
+  ),
+  available(
+    'draw',
+    'A1-T4',
+    'undo',
+    'Undo and redo',
+    'Ctrl Z and Ctrl Shift Z on the board, or the buttons in the top bar.',
+    'undo',
+  ),
+  ...notAvailable('draw', { integration: 1, owner: 'A2-T3', reason: REASON_CANVAS }, [
     [
       'stylus-only',
       'Stylus-only drawing (palm rejection)',
@@ -362,13 +414,15 @@ const TEXT: CatalogueEntry[] = [
 ];
 
 const SHAPES: CatalogueEntry[] = [
+  available(
+    'shapes',
+    'A1-T4',
+    'lines',
+    'Lines and arrows',
+    'Straight lines. Arrows aren’t available yet.',
+    'tool:line',
+  ),
   ...notAvailable('shapes', { integration: 1, owner: 'A2-T6', reason: REASON_CANVAS }, [
-    [
-      'lines',
-      'Lines and arrows',
-      'Straight lines, arrows and double-headed arrows.',
-      { owner: 'A2-T3' },
-    ],
     [
       'shapes-2d',
       '2D shape library',
@@ -997,7 +1051,11 @@ const PAGES_WORKSPACE: CatalogueEntry[] = [
       'saved-device',
       'Saved on this device',
       'Every change is kept in this browser, so a reload or a lost connection never loses the lesson.',
-      { owner: 'A2-T4', reason: 'Needs saving and local recovery, which aren’t available yet.' },
+      {
+        owner: 'A2-T4',
+        reason:
+          'Open boards already keep unsaved changes in this browser and offer to restore them, but opening straight to the last board isn’t built yet.',
+      },
     ],
     [
       'snap',
@@ -1191,7 +1249,11 @@ const APPEARANCE_ACCESS: CatalogueEntry[] = [
         'offline',
         'Offline-aware',
         'Shows when you are offline, keeps teaching tools working, and disables only what needs the internet.',
-        { owner: 'A2-T4', reason: 'Needs saving and local recovery, which aren’t available yet.' },
+        {
+          owner: 'A2-T4',
+          reason:
+            'The board shows when it is offline and saves once the connection is back; the rest isn’t built yet.',
+        },
       ],
       ['low-power', 'Low-power mode', 'Turns off animations and effects for older panels.'],
       [
@@ -1217,24 +1279,95 @@ const APPEARANCE_ACCESS: CatalogueEntry[] = [
   ),
 ];
 
-export const CATALOGUE: readonly CatalogueEntry[] = Object.freeze([
-  ...DRAW,
-  ...TEXT,
-  ...SHAPES,
-  ...INSERT,
-  ...MATHS,
-  ...GEOMETRY,
-  ...SCIENCE,
-  ...GEOGRAPHY,
-  ...CLASSROOM,
-  ...MEDIA_WEB,
-  ...LIVE_LESSON,
-  ...PAGES_WORKSPACE,
-  ...SHARE_EXPORT,
-  ...CURRICULUM,
-  ...AI_VOICE,
-  ...APPEARANCE_ACCESS,
-]);
+/**
+ * Owners for the entries A1-T6 left unassigned, as decided in implementation-backlog.md
+ * § Catalogue ownership (PR #34). `deferred` means out of v1; `tracking` keeps the detail.
+ * Status is unchanged: D1-scoped entries stay not available, (d) entries stay deferred.
+ */
+const A4_T11 = [
+  'number-line',
+  'solver',
+  'fractions',
+  'units',
+  'stats',
+  'hundred',
+  'clock',
+  'practice',
+  'factors',
+  'sequence',
+  'probtree',
+  'written',
+  'triangle',
+  'mensuration',
+  'coordinates',
+  'periodic',
+  'solar',
+  'molar',
+  'lab',
+  'equation-balancer',
+  'atom',
+  'world-map',
+  'world-clock',
+] as const;
+
+export const CATALOGUE_OWNERSHIP: Readonly<Record<string, { owner: string; tracking?: string }>> = {
+  ...Object.fromEntries(
+    ['find', 'present', 'replay', 'split', 'export-pdf'].map((id) => [id, { owner: 'A1-T14' }]),
+  ),
+  'export-image': { owner: 'A2-T7', tracking: 'A1-T14 (menu), AR-T12 (format)' },
+  'board-file': { owner: 'A2-T7', tracking: 'A1-T14 (menu), AR-T12 (format)' },
+  note: { owner: 'A2-T6' },
+  snap: { owner: 'A2-T8', tracking: 'D1' },
+  ...Object.fromEntries(
+    ['smart-shapes', 'handwriting-recognition', 'partial-erase', 'custom-shapes', 'hand-drawn'].map(
+      (id) => [id, { owner: 'deferred', tracking: 'Agent 2 when un-deferred' }],
+    ),
+  ),
+  'media-file': { owner: 'A4-T9' },
+  'screen-capture': { owner: 'A4-T9' },
+  ...Object.fromEntries(
+    A4_T11.map((id) => [id, { owner: 'A4-T11', tracking: 'D1 for the 2026-12-06 additions' }]),
+  ),
+  'number-line': { owner: 'A4-T11', tracking: 'CR-003 d; D1 for the 2026-12-06 additions' },
+  simulations: { owner: 'A4-T8', tracking: 'Deferred in the catalogue until A4-T8' },
+  ...Object.fromEntries(
+    ['ink-aware', 'low-power', 'easy-read', 'high-contrast', 'reduce-motion'].map((id) => [
+      id,
+      { owner: 'A1-T18' },
+    ]),
+  ),
+  ...Object.fromEntries(
+    ['office-files', 'web-page', 'attendance', 'student-devices', 'remote', 'custom-surface'].map(
+      (id) => [id, { owner: 'deferred', tracking: 'Not in v1' }],
+    ),
+  ),
+};
+
+function withOwnership(entry: CatalogueEntry): CatalogueEntry {
+  const assigned = CATALOGUE_OWNERSHIP[entry.id];
+  return assigned ? { ...entry, ...assigned } : entry;
+}
+
+export const CATALOGUE: readonly CatalogueEntry[] = Object.freeze(
+  [
+    ...DRAW,
+    ...TEXT,
+    ...SHAPES,
+    ...INSERT,
+    ...MATHS,
+    ...GEOMETRY,
+    ...SCIENCE,
+    ...GEOGRAPHY,
+    ...CLASSROOM,
+    ...MEDIA_WEB,
+    ...LIVE_LESSON,
+    ...PAGES_WORKSPACE,
+    ...SHARE_EXPORT,
+    ...CURRICULUM,
+    ...AI_VOICE,
+    ...APPEARANCE_ACCESS,
+  ].map(withOwnership),
+);
 
 /** The number of entries in feature-inventory.md. The catalogue test keeps the two in step. */
 export const INVENTORY_COUNT = 151;

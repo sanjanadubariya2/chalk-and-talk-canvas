@@ -1,5 +1,6 @@
 package com.chalkandtalk.board.api;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -14,5 +15,5 @@ public record BoardResponse(
     Instant createdAt,
     Instant updatedAt,
     long revision,
-    String thumbnailUrl,
+    @Schema(nullable = true) String thumbnailUrl,
     int pageCount) {}

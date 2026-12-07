@@ -42,6 +42,13 @@ Run from `backend/`:
 | `./gradlew spotlessApply` | Formats the sources. |
 | `./gradlew exportOpenApi` | Regenerates `contracts/openapi/openapi.json` (ADR-003). |
 
+**OpenAPI `required` (CR-A1-9).** Response DTOs are records written with Jackson's default
+inclusion, so every field is always present; a value that can be missing is written as `null` and
+declared `@Schema(nullable = true)`. `shared.internal.RequiredResponseFields` (an `OpenApiCustomizer`)
+lists every property of each schema reachable from a response as `required`, so generated
+TypeScript fields are not optional. Request schemas are untouched. `RequiredResponseFieldsTest`
+guards the rule and the null-is-written wire format.
+
 On Windows, use `gradlew.bat` from `cmd`/PowerShell, or `./gradlew` from Git Bash.
 
 Check that the app is up: `curl http://localhost:8080/actuator/health` returns `{"status":"UP"}`.
@@ -69,6 +76,7 @@ credentials, so the app refuses to start without them.
 | `STORAGE_S3_ACCESS_KEY_ID` / `STORAGE_S3_SECRET_ACCESS_KEY` | empty | Static keys; empty uses the AWS default credentials chain |
 | `STORAGE_S3_CREATE_BUCKET` | `false` | Create the bucket at startup if missing (local Silo convenience) |
 | `ASSET_ORPHAN_SWEEP_CRON` | `0 17 3 * * *` | When the orphaned-object sweeper runs (Spring cron; `-` disables) |
+| `TRUSTED_PROXIES` | empty | Comma-separated reverse-proxy addresses or CIDR ranges whose `X-Forwarded-For` is honoured for per-IP rate limits. Empty ignores the header. |
 
 The JVM runs in UTC (`ChalkAndTalkApplication.main`). This also avoids PostgreSQL rejecting legacy
 host time-zone names such as `Asia/Calcutta`.
@@ -180,9 +188,24 @@ Evaluation stops early on hostile input, and the validator's error lists are bou
   no-referrer`, `X-Robots-Tag: noindex, nofollow` and `nosniff` to every `/shared/**` response, and
   enforces 120 requests per minute per client IP. Copies are limited to 10 per hour per user. Both
   return `429 RATE_LIMITED` with `limit`, `retryAfterSeconds`, `resetsAt` and `Retry-After`.
+- **Rate limits are per instance and in memory** (`FixedWindowRateLimiter`). Each API instance
+  keeps its own counters, which reset on restart, so N instances allow up to N times the
+  configured limit. **A distributed limiter (for example backed by PostgreSQL or a shared cache)
+  is required before running more than one instance in production.** The client IP is the TCP
+  peer unless `TRUSTED_PROXIES` is set (see Client IP below).
 - **Redaction:** problem `instance` values and logged paths replace the token segment with
   `redacted` (`RequestPaths`).
 - `capabilities.features.sharing` is now `true`.
+
+## Client IP behind a proxy
+
+Per-IP rate limits (login, shared-board viewers) key on `shared.api.ClientAddresses`. By default
+`X-Forwarded-For` is ignored and the TCP peer is the client, because any client can send that
+header. Set `TRUSTED_PROXIES` (`chalkandtalk.http.trusted-proxies`) to the reverse proxies' addresses
+or CIDR ranges, and the header is honoured only on requests whose peer is one of them: it is read
+right to left, trusted proxies are skipped, and the first other address is the client. A malformed
+entry stops the walk at the last trusted hop. Entries are parsed as IP literals only (no DNS); an
+invalid `TRUSTED_PROXIES` entry fails startup. Do not also enable `server.forward-headers-strategy`.
 
 ## Assets (A3-T4)
 
@@ -216,11 +239,14 @@ lock on its `storage_key`. The stored object is deleted after commit only if no 
 status still references the key (keys are deliberately not unique: Copy board, A3-T9, must take
 the same lock when it adds a reference). Deleted assets are `404` everywhere.
 
-**Orphan sweeper.** If the post-commit object delete fails, `OrphanObjectSweeper` (daily at 03:17,
-`ASSET_ORPHAN_SWEEP_CRON`, `-` disables) removes it later. It pages through the stored `assets/`
-keys and removes an object only when at least one row references it and none is live, re-checking
-under the same advisory lock as delete. Keys with no row are left alone (an upload in progress
-stores its object first). It is idempotent and safe to run on several instances.
+**Orphan sweeper.** `OrphanObjectSweeper` (daily at 03:17, `ASSET_ORPHAN_SWEEP_CRON`, `-` disables)
+pages through the stored `assets/` keys with their last-modified times and removes an object when
+either (a) at least one row references it and none is live (a post-commit delete that failed), or
+(b) no row references it and it was written more than 24 hours ago (an upload that stored its
+object and then crashed before its row committed). Younger unreferenced objects are kept, because
+an upload in progress stores its object before inserting its row. Each removal re-checks the
+references under the same advisory lock as delete, Duplicate and Copy board. It is idempotent and
+safe to run on several instances.
 
 **Storage port (ADR-007).** `ObjectStorage` has two adapters: `FilesystemObjectStorage` (default;
 atomic write-then-move, keys cannot escape the root) and `S3ObjectStorage` (AWS SDK v2 2.60.0,
@@ -235,13 +261,11 @@ longer accepted, so a multipart body is never parsed before the request is authe
 - Canvas documents: `image.assetId` and `custom.data` asset IDs are not checked against the asset
   table. Registered `customType` data schemas are not validated (opaque by
   contract).
-- Assets: a PDFBox parse that times out is interrupted but cannot be force-stopped. An object whose
-  upload crashed between storing it and inserting its row has no row, so the sweeper keeps it. `PENDING`
+- Assets: a PDFBox parse that times out is interrupted but cannot be force-stopped. An object left
+  by a crashed upload is kept for 24 hours before the sweeper removes it. `PENDING`
   and `FAILED` are never written: processing is synchronous. `capabilities.features.pdfImport`
   stays `false` until the PDF import feature (A5-T3) ships.
-- The sharing rate limits (per IP, per user) are in memory like the login limit: per instance,
-  reset on restart.
-- The login rate limit is in memory: it is per instance and resets on restart. Behind a reverse
-  proxy, enable `server.forward-headers-strategy` so it sees client IPs.
+- All rate limits (login, shared-board viewers per IP, Copy board per user) are in memory: per
+  instance, reset on restart. A distributed limiter is required before multi-instance production.
 - A disabled account keeps an existing session until it expires. `GET /auth/me` ends it.
 - No "workspace" model exists. It is not in the approved contracts (CR-001).

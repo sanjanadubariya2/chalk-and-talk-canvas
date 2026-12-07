@@ -13,24 +13,27 @@ import {
 } from '@cat/ui';
 import { useId, useRef } from 'react';
 import { Link } from 'react-router';
-import { REASON_CANVAS } from '../catalogue/catalogue';
+import { REASON_BOARD_NOT_OPEN, REASON_CANVAS } from '../catalogue/catalogue';
 import { useFeatures } from '../features/features';
 import { openSettingsWindow } from '../windows/open-window';
 import { barClass } from './bar-class';
+import { useBoardRuntime, useHistoryState, useSaveState } from './board-runtime';
 import { useBoardUi } from './board-ui-store';
-import { coarseTarget } from './explain-unavailable';
+import { coarseTarget, unavailableClass } from './explain-unavailable';
 import { MORE_BUTTON_ID, SIDEBAR_TOGGLE_ID } from './ids';
+import { SaveStatus } from './SaveStatus';
 import { UnavailableButton, UnavailableIconButton } from './Unavailable';
 import type { BoardLayout } from './use-board-layout';
 
 type Side = 'top' | 'bottom';
 
 /**
- * Top left: back to the boards, the board title and its save status. No board is loaded yet (the
- * boards API arrives with A1-T3 and A1-T4), so the title is neutral and the status says plainly
- * that nothing is saved.
+ * Top left: back to the boards, the board title and its save status (ADR-020). The status comes
+ * from the engine's autosave session; it says "Saved" only once the server has confirmed.
  */
-export function BoardIdentity() {
+export function BoardIdentity({ title }: { title: string }) {
+  const { phase, runtime } = useBoardRuntime();
+  const state = useSaveState(runtime);
   return (
     <header className={cn(barClass, 'flex min-w-0 items-center gap-1 p-1.5')}>
       <Link
@@ -43,12 +46,65 @@ export function BoardIdentity() {
       >
         <Icons.ArrowLeft aria-hidden />
       </Link>
-      <h1 className="min-w-0 truncate px-1.5 font-sans text-sm font-semibold">Untitled board</h1>
-      <span className="mr-1 inline-flex shrink-0 items-center rounded-full bg-warning-subtle px-2 py-0.5 text-xs font-semibold text-warning">
-        Not saved
-        <span className="max-lg:sr-only">: saving isn’t available yet</span>
-      </span>
+      <h1 className="min-w-0 truncate px-1.5 font-sans text-sm font-semibold">{title}</h1>
+      <SaveStatus
+        phase={phase}
+        state={state}
+        localCopyWorks={runtime?.localCopyWorks ?? true}
+        {...(runtime ? { onRetry: runtime.retrySave, onResolve: runtime.showConflict } : {})}
+      />
     </header>
+  );
+}
+
+/** Undo and redo for the open board; unavailable until it is open. */
+function HistoryButtons({ side }: { side: Side }) {
+  const { runtime } = useBoardRuntime();
+  const { canUndo, canRedo } = useHistoryState(runtime);
+  if (!runtime) {
+    return (
+      <>
+        <UnavailableIconButton
+          label="Undo"
+          reason={REASON_BOARD_NOT_OPEN}
+          icon={<Icons.Undo2 />}
+          tooltipSide={side}
+        />
+        <UnavailableIconButton
+          label="Redo"
+          reason={REASON_BOARD_NOT_OPEN}
+          icon={<Icons.Redo2 />}
+          tooltipSide={side}
+        />
+      </>
+    );
+  }
+  const { commands } = runtime.engine;
+  return (
+    <>
+      <IconButton
+        label="Undo"
+        shortcut="Ctrl Z"
+        icon={<Icons.Undo2 />}
+        tooltipSide={side}
+        className={cn(coarseTarget, unavailableClass)}
+        aria-disabled={!canUndo}
+        onClick={() => {
+          if (canUndo) commands.undo();
+        }}
+      />
+      <IconButton
+        label="Redo"
+        shortcut="Ctrl Shift Z"
+        icon={<Icons.Redo2 />}
+        tooltipSide={side}
+        className={cn(coarseTarget, unavailableClass)}
+        aria-disabled={!canRedo}
+        onClick={() => {
+          if (canRedo) commands.redo();
+        }}
+      />
+    </>
   );
 }
 
@@ -155,18 +211,7 @@ export function BoardActions({ layout }: { layout: BoardLayout }) {
       aria-label="Board actions"
       className={cn(barClass, 'flex max-w-full items-center gap-1 p-1.5')}
     >
-      <UnavailableIconButton
-        label="Undo"
-        reason={REASON_CANVAS}
-        icon={<Icons.Undo2 />}
-        tooltipSide={side}
-      />
-      <UnavailableIconButton
-        label="Redo"
-        reason={REASON_CANVAS}
-        icon={<Icons.Redo2 />}
-        tooltipSide={side}
-      />
+      <HistoryButtons side={side} />
       <span aria-hidden className="mx-0.5 h-6 w-px shrink-0 bg-border" />
       {!phone && (
         <IconButton

@@ -39,6 +39,47 @@ export {
   type Capabilities,
   type CapabilityFeature,
 } from './system';
+export {
+  BOARDS_PATH,
+  BOARD_TITLE_MAX,
+  assetContentPath,
+  boardListQueryKey,
+  boardQueryKey,
+  boardsQueryKey,
+  createBoard,
+  deleteBoard,
+  fetchBoard,
+  fetchBoardDocument,
+  fetchBoards,
+  isUuid,
+  parseBoard,
+  parseBoardSummary,
+  parseRevisionEtag,
+  putBoardDocument,
+  renameBoard,
+  type Board,
+  type BoardDocumentResponse,
+  type BoardListParams,
+  type BoardSummary,
+  type CreateBoardRequest,
+  type DocumentSaveResult,
+  type PageOf,
+  type UpdateBoardRequest,
+} from './boards';
+
+export {
+  AUTH_LIMITS,
+  currentUserQueryKey,
+  fetchCurrentUser,
+  login,
+  logout,
+  parseUser,
+  register,
+  type LoginRequest,
+  type RegisterRequest,
+  type User,
+} from './auth';
+export type { Schemas, components, paths } from './schema';
 
 import { createApiClient } from './client';
 

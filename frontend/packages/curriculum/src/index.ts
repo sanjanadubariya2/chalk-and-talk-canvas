@@ -1,8 +1,9 @@
 /**
  * @cat/curriculum: public entry point. Other packages import only from here.
  *
- * Status: A5-T0 foundations. This is logic only: no UI, no canvas insertion and
- * no network calls. See README.md.
+ * Status: A5-T0 foundations plus the A5-T3 `curriculum/pdf-page` element and PDF import batch.
+ * No UI. The package builds insert batches but never applies them: the shell does (A1-T4).
+ * See README.md.
  */
 
 // Catalogue: structures, sources, validation
@@ -54,3 +55,34 @@ export * from './annotations/repository';
 // Document import interface
 export * from './import/fileType';
 export * from './import/importer';
+export * from './import/imageDimensions';
+
+// Canvas elements and imports (A5-T3, A5-T2). The shell applies the insert batches (A1-T4).
+// The PDF plugin is registered only when `capabilities.features.pdfImport` is true; the backend
+// keeps it false until the upload UI exists.
+export {
+  buildInsertBatch,
+  DocumentImportError,
+  type DocumentImportErrorCode,
+  type ElementDraft,
+  type InsertOperation,
+  type InsertTarget,
+} from './canvas/insertBatch';
+export * from './canvas/pdfPageData';
+export {
+  createBrowserPdfRasteriser,
+  DEFAULT_PDF_CACHE_BYTES,
+  PdfPageRasteriser,
+  type PageBitmap,
+  type PageLookup,
+  type PageRequest,
+  type PdfPageFailure,
+  type PdfRasteriserOptions,
+} from './canvas/pdfRasteriser';
+export {
+  createDocumentsPlugin,
+  createPdfPageDefinition,
+  DOCUMENTS_PLUGIN_ID,
+} from './canvas/pdfPagePlugin';
+export * from './canvas/pdfImport';
+export * from './canvas/imageImport';
