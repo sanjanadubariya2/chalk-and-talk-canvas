@@ -207,4 +207,33 @@ describe('catalogue ownership (implementation-backlog.md § Catalogue ownership)
       expect(byId.get(id)?.status, id).toBe('deferred');
     }
   });
+
+  it('gives the D1 ink behaviours to A2-T8 (implementation-backlog A2-T8)', () => {
+    const byId = new Map(CATALOGUE.map((e) => [e.id, e]));
+    for (const id of ['marker', 'fading', 'two-colour', 'palm-eraser', 'snap']) {
+      expect(byId.get(id), id).toMatchObject({
+        owner: 'A2-T8',
+        tracking: 'D1',
+        status: 'not-available',
+      });
+    }
+  });
+});
+
+describe('catalogue reasons say what is actually missing (catalogue-gap-list.md)', () => {
+  const byId = new Map(CATALOGUE.map((e) => [e.id, e]));
+
+  it('never points to an import that is not available', () => {
+    expect(byId.get('csv-import')?.status).toBe('not-available');
+    expect(byId.get('office-files')?.reason).not.toMatch(/CSV|PDF/);
+  });
+
+  it('names the missing part where the engine already does the rest', () => {
+    for (const id of ['stylus-only', 'zoom', 'text-styles', 'two-colour', 'palm-eraser']) {
+      expect(byId.get(id)?.reason, id).not.toMatch(/until the board canvas supports|Not connected/);
+    }
+    expect(byId.get('zoom')?.reason).toMatch(/zoom buttons and Fit aren’t built yet/);
+    expect(byId.get('stylus-only')?.reason).toMatch(/setting to choose this yourself isn’t built/);
+    expect(byId.get('text-styles')?.reason).toMatch(/choosing a style isn’t built yet/);
+  });
 });
