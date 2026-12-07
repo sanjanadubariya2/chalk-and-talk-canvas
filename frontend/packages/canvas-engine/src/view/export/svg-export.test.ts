@@ -221,7 +221,11 @@ describe('exportPageSvg (A2-T7)', () => {
           { x: 25, y: 25 },
           { fontFamily: 'cursive', fontSize: 12, color: '#000000', align: 'center' },
         );
-        ctx.text('x', { x: 5, y: 5 }, { fontSize: 10, color: '#000000', italic: true, bold: true });
+        ctx.text(
+          'x',
+          { x: 5, y: 5 },
+          { fontFamily: 'sans', fontSize: 10, color: '#000000', italic: true, bold: true },
+        );
       },
     };
     const els = [
