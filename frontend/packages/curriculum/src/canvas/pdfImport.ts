@@ -10,7 +10,7 @@
 import type { Vec2 } from '@cat/contracts';
 import type { ImportedAsset } from '../import/importer';
 import { layoutPages } from '../pdf/layout';
-import type { PdfLoader, PdfPageSize } from '../pdf/loader';
+import type { PdfLoader, PdfPageSize, PdfSource } from '../pdf/loader';
 import { parsePageRange } from '../pdf/pageRange';
 import {
   buildInsertBatch,
@@ -108,8 +108,11 @@ export interface ImportPdfAssetInput extends InsertTarget, PdfLayoutOptions {
   readonly asset: Pick<ImportedAsset, 'id' | 'kind' | 'pageCount'> & {
     readonly status?: 'PENDING' | 'READY' | 'FAILED';
   };
-  /** The uploaded file's bytes. */
-  readonly bytes: Uint8Array | ArrayBuffer;
+  /**
+   * The uploaded file's bytes, or `{ url }` of the asset's owner-checked content endpoint for a
+   * PDF that is already on the server (`importAssetIntoBoard`).
+   */
+  readonly bytes: PdfSource;
   /** pdf.js loader. In the browser: `createPdfLoader(await loadBrowserPdfJs())` (Worker). */
   readonly loader: PdfLoader;
   /** Pages to import: a range such as `"1-3, 5"`, page numbers, or all pages (the default). */
