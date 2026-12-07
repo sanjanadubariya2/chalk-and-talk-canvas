@@ -86,3 +86,7 @@ export {
 } from './canvas/pdfPagePlugin';
 export * from './canvas/pdfImport';
 export * from './canvas/imageImport';
+
+// Importing files into an open board (A5-T2, A5-T3): the real uploader and the board import call
+export * from './board/assetUploader';
+export * from './board/boardImport';
