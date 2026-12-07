@@ -1,6 +1,6 @@
 # Proposal: `teaching-tools/model-3d` custom element (A4-T4, ADR-022 Type 2)
 
-Status: **Approved (Architect, 2026-12-07, PR #76).** The data and security rules are approved; implementation waits for the engine overlay host. Owner: Agent 4.
+Status: **Approved (Architect, 2026-12-07, PR #76).** The data and security rules are approved. Implemented in A4-T4 (`src/model-3d/`, see `../model-3d.md`). Question 2 was decided on 2026-12-07: one shared offscreen WebGL context, under conditions (a) to (e), which `../model-3d.md` records. Owner: Agent 4.
 
 Implementation is blocked on the **engine overlay host** (plugin-api.md §8). ADR-022 places Type 2 in an engine overlay, and two things are not available yet (plugin-api.md §12): registering an overlay throws "plugin overlays are not available yet" (`registry.ts`), and `openEditor` is not honoured. This document fixes the data, the security rules and the plan, so that the work can start when the host lands.
 
