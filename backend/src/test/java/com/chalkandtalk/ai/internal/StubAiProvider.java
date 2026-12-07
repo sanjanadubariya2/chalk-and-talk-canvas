@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
@@ -70,6 +71,7 @@ public class StubAiProvider implements AiProvider {
   private final List<Request> requests = new CopyOnWriteArrayList<>();
   private volatile CountDownLatch cancelledLatch = new CountDownLatch(1);
   private volatile List<Script> queue = List.of();
+  private volatile Function<Request, Script> responder;
 
   @Override
   public String id() {
@@ -84,12 +86,24 @@ public class StubAiProvider implements AiProvider {
   /** Sets the reply for the following calls. */
   public void script(Script next) {
     script.set(next);
+    responder = null;
+    queue = List.of();
+    cancelledLatch = new CountDownLatch(1);
+  }
+
+  /**
+   * Chooses each reply from the request (the E2E profile's deterministic replies). A later {@link
+   * #script} or {@link #reset} replaces it.
+   */
+  public void respondWith(Function<Request, Script> next) {
+    responder = next;
     queue = List.of();
     cancelledLatch = new CountDownLatch(1);
   }
 
   /** Scripts consecutive calls (for the retry test); the last one repeats. */
   public void scripts(Script... next) {
+    responder = null;
     queue = new CopyOnWriteArrayList<>(List.of(next));
     cancelledLatch = new CountDownLatch(1);
   }
@@ -111,7 +125,8 @@ public class StubAiProvider implements AiProvider {
   @Override
   public Result stream(Request request, Sink sink) throws ProviderException {
     requests.add(request);
-    Script current = next();
+    Function<Request, Script> choose = responder;
+    Script current = choose != null ? choose.apply(request) : next();
     log.info("Stub provider called for request {}", request.requestId());
     try {
       for (Object chunk : current.chunks()) {

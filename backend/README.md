@@ -41,6 +41,7 @@ Run from `backend/`:
 | `./gradlew build` | Format check (Spotless, google-java-format), compile with `-Werror`, and tests. |
 | `./gradlew spotlessApply` | Formats the sources. |
 | `./gradlew exportOpenApi` | Regenerates `contracts/openapi/openapi.json` (ADR-003). |
+| `./gradlew bootTestRun` | The seeded E2E backend for Playwright: Testcontainers database, stub AI, seed data (`docs/modules/backend/e2e.md`). Needs Docker. |
 
 **OpenAPI `required` (CR-A1-9).** Response DTOs are records written with Jackson's default
 inclusion, so every field is always present; a value that can be missing is written as `null` and
@@ -320,6 +321,19 @@ Evaluation stops early on hostile input, and the validator's error lists are bou
   text nor a valid proposal ends with `AI_OUTPUT_INVALID`, also when it stopped at the token limit. A valid proposal is the next content
   block and one `proposal` event. Nothing is ever written to the board by the server: the teacher
   applies a proposal on the client. Rate limits and concurrency slots are in memory (per instance).
+
+## Seeded E2E backend (`docs/modules/backend/e2e.md`)
+
+`SERVER_PORT=8080 ./gradlew bootTestRun --no-daemon` starts the real API for Playwright. It runs on
+a throwaway Testcontainers PostgreSQL and never touches the development database or reads
+`infrastructure/.env`. It uses the test-only stub AI provider, which gives deterministic replies
+labelled `**[E2E stub reply]**` and valid proposals. It seeds one teacher, board, course, unit and
+lesson, and writes them to `build/e2e/seed.json`.
+
+- Message markers such as `[e2e:invalid-proposal]` or `[e2e:hang]` select failure modes.
+- `E2E_AI_PROVIDER=` starts it with the assistant disabled.
+- All of it is in test sources (`com.chalkandtalk.e2e`, `application-e2e.yml`), so none of it
+  ships in the jar.
 
 ## Client IP behind a proxy
 

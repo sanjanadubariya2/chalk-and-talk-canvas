@@ -142,6 +142,13 @@ tasks.bootRun {
     }
 }
 
+// The seeded E2E backend (docs/modules/backend/e2e.md): test classpath, Testcontainers PostgreSQL,
+// the test-only stub AI provider and seed data. It never reads infrastructure/.env, so it cannot
+// touch the development database.
+tasks.bootTestRun {
+    mainClass.set("com.chalkandtalk.e2e.E2eApplication")
+}
+
 spotless {
     java {
         googleJavaFormat(googleJavaFormatVersion)
