@@ -6,15 +6,19 @@
 name: CI
 
 # Runner (product owner, 2026-12-07): the GitHub-hosted minutes for this private repository ran out,
-# so every job runs on the self-hosted runner labelled `cat-ci`. It is GitHub's official
+# so the build jobs run on the self-hosted runner labelled `cat-ci`, and the change-detection and
+# secret-scan jobs on a small second runner labelled `cat-ci-light` (no Docker socket). It is GitHub's official
 # ghcr.io/actions/actions-runner image (Ubuntu 24.04) in Docker Desktop on the development PC,
 # with the Docker socket mounted for Testcontainers. To return to hosted runners, replace
-# `[self-hosted, cat-ci]` with `ubuntu-24.04`. See docs/agent-tasks/ci-runner.md.
+# both `[self-hosted, cat-ci]` and `[self-hosted, cat-ci-light]` with `ubuntu-24.04`. See docs/agent-tasks/ci-runner.md.
 
 on:
   push:
     branches: [main]
+  # Only PRs into main: a stacked PR is checked once it is retargeted to main, so it does not
+  # take the single build runner while its parent is still open.
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -30,7 +34,7 @@ jobs:
   # AI contract), so those paths count as frontend.
   changes:
     name: Changed areas
-    runs-on: [self-hosted, cat-ci]
+    runs-on: [self-hosted, cat-ci-light]
     outputs:
       frontend: ${{ steps.areas.outputs.frontend }}
       backend: ${{ steps.areas.outputs.backend }}
@@ -71,8 +75,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
+          # No actions cache: on the self-hosted runner the pnpm store persists on disk, and
+          # restoring the cache from GitHub took about 3.5 minutes per job.
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
@@ -155,7 +159,7 @@ jobs:
 
   secret-scan:
     name: Secret scan (gitleaks)
-    runs-on: [self-hosted, cat-ci]
+    runs-on: [self-hosted, cat-ci-light]
     timeout-minutes: 10
     env:
       GITLEAKS_VERSION: 8.30.1

@@ -93,7 +93,16 @@ function HistoryList({
   }
   const items = query.data.items;
   if (items.length === 0) {
-    return <p className="text-sm text-text-muted">No past conversations on this board.</p>;
+    return (
+      <>
+        {remove.isSuccess ? (
+          <p role="status" className="mb-1 text-sm text-text-muted">
+            Conversation deleted.
+          </p>
+        ) : null}
+        <p className="text-sm text-text-muted">No past conversations on this board.</p>
+      </>
+    );
   }
 
   return (
@@ -119,6 +128,11 @@ function HistoryList({
       {remove.isError ? (
         <p role="alert" className="mt-2 text-sm text-danger">
           {failureMessage(remove.error, DELETE_FAILED)}
+        </p>
+      ) : null}
+      {remove.isSuccess ? (
+        <p role="status" className="mt-2 text-sm text-text-muted">
+          Conversation deleted.
         </p>
       ) : null}
     </>
@@ -159,8 +173,8 @@ function HistoryItem({
       {confirming ? (
         <div className="grid gap-2">
           <p className="text-xs text-text">
-            Delete “{item.title}” for good? This also removes what was sent to the AI service from
-            this app.
+            Delete “{item.title}” for good? Chalk-and-Talk removes its stored copy. The AI service
+            may keep its own copy for a limited time under its terms.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="danger" loading={deleting} onClick={onDelete}>

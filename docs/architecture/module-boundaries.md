@@ -123,6 +123,19 @@ Two binding additions:
 
 **Types (2026-12-06):** these are exported from `@cat/contracts` (`frontend/packages/contracts/src/shell/extension-points.ts`): `SHELL_SLOTS`, `SIDEBAR_TABS`, `FEATURE_FLAGS`, `SlotContribution<C>`, `RouteContribution<C>`, `FeatureFlag` and type guards. They are framework-neutral: the shell narrows `C` to its React component type. The shell must not redefine them.
 
+**Board overlays (CR-A4-7, approved 2026-12-07):** a screen-space layer over the board viewport for classroom tools that need no world coordinates, such as the spotlight and the screen shade.
+
+```ts
+interface BoardOverlayContribution { id: string; title: string; Component: ComponentType<BoardOverlayProps> }
+interface BoardOverlayProps { width: number; height: number; onClose(): void; focusBoard(): void; reducedMotion: boolean }
+```
+
+- **Producer:** a feature package exports its contributions, for example `TEACHING_TOOLS_BOARD_OVERLAYS`. Components use only `@cat/ui` and plain DOM, with no engine access. Their state is ephemeral and never persisted.
+- **Mounting:** the shell (Agent 1) mounts at most one board overlay at a time, behind its feature flag, opened from the toolbox (catalogue kind `board-overlay`). It sits in an absolutely positioned container with exactly the board viewport's box, and gets new `width` and `height` on resize. It is unmounted on a change of board, page or presentation mode, and on `onClose`.
+- **Z-order:** above the canvas and every engine overlay (world layers, the text editor, `openEditor` views); below the shell chrome (toolbar, sidebars, tool windows, menus, dialogs, toasts).
+- **Input:** the container is `pointer-events: none`. An overlay sets `pointer-events: auto` only on its own interactive parts, so the rest of the board still receives input.
+- **Keyboard:** the overlay takes focus when it opens, and Esc calls `onClose` and then `focusBoard`. Each overlay is a named `role="group"`.
+
 ### 3.2a Persistence adapter (Agent 2 defines, Agent 1 implements; approved 2026-12-06, A2-T4 PR #14)
 
 `PersistenceAdapter`, `PersistenceError` (kinds: `conflict`, `precondition-required`, `schema-version`, `invalid`, `too-large`, `unauthenticated`, `not-found`, `rate-limited`, `offline`, `server`, `unknown`) and `SaveState` are **approved as an engine-owned public interface**. They are exported from `@cat/canvas-engine`, so they do not move to `@cat/contracts`, and they change only with Architect approval, like any extension point. The specification is `docs/modules/canvas-engine/persistence.md`. Approved details:

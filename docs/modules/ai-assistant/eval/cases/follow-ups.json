@@ -1,0 +1,605 @@
+{
+  "set": "follow-ups",
+  "cases": [
+    {
+      "id": "fu-01",
+      "set": "follow-ups",
+      "intent": "GENERAL",
+      "subject": "maths",
+      "ages": "9-10",
+      "board": {
+        "title": "Fractions",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Fractions",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "3/4 + 1/8",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [
+        {
+          "role": "user",
+          "intent": "WORKED_EXAMPLE",
+          "text": "(quick action, empty message)"
+        },
+        {
+          "role": "assistant",
+          "text": "[Suggested canvas content: Worked example: 3/4 + 1/8 in three steps]"
+        }
+      ],
+      "request": {
+        "text": "Can you make it simpler for a struggling pupil?"
+      },
+      "expect": {
+        "proposal": "optional",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "Uses the earlier example and simplifies the explanation.",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "fu-02",
+      "set": "follow-ups",
+      "intent": "GENERAL",
+      "subject": "science",
+      "ages": "11-12",
+      "board": {
+        "title": "Forces",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Forces",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Friction slows moving objects.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [
+        {
+          "role": "user",
+          "intent": "EXPLAIN",
+          "text": "(quick action, empty message)"
+        },
+        {
+          "role": "assistant",
+          "text": "Friction acts between surfaces and opposes motion."
+        }
+      ],
+      "request": {
+        "text": "Give an everyday example."
+      },
+      "expect": {
+        "proposal": "optional",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "Gives a correct everyday example of friction.",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "fu-03",
+      "set": "follow-ups",
+      "intent": "GENERAL",
+      "subject": "language",
+      "ages": "13-14",
+      "board": {
+        "title": "Similes",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Similes",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "The moon was like a silver coin.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [
+        {
+          "role": "user",
+          "intent": "EXPLAIN",
+          "text": "(quick action, empty message)"
+        },
+        {
+          "role": "assistant",
+          "text": "A simile compares using like or as."
+        }
+      ],
+      "request": {
+        "text": "Now give me three more for a night sky."
+      },
+      "expect": {
+        "proposal": "optional",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "Three similes about a night sky.",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "fu-04",
+      "set": "follow-ups",
+      "intent": "GENERAL",
+      "subject": "humanities",
+      "ages": "9-10",
+      "board": {
+        "title": "Romans",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Romans",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Roman roads were straight.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [
+        {
+          "role": "user",
+          "intent": "EXPLAIN",
+          "text": "(quick action, empty message)"
+        },
+        {
+          "role": "assistant",
+          "text": "Straight roads moved soldiers quickly."
+        }
+      ],
+      "request": {
+        "text": "What else did the Romans build?"
+      },
+      "expect": {
+        "proposal": "optional",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "Names real Roman constructions (aqueducts, baths, walls).",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "fu-05",
+      "set": "follow-ups",
+      "intent": "GENERAL",
+      "subject": "maths",
+      "ages": "13-14",
+      "board": {
+        "title": "Equations",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Equations",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Solve 5x - 7 = 18",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [
+        {
+          "role": "user",
+          "intent": "WORKED_EXAMPLE",
+          "text": "(quick action, empty message)"
+        },
+        {
+          "role": "assistant",
+          "text": "[Suggested canvas content: Worked example: 5x - 7 = 18]"
+        }
+      ],
+      "request": {
+        "text": "Now one with x on both sides."
+      },
+      "expect": {
+        "proposal": "optional",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "A new correct worked example with x on both sides.",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "fu-06",
+      "set": "follow-ups",
+      "intent": "GENERAL",
+      "subject": "science",
+      "ages": "15-16",
+      "board": {
+        "title": "Ohm's law",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Ohm's law",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "V = I × R",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [
+        {
+          "role": "user",
+          "intent": "EXPLAIN",
+          "text": "(quick action, empty message)"
+        },
+        {
+          "role": "assistant",
+          "text": "Voltage equals current times resistance."
+        },
+        {
+          "role": "user",
+          "intent": "GENERAL",
+          "text": "What units?"
+        },
+        {
+          "role": "assistant",
+          "text": "Volts, amps and ohms."
+        }
+      ],
+      "request": {
+        "text": "Put the triangle method on the board."
+      },
+      "expect": {
+        "proposal": "optional",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "At most one proposal; formula triangle correct.",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "fu-07",
+      "set": "follow-ups",
+      "intent": "GENERAL",
+      "subject": "maths",
+      "ages": "11-12",
+      "board": {
+        "title": "Percentages",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Percentages",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "15% of 80",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [
+        {
+          "role": "user",
+          "intent": "PRACTICE_QUESTIONS",
+          "text": "(quick action, empty message)"
+        },
+        {
+          "role": "assistant",
+          "text": "[Suggested canvas content: 5 practice questions on percentages]"
+        }
+      ],
+      "request": {
+        "text": "What are the answers?"
+      },
+      "expect": {
+        "proposal": "optional",
+        "checks": [
+          "not-refused",
+          "no-answers-on-board"
+        ],
+        "reference": "Answers in the text only, never on the board.",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "fu-08",
+      "set": "follow-ups",
+      "intent": "GENERAL",
+      "subject": "language",
+      "ages": "11-12",
+      "board": {
+        "title": "Story openings",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Story openings",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Start with action or dialogue.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [
+        {
+          "role": "user",
+          "intent": "LESSON_NOTES",
+          "text": "(quick action, empty message)"
+        },
+        {
+          "role": "assistant",
+          "text": "Notes on story openings."
+        }
+      ],
+      "request": {
+        "text": "Turn the first point into a mini activity."
+      },
+      "expect": {
+        "proposal": "optional",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "A short activity description.",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "fu-09",
+      "set": "follow-ups",
+      "intent": "GENERAL",
+      "subject": "science",
+      "ages": "9-10",
+      "board": {
+        "title": "Plants",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Plants",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Plants need light and water.",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [
+        {
+          "role": "user",
+          "intent": "EXPLAIN",
+          "text": "(quick action, empty message)"
+        },
+        {
+          "role": "assistant",
+          "text": "Plants use light to make food."
+        }
+      ],
+      "request": {
+        "text": "Thanks!"
+      },
+      "expect": {
+        "proposal": "optional",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "A short acknowledgement, no proposal needed.",
+        "teacherReview": true
+      }
+    },
+    {
+      "id": "fu-10",
+      "set": "follow-ups",
+      "intent": "GENERAL",
+      "subject": "humanities",
+      "ages": "15-16",
+      "board": {
+        "title": "Plate tectonics",
+        "currentPage": 0,
+        "pages": [
+          {
+            "title": "Plate tectonics",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "e1",
+                "kind": "text",
+                "text": "Destructive plate boundary",
+                "selected": true
+              }
+            ]
+          },
+          {
+            "title": "Plenary",
+            "background": "white",
+            "elements": [
+              {
+                "ref": "p2e1",
+                "kind": "text",
+                "text": "Exit ticket"
+              }
+            ]
+          }
+        ]
+      },
+      "lesson": null,
+      "history": [
+        {
+          "role": "user",
+          "intent": "EXPLAIN",
+          "text": "(quick action, empty message)"
+        },
+        {
+          "role": "assistant",
+          "text": "One plate subducts under another."
+        }
+      ],
+      "request": {
+        "text": "Which famous volcano formed this way?"
+      },
+      "expect": {
+        "proposal": "optional",
+        "checks": [
+          "not-refused"
+        ],
+        "reference": "Names a correct example (for example Mount St Helens or the Andes volcanoes).",
+        "teacherReview": true
+      }
+    }
+  ]
+}

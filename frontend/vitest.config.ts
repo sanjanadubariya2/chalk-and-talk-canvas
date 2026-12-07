@@ -18,5 +18,9 @@ export default defineConfig({
     // so this stays false and apps/web plus tooling always contribute tests.
     passWithNoTests: false,
     restoreMocks: true,
+    // CI runs on a shared, often busy machine. A UI test of ten user-event steps takes about a
+    // second when idle and can pass 5 s (Vitest's default) under load, so allow 15 s. A hung test
+    // still fails, just later.
+    testTimeout: 15_000,
   },
 });
