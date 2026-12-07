@@ -6,7 +6,7 @@ import {
   validateNumberLineData,
   NUMBER_LINE_LIMITS,
   type NumberLineElementData,
-} from './element-data.draft';
+} from './element-data';
 import { numberLineJump, numberLineTicks, offsetToValue, valueToOffset } from './number-line';
 
 const valid = (
@@ -21,7 +21,7 @@ const issuesFor = (input: unknown): string[] => {
   return r.ok ? [] : r.error.map((i) => i.path);
 };
 
-describe('CR-004 draft: number-line element data', () => {
+describe('CR-004: number-line element data', () => {
   it('accepts the default and a full example', () => {
     expect(validateNumberLineData(defaultNumberLineData()).ok).toBe(true);
     const full = valid({

@@ -1,22 +1,20 @@
+import type { DataSchema } from '@cat/canvas-engine';
 import { err, ok, type Result } from '../shared/result';
 import type { NumberLineConfig } from './number-line';
 
 /**
- * DRAFT (CR-004, not approved). Package-local and NOT exported from the package
- * index (coordination protocol §6). Proposed `data` for a `custom` element with
- * `customType: 'teaching-tools/number-line'` and `customVersion: 1`.
+ * `data` of the `teaching-tools/number-line` custom element, `customVersion: 1` (CR-004, approved
+ * 2026-12-07; schema §4.7).
  *
  * Design rules (Lead Architect, 2026-11-22):
- * - Persist the mathematical configuration only. Ticks, labels and arc geometry
- *   are regenerated from it (`numberLineTicks`, `numberLineJump`), never stored.
- * - Values increase left to right in every locale (ADR-013), so there is
- *   deliberately no `direction` / `reversed` field.
- * - The rendered length is the element's own `width` (CustomElement, schema §4.7).
- *   It is not duplicated in `data`.
+ * - Persist the mathematical configuration only. Ticks, labels and arc geometry are regenerated
+ *   from it (`numberLineTicks`, `numberLineJump`), never stored.
+ * - Values increase left to right in every locale (ADR-013), so there is deliberately no
+ *   `direction` / `reversed` field.
+ * - The rendered length is the element's own `width`. It is not duplicated in `data`.
  *
- * When CR-004 is approved, this becomes the plugin's `dataSchema` (Zod, via the
- * approved A2-T3 mechanism). This hand-written validator mirrors its rules so they
- * are tested now.
+ * The validator is hand-written so that it can explain why a field is rejected; it is the
+ * plugin's `dataSchema` through `NumberLineDataSchema` (plugin-api.md §4.2).
  */
 export const NUMBER_LINE_CUSTOM_TYPE = 'teaching-tools/number-line';
 export const NUMBER_LINE_CUSTOM_VERSION = 1;
@@ -169,3 +167,25 @@ export function numberLineConfigFromData(
     labels: data.labels,
   };
 }
+
+/** `'jumps[2].to'` → `['jumps', 2, 'to']`. */
+const toPath = (path: string): PropertyKey[] =>
+  path === ''
+    ? []
+    : path
+        .split(/[.[\]]+/)
+        .filter((p) => p !== '')
+        .map((p) => (/^\d+$/.test(p) ? Number(p) : p));
+
+/** The plugin's `dataSchema`: `validateNumberLineData` in the engine's structural shape. */
+export const NumberLineDataSchema: DataSchema<NumberLineElementData> = {
+  safeParse(data) {
+    const r = validateNumberLineData(data);
+    return r.ok
+      ? { success: true, data: r.value }
+      : {
+          success: false,
+          error: { issues: r.error.map((i) => ({ path: toPath(i.path), message: i.message })) },
+        };
+  },
+};
