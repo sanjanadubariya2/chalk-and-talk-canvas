@@ -35,6 +35,8 @@ Owner: Lead Architect. Last updated: 2026-12-07 (session 3). The repository is t
 
 ## Blocked on the product owner
 
+Scope question pending (from the catalogue gap list, #134): should any of these be V1? The 24 catalogue entries no MPD or backlog line names, `media-file` (needs a new element type), and `versions` (MPD: "Planned later"). Default: not V1.
+
 | Decision | Blocks | Where |
 |---|---|---|
 | Speech: A (keep off), B (on-device only, recommended) or C (cloud with consent) | A1-T13 enabling | `docs/architecture/speech-privacy-assessment.md` |
