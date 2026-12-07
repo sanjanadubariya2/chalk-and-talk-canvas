@@ -16,7 +16,7 @@ One PR per package per round. After a merge, run `gh pr update-branch` on the ne
 | Package | Queue in order |
 |---|---|
 | Architect docs | #117 (CI light runner, merge first once green) → #91 → #94 → #98 → #103 → #112 → #121 (each may conflict in `change-requests.md`; keep both sides) |
-| Agent 1 (`apps/web`) | #110 → #89 → #95 → #96 → #46 → #102 → #115 → #120 → #125 → #126 (stacked chain #102→#115→#120→#125→#126) → #123 (#49 merged) |
+| Agent 1 (`apps/web`) | #110 → #89 → #95 → #96 → #46 → #102 → #115 → #120 → #125 → #126 → #128 (stacked chain #102→#115→#120→#125→#126→#128) → #123 (#49 merged) |
 | Agent 2 (`canvas-engine`) | #71 → #114 (batchMode) → #122 (command cost) → #127 (text re-rasterisation) → #118 (harness; its command budgets need #122) |
 | Agent 3 (`backend`) | #77 → #84 → #99 → #113 → #124. **After #84: redeploy the 8081 backend and tell Agent 5** |
 | Agent 4 (`teaching-tools`) | #50 → #52 → #60 → #63 → #69 → #74 → #82 → #101 → #105 → #106 → #107 → #109 → #111 |
@@ -31,7 +31,7 @@ Agent IDs are for the current Claude session only. A new session cannot message 
 
 | Agent | Current assignment | Open PRs | Next |
 |---|---|---|---|
-| 1 — shell | A1-T14: find on board, then replay; print/PDF after checking #71 dependency; File menu after #71 | #46, #89, #95, #96, #102, #110, #115, #120, #123, #125, #126 | CR-A4-8, CR-A4-9, CR-A5-11 shell side, CR-A5-13; A1-T8; A1-T14 after #71 |
+| 1 — shell | A1-T14: find on board, then replay; print/PDF after checking #71 dependency; File menu after #71 | #46, #89, #95, #96, #102, #110, #115, #120, #123, #125, #126, #128 | CR-A4-8, CR-A4-9, CR-A5-11 shell side, CR-A5-13; A1-T8; A1-T14 after #71 |
 | 2 — canvas | Label text colour rule, then PDF zoomDependent re-renders through the raster queue (proposal first if it needs a plugin-API change); was: text re-rasterisation (no frame > 33 ms on D1); export snapshots after #71 | #71, #114, #118, #122, #127 | Performance harness for AR-T4; S2 E2E |
 | 3 — backend | Seeded E2E test profile (stub AI), then operational readiness | #77, #84, #99, #113, #124 | Eval runner (CR batch 4, #98) |
 | 4 — tools | Idle: queue done (2026-12-07 report). Model-3d measured at 171 fps on the largest model (integrated GPU); IFP figure needs hardware. E2E specs wait on Agent 1 wiring CR-A4-5/7/8/9/10 | #50, #52, #60, #63, #69, #74, #82, #101, #105, #106, #107, #109, #111 | Fix CI failures as rounds reach its PRs |
