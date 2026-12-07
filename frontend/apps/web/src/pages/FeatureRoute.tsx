@@ -2,6 +2,7 @@ import type { FeatureFlag } from '@cat/contracts';
 import { EmptyState, Icons, Spinner } from '@cat/ui';
 import type { ReactNode } from 'react';
 import { useFeatures } from '../features/features';
+import { useAppT } from '../i18n/use-app-t';
 
 /** Renders a feature-flagged route, or an honest unavailable state when the flag is off. */
 export function FeatureRoute({
@@ -12,11 +13,12 @@ export function FeatureRoute({
   children: ReactNode;
 }) {
   const { flags, status } = useFeatures();
+  const t = useAppT();
   if (flag === undefined || flags[flag]) return <>{children}</>;
   if (status === 'loading') {
     return (
       <div className="grid flex-1 place-items-center p-8">
-        <Spinner label="Checking which features are available" />
+        <Spinner label={t('feature.checking')} />
       </div>
     );
   }
@@ -24,12 +26,8 @@ export function FeatureRoute({
     <EmptyState
       tone="unavailable"
       icon={<Icons.CircleOff />}
-      title="Not available"
-      description={
-        status === 'error'
-          ? 'This feature needs the server, which could not be reached.'
-          : 'This feature is turned off on this server.'
-      }
+      title={t('common.notAvailable')}
+      description={status === 'error' ? t('feature.unreachable') : t('feature.off')}
     />
   );
 }

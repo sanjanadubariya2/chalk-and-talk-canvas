@@ -1,13 +1,14 @@
 import { isApiError } from '@cat/api-client';
+import type { AppT } from '../i18n/catalogues';
 
 /** A short, plain sentence for a failed capabilities check. */
-export function describeCapabilitiesError(error: unknown): string {
-  if (!isApiError(error)) return 'The capabilities check failed.';
-  if (error.code === 'NETWORK_ERROR') return 'The server could not be reached.';
+export function describeCapabilitiesError(error: unknown, t: AppT): string {
+  if (!isApiError(error)) return t('capabilities.error.failed');
+  if (error.code === 'NETWORK_ERROR') return t('capabilities.error.network');
   if (error.code === 'UNEXPECTED_RESPONSE') {
     return error.status === 200
-      ? 'The server sent capabilities in an unexpected format.'
-      : `The server answered with status ${error.status}.`;
+      ? t('capabilities.error.format')
+      : t('capabilities.error.status', { status: String(error.status) });
   }
-  return `The server answered with ${error.code} (status ${error.status}).`;
+  return t('capabilities.error.code', { code: error.code, status: String(error.status) });
 }
