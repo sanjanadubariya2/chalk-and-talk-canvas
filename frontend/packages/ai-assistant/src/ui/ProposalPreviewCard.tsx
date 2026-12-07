@@ -4,6 +4,7 @@
  * Without a canvas port (before A2-T3/A6-T3) the card shows the preview list only and says
  * that placing on the board is not available yet.
  */
+import { Button, Icons, cn } from '@cat/ui';
 import { useEffect, useId, useMemo, useState } from 'react';
 import type { CanvasProposal } from '../protocol/schemas';
 import {
@@ -47,7 +48,11 @@ export function ProposalPreviewCard({ proposal, canvasPort, demo }: ProposalPrev
   }, [ghostOn, canvasPort, plan, status]);
 
   if (status === 'dismissed') {
-    return <p className="cat-ai-proposal-dismissed">Suggestion dismissed: {proposal.summary}</p>;
+    return (
+      <p className="rounded-lg border border-border bg-surface-sunken p-3 text-xs text-text-muted">
+        Suggestion dismissed: {proposal.summary}
+      </p>
+    );
   }
 
   const toggle = (index: number) =>
@@ -79,29 +84,47 @@ export function ProposalPreviewCard({ proposal, canvasPort, demo }: ProposalPrev
   };
 
   return (
-    <section className="cat-ai-proposal" aria-labelledby={headingId}>
-      <h4 id={headingId}>
-        Suggested for the board: {proposal.summary}
-        {demo ? <span className="cat-ai-demo-badge"> (demo recording)</span> : null}
+    <section
+      aria-labelledby={headingId}
+      className={cn(
+        'grid gap-3 rounded-lg border-2 p-3',
+        status === 'applied'
+          ? 'border-border bg-surface-sunken'
+          : 'border-accent bg-accent-subtle text-text',
+      )}
+    >
+      <h4 id={headingId} className="flex items-start gap-2 text-sm font-semibold">
+        <Icons.Sparkles aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <span>
+          Suggested for the board: {proposal.summary}
+          {demo ? <span className="font-normal"> (demo recording)</span> : null}
+        </span>
       </h4>
       {review?.boardChanged ? (
-        <p role="note">The board changed since this suggestion was made.</p>
+        <p role="note" className="text-xs">
+          The board changed since this suggestion was made.
+        </p>
       ) : null}
       {review && !review.valid ? (
-        <p role="alert">This suggestion no longer fits the board, so it can&apos;t be placed.</p>
+        <p role="alert" className="text-xs text-danger">
+          This suggestion no longer fits the board, so it can&apos;t be placed.
+        </p>
       ) : null}
 
-      <fieldset disabled={!canvasPort || status !== 'reviewing'}>
-        <legend>{proposal.operations.length} changes. Untick any you don&apos;t want.</legend>
-        <ul>
+      <fieldset disabled={!canvasPort || status !== 'reviewing'} className="grid gap-1">
+        <legend className="mb-1 text-xs text-text-muted">
+          {proposal.operations.length} changes. Untick any you don&apos;t want.
+        </legend>
+        <ul className="grid gap-1">
           {proposal.operations.map((op, index) => (
             <li key={index}>
-              <label>
+              <label className="flex min-h-control-sm items-center gap-2 text-sm">
                 <input
                   type="checkbox"
                   checked={accepted.has(index)}
                   onChange={() => toggle(index)}
-                />{' '}
+                  className="size-4 accent-primary"
+                />
                 {review?.operations[index]?.description ?? op.op}
               </label>
             </li>
@@ -110,37 +133,48 @@ export function ProposalPreviewCard({ proposal, canvasPort, demo }: ProposalPrev
       </fieldset>
 
       {!canvasPort ? (
-        <p className="cat-ai-not-available">
+        <p className="text-xs text-text-muted">
           Placing suggestions on the board is not available yet. You can read the suggestion here.
         </p>
       ) : status === 'applied' ? (
-        <p role="status">Placed on the board. Use Undo to remove it.</p>
+        <p role="status" className="flex items-center gap-1.5 text-sm">
+          <Icons.Check aria-hidden className="size-4 text-success" />
+          Placed on the board. Use Undo to remove it.
+        </p>
       ) : (
-        <div className="cat-ai-proposal-actions">
-          <button
-            type="button"
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            icon={ghostOn ? <Icons.EyeOff /> : <Icons.Eye />}
             aria-pressed={ghostOn}
             onClick={() => setGhostOn((v) => !v)}
             disabled={!plan?.ok || status !== 'reviewing'}
           >
             {ghostOn ? 'Hide preview on board' : 'Preview on board'}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            size="sm"
+            variant="primary"
+            icon={<Icons.Check />}
+            loading={status === 'applying'}
             onClick={() => void place()}
             disabled={!plan?.ok || status !== 'reviewing'}
           >
             Place on board
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={<Icons.X />}
             onClick={() => setStatus('dismissed')}
             disabled={status === 'applying'}
           >
             Dismiss
-          </button>
+          </Button>
           {status === 'failed' ? (
-            <p role="alert">This suggestion could not be applied safely. Nothing was changed.</p>
+            <p role="alert" className="basis-full text-xs text-danger">
+              This suggestion could not be applied safely. Nothing was changed.
+            </p>
           ) : null}
         </div>
       )}
