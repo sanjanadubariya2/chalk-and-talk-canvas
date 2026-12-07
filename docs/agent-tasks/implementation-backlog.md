@@ -122,8 +122,8 @@ These rows come from the Prototype (4) reconciliation (§3) and from assigning t
 
 | ID | Task | Depends on | Phase | Status |
 |---|---|---|---|---|
-| AR-T12 | **Board-file format contract:** `.board.json` = `{ format: "cat-board", formatVersion: 1, document: CanvasDocument v1, assets?: manifest }`. Import validates, assigns new board, page and element IDs and enforces limits. | AR-T2 | 3 | Ready (Architect) |
-| A2-T7 | Engine export and import: PNG and SVG rendering export; board-file serialise and validate | A2-T3, AR-T12 | 3 | Blocked |
+| AR-T12 | **Board-file format contract:** `.board.json` = `{ format: "cat-board", formatVersion: 1, document: CanvasDocument v1, assets?: manifest }`. Import validates, assigns new board, page and element IDs and enforces limits. | AR-T2 | 3 | **Done** (2026-12-07: `board-file-format.md`, `BoardFileSchema` and `parseBoardFile` in `@cat/contracts`) |
+| A2-T7 | Engine export and import: PNG and SVG rendering export; board-file serialise and validate | A2-T3, AR-T12 | 3 | Ready after A2-T3 (contract AR-T12 approved; CR-AR-5) |
 | A1-T14 | Page management bar, teach/presentation mode (present, replay), find on board, split view, print or save as PDF, File menu (open/save board file, export image) | A1-T6, A2-T7 | 3 | Blocked |
 | A1-T18 | Appearance and access settings: ink-aware palette, low-power mode, easy-read, high contrast, reduced motion (ADR-025, WCAG 2.2 AA) | A1-T6, A1-T2 | 3 | Blocked |
 | A2-T8 | Ink behaviours (**D1**): marker, fading ink (never persisted), two-colour pen, palm eraser, snap to grid | A2-T3 | 4 | Blocked: D1 |

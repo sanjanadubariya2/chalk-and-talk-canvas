@@ -7,6 +7,8 @@
  *   new          incorporated in this consolidated prototype, and interactive
  *   integration  needs a real backend or external service; the prototype shows an honest, non-fabricated state
  *   deferred     not in the prototype, for the stated reason
+ * The inventory (tests/gen-inventory.mjs) reports these as the four ADR-021 categories; `integration`
+ * entries are mapped to category 1, 2 or 3 by id there.
  */
 export type FeatureStatus = 'existing' | 'new' | 'integration' | 'deferred';
 export type CategoryId =
@@ -220,7 +222,7 @@ export const FEATURES: Feature[] = [
   { id: 'board-file', name: 'Save and open a board file', category: 'share', status: 'new', launch: 'dialog:share', source: 'huecanvas',
     description: 'Save the whole board as a .board.json file and open it again on any device.' },
   { id: 'share-link', name: 'Share a link to the board', category: 'share', status: 'integration', launch: 'dialog:share', source: 'agreed',
-    description: 'Send a view or copy link to colleagues or students.', note: 'Needs the sharing backend. Sharing beyond the owner is deferred in the approved architecture (§1), so the dialog states that no link is created.' },
+    description: 'Send a view or copy link to colleagues or students.', note: 'The prototype has no backend, so the dialog states that no link is created. v1 sharing is planned (ADR-019: view links, Copy board, revocation); the backend shipped in A3-T9, and production says "Not available yet" until the share dialog (A1-T7) is merged.' },
   { id: 'export-pdf', name: 'Print or save as PDF', category: 'share', status: 'new', launch: 'action:print', source: 'both', keywords: 'pdf print parents handout export',
     description: 'Prints every page of the board on its own sheet with the board and page titles; choose "Save as PDF" in the print dialog to send it home to parents.', note: 'Uses the browser print dialog. A server-made PDF (for example for e-mail) needs the export pipeline.' },
   { id: 'versions', name: 'Version history', category: 'share', status: 'deferred', source: 'huecanvas',
