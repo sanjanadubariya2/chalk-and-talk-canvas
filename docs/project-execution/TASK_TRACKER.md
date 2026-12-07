@@ -18,7 +18,7 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | AR-T3 | Full lesson-flow E2E | Not started | Needs curriculum, import and AI merged |
 | AR-T4 | Performance budgets in CI | Not started | Harness and budgets in #118 (20 budgets OK on D1, agent-reported); CI wiring is Architect work after it merges |
 | AR-T5 | Security and accessibility review | Not started | After feature merges |
-| — | Contract PRs | PR | #91 thumbnail revision 400; #94 CR-A5-12 search; #98 CR batch 4; #103 CR-A4-7 board overlays; #116 AI contract clarifications (merged); #121 A3-T7 records |
+| — | Contract PRs | PR | #91 thumbnail revision 400; #94 CR-A5-12 search; #98 CR batch 4; #103 CR-A4-7 board overlays; #116 AI contract clarifications (merged); #121 A3-T7 records (merged); #129 AI contract revision 5 (Agent 6); #132 operational-readiness decisions |
 
 ## Agent 1 — shell and design system
 
@@ -55,7 +55,7 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | A2-T7 | PNG/SVG export, board-file import/export | PR | #71 (CI running) |
 | A2-T1 | Renderer spike | D1 done | D2, memory and real-pen latency need **hardware** |
 | A2-T8 | Ink behaviours | Blocked | D1 |
-| — | Label text colour on fills (WCAG rule, from #124 review) | Queued | Agent 2, after text re-rasterisation |
+| — | Label text colour on fills (WCAG rule, from #124 review) | PR | #131 (stacked on #71); captures committed; existing boards: dark and mid fills get white labels |
 
 ## Agent 3 — backend and database
 
