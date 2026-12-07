@@ -44,6 +44,8 @@ export interface RunActionContext {
   undo: () => void;
   /** Opens the page list in the page bar (board page only). */
   openPageList: () => void;
+  /** Opens the file picker for a picture to add to the board (board page only). */
+  importFile: (kind: 'image') => void;
   /** Element id that gets focus back when an opened window closes. */
   returnFocusId?: string;
 }
@@ -103,6 +105,9 @@ export function runCatalogueAction(action: CatalogueAction, context: RunActionCo
       return;
     case 'open-page-list':
       context.openPageList();
+      return;
+    case 'import-image':
+      context.importFile('image');
       return;
     default: {
       const unhandled: never = action;

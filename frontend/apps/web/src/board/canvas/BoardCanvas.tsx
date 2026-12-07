@@ -15,7 +15,9 @@ import {
   type CanvasController,
   bindPageLifecycle,
   browserConnectivity,
+  createPluginRegistry,
   createTextLayout,
+  type AppPluginRegistry,
 } from '@cat/canvas-engine/view';
 import { createEngineProposalPort } from '@cat/ai-assistant';
 import { Spinner } from '@cat/ui';
@@ -35,6 +37,15 @@ import { createHttpPersistenceAdapter } from './http-persistence-adapter';
 import { RecoveryDialog } from './RecoveryDialog';
 import { resolvePageOnScreen, usePages, usePageTrail } from '../pages/pages';
 import { recoveryStore } from './recovery-store';
+import { BoardImportInputs } from './BoardImportInputs';
+import { importDepsFor, importOntoBoard } from './board-import';
+import {
+  BOARD_PLUGINS,
+  enabledKey,
+  registerBoardPlugins,
+  type BoardPluginGate,
+} from './board-plugins';
+import { useFeatures } from '../../features/features';
 
 export interface BoardCanvasProps {
   boardId: string;
@@ -88,9 +99,27 @@ export default function BoardCanvas({ boardId, title, client, onRuntime }: Board
   const [conflictOpen, setConflictOpen] = useState(false);
   const [localCopyWorks, setLocalCopyWorks] = useState(true);
 
+  // Canvas plugins (plugin-api.md §3): one registry for this board, shared by the engine and the
+  // canvas. What it holds follows BOARD_PLUGINS and the flags and capabilities that gate them.
+  const [registry] = useState<AppPluginRegistry>(createPluginRegistry);
+  const { flags, capabilities } = useFeatures();
+  const gate = useRef<BoardPluginGate>({ flags, capabilities });
+  useEffect(() => {
+    gate.current = { flags, capabilities };
+  }, [flags, capabilities]);
+  const pluginKey = enabledKey(BOARD_PLUGINS, { flags, capabilities });
+  useEffect(
+    () =>
+      registerBoardPlugins(registry, BOARD_PLUGINS, gate.current, (id, error) => {
+        console.error(`[board] the "${id}" plugin could not be registered`, error);
+      }),
+    // Registration is redone only when the set of enabled plugins changes.
+    [registry, pluginKey],
+  );
+
   const createLive = useCallback(
-    (start: SessionStart): Live => createSession(start, adapter, text.measureText),
-    [adapter, text],
+    (start: SessionStart): Live => createSession(start, adapter, text.measureText, registry),
+    [adapter, text, registry],
   );
 
   // 1. Open: the server copy first, then any local recovery (never the other way round).
@@ -165,41 +194,49 @@ export default function BoardCanvas({ boardId, title, client, onRuntime }: Board
   }, [live]);
 
   // 3. Tell the chrome (save status, undo and redo, tools).
-  const runtime = useMemo<BoardRuntime | null>(
-    () =>
-      live && {
-        engine: live.engine,
-        session: live.session,
-        localCopyWorks,
-        showConflict: () => setConflictOpen(true),
-        retrySave: () => void live.session.flush(),
-        // The page on screen (A1-T14): the chosen page while it exists, else the first.
-        currentPageId: () =>
-          resolvePageOnScreen(live.engine.doc, chosenPage.current, usePageTrail.getState().trail),
-        previewVisibility: (plan) =>
-          controller.current?.previewVisibility(plan) ?? (() => undefined),
-        // Built when the Copilot host asks for it, never during render: previews read the canvas
-        // controller only when one is drawn.
-        get proposalPort() {
-          return createEngineProposalPort({
-            engine: live.engine,
-            preview: {
-              previewOperations: (pageId, operations) =>
-                controller.current?.previewOperations(pageId, operations) ?? (() => undefined),
-            },
-            revision: live.session,
-          });
-        },
-        visibleCentre: () => {
-          const view = controller.current;
-          if (!view) return { x: 0, y: 0 };
-          const { x, y, zoom } = view.getViewport();
-          const { width, height } = view.getSize();
-          return { x: x + width / 2 / zoom, y: y + height / 2 / zoom };
-        },
+  const runtime = useMemo<BoardRuntime | null>(() => {
+    if (!live) return null;
+    const pageOnScreen = () =>
+      resolvePageOnScreen(live.engine.doc, chosenPage.current, usePageTrail.getState().trail);
+    return {
+      engine: live.engine,
+      session: live.session,
+      localCopyWorks,
+      showConflict: () => setConflictOpen(true),
+      retrySave: () => void live.session.flush(),
+      // The page on screen (A1-T14): the chosen page while it exists, else the first.
+      currentPageId: () => pageOnScreen(),
+      previewVisibility: (plan) => controller.current?.previewVisibility(plan) ?? (() => undefined),
+      // Built when the Copilot host asks for it, never during render: previews read the canvas
+      // controller only when one is drawn.
+      get proposalPort() {
+        return createEngineProposalPort({
+          engine: live.engine,
+          preview: {
+            previewOperations: (pageId, operations) =>
+              controller.current?.previewOperations(pageId, operations) ?? (() => undefined),
+          },
+          revision: live.session,
+        });
       },
-    [live, localCopyWorks],
-  );
+      importDeps: () =>
+        importDepsFor(live.engine, client, gate.current, pageOnScreen(), controller.current),
+      importFile: (file, kind) =>
+        importOntoBoard(
+          live.engine,
+          importDepsFor(live.engine, client, gate.current, pageOnScreen(), controller.current),
+          file,
+          kind,
+        ),
+      visibleCentre: () => {
+        const view = controller.current;
+        if (!view) return { x: 0, y: 0 };
+        const { x, y, zoom } = view.getViewport();
+        const { width, height } = view.getSize();
+        return { x: x + width / 2 / zoom, y: y + height / 2 / zoom };
+      },
+    };
+  }, [live, localCopyWorks, client]);
   const publicPhase: BoardPhase =
     phase.kind === 'offer' ? 'recovery' : phase.kind === 'ready' ? 'ready' : phase.kind;
   useEffect(() => {
@@ -231,11 +268,13 @@ export default function BoardCanvas({ boardId, title, client, onRuntime }: Board
         fontStack={fontStack}
         textLayout={text}
         resolveAsset={resolveAsset}
+        plugins={registry}
         debugLongFrames={DEBUG_LONG_FRAMES}
         aria-label="Lesson board"
         className="bg-canvas"
         containerStyle={{ position: 'absolute', inset: 0 }}
       />
+      {live && <BoardImportInputs />}
       {phase.kind === 'loading' && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
           <span className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-sm text-text shadow-sm">
@@ -272,8 +311,9 @@ function createSession(
   start: SessionStart,
   adapter: PersistenceAdapter,
   measureText: ConstructorParameters<typeof EngineCore>[1]['measureText'],
+  plugins: AppPluginRegistry,
 ): Live {
-  const engine = new EngineCore(start.doc, { measureText }, createUuidV7Generator());
+  const engine = new EngineCore(start.doc, { measureText, plugins }, createUuidV7Generator());
   const session = new PersistenceSession(engine, start, {
     adapter,
     recovery: recoveryStore(),

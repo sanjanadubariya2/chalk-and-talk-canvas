@@ -139,6 +139,29 @@ The page bar (`src/board/pages/PageControls.tsx`, inside `PageBar` in `BoardBott
 - **Catalogue:** "Multiple pages" and "Duplicate, delete, rename and reorder pages" are available, and both open the page list (`open-page-list`). Page thumbnails aren't built yet, and the entry says so.
 - **Checks:** `page-controls.test.tsx` on a real `EngineCore`, `board-copilot-host.test.tsx`, `run-action.test.tsx`, `catalogue.test.ts`, and E2E `CAT_E2E_BACKEND=1 pnpm e2e specs/shell/pages`.
 
+## Board plugins
+
+Canvas plugins (plugin-api.md §3) reach the board through one list, `BOARD_PLUGINS` in `src/board/canvas/board-plugins.ts`.
+
+- **One registry.** BoardCanvas creates one registry (`createPluginRegistry`) for the board screen and passes it to both `EngineCore` and `<CanvasView plugins>`.
+- **Each entry** has the plugin's `id`, an `enabled(gate)` check over the client flags and server capabilities, and a `create()` that builds the plugin.
+- **Registration follows the gates.** The enabled entries are registered, and registration is redone only when the set of enabled entries changes (`enabledKey`). A plugin registered after the board opened has its elements re-indexed and redrawn by the engine.
+- **A broken plugin is skipped.** If an entry fails to register, the failure is logged and the board still opens.
+- **Today it has one entry:** `curriculum/documents` (PDF pages), enabled while `capabilities.features.pdfImport` is on.
+- **Adding a plugin** (Agent 4's instruments, model-3d, number line, function graph, maths and solids) means adding an entry with `enabled: ({ flags }) => flags.teachingTools`. No new plumbing is needed.
+- **Code chunk.** The list lives in the canvas chunk, so plugin code stays out of the main chunk.
+
+## Picture from device (CR-A5-11)
+
+The Insert tray's "Picture from device" (`import-image`) opens a file picker for PNG, JPEG, WebP and GIF.
+
+- **Where it lives.** The hidden input is in the canvas chunk (`BoardImportInputs.tsx`), so the importer stays out of the main chunk. Before the board opens, the entry explains that it works once the board is open.
+- **Uploading and placing.** `importOntoBoard` (`board-import.ts`) calls `@cat/curriculum`'s `importFileIntoBoard`. That checks the file, uploads it as the teacher's asset (`createApiAssetUploader`) and builds the insert. The insert is applied with `engine.applyOperations` as one undo step, on the page on screen, inside the visible area.
+- **Messages.** While the file uploads, "Adding <file>…" shows. The outcome is a toast in plain text: added (Undo removes it), or why not.
+- **Shared builder.** `BoardRuntime.importDeps()` builds the dependencies: uploader, the server's limits, target page, viewport, and pdf.js only while `pdfImport` is on. The Library tab (CR-A5-13) will use the same builder.
+- **PDF document** stays "Not available yet" while the server has `pdfImport` off, until Agent 5's real-backend check passes. The documents plugin and pdf.js are already gated on that capability.
+- **Checks:** `board-import.test.ts` (registry and import, on a real `EngineCore`), `run-action.test.tsx`, `catalogue.test.ts`, and E2E `CAT_E2E_BACKEND=1 pnpm e2e specs/shell/picture-import`.
+
 ## Backend proxy
 
 The dev (`pnpm dev`, port 5173) and preview (port 4173) servers forward `/api` and `/actuator` to `API_PROXY_TARGET` (default `http://localhost:8080`). Set it in `frontend/.env` (see `frontend/.env.example`) or the shell environment. It is read only by `vite.config.ts` and never reaches browser code.

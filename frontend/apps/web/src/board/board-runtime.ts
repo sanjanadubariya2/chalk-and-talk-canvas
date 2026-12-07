@@ -1,6 +1,7 @@
 import type { ProposalCanvasPort } from '@cat/ai-assistant';
 import type { EngineCore, PersistenceSession, SaveState, VisibilityPlan } from '@cat/canvas-engine';
 import type { ShapeKind } from '@cat/contracts';
+import type { BoardImportDeps, BoardImportResult, ImportKind } from '@cat/curriculum';
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 
@@ -32,6 +33,17 @@ export interface BoardRuntime {
   readonly proposalPort: ProposalCanvasPort;
   /** The world point at the middle of the visible board, where inserted content goes. */
   visibleCentre(): { x: number; y: number };
+  /**
+   * What `importFileIntoBoard` needs for the page on screen (CR-A5-11, and the Library tab in
+   * CR-A5-13): the asset uploader, the server's limits, the target page and the visible area, and
+   * pdf.js only while the server offers PDF import. Null until the server's limits are known.
+   */
+  importDeps(): BoardImportDeps | null;
+  /**
+   * Imports one picked file onto the page on screen. A `ready` result has already been applied as
+   * one undo step; anything else changed nothing and says why.
+   */
+  importFile(file: File, kind: ImportKind): Promise<BoardImportResult>;
 }
 
 /** Where opening the board has got to; drives the chrome while the canvas chunk loads. */

@@ -160,6 +160,7 @@ export type CatalogueAction =
   | 'insert:venn'
   | 'insert:tchart'
   | 'open-page-list'
+  | 'import-image'
   | 'undo';
 
 interface EntryBase {
@@ -503,16 +504,13 @@ const SHAPES: CatalogueEntry[] = [
 ];
 
 const INSERT: CatalogueEntry[] = [
-  ...notAvailable(
+  available(
     'insert',
-    { integration: 1, owner: 'A5-T2', reason: CANVAS_ENGINE('image import') },
-    [
-      [
-        'image',
-        'Picture from device',
-        'Pick a PNG, JPEG, WebP or GIF; it is placed on the page and can be resized, rotated and annotated.',
-      ],
-    ],
+    'A5-T2',
+    'image',
+    'Picture from device',
+    'Pick a PNG, JPEG, WebP or GIF; it is placed on the page and can be resized, rotated and annotated.',
+    'import-image',
   ),
   deferred(
     'insert',
@@ -611,8 +609,11 @@ const INSERT: CatalogueEntry[] = [
     [
       'pdf-import',
       'PDF document',
-      'Each page of a PDF from your device becomes a board page you can write on.',
-      { owner: 'A5-T3', reason: CANVAS_ENGINE('PDF import') },
+      'The pages of a PDF from your device become a column of pages on the board page you are on, ready to write on.',
+      {
+        owner: 'A5-T3',
+        reason: 'PDF import is switched off on this server until it has passed its checks.',
+      },
     ],
     [
       'media-file',
