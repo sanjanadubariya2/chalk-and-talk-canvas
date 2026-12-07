@@ -1,9 +1,10 @@
 /**
  * @cat/curriculum: public entry point. Other packages import only from here.
  *
- * Status: A5-T0 foundations plus the A5-T3 `curriculum/pdf-page` element and PDF import batch.
- * No UI. The package builds insert batches but never applies them: the shell does (A1-T4).
- * See README.md.
+ * A5-T0 foundations (catalogue, PDF, annotations, import), the A5-T3 `curriculum/pdf-page`
+ * element and PDF import batch, and the A5-T1 courses, units and lessons UI, which talks to the
+ * server through @cat/api-client. The package builds insert batches but never applies them: the
+ * shell does (A1-T4). See README.md.
  */
 
 // Catalogue: structures, sources, validation
@@ -86,6 +87,17 @@ export {
 } from './canvas/pdfPagePlugin';
 export * from './canvas/pdfImport';
 export * from './canvas/imageImport';
+
+// Courses, units and lessons (A5-T1): API, query hooks, pages and route contributions
+export * from './courses/types';
+export * from './courses/api';
+export * from './courses/order';
+export * from './courses/hooks';
+export { CoursesPage } from './courses/ui/CoursesPage';
+export { CourseOutlinePage } from './courses/ui/CourseOutlinePage';
+export { LessonPage } from './courses/ui/LessonPage';
+export { CurriculumGate } from './courses/ui/CurriculumGate';
+export { curriculumRoutes } from './courses/routes';
 
 // Importing files into an open board (A5-T2, A5-T3): the real uploader and the board import call
 export * from './board/assetUploader';
