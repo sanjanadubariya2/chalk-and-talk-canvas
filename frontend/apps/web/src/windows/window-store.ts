@@ -5,7 +5,8 @@ import { create } from 'zustand';
  * area. UI state only (CLAUDE.md §4); what a window shows comes from its `kind`. Settings and the
  * external services (A1-T10) are shell kinds; teaching-tool windows join in the A4 tasks.
  */
-export type WindowKind = 'settings' | 'youtube' | 'search' | 'translate' | 'meeting' | 'shapes';
+export type WindowKind =
+  'settings' | 'youtube' | 'search' | 'translate' | 'meeting' | 'shapes' | 'background';
 
 export interface Point {
   x: number;

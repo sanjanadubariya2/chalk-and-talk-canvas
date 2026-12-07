@@ -12,6 +12,7 @@ import {
 } from '@cat/canvas-engine';
 import {
   CanvasView,
+  type CanvasController,
   bindPageLifecycle,
   browserConnectivity,
   createTextLayout,
@@ -70,6 +71,10 @@ export default function BoardCanvas({ boardId, title, client, onRuntime }: Board
   const adapter = useMemo(() => createHttpPersistenceAdapter(client), [client]);
   const text = useMemo(() => createTextLayout(), []);
   const toolFor = useMemo(() => createCanvasTools(), []);
+  const controller = useRef<CanvasController | null>(null);
+  const onController = useCallback((c: CanvasController | null) => {
+    controller.current = c;
+  }, []);
   const toolId = useCanvasTool((s) => s.tool);
   const polygonSides = useCanvasTool((s) => s.polygonSides);
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
@@ -155,6 +160,10 @@ export default function BoardCanvas({ boardId, title, client, onRuntime }: Board
         localCopyWorks,
         showConflict: () => setConflictOpen(true),
         retrySave: () => void live.session.flush(),
+        // Pages are not navigable yet (A1-T14): the board shows its first page.
+        currentPageId: () => live.engine.doc.pageOrder[0] ?? '',
+        previewVisibility: (plan) =>
+          controller.current?.previewVisibility(plan) ?? (() => undefined),
       },
     [live, localCopyWorks],
   );
@@ -184,6 +193,7 @@ export default function BoardCanvas({ boardId, title, client, onRuntime }: Board
         pageId={null}
         tool={toolFor(toolId, polygonSides)}
         style={styleForTool(toolId)}
+        onController={onController}
         layoutText={text.layout}
         resolveAsset={resolveAsset}
         debugLongFrames={DEBUG_LONG_FRAMES}

@@ -1,6 +1,8 @@
-import { Icons, cn } from '@cat/ui';
-import { REASON_CANVAS } from '../catalogue/catalogue';
+import { IconButton, Icons, cn } from '@cat/ui';
+import { REASON_BOARD_NOT_OPEN, REASON_CANVAS } from '../catalogue/catalogue';
+import { openShellWindow } from '../windows/open-window';
 import { barClass } from './bar-class';
+import { useBoardRuntime } from './board-runtime';
 import { BoardActions } from './BoardTopBars';
 import { UnavailableButton, UnavailableIconButton } from './Unavailable';
 import type { BoardLayout } from './use-board-layout';
@@ -42,7 +44,36 @@ export function ZoomBar() {
   );
 }
 
-/** Pages: previous, the page list, next and add. Unavailable until a board is loaded. */
+const PAGE_BACKGROUND_BUTTON_ID = 'page-background-button';
+
+/** Opens the Page background window (A1-T11) once the board is open. */
+function PageBackgroundButton() {
+  const { runtime } = useBoardRuntime();
+  if (!runtime) {
+    return (
+      <UnavailableIconButton
+        label="Page background"
+        reason={REASON_BOARD_NOT_OPEN}
+        icon={<Icons.PaintBucket />}
+        tooltipSide="top"
+      />
+    );
+  }
+  return (
+    <IconButton
+      id={PAGE_BACKGROUND_BUTTON_ID}
+      label="Page background"
+      icon={<Icons.PaintBucket />}
+      tooltipSide="top"
+      onClick={() => openShellWindow('background', { returnFocusId: PAGE_BACKGROUND_BUTTON_ID })}
+    />
+  );
+}
+
+/**
+ * Pages: previous, the page list, next and add (unavailable until A1-T14), and the page
+ * background.
+ */
 export function PageBar() {
   return (
     <div role="group" aria-label="Pages" className={cn(barClass, 'flex items-center gap-1 p-1.5')}>
@@ -77,6 +108,7 @@ export function PageBar() {
         icon={<Icons.Plus />}
         tooltipSide="top"
       />
+      <PageBackgroundButton />
     </div>
   );
 }

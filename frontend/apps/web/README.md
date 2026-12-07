@@ -85,6 +85,18 @@ Not extracted yet (part 2, after A1-T4): `src/board/**`, the feature catalogue (
 
 Checks: `src/external/*.test.ts(x)`, `src/commands/*.test.ts(x)`, `src/board/command-bar.test.tsx` (typed phrases, refusals, catalogue entries) and `src/board/board-workspace.test.tsx`.
 
+## Page background and Improve visibility (A1-T11)
+
+The **Page background** button in the Pages bar opens a window (`src/board/background/BackgroundPanel.tsx`). The catalogue entries `backgrounds` and `patterns` open the same window. It sets the page on screen to Paper, Graphite or Chalkboard (`@cat/ui` `CANVAS_SURFACES`) and to a pattern: Plain, Dots, Grid, Lines or Music staff. Each change is one undo step through `engine.commands.setPageBackground`, and content is never recoloured (ADR-018).
+
+When content would be below 3:1 on the new surface, `engine.planVisibility` plans the changes using `@cat/ui` `mapInkToSurface`, and the window offers **Improve visibility**:
+
+- **Preview** shows the proposed colours through `CanvasController.previewVisibility`; nothing changes yet.
+- **Apply new colours** runs `engine.commands.applyVisibility`, as one undo step.
+- **Cancel** and **Keep colours** change nothing.
+
+A plan made before the content changed is never applied. The window says so instead. Pages are not navigable yet (A1-T14), so "this page" is the board's first page.
+
 ## Backend proxy
 
 The dev (`pnpm dev`, port 5173) and preview (port 4173) servers forward `/api` and `/actuator` to `API_PROXY_TARGET` (default `http://localhost:8080`). Set it in `frontend/.env` (see `frontend/.env.example`) or the shell environment. It is read only by `vite.config.ts` and never reaches browser code.

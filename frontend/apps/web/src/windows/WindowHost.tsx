@@ -7,6 +7,7 @@ import {
   YouTubePanel,
   type ExternalPanelProps,
 } from '../external/ExternalPanels';
+import { BackgroundPanel } from '../board/background/BackgroundPanel';
 import { ShapePickerPanel } from '../board/shapes/ShapePickerPanel';
 import { SettingsPanel } from '../settings/SettingsPanel';
 import { ToolWindow } from './ToolWindow';
@@ -23,6 +24,7 @@ const WINDOW_CONTENT: Record<
   translate: { icon: <Icons.Languages />, Content: TranslatePanel },
   meeting: { icon: <Icons.Video />, Content: MeetingPanel },
   shapes: { icon: <Icons.Shapes />, Content: ShapePickerPanel },
+  background: { icon: <Icons.PaintBucket />, Content: BackgroundPanel },
 };
 
 /** The layer that holds the open tool windows, above the board chrome and below menus. */
