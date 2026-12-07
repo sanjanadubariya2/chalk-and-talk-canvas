@@ -42,6 +42,8 @@ export interface RunActionContext {
   selectTool: (tool: CanvasToolId) => void;
   /** Undoes the last board change through the engine history (board page only). */
   undo: () => void;
+  /** Opens the page list in the page bar (board page only). */
+  openPageList: () => void;
   /** Element id that gets focus back when an opened window closes. */
   returnFocusId?: string;
 }
@@ -98,6 +100,9 @@ export function runCatalogueAction(action: CatalogueAction, context: RunActionCo
       return;
     case 'undo':
       context.undo();
+      return;
+    case 'open-page-list':
+      context.openPageList();
       return;
     default: {
       const unhandled: never = action;
