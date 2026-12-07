@@ -1,7 +1,7 @@
 import type { PersistenceError } from '@cat/canvas-engine';
 import { Button, Icons } from '@cat/ui';
 import { Link, useLocation } from 'react-router';
-import { signInPathFor } from '../../session/sign-in-path';
+import { loginPathFor } from '../../auth/return-to';
 import { linkButtonClass } from '../../pages/link-button-class';
 import { describeOpenFailure } from './open-failure';
 
@@ -30,7 +30,7 @@ export function BoardOpenFailed({
         <p className="text-sm text-text-muted">{text.body}</p>
         <div className="flex flex-wrap gap-2 pt-1">
           {text.signIn && (
-            <Link to={signInPathFor(pathname)} className={linkButtonClass}>
+            <Link to={loginPathFor({ pathname, search: '', hash: '' })} className={linkButtonClass}>
               Sign in
             </Link>
           )}

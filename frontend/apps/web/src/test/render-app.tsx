@@ -1,4 +1,10 @@
-import { createApiClient, createQueryClient, type Capabilities, type User } from '@cat/api-client';
+import {
+  createApiClient,
+  createQueryClient,
+  type Board,
+  type Capabilities,
+  type User,
+} from '@cat/api-client';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { AppProviders } from '../AppProviders';
@@ -30,6 +36,24 @@ export const TEST_USER: User = {
 
 export type SessionScript = User | null | 'network-error' | 'pending';
 
+/** Test fixture: a board as `GET /boards/{id}` returns it. */
+export function boardFixture(n: number, overrides: Partial<Board> = {}): Board {
+  const at = new Date(Date.UTC(2026, 11, 1, 9, 0) + n * 60_000).toISOString();
+  return {
+    id: `0193a1b2-0000-7000-8000-${String(n).padStart(12, '0')}`,
+    title: `Board ${n}`,
+    createdAt: at,
+    updatedAt: at,
+    revision: 1,
+    thumbnailUrl: null,
+    pageCount: 1,
+    ...overrides,
+  };
+}
+
+/** `GET /boards` answers: the store (default), a failure, or never. */
+export type BoardsScript = 'store' | 'network-error' | { status: number } | 'pending';
+
 export interface BackendOptions {
   capabilities?: CapabilitiesScript | CapabilitiesScript[];
   /** What `GET /auth/me` answers. Defaults to a signed-in teacher. */
@@ -38,6 +62,16 @@ export interface BackendOptions {
   login?: (body: Record<string, unknown>) => Response;
   register?: (body: Record<string, unknown>) => Response;
   logout?: () => Response;
+  /** The signed-in teacher's boards; the scripted backend keeps them up to date. Default: none. */
+  boards?: Board[];
+  /** How `GET /boards` answers, in turn; the last step repeats. Default: from the store. */
+  boardList?: BoardsScript | BoardsScript[];
+  /** Answers `POST`, `PATCH` and `DELETE` on boards instead of the store when it returns one. */
+  boardWrite?: (
+    method: string,
+    path: string,
+    body: Record<string, unknown>,
+  ) => Response | undefined;
   /** Any other path. Defaults to 404. */
   other?: (path: string, method: string) => Response;
 }
@@ -59,10 +93,16 @@ export function scriptedBackend(options: BackendOptions = {}) {
   const capabilities = Array.isArray(options.capabilities)
     ? options.capabilities
     : [options.capabilities ?? CAPABILITIES_FIXTURE];
-  const state: { session: SessionScript; calls: string[] } = {
+  const state: { session: SessionScript; calls: string[]; boards: Board[] } = {
     session: options.session === undefined ? TEST_USER : options.session,
     calls: [],
+    boards: [...(options.boards ?? [])],
   };
+  const boardList = Array.isArray(options.boardList)
+    ? options.boardList
+    : [options.boardList ?? 'store'];
+  let boardListCalls = 0;
+  let nextBoard = 1000;
   let capabilityCalls = 0;
   const pending = () => new Promise<Response>(() => undefined);
 
@@ -102,8 +142,73 @@ export function scriptedBackend(options: BackendOptions = {}) {
       if (response.ok) state.session = null;
       return response;
     }
+    const boards = answerBoards(path, method, body);
+    if (boards) return boards;
     return options.other?.(path, method) ?? problemResponse(404, { code: 'NOT_FOUND' });
   };
+
+  /** Boards (API contract §4), newest `updatedAt` first, kept in `state.boards`. */
+  function answerBoards(
+    path: string,
+    method: string,
+    body: Record<string, unknown>,
+  ): Response | Promise<Response> | undefined {
+    const url = new URL(path, 'http://test');
+    if (!/^\/boards(?:\/|$)/.test(url.pathname)) return undefined;
+    // Like the server: boards need a session.
+    if (state.session === null) return problemResponse(401, { code: 'UNAUTHENTICATED' });
+    if (url.pathname === '/boards' && method === 'GET') {
+      const step = boardList[Math.min(boardListCalls++, boardList.length - 1)] ?? 'store';
+      if (step === 'pending') return pending();
+      if (step === 'network-error') throw new TypeError('Failed to fetch');
+      if (typeof step === 'object') return problemResponse(step.status, { code: 'INTERNAL_ERROR' });
+      const q = url.searchParams.get('q')?.toLowerCase() ?? '';
+      const page = Number(url.searchParams.get('page') ?? 0);
+      const size = Number(url.searchParams.get('size') ?? 20);
+      const matching = state.boards
+        .filter((b) => b.title.toLowerCase().includes(q))
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      const items = matching
+        .slice(page * size, page * size + size)
+        .map(({ id, title, createdAt, updatedAt, revision, thumbnailUrl }) => ({
+          id,
+          title,
+          createdAt,
+          updatedAt,
+          revision,
+          thumbnailUrl,
+        }));
+      return jsonResponse({ items, page, size, totalItems: matching.length });
+    }
+    const match = /^\/boards(?:\/([^/]+))?$/.exec(url.pathname);
+    if (!match) return undefined;
+    const scripted = method === 'GET' ? undefined : options.boardWrite?.(method, path, body);
+    if (scripted) return scripted;
+    const id = match[1];
+    if (!id) {
+      if (method !== 'POST') return undefined;
+      const board = boardFixture(nextBoard++, {
+        title: String(body['title']),
+        updatedAt: new Date().toISOString(),
+      });
+      state.boards.push(board);
+      return jsonResponse(board, 201);
+    }
+    const index = state.boards.findIndex((b) => b.id === id);
+    const board = state.boards[index];
+    if (!board) return problemResponse(404, { code: 'BOARD_NOT_FOUND' });
+    if (method === 'GET') return jsonResponse(board);
+    if (method === 'PATCH') {
+      const renamed = { ...board, title: String(body['title']) };
+      state.boards[index] = renamed;
+      return jsonResponse(renamed);
+    }
+    if (method === 'DELETE') {
+      state.boards.splice(index, 1);
+      return new Response(null, { status: 204 });
+    }
+    return undefined;
+  }
   const client = createApiClient({
     fetch: fetch as typeof globalThis.fetch,
     readCookie: () => 't',

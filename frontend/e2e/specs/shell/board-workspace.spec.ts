@@ -5,7 +5,8 @@ import { expectNoAxeViolations } from '../../support/axe';
 import { stubCapabilities, stubSignedIn } from '../../support/capabilities';
 
 // A1-T6: the full-screen board workspace in the prototype layout, across devices (ADR-025).
-// The canvas itself is not part of this task: the page shows an honest placeholder.
+// These specs are about the chrome, so they use an address that cannot be a board: the page
+// says so, and no canvas or backend is needed. Opening real boards: specs/boards (A1-T4).
 
 const BOARD = '/boards/demo-layout';
 const REVIEW_DIR = resolve(
@@ -28,7 +29,7 @@ async function openBoard(page: Page, theme: 'light' | 'dark' = 'light') {
   await stubCapabilities(page);
   await stubSignedIn(page);
   await page.goto(BOARD);
-  await expect(page.getByRole('heading', { level: 1, name: 'Untitled board' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Board not found' })).toBeVisible();
   await expect(page.getByRole('toolbar', { name: 'Board dock' })).toBeVisible();
   await expect(page.getByTestId('board-canvas')).toBeVisible();
 }
@@ -70,18 +71,20 @@ function workspace(page: Page) {
 test.describe('laptop, 1440 × 900, mouse', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('light: prototype layout, honest placeholder and no axe violations', async ({ page }) => {
+  test('light: prototype layout, honest not-found state and no axe violations', async ({
+    page,
+  }) => {
     await openBoard(page, 'light');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await expect(workspace(page)).toHaveAttribute('data-dock-side', 'left');
-    await expect(page.getByText('Not saved', { exact: false })).toBeVisible();
+    await expect(page.getByText('Not open', { exact: true })).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: 'This board can’t be opened yet' }),
+      page.getByRole('heading', { name: 'There’s no board at this address' }),
     ).toBeVisible();
     await expect(page.getByRole('complementary', { name: 'Sidebar' })).toBeVisible();
     await noHorizontalScroll(page);
 
-    // The stable canvas host (A1-T4 mounts CanvasView into it): named, and filling the board area.
+    // The stable canvas host (CanvasView mounts into it): named, and filling the board area.
     const canvas = page.getByTestId('board-canvas');
     await expect(canvas).toHaveAttribute('role', 'region');
     await expect(canvas).toHaveAttribute('aria-label', 'Board canvas');
@@ -125,6 +128,8 @@ test.describe('laptop, 1440 × 900, mouse', () => {
       if (await dock(page).evaluate((el) => el.contains(document.activeElement))) break;
     }
     await expect(dock(page).getByRole('button', { name: 'Select', exact: true })).toBeFocused();
+    // Select, Pan, Pen, then Draw.
+    await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     const draw = dock(page).getByRole('button', { name: 'Draw', exact: true });

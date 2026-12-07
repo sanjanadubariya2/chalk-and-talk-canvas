@@ -145,13 +145,12 @@ describe('registration page', () => {
 
 describe('session end and sign-out', () => {
   it('sends the teacher to sign-in when a request finds the session expired, then back', async () => {
-    const { router, backend, queryClient } = renderApp({
-      path: '/boards',
-      other: () => problemResponse(401, { code: 'UNAUTHENTICATED' }),
-    });
+    const { router, backend, queryClient } = renderApp({ path: '/boards' });
     await screen.findByRole('heading', { name: 'Boards' });
 
-    // Any API call that needs the session (for example a board save) answers 401.
+    // The session ends on the server: any API call that needs it (for example a board save)
+    // answers 401.
+    backend.state.session = null;
     await act(async () => {
       await backend.client.fetch('/boards').catch(() => undefined);
     });

@@ -1,5 +1,5 @@
 import { boardQueryKey, fetchBoard, isApiError, isUuid } from '@cat/api-client';
-import { Spinner, cn } from '@cat/ui';
+import { Spinner, cn, getCanvasSurface } from '@cat/ui';
 import { useQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useState, type CSSProperties } from 'react';
 import { useParams } from 'react-router';
@@ -17,6 +17,8 @@ import { CategoryTray } from './CategoryTray';
 import { CommandBar } from './CommandBar';
 import { Dock } from './Dock';
 import { useBoardLayout } from './use-board-layout';
+
+const PAPER = getCanvasSurface('paper');
 
 /** The canvas, with the renderer and the engine: its own chunk, loaded with the board. */
 const BoardCanvas = lazy(() => import('./canvas/BoardCanvas'));
@@ -129,7 +131,10 @@ export function BoardWorkspace() {
         <div id={BOARD_AREA_ID} className="relative min-h-0 flex-1 overflow-hidden">
           <main aria-label="Board" className="absolute inset-y-0" style={canvasArea}>
             <div
+              role="region"
+              aria-label="Board canvas"
               data-testid={BOARD_CANVAS_TEST_ID}
+              data-canvas-surface={PAPER.id}
               className="absolute inset-0 overflow-hidden bg-canvas"
             >
               {valid ? (

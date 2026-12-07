@@ -35,3 +35,12 @@ export const SIGNED_IN_USER = {
 export async function stubSignedIn(page: Page) {
   await page.route('**/api/v1/auth/me', (route) => route.fulfill({ json: SIGNED_IN_USER }));
 }
+
+/** Test fixture: the signed-in teacher has no boards yet (`GET /boards`). */
+export async function stubNoBoards(page: Page) {
+  await page.route('**/api/v1/boards?*', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ json: { items: [], page: 0, size: 48, totalItems: 0 } })
+      : route.fallback(),
+  );
+}

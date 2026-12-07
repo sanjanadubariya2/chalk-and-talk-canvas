@@ -12,10 +12,32 @@ export const SIDEBAR_TAB_DEFAULTS: Readonly<
   copilot: { label: 'Copilot', icon: Icons.Sparkles },
 };
 
-/** A contribution names its tab icon from the @cat/ui icon set; unknown names fall back. */
+/**
+ * The icons a sidebar tab contribution can name. Listed, not looked up in the whole icon set: a
+ * lookup by name would put every icon in the main bundle (A1-T4 bundle budget). Names are matched
+ * in PascalCase (`BookOpen`) or kebab-case (`book-open`); unknown names fall back to the default.
+ */
+const TAB_ICONS: Readonly<Record<string, IconComponent>> = {
+  SlidersHorizontal: Icons.SlidersHorizontal,
+  LayoutGrid: Icons.LayoutGrid,
+  BookOpen: Icons.BookOpen,
+  Library: Icons.Library,
+  Sparkles: Icons.Sparkles,
+  Bot: Icons.Bot,
+  MessageSquare: Icons.MessageSquare,
+  Wrench: Icons.Wrench,
+  Layers: Icons.Layers,
+  GraduationCap: Icons.GraduationCap,
+};
+
+const pascal = (name: string) =>
+  name.replace(/(^|-)([a-z0-9])/g, (_, _dash: string, c: string) => c.toUpperCase());
+
+/** A contribution names its tab icon from the list above; unknown names fall back. */
 export function iconNamed(name: string): IconComponent | undefined {
-  const value: unknown = (Icons as unknown as Record<string, unknown>)[name];
-  return typeof value === 'object' && value !== null && '$$typeof' in value
-    ? (value as IconComponent)
-    : undefined;
+  return Object.hasOwn(TAB_ICONS, name)
+    ? TAB_ICONS[name]
+    : Object.hasOwn(TAB_ICONS, pascal(name))
+      ? TAB_ICONS[pascal(name)]
+      : undefined;
 }

@@ -15,7 +15,7 @@ async function renderBoard() {
 }
 
 describe('board dock', () => {
-  it('lists Select, Pan, the eight trays and the Toolbox, in prototype order', async () => {
+  it('lists Select, Pan, the Pen, the eight trays and the Toolbox, in prototype order', async () => {
     const dock = await renderBoard();
     expect(
       within(dock)
@@ -24,6 +24,7 @@ describe('board dock', () => {
     ).toEqual([
       'Select',
       'Pan',
+      'Pen',
       'Draw',
       'Text',
       'Shapes',
@@ -47,6 +48,8 @@ describe('board dock', () => {
     await userEvent.keyboard('{ArrowDown}');
     expect(within(dock).getByRole('button', { name: 'Pan' })).toHaveFocus();
     await userEvent.keyboard('{ArrowDown}');
+    expect(within(dock).getByRole('button', { name: 'Pen' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
     expect(within(dock).getByRole('button', { name: 'Draw' })).toHaveFocus();
     expect(within(dock).getByRole('button', { name: 'Draw' })).toHaveAttribute('tabindex', '0');
     expect(within(dock).getByRole('button', { name: 'Select' })).toHaveAttribute('tabindex', '-1');
@@ -60,14 +63,20 @@ describe('board dock', () => {
     expect(within(dock).getByRole('button', { name: 'Select' })).toHaveFocus();
   });
 
-  it('explains that Select and Pan need the canvas, instead of doing nothing', async () => {
+  it('explains that Select and the Pen need an open board, and Pan the canvas', async () => {
     const dock = await renderBoard();
-    const select = within(dock).getByRole('button', { name: 'Select' });
-    expect(select).toHaveAttribute('aria-disabled', 'true');
-    expect(select).toHaveAccessibleDescription(
-      'Not available yet. Needs the board canvas, which isn’t connected yet.',
+    for (const name of ['Select', 'Pen']) {
+      const button = within(dock).getByRole('button', { name });
+      expect(button, name).toHaveAttribute('aria-disabled', 'true');
+      expect(button, name).toHaveAccessibleDescription(
+        'Not available yet. Works once the board is open.',
+      );
+    }
+    const pan = within(dock).getByRole('button', { name: 'Pan' });
+    expect(pan).toHaveAccessibleDescription(
+      'Not available yet. Not connected to the board canvas yet.',
     );
-    await userEvent.click(select);
+    await userEvent.click(within(dock).getByRole('button', { name: 'Select' }));
     expect(await screen.findByText('Select isn’t available yet')).toBeInTheDocument();
   });
 
@@ -100,25 +109,25 @@ describe('board dock', () => {
     expect(within(dock).getByRole('button', { name: 'Classroom' })).toHaveFocus();
   });
 
-  it('lists unavailable entries under an open "Not available yet" fold, each with its reason', async () => {
+  it('lists unavailable entries under a "Not available yet" fold, each with its reason', async () => {
     const dock = await renderBoard();
     await userEvent.click(within(dock).getByRole('button', { name: 'Draw' }));
     const tray = await screen.findByRole('region', { name: 'Draw' });
-    const count = entriesInTray('draw').length;
-    expect(tray).toHaveTextContent('Nothing in Draw works in this version yet.');
+    const entries = entriesInTray('draw');
+    const count = entries.filter((e) => e.status !== 'available').length;
+    expect(count).toBeGreaterThan(0);
+    expect(count).toBeLessThan(entries.length);
+    // The pen, highlighter, eraser, select and undo work; they are listed first, with Use.
+    expect(within(tray).getByRole('button', { name: 'Use Pen' })).toBeVisible();
     const summary = within(tray).getByText(`Not available yet (${count})`);
     const details = summary.closest('details');
-    // Nothing in Draw works yet, so the fold starts open; it still collapses and reopens.
-    expect(details).toHaveAttribute('open');
     await userEvent.click(summary);
-    expect(details).not.toHaveAttribute('open');
-    await userEvent.click(summary);
-    expect(details).toHaveAttribute('open');
+    await waitFor(() => expect(details).toHaveAttribute('open'));
     const items = within(defined(details)).getAllByRole('listitem');
     expect(items).toHaveLength(count);
-    const pen = items.find((li) => li.textContent?.startsWith('Pen'));
-    expect(pen).toHaveTextContent('Not available yet');
-    expect(pen).toHaveTextContent('Needs the board canvas, which isn’t connected yet.');
+    const laser = items.find((li) => li.textContent?.startsWith('Laser pointer'));
+    expect(laser).toHaveTextContent('Not available yet');
+    expect(laser).toHaveTextContent('Not connected to the board canvas yet.');
     const deferred = items.find((li) => li.textContent?.startsWith('Smart shape recognition'));
     expect(deferred).toHaveTextContent('Deferred');
     // Nothing unavailable can be pressed.
