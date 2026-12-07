@@ -12,6 +12,7 @@ Decision: product owner, 2026-12-07. The GitHub-hosted Actions minutes for this 
 | Docker | The host socket is mounted, with `--group-add 0`, so Testcontainers starts sibling containers. `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal` lets tests reach their mapped ports. |
 | Light runner | Container `cat-ci-light`, runner `cat-ci-light-1`, label `cat-ci-light`, memory capped at 1 GB, **no Docker socket**. It runs only the `changes` and `secret-scan` jobs, so they never wait behind a build. Registered the same way as `cat-ci-1`. |
 | Concurrency | One build runner, so build jobs run one at a time. A full pull request takes about 25 minutes. Docs-only pull requests use only the light runner and take about 2. |
+| Stacked PRs | CI runs only for PRs whose base is `main`. A stacked PR gets CI when the Architect retargets it to `main` after its parent merges. |
 | Sleep | The PC must stay awake. If it sleeps mid-job, GitHub fails the job after about 10 minutes without a heartbeat (seen 2026-12-07); re-run it with `gh run rerun <id> --failed`. |
 
 ## Extra packages in the container

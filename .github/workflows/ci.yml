@@ -15,7 +15,10 @@ name: CI
 on:
   push:
     branches: [main]
+  # Only PRs into main: a stacked PR is checked once it is retargeted to main, so it does not
+  # take the single build runner while its parent is still open.
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
