@@ -29,7 +29,15 @@ import { CanvasOverlays } from './overlay/overlay-host';
 import { openTextEditor } from './overlay/text-editor';
 import type { FontStackResolver } from './text-layout';
 import type { CustomElementDefinition, OverlayDefinition, OverlayHost } from './plugins/plugin-api';
-import type { AssetResolver, FrameResult, OperationGhost, RenderSize, Renderer } from './renderer';
+import type {
+  AssetResolver,
+  FrameResult,
+  ImageExportResult,
+  OperationGhost,
+  RenderSize,
+  Renderer,
+} from './renderer';
+import { checkExportBounds, pageContentBounds, type PngExportOptions } from './export/svg-export';
 import { backingResolution } from './resolution';
 
 /** Browser services, injectable so the controller is testable in jsdom. */
@@ -464,6 +472,29 @@ export class CanvasController {
     if (this.destroyed) return;
     this.options.renderer.setGhosts?.([...this.ghosts]);
     this.schedule();
+  }
+
+  /**
+   * Exports a page as PNG (A2-T7) through the mounted renderer, so it looks like the canvas,
+   * web fonts included. Default: the current page's content plus 24 units of padding, at 2 pixels
+   * per world unit (lowered to stay within `MAX_EXPORT_SIDE` and `MAX_EXPORT_PIXELS`), with the
+   * page background. Reads the document only. For SVG, use `exportPageSvg`.
+   */
+  async exportPng(options: PngExportOptions = {}): Promise<ImageExportResult> {
+    const { engine, renderer } = this.options;
+    if (!this.started || this.destroyed) throw new Error('the canvas is not running');
+    if (!renderer.exportImage) throw new Error('this renderer cannot export images');
+    const pageId = options.pageId ?? this.pageId;
+    return renderer.exportImage({
+      doc: engine.doc,
+      pageId,
+      bounds: checkExportBounds(
+        options.bounds ?? pageContentBounds(engine, pageId, options.padding),
+      ),
+      pixelRatio: options.pixelRatio ?? 2,
+      background: options.background ?? true,
+      timeoutMs: options.timeoutMs ?? 5000,
+    });
   }
 
   getViewport(): Viewport {
