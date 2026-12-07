@@ -1,6 +1,6 @@
 # Proposal: `teaching-tools/function-graph` custom element (A4-T3)
 
-Status: **Proposed. The Architect must approve it before the row in `canvas-document-schema.md` §4.7 changes from "Proposed".** The plugin is implemented against the approved plugin API (`docs/modules/canvas-engine/plugin-api.md`). It is not offered in the shell yet (`TOOL_CATALOGUE`: `engine-only`). Owner: Agent 4.
+Status: **Approved (Architect, 2026-12-07, PR #76).** The plugin is implemented against the approved plugin API (`docs/modules/canvas-engine/plugin-api.md`). It is not offered in the shell yet (`TOOL_CATALOGUE`: `engine-only`). Owner: Agent 4.
 
 ## What it is
 
