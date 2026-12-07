@@ -52,8 +52,7 @@ export function createPluginRegistry(): AppPluginRegistry {
   return {
     registerPlugin(plugin) {
       const id = checkId('plugin', plugin.id, null);
-      // Not wired yet (A2-T3 follow-up PRs, plugin-api.md §12): refuse rather than ignore them.
-      if (plugin.overlays?.length) throw new Error('plugin overlays are not available yet');
+      // Not wired yet (A2-T3 follow-up PR, plugin-api.md §12): refuse rather than ignore them.
       if (plugin.snapProviders?.length) throw new Error('snap providers are not available yet');
       if (plugins.has(id)) throw new Error(`plugin "${id}" is already registered`);
       const pkg = packageOf(id);

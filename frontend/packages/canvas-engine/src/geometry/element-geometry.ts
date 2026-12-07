@@ -30,7 +30,7 @@ export type TextMeasurer = (el: TextElement) => { width: number; height: number 
 
 /** A custom element the engine can hand to its plugin, with the plugin's geometry. */
 export interface ResolvedCustom {
-  model: Pick<CustomElementModel, 'getBounds' | 'hitTest'>;
+  model: Pick<CustomElementModel, 'getBounds' | 'hitTest' | 'resize'>;
   /** The element as the plugin sees it: current `customVersion`, parsed `data`. */
   element: CustomElement;
 }
