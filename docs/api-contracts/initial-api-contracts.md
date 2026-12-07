@@ -106,6 +106,7 @@ The server never renders documents, so the client renders the thumbnail with the
 
 Errors:
 - `409 CONFLICT` with `reason: "STALE_THUMBNAIL"` when `revision` is older than the stored thumbnail's revision, so a late upload never replaces a newer thumbnail.
+- `400 VALIDATION_FAILED` (field `revision`) when `revision` is higher than the board's current revision. Otherwise a bogus high value would make every later upload stale.
 - `413` and `415` as for asset uploads (§5).
 - `404` for a board the caller does not own.
 
