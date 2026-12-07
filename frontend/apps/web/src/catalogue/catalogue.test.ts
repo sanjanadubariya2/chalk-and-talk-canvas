@@ -121,16 +121,21 @@ describe('feature catalogue', () => {
       'lines',
       'low-power',
       'meeting',
+      'note',
       'pen',
+      'polygons',
       'reduce-motion',
       'search',
       'select',
+      'shape-transform',
+      'shapes-2d',
+      'text',
       'themes',
       'translate',
       'undo',
       'youtube',
     ]);
-    expect(countByStatus()).toEqual({ available: 17, 'not-available': 122, deferred: 12 });
+    expect(countByStatus()).toEqual({ available: 22, 'not-available': 117, deferred: 12 });
   });
 
   it('fills every dock tray, and the Tools tray from its four subjects', () => {

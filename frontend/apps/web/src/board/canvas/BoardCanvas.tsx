@@ -1,11 +1,7 @@
 import { assetContentPath, type ApiClient } from '@cat/api-client';
 import {
   EngineCore,
-  EraserTool,
-  LineTool,
-  PenTool,
   PersistenceSession,
-  SelectTool,
   createUuidV7Generator,
   openBoard,
   toPersistenceError,
@@ -13,7 +9,6 @@ import {
   type PersistenceAdapter,
   type PersistenceError,
   type SessionStart,
-  type Tool,
 } from '@cat/canvas-engine';
 import {
   CanvasView,
@@ -28,9 +23,9 @@ import {
   type BoardPhase,
   type BoardRuntime,
   type BoardRuntimeValue,
-  type CanvasToolId,
 } from '../board-runtime';
 import { BoardOpenFailed } from './BoardOpenFailed';
+import { createCanvasTools, styleForTool } from './canvas-tools';
 import { ConflictDialog } from './ConflictDialog';
 import { createHttpPersistenceAdapter } from './http-persistence-adapter';
 import { RecoveryDialog } from './RecoveryDialog';
@@ -74,17 +69,9 @@ function resolveAsset(assetId: string): Promise<string | null> {
 export default function BoardCanvas({ boardId, title, client, onRuntime }: BoardCanvasProps) {
   const adapter = useMemo(() => createHttpPersistenceAdapter(client), [client]);
   const text = useMemo(() => createTextLayout(), []);
-  const tools = useMemo<Record<CanvasToolId, Tool>>(
-    () => ({
-      select: new SelectTool(),
-      pen: new PenTool('pen'),
-      highlighter: new PenTool('highlighter'),
-      eraser: new EraserTool(),
-      line: new LineTool(),
-    }),
-    [],
-  );
+  const toolFor = useMemo(() => createCanvasTools(), []);
   const toolId = useCanvasTool((s) => s.tool);
+  const polygonSides = useCanvasTool((s) => s.polygonSides);
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [conflictOpen, setConflictOpen] = useState(false);
@@ -195,7 +182,8 @@ export default function BoardCanvas({ boardId, title, client, onRuntime }: Board
       <CanvasView
         engine={live?.engine ?? null}
         pageId={null}
-        tool={tools[toolId]}
+        tool={toolFor(toolId, polygonSides)}
+        style={styleForTool(toolId)}
         layoutText={text.layout}
         resolveAsset={resolveAsset}
         debugLongFrames={DEBUG_LONG_FRAMES}

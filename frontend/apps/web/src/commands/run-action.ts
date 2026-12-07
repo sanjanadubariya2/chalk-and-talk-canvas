@@ -10,6 +10,7 @@ const WINDOW_FOR: Partial<Record<CatalogueAction, WindowKind>> = {
   'open-search': 'search',
   'open-translate': 'translate',
   'open-meeting': 'meeting',
+  'open-shapes': 'shapes',
 };
 
 /** The canvas tool a catalogue action selects, if it selects one. */
@@ -25,6 +26,10 @@ export function toolOfAction(action: CatalogueAction | undefined): CanvasToolId 
       return 'eraser';
     case 'tool:line':
       return 'line';
+    case 'tool:text':
+      return 'text';
+    case 'tool:sticky-note':
+      return 'sticky-note';
     default:
       return null;
   }
@@ -53,7 +58,8 @@ export function runCatalogueAction(action: CatalogueAction, context: RunActionCo
     case 'open-youtube':
     case 'open-search':
     case 'open-translate':
-    case 'open-meeting': {
+    case 'open-meeting':
+    case 'open-shapes': {
       const kind = WINDOW_FOR[action];
       if (kind) {
         openShellWindow(
@@ -67,7 +73,9 @@ export function runCatalogueAction(action: CatalogueAction, context: RunActionCo
     case 'tool:pen':
     case 'tool:highlighter':
     case 'tool:eraser':
-    case 'tool:line': {
+    case 'tool:line':
+    case 'tool:text':
+    case 'tool:sticky-note': {
       const tool = toolOfAction(action);
       if (tool) context.selectTool(tool);
       return;
