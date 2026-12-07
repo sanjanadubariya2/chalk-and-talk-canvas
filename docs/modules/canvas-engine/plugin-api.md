@@ -63,6 +63,14 @@ interface CustomElementDefinition<D> {
   render(el, ctx: RenderContext): void; // §6
   zoomDependent?: boolean; // re-render when the zoom bucket changes
   openEditor?(el, host: OverlayHost): () => void; // §8
+  assetRefs?(data: D): string[]; // §4.4, CR-AR-5
+  remapRefs?(
+    data: D,
+    map: {
+      assets: ReadonlyMap<string, string>;
+      elements: ReadonlyMap<string, string>;
+    },
+  ): D; // §4.4
 }
 ```
 
@@ -87,6 +95,13 @@ interface CustomElementDefinition<D> {
 - New elements are written with `customVersion = version`.
 - When a loaded element has a lower `customVersion`, `migrate(data, fromVersion)` upgrades it to `version` in memory before validation. The next save persists it. A migration is not an undo step. If `migrate` throws, the element is kept unchanged as a placeholder.
 - When a loaded element has a **higher** `customVersion` (written by a newer plugin), it is treated as unknown: preserved unchanged, drawn as a placeholder, and its `data` cannot be edited.
+
+### 4.4 Board files (CR-AR-5, approved 2026-12-07)
+
+Two optional members serve board-file export and import (A2-T7, `docs/architecture/board-file-format.md` §5). They are additive; existing plugins are unaffected.
+
+- `assetRefs(data)` returns the asset ids that `data` references. On export the engine embeds them, together with every `ImageElement.assetId`.
+- `remapRefs(data, { assets, elements })` returns `data` with its asset and element ids replaced through the old-to-new maps. On import the result is validated with `dataSchema` again. An element whose type is not registered, or whose definition has no `remapRefs`, is imported unchanged; references in its `data` then do not resolve and it renders as a placeholder.
 
 ## 5. Tools
 
@@ -177,7 +192,7 @@ overlayHost.previewOperations(pageId, operations) → () => void
 - **Canvas invariants are checked on the result, including invariant 2** (`groupId` must reference a group on the same page).
 - The inserted top-level elements are selected afterwards unless `selectInserted` is false.
 
-**`previewOperations` (view):** shows the result as a **ghost** in world space without changing the document. Inserts and updated elements are drawn at reduced opacity with a dashed outline. Elements to be deleted get a dashed red outline. The ghost follows pan and zoom, and calling the returned function removes it. It is a renderer layer, not DOM, so it costs no layout.
+**`previewOperations` (view):** shows the result as a **ghost** in world space without changing the document. Inserts and updated elements are drawn at reduced opacity with a dashed outline. Elements to be deleted get a dashed red outline. The ghost follows pan and zoom, and calling the returned function removes it. It is a renderer layer, not DOM, so it costs no layout. A custom element in the ghost is drawn as its outline only, because plugin code never runs for a preview (accepted by the Lead Architect, 2026-12-07). The ghost is a snapshot of the document when the preview was created.
 
 **Agent 6's `ProposalCanvasPort`** maps one to one: `getSnapshot` reads `engine.doc` and the persistence revision, `showPreview(plan)` calls `previewOperations(plan.pageId, plan.operations)`, and `apply(plan)` calls `applyOperations` and returns a rejected promise when it throws. Agent 1 (A1-T4, CR-A6-2) or a small Agent 6 plugin builds the port, since both can reach the engine and the overlay host.
 
@@ -266,7 +281,7 @@ Binding additions on approval: untrusted content (§1.6, §6, §8) and bounded o
    - the registry, the custom element lifecycle (validation, migration, placeholders, re-index on registration) and `RenderContext` over the PixiJS renderer, with dashed patterns, `asset`, `assetUrl` and the asset URL check;
    - the types are exported here, and Agents 4, 5 and 6 start after it merges;
    - the Playwright spec lands here as `test.fixme` (below).
-   - **Not yet honoured in this PR** (later PRs): `resize`, `describe` and `openEditor` on definitions; the `elements` preview kind; `ctx.snap`. Registering a plugin with `overlays` or `snapProviders` throws "not available yet" until the overlay host and snapping land, rather than accepting them and doing nothing.
+   - **Not yet honoured in this PR** (later PRs): `resize`, `describe` and `openEditor` on definitions; the `elements` preview kind; `ctx.snap`. Registering a plugin with `snapProviders` throws "not available yet" until snapping lands, rather than accepting them and doing nothing (overlays are accepted since step 3).
 2. **`applyOperations` and the ghost layer (implemented, CR-A6-3):**
    - `EngineCore.applyOperations(pageId, operations, { label?, selectInserted? })` as in §7. The batch is planned in `src/commands/operations.ts` and committed by `EngineCommands.applyOperations` through one validated patch set, so it is one undo step and listeners are notified once. Operations are applied in order, each seeing the previous ones; the schema, invariant (including invariant 2) and custom `data` checks run on the result of the whole batch, so an inserted member may come before its group.
    - `CommandError` codes: `not-found` (unknown page, update of a missing element), `conflict` (insert of an existing id, the same id twice, or an id deleted earlier in the batch), `limit` (more than `LIMITS.maxElementsPerPage` on the page, or more than `LIMITS.maxDocumentBytes`), `invalid` (everything else, including another page, a malformed operation and a failing plugin validator). Each carries `issues` with JSON-pointer paths such as `/operations/2/element/pageId`. Malformed input of any shape (not an array, `null`, cycles, `NaN`, a `__proto__` key) is a `CommandError`, never a `TypeError`.
@@ -274,7 +289,17 @@ Binding additions on approval: untrusted content (§1.6, §6, §8) and bounded o
    - Re-keying: surviving inserts get keys above the page's top remaining element, in operation order; an inserted group is placed at its first appearance, with its inserted members directly above it. `inserted` lists the surviving inserted top-level ids (ungrouped elements and groups) in operation order. The selection becomes the selectable ids of all surviving inserts (a member inserted into an existing group selects that group).
    - `checkInvariants` now also reports an element whose group was deleted by the same change (invariant 2 after a delete), for every command.
    - **Ghost:** `CanvasController.previewOperations(pageId, operations) → () => void` (the controller is available through `<CanvasView onController>`). It dry-runs the batch with `checkOperations` (the same checks except plugin `data`), throws `CommandError` when the batch is invalid, and hands the renderer an `OperationGhost` (`Renderer.setGhosts`). The PixiJS renderer draws it on the overlay canvas in world space: inserted and updated elements at 45 % opacity with a dashed blue outline, deleted elements with a dashed red outline, only while the ghost's page is shown. Custom elements get the outline only, because plugin code does not run for a preview. The ghost is a snapshot of the document when it was created. `OverlayHost.previewOperations` (step 3) delegates to it.
-3. The overlay host (world layers, `asset`, focus and input routing, the development content guard), then the text editor overlay on top of it, in-app clipboard and the remaining shortcuts.
+3. **The overlay host, editors and resize modes (implemented):**
+   - `CanvasController.overlayHost` (`OverlayHost`, §8), also handed to every registered overlay's `mount` and to `openEditor`. Overlays mount when the canvas starts and when their plugin registers, and unmount on unregister and on unmount. A throwing `mount`, unmount or listener is reported with `reportError` and does not break the canvas.
+   - World layers live in one root element above the canvases (`z-index: 3`, `pointer-events: none`). Each layer is placed with one CSS `matrix()` transform written in the canvas frame after the viewport changes (pan, zoom, resize, DPR, page), never with layout reads. `sizing: 'scale'` makes one CSS pixel one world unit; `sizing: 'resize'` sizes the element in screen pixels and reports `onScreenRect` (CSS pixels, rotation, `devicePixelRatio`). `onViewportChange` fires once per frame after a change.
+   - Input: a non-interactive layer has `pointer-events: none`. An interactive layer (accessible `label` required, `role="group"`) gets pointer and keyboard events, and the canvas ignores every event whose path crosses the overlay root, including pointer capture and shortcuts.
+   - `asset(assetId)` resolves through the canvas's `resolveAsset` and `checkAssetUrl`; only URLs it returned may be used in loading attributes.
+   - Content guard: a `MutationObserver` per layer removes `script`, `iframe`, `frame`, `frameset`, `object`, `embed`, `portal`, `base`, `link` and `meta` elements, `on…` attributes, `javascript:` URLs and loading-attribute URLs that did not come from `asset`, then reports a `ContentViolation` (`onContentViolation`, default `reportError`). It runs in every build, not only development: removal is always safe.
+   - Editors: double-click, or Enter with one element selected, opens the text editor for text and `openEditor` for a custom element that is shown by its plugin (not a placeholder). One editor at a time; it closes on Esc, a tool switch, a page switch, deselection, deletion and unmount.
+   - The core text editor is a `<textarea>` in an interactive world layer, styled like the element (font stack, size, colour, alignment, line height), with the element hidden on the canvas meanwhile (`Renderer.setHidden`). Text goes in and out through `value` only. `editRichText` keeps the run formatting of the unchanged prefix and suffix; inserted text continues the style before it. Esc, Mod+Enter or leaving the field commits as one undo step; empty new text stores nothing and text edited to empty is deleted. `onTextEditRequest` still replaces it when the app supplies its own editor.
+   - `resize` is honoured: `keep-aspect` resizes proportionally, `width-only` shows and hits only the e and w handles, `none` shows no resize handles (rotate and move remain). In a multi-selection, `width-only` or `none` disables resizing and `keep-aspect` makes the frame proportional (`resizeModeOf`).
+   - Still to come: `describe`, the `elements` preview kind, in-app clipboard.
+4. **Snapping (implemented, §5.1):** registering `snapProviders` is accepted. `ToolController` snaps pen, highlighter, line and shape gestures: at pointer down it asks the providers in registration order with `phase: 'start'`; the first non-null answer locks that provider, and every later point of the gesture, coalesced samples included, goes through it with `phase: 'move'` (the point stays unchanged when it returns `null`). A gesture that starts away from every provider is never snapped. A provider that throws or returns a non-finite point counts as no answer. Plugin tools call `ctx.snap(point, { phase?, pointerType? })`, which returns the first provider's answer or the point unchanged. `SnapSession` and `snapPoint` are exported for tests and plugins.
 
 **Enforcing §1.6 (untrusted content):**
 
