@@ -4,6 +4,7 @@ import type { EngineCore } from '../engine-core';
 import { InputRouter, type RouterAction, type TouchPolicy } from '../input/input-router';
 import { normalizePointer, type RawPointerInput } from '../input/pointer';
 import type { CustomElement, ElementId, PageId } from '../model/types';
+import { previewVisibilityElements, type VisibilityPlan } from '../commands/visibility';
 import { resolveLeaves, selectableIdFor } from '../selection/selection';
 import { selectionFrame } from '../selection/transform';
 import {
@@ -148,6 +149,8 @@ export class CanvasController {
   private started = false;
   private destroyed = false;
   private pageId: PageId;
+  /** The Improve visibility preview being shown (A2-T5), if any. */
+  private visibilityPreview: { readonly cancel: () => void } | null = null;
   private readonly ghosts = new Set<OperationGhost>();
   private overlays: CanvasOverlays | null = null;
   /** The open editor (text overlay or a plugin's `openEditor`); one at a time. */
@@ -226,7 +229,9 @@ export class CanvasController {
         this.schedule();
       }),
       engine.store.subscribe((doc, changes) => {
-        renderer.applyChanges(doc, changes);
+        // Any document change ends a visibility preview: it was made for the old content.
+        if (this.visibilityPreview) this.endVisibilityPreview();
+        else renderer.applyChanges(doc, changes);
         if (changes.elements.size > 0) this.syncSelection();
         const editing = this.editor?.elementId;
         if (editing && changes.elements.has(editing) && !doc.elements[editing]) this.closeEditor();
@@ -351,8 +356,41 @@ export class CanvasController {
     this.pageId = pageId;
     this.ctx.pageId = pageId;
     this.options.engine.selection.clear();
+    this.visibilityPreview = null;
     this.options.renderer.setDocument(this.options.engine.doc, pageId);
     this.overlays?.viewportChanged();
+    this.schedule();
+  }
+
+  /**
+   * Improve visibility, step 2 (A2-T5, ADR-018): draws the page with the plan's proposed colours
+   * without changing the document or history. Returns a function that ends the preview (Cancel);
+   * apply with `engine.commands.applyVisibility(plan)` (Apply), which also ends it. Any document
+   * change or page switch ends it too, and a newer preview replaces it. Hit-testing and selection
+   * keep working on the real document, since only colours differ.
+   */
+  previewVisibility(plan: VisibilityPlan): () => void {
+    if (!this.started || this.destroyed) return () => undefined;
+    const { engine, renderer } = this.options;
+    const base = engine.doc;
+    const elements = { ...base.elements };
+    for (const [id, el] of previewVisibilityElements(base, plan)) elements[id] = el;
+    const entry = {
+      cancel: () => {
+        if (this.visibilityPreview === entry) this.endVisibilityPreview();
+      },
+    };
+    this.visibilityPreview = entry;
+    renderer.setDocument({ ...base, elements }, this.pageId);
+    this.schedule();
+    return entry.cancel;
+  }
+
+  private endVisibilityPreview(): void {
+    this.visibilityPreview = null;
+    if (this.destroyed) return;
+    this.options.renderer.setDocument(this.options.engine.doc, this.pageId);
+    this.syncSelection();
     this.schedule();
   }
 
@@ -409,6 +447,7 @@ export class CanvasController {
   destroy(): void {
     this.closeEditor();
     this.destroyed = true;
+    this.visibilityPreview = null;
     if (this.frameId !== null) this.env.cancelFrame(this.frameId);
     this.frameId = null;
     for (const c of this.cleanups.splice(0)) c();

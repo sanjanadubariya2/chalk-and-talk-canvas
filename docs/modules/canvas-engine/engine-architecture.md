@@ -180,9 +180,22 @@ Contract (draft `Tool`, which becomes `ToolDefinition` in A2-T3): `onPointerDown
 
 ## 10. Pages **[implemented foundation]**
 
-- `addPage(init, position)`, `updatePage` (title and background, validated), `deletePage` (also deletes the page's elements, undoable, and refuses to delete the last page), `reorderPages` (must be a permutation), and `duplicatePage` (new ids, group links remapped, inserted after the source, one undo step). Limits are enforced: 100 pages and 10,000 elements per page.
+- `addPage(init, position)`, `updatePage` (title and background, validated), `setPageBackground` (§10.1), `deletePage` (also deletes the page's elements, undoable, and refuses to delete the last page), `reorderPages` (must be a permutation), and `duplicatePage` (new ids, group links remapped, inserted after the source, one undo step). Limits are enforced: 100 pages and 10,000 elements per page.
 - The active page and per-page viewports are UI state. The shell holds the page id in the URL (`resolveActivePage` falls back to the first page). The binding keeps a `Map<PageId, Viewport>` in memory. Helpers: `pageAfterDelete`, `adjacentPage`, `movePage`, `pageElementCount`.
 - **Not done:** page thumbnails (renderer), a page navigator UI (Agent 1 slot), and page templates.
+
+### 10.1 Background change and Improve visibility **[implemented in A2-T5]** (ADR-018, MPD §3.4; `commands/visibility.ts`)
+
+- `commands.setPageBackground(pageId, background)` changes only the page (one undo step, "Change background"). It never touches an element, whatever its contrast on the new surface.
+- `engine.planVisibility(pageId, targetSurface, mapping)` (or the pure `planVisibility(doc, …)`) returns a `VisibilityPlan`: for each element on the page, the colours the mapping marks as not visible (below 3:1) with a different valid `#rrggbb` proposal, bottom to top. The mapping is injected by the app, normally `@cat/ui` `mapInkToSurface` (A1-T2), so the engine never imports `@cat/ui` and only handles hex colours. Planning reads the document and changes nothing. Considered colours:
+  - pen strokes and text: `color`;
+  - lines: `stroke.color`;
+  - shapes: `stroke.color`, or `fill.color` only when the shape has no outline (the outline is what keeps a shape visible);
+  - not recoloured: highlighter strokes (light and translucent by design), images, groups and custom elements (plugin data belongs to the plugin).
+  - Locked elements are included: locking prevents accidental moves, not readability fixes. A mapping that throws or answers anything unusable leaves that colour out. Element opacity is not part of the contrast check.
+- `CanvasController.previewVisibility(plan) → cancel` draws the page with the proposed colours by giving the renderer a recoloured copy of the document. The document, history and selection stay as they are, and hit-testing uses the real document. The preview ends on cancel, on any document change (including Apply), on a page switch or with a newer preview. Changes whose colour is no longer current are not previewed.
+- `commands.applyVisibility(plan) → ElementId[]` applies the whole plan as one transaction and one undo step ("Improve visibility"), or nothing: a colour that changed since planning gives `CommandError('conflict')`, and an invalid colour gives `invalid`. Undo restores the document exactly. A background change followed by Improve visibility is therefore two undo steps.
+- The prompt, Apply and Cancel UI is A1-T11 (Agent 1).
 
 ## 11. Spatial index and hit-testing **[implemented]**
 

@@ -21,6 +21,7 @@ import type { DocumentStore } from '../store/document-store';
 import type { CustomElementResolver } from '../plugins/custom-elements';
 import { applyPatches, type ApplyResult, type ChangeSet, type Patch } from '../store/patches';
 import { must } from '../util/must';
+import { changesById, currentColour, recolour, type VisibilityPlan } from './visibility';
 import { CommandError } from './command-error';
 import { planOperations, type ElementOperation, type OperationPlan } from './operations';
 
@@ -352,6 +353,53 @@ export class EngineCommands {
       label: 'Edit page',
       ...opts,
     });
+  }
+
+  /**
+   * Changes a page's background (ADR-018). Only the page changes: content is never recoloured,
+   * whatever its contrast on the new surface. Improve visibility is a separate, optional step
+   * (`applyVisibility`). One undo step.
+   */
+  setPageBackground(id: PageId, background: Page['background'], opts: CommandOptions = {}): void {
+    const prev = this.doc.pages[id];
+    if (!prev) throw new CommandError('not-found', `page "${id}" does not exist`);
+    if (typeof background !== 'object' || background === null)
+      throw new CommandError('invalid', 'background must be an object');
+    this.run([{ kind: 'page', id, value: { ...prev, background: { ...background } } }], {
+      label: 'Change background',
+      ...opts,
+    });
+  }
+
+  /**
+   * Applies an Improve visibility plan (`planVisibility`) as one transaction and one undo step
+   * (ADR-018). The whole plan applies or nothing does: if any planned colour is no longer the
+   * one stored (the content changed since planning), it throws `CommandError('conflict')`, and
+   * an invalid colour or page throws `invalid` or `not-found`. Returns the ids it recoloured.
+   */
+  applyVisibility(plan: VisibilityPlan, opts: CommandOptions = {}): ElementId[] {
+    const doc = this.doc;
+    if (!plan || typeof plan !== 'object' || !Array.isArray(plan.changes))
+      throw new CommandError('invalid', 'not a visibility plan');
+    if (!doc.pages[plan.pageId])
+      throw new CommandError('not-found', `page "${plan.pageId}" does not exist`);
+    const patches: Patch[] = [];
+    const ids: ElementId[] = [];
+    for (const [id, changes] of changesById(plan)) {
+      const el = doc.elements[id];
+      if (!el || el.pageId !== plan.pageId)
+        throw new CommandError('conflict', `element "${id}" is no longer on the page`);
+      for (const c of changes) {
+        if (typeof c.to !== 'string' || !/^#[0-9a-fA-F]{6}$/u.test(c.to))
+          throw new CommandError('invalid', `"${String(c.to)}" is not a #RRGGBB colour`);
+        if (currentColour(el, c.target) !== c.from)
+          throw new CommandError('conflict', `element "${id}" changed since the plan was made`);
+      }
+      patches.push({ kind: 'element', id, value: recolour(el, changes) });
+      ids.push(id);
+    }
+    this.run(patches, { label: 'Improve visibility', ...opts });
+    return ids;
   }
 
   /** Deletes a page and every element on it. The last page cannot be deleted. */
