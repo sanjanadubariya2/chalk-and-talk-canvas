@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -221,6 +222,38 @@ class AuthControllerTest {
   }
 
   @Test
+  void registrationIsLimitedPerClientIpAndEveryAttemptCounts() throws Exception {
+    // API section 3: 50 attempts per hour per client IP by default; 409s and 400s count too.
+    RequestPostProcessor ip = uniqueIp();
+    String email = TestUsers.randomEmail();
+    mvc.perform(register(email).with(ip)).andExpect(status().isCreated());
+    for (int i = 0; i < 44; i++) {
+      mvc.perform(register(email).with(ip)).andExpect(status().isConflict());
+    }
+    for (int i = 0; i < 5; i++) {
+      mvc.perform(
+              post("/api/v1/auth/register")
+                  .with(ip)
+                  .with(csrf().asHeader())
+                  .contentType(MediaType.APPLICATION_JSON)
+                  .content(registerJson("not-an-email", "short", "")))
+          .andExpect(status().isBadRequest());
+    }
+
+    mvc.perform(register(TestUsers.randomEmail()).with(ip))
+        .andExpect(status().isTooManyRequests())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.code").value("RATE_LIMITED"))
+        .andExpect(jsonPath("$.limit").value(50))
+        .andExpect(jsonPath("$.retryAfterSeconds").isNumber())
+        .andExpect(jsonPath("$.resetsAt").isString())
+        .andExpect(header().exists("Retry-After"));
+
+    // Another client IP is counted separately.
+    mvc.perform(register(TestUsers.randomEmail()).with(uniqueIp())).andExpect(status().isCreated());
+  }
+
+  @Test
   void meWithoutSessionIs401() throws Exception {
     mvc.perform(get("/api/v1/auth/me"))
         .andExpect(status().isUnauthorized())
@@ -275,6 +308,13 @@ class AuthControllerTest {
       request.setRemoteAddr(ip);
       return request;
     };
+  }
+
+  private static MockHttpServletRequestBuilder register(String email) {
+    return post("/api/v1/auth/register")
+        .with(csrf().asHeader())
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(registerJson(email, "a-long-password", "Ms Ada"));
   }
 
   private static String registerJson(String email, String password, String displayName) {

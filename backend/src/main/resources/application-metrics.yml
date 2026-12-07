@@ -1,0 +1,18 @@
+# Active when MANAGEMENT_PORT is set (ChalkAndTalkApplication). System architecture
+# "Observability": Prometheus metrics only on a separate management port that the deployment does
+# not publish. That port exposes health and prometheus, nothing else; the public /actuator/health
+# stays on the main port through the health group's additional path.
+management:
+  server:
+    port: ${MANAGEMENT_PORT}
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      group:
+        public:
+          include: "*"
+          show-details: never
+          additional-path: "server:/actuator/health"

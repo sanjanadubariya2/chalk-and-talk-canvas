@@ -1,0 +1,13 @@
+# SHA-256 of each released Flyway migration, with line endings normalised to LF.
+# MigrationFilesTest fails when a listed migration changes (applied migrations are immutable;
+# write a new one instead) or when a migration is not listed. Add a line for each new migration
+# in the PR that adds it, with: sha256sum after converting CRLF to LF.
+V001__identity_create_app_user.sql 52f3e16ecbbcb0ce57f6529c7ad5f186211bb11087bff506ebd209edf1b40753
+V002__identity_spring_session.sql 8383c192c02237ae90cf861aa79a42cfe22198221d28fb25350986705517d922
+V003__board_create_tables.sql 6e8d4daf985d4b553a00fa19ff8e0caf27849010f8137fce8006d2e9ec55bd0b
+V004__asset_create_asset.sql 990f6d1fe8c74845bbfbf74e2c54021614797ad407db16ba634277b7edd2fdb0
+V005__board_document_revision.sql 5b7bee1f47a20980d226016a9b6e622605fe3e7beafc2339c6a18939a110b5bc
+V006__board_share_link.sql 7e58ec100d90e2fd658021852d940552fec9b9dfe8d1e1f8229179a4b3e362ae
+V007__curriculum_create_tables.sql c369a46725fbb79444dd4346d14e50260f0538efa9a140cbb046f0d44b94f7db
+V008__board_thumbnail.sql dbf78b2aaefd3155887282022cb6cda22fd73c375d6da80e54f622513db9fe56
+V009__ai_create_tables.sql 4450c22aaed8268941cc30ffced3a3e6c1211aee22786888322cb372207bf0c6

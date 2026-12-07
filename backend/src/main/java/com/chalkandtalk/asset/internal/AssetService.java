@@ -47,6 +47,7 @@ public class AssetService {
   private final ObjectStorage storage;
   private final PdfInspector pdfInspector;
   private final AssetLimits limits;
+  private final AssetUploadLimits uploadLimits;
   private final Clock clock;
 
   AssetService(
@@ -54,11 +55,13 @@ public class AssetService {
       ObjectStorage storage,
       PdfInspector pdfInspector,
       AssetLimits limits,
+      AssetUploadLimits uploadLimits,
       Clock clock) {
     this.store = store;
     this.storage = storage;
     this.pdfInspector = pdfInspector;
     this.limits = limits;
+    this.uploadLimits = uploadLimits;
     this.clock = clock;
   }
 
@@ -74,8 +77,12 @@ public class AssetService {
   record Restriction(
       Set<DetectedType> types, String typeMessage, long maxBytes, int maxWidth, int maxHeight) {}
 
-  /** Validates and stores an uploaded file, then records it as a {@code READY} asset. */
+  /**
+   * {@code POST /assets}: applies the per-user upload limits ({@code 429}), then validates and
+   * stores the file and records it as a {@code READY} asset.
+   */
   public AssetView upload(UUID ownerId, MultipartFile file) {
+    uploadLimits.acquire(ownerId, file.getSize());
     return upload(ownerId, file, null);
   }
 

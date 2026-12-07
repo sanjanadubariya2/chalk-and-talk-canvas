@@ -13,6 +13,9 @@ chalkandtalk:
     conversations-per-hour: 1000
     max-concurrent-streams: 8
   assets:
+    uploads:
+      # Per user; specs normally register their own users, so the defaults rarely matter.
+      per-hour: ${E2E_ASSET_UPLOADS_PER_HOUR:600}
     storage:
       type: filesystem
       filesystem:
@@ -20,6 +23,8 @@ chalkandtalk:
   auth:
     # Plain-HTTP localhost.
     session-cookie-secure: false
+    # Every Playwright worker registers from 127.0.0.1; the production default is 50 per hour.
+    register-per-hour-per-ip: ${E2E_REGISTER_PER_HOUR_PER_IP:1000}
 e2e:
   seed:
     # Empty: a random address and password per run. Both are written to the seed file.

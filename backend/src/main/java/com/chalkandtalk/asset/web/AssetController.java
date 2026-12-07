@@ -59,6 +59,9 @@ class AssetController {
   @ApiResponse(responseCode = "201", description = "Created")
   @ApiResponse(responseCode = "413", description = "The file exceeds the size limit for its type")
   @ApiResponse(responseCode = "415", description = "The file is not an allow-listed type")
+  @ApiResponse(
+      responseCode = "429",
+      description = "Over the per-user upload limit (uploads per hour or bytes per UTC day)")
   ResponseEntity<AssetResponse> upload(@RequestPart("file") MultipartFile file) {
     AssetView asset = assets.upload(currentUser.requireId(), file);
     return ResponseEntity.created(URI.create("/api/v1/assets/" + asset.id()))

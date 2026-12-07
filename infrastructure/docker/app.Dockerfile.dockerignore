@@ -1,0 +1,16 @@
+# Build context of app.Dockerfile (the repository root): only what the image is built from.
+**
+!frontend/**
+!backend/**
+!contracts/canvas/**
+# Never sent: dependencies, build output, local configuration and logs.
+frontend/**/node_modules
+frontend/**/dist
+frontend/e2e/test-results
+frontend/e2e/playwright-report
+**/.env
+**/.env.*
+backend/build
+backend/bin
+backend/.gradle
+**/*.log

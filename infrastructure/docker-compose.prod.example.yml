@@ -1,0 +1,95 @@
+# Production EXAMPLE for Chalk-and-Talk Canvas on one host: TLS proxy, the application image
+# (backend plus web app) and PostgreSQL 17. See docs/modules/backend/operations.md.
+#
+# Usage (from the repository root):
+#   cp infrastructure/.env.prod.example infrastructure/.env.prod   # then replace every placeholder
+#   docker compose --env-file infrastructure/.env.prod -f infrastructure/docker-compose.prod.example.yml up -d --build
+#
+# Credentials come only from infrastructure/.env.prod (gitignored). Nothing secret is stored here.
+# Only the proxy publishes ports. PostgreSQL sits on an internal network without internet access,
+# and the application's management port (MANAGEMENT_PORT, metrics) is never published.
+
+name: chalk-and-talk-prod
+
+services:
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN in infrastructure/.env.prod}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      edge:
+        # Fixed, so the application can trust X-Forwarded-For from this address only.
+        ipv4_address: 172.30.0.10
+    depends_on:
+      app:
+        condition: service_healthy
+
+  app:
+    image: ${APP_IMAGE:-chalk-and-talk:local}
+    build:
+      context: ..
+      dockerfile: infrastructure/docker/app.Dockerfile
+    restart: unless-stopped
+    # Application settings and secrets (database password, storage keys, AI key if any).
+    env_file: .env.prod
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      APP_PUBLIC_ORIGIN: https://${APP_DOMAIN}
+      TRUSTED_PROXIES: 172.30.0.10
+      SESSION_COOKIE_SECURE: "true"
+      SPA_ROOT: /app/web
+      STORAGE_FILESYSTEM_ROOT: /var/lib/chalkandtalk/assets
+    volumes:
+      # Used when STORAGE_TYPE=filesystem (the default). Back it up with the database.
+      - assets:/var/lib/chalkandtalk/assets
+    networks:
+      - edge
+      - data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    stop_grace_period: 40s
+    # The image's HEALTHCHECK calls /actuator/health, which includes the database check.
+
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    # Only the database variables, so no other secret reaches this container.
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in infrastructure/.env.prod}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in infrastructure/.env.prod}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in infrastructure/.env.prod}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+  data:
+    # No route to the internet; only app and postgres are attached.
+    internal: true
+
+volumes:
+  postgres-data:
+  assets:
+  caddy-data:
+  caddy-config:

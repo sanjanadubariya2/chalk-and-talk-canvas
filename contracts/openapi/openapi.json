@@ -1368,6 +1368,16 @@
               }
             },
             "description" : "The file is not an allow-listed type"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssetResponse"
+                }
+              }
+            },
+            "description" : "Over the per-user upload limit (uploads per hour or bytes per UTC day)"
           }
         },
         "summary" : "Upload a file",
@@ -1546,7 +1556,7 @@
     },
     "/api/v1/auth/register" : {
       "post" : {
-        "description" : "Public. 409 if taken.",
+        "description" : "Public. 409 if taken. 429 after 50 attempts per hour from one client IP (every attempt counts).",
         "operationId" : "register",
         "requestBody" : {
           "content" : {
