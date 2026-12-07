@@ -26,6 +26,29 @@ describe('CoursesPage', () => {
     });
   });
 
+  it('caps the course fields at the API §7 limits', async () => {
+    const user = userEvent.setup();
+    renderAt('/courses', createFakeCurriculumServer());
+    await user.click(await screen.findByRole('button', { name: 'New course' }));
+    const dialog = screen.getByRole('dialog', { name: 'New course' });
+    expect(within(dialog).getByRole('textbox', { name: /Title/ })).toHaveAttribute(
+      'maxlength',
+      '200',
+    );
+    expect(within(dialog).getByRole('textbox', { name: /Description/ })).toHaveAttribute(
+      'maxlength',
+      '10000',
+    );
+    expect(within(dialog).getByRole('textbox', { name: /Subject/ })).toHaveAttribute(
+      'maxlength',
+      '100',
+    );
+    expect(within(dialog).getByRole('textbox', { name: /Grade level/ })).toHaveAttribute(
+      'maxlength',
+      '50',
+    );
+  });
+
   it('deletes a course after confirmation', async () => {
     const user = userEvent.setup();
     const server = createFakeCurriculumServer();

@@ -90,7 +90,7 @@ function CourseFormBody({
             <Input
               {...p}
               value={subject}
-              maxLength={CURRICULUM_LIMITS.shortTextMax}
+              maxLength={CURRICULUM_LIMITS.subjectMax}
               onChange={(e) => setSubject(e.target.value)}
             />
           )}
@@ -100,7 +100,7 @@ function CourseFormBody({
             <Input
               {...p}
               value={gradeLevel}
-              maxLength={CURRICULUM_LIMITS.shortTextMax}
+              maxLength={CURRICULUM_LIMITS.gradeLevelMax}
               onChange={(e) => setGradeLevel(e.target.value)}
             />
           )}
