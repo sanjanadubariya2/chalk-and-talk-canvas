@@ -4,22 +4,23 @@ Owner: **Agent 4 (Teaching tools)**. Import only from the package entry point (`
 
 ## Status
 
-| Area                                        | Logic                                                                                          | UI                                 | Canvas                                                                   |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------ |
-| Basic calculator                            | ✅ `basicReducer`                                                                              | ⏳ Wave 3 (needs `@cat/ui`, A1-T2) | not persisted                                                            |
-| Scientific calculator                       | ✅ `evaluateExpression`, `scientificReducer`                                                   | ⏳ Wave 3                          | not persisted                                                            |
-| Ruler and scale                             | ✅ `src/geometry/ruler.ts`                                                                     | ⏳ A4-T2                           | ⏳ needs A2-T3 plugin API                                                |
-| Protractor 180° / 360°                      | ✅ `src/geometry/protractor.ts`                                                                | ⏳ A4-T2                           | ⏳ A2-T3                                                                 |
-| Compass                                     | ✅ `src/geometry/compass.ts`                                                                   | ⏳ A4-T2                           | ⏳ A2-T3                                                                 |
-| Divider                                     | ✅ `src/geometry/divider.ts`                                                                   | ⏳ needs backlog task (CR-003 d)   | ⏳ A2-T3                                                                 |
-| Teaching constructions                      | ✅ `src/geometry/constructions.ts` (Agent 4, ADR-012)                                          | n/a                                | n/a                                                                      |
-| Generic geometry (transitional)             | `src/transitional/`: package-private, not exported; replaced by `@cat/canvas-engine` (ADR-012) | n/a                                | n/a                                                                      |
-| Number line                                 | ✅ `src/number-line/`                                                                          | ⏳ needs backlog task (CR-003 d)   | ⏳ needs approved `customType` (CR-004)                                  |
-| Stopwatch and timer                         | ✅ `src/timer/`                                                                                | ⏳ Wave 3                          | not persisted                                                            |
-| Pointer and keyboard control of instruments | ✅ `src/interaction/`                                                                          | —                                  | ⏳ A2-T3                                                                 |
-| 3D solid drawings and nets (ADR-022 Type 1) | ✅ `src/solids/`                                                                               | ⏳ insert UI needs A1-T6           | ✅ `solidsPlugin` (`teaching-tools/solid`; customType awaiting approval) |
+| Area                                        | Logic                                                                                          | UI                                      | Canvas                                                                   |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------ |
+| Basic calculator                            | ✅ `basicReducer`                                                                              | ✅ widget; ⏳ shell mounting (CR-A4-5)  | not persisted                                                            |
+| Scientific calculator                       | ✅ `evaluateExpression`, `scientificReducer`                                                   | ✅ widget; ⏳ shell mounting (CR-A4-5)  | not persisted                                                            |
+| Ruler and scale                             | ✅ `src/geometry/ruler.ts`                                                                     | ⏳ A4-T2                                | ⏳ needs A2-T3 plugin API                                                |
+| Protractor 180° / 360°                      | ✅ `src/geometry/protractor.ts`                                                                | ⏳ A4-T2                                | ⏳ A2-T3                                                                 |
+| Compass                                     | ✅ `src/geometry/compass.ts`                                                                   | ⏳ A4-T2                                | ⏳ A2-T3                                                                 |
+| Divider                                     | ✅ `src/geometry/divider.ts`                                                                   | ⏳ needs backlog task (CR-003 d)        | ⏳ A2-T3                                                                 |
+| Teaching constructions                      | ✅ `src/geometry/constructions.ts` (Agent 4, ADR-012)                                          | n/a                                     | n/a                                                                      |
+| Generic geometry (transitional)             | `src/transitional/`: package-private, not exported; replaced by `@cat/canvas-engine` (ADR-012) | n/a                                     | n/a                                                                      |
+| Number line                                 | ✅ `src/number-line/`                                                                          | ⏳ needs backlog task (CR-003 d)        | ⏳ needs approved `customType` (CR-004)                                  |
+| Stopwatch and timer                         | ✅ `src/timer/`                                                                                | ✅ widgets; ⏳ shell mounting (CR-A4-5) | not persisted                                                            |
+| Pointer and keyboard control of instruments | ✅ `src/interaction/`                                                                          | —                                       | ⏳ A2-T3                                                                 |
+| Pendulum and projectile (ADR-022 Type 3)    | ✅ `src/simulations/physics.ts`                                                                | ✅ widgets; ⏳ shell mounting (CR-A4-5) | not persisted                                                            |
+| 3D solid drawings and nets (ADR-022 Type 1) | ✅ `src/solids/`                                                                               | ⏳ insert UI needs A1-T6                | ✅ `solidsPlugin` (`teaching-tools/solid`; customType awaiting approval) |
 
-Nothing in this package has a UI yet, and `TOOL_CATALOGUE` marks every tool `availability: 'engine-only'` or `'planned'`. The shell must not offer these tools to users until their widgets ship behind the `teachingTools` flag.
+The calculator, scientific calculator, timer and stopwatch widgets (`src/widgets/`, A4-T6 and A4-T1) and the pendulum and projectile simulations (`src/simulations/`, A4-T8) are built from `@cat/ui` and tested, and `TOOL_CATALOGUE` marks them `availability: 'component'`. The shell does not mount them yet (CR-A4-5), so they are still not offered as working. Every other tool is `'engine-only'` or `'planned'`. See `docs/modules/teaching-tools/widgets.md`.
 
 ## Related docs
 
@@ -27,6 +28,8 @@ Nothing in this package has a UI yet, and `TOOL_CATALOGUE` marks every tool `ava
 - `docs/modules/teaching-tools/accessibility.md`: keyboard, screen reader, focus and RTL requirements, and test cases
 - `docs/modules/teaching-tools/workspace-integration.md`: steps after A1-T1 merges
 - `docs/modules/teaching-tools/catalogue.md`: tool catalogue (draft, awaiting Architect review)
+- `docs/modules/teaching-tools/widgets.md`: calculator, timer and stopwatch widgets, and what the shell still needs
+- `docs/modules/teaching-tools/simulations.md`: pendulum and projectile simulations: physics, accuracy and controls
 
 ## Commands
 
