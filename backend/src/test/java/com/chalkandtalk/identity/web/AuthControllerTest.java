@@ -203,6 +203,24 @@ class AuthControllerTest {
   }
 
   @Test
+  void forwardedForIsIgnoredByDefault() throws Exception {
+    // No trusted proxies are configured, so a client cannot dodge the per-IP limit by sending a
+    // different X-Forwarded-For with each attempt.
+    Session user = TestUsers.register(mvc);
+    RequestPostProcessor ip = uniqueIp();
+    for (int i = 0; i < 10; i++) {
+      mvc.perform(
+              login(TestUsers.randomEmail(), "wrong-password-123")
+                  .with(ip)
+                  .header("X-Forwarded-For", "203.0.113." + (i + 1)))
+          .andExpect(status().isUnauthorized());
+    }
+    mvc.perform(
+            login(user.email(), user.password()).with(ip).header("X-Forwarded-For", "203.0.113.99"))
+        .andExpect(status().isTooManyRequests());
+  }
+
+  @Test
   void meWithoutSessionIs401() throws Exception {
     mvc.perform(get("/api/v1/auth/me"))
         .andExpect(status().isUnauthorized())

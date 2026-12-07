@@ -11,42 +11,34 @@ The shell application (React, TypeScript strict, Vite, Tailwind via `@cat/ui/tai
 - **Registry** (`src/shell/registry.ts`): implements the shell extension points from `@cat/contracts` (module-boundaries §3.2). Contributions are validated on registration: unique ids and paths, known slots and flags, and right-sidebar contributions fill one of the four fixed tabs (`properties`, `toolbox`, `library`, `copilot`, ADR-023) exactly once. `useSlot(slot)` and `<SlotOutlet>` render a slot's enabled contributions by `order`; `useSidebarTabs()` returns the four tabs in prototype order for the board screen (A1-T6). Feature packages' contributions are registered in `src/shell/contributions.ts`.
 - **Feature flags** (`src/features`): `ai` and `sharing` come from `GET /api/v1/system/capabilities`; `speech` (off by default, ADR-024) and `teachingTools` come from `VITE_FEATURE_*` build variables. While capabilities load, and if they fail, **every** flag is off. A failure shows a visible notice with a retry. Contributions whose flag is off are hidden from navigation; a flagged route shows an explicit "Not available" state.
 - **Layout** (`src/layout/AppLayout.tsx`): skip link, top bar (product link, main navigation, appearance menu), the capabilities notice and the content. Below 768 px the main navigation becomes a bottom bar within thumb reach (ADR-025). Targets follow the density tokens and are at least 44 px on coarse pointers (56 px at interactive-flat-panel density). No hover-only actions.
-- **Placeholders**: `/boards` states that boards are not available yet; sign-in and the board list arrive in A1-T3.
+- **Boards** (A1-T4): `/boards` is the board list (see below); sign-in is A1-T3.
 
 Checks: `src/**/*.test.ts(x)` (registry, flags, provider failure path, routing, error boundary, keyboard) and `e2e/specs/shell/layout.spec.ts` (360 px phone, 768 px tablet, 1280 px desktop and 1920 px touch panel: no horizontal scroll, target sizes, keyboard order, axe).
 
 ## Board workspace (A1-T6)
 
-`/boards/:boardId` is a full-screen route (registered with `{ layout: 'full-screen' }`, so it renders outside `AppLayout`) in the prototype layout. The **canvas is not part of this task**: the page shows the Paper surface and its grid with a notice that the board can't be opened yet, the title reads "Untitled board" with a "Not saved" badge, and every control that needs the canvas or a backend is `aria-disabled`, says why in its description and tooltip, and explains itself when pressed. Nothing pretends to work.
+`/boards/:boardId` is a full-screen route (registered with `{ layout: 'full-screen' }`, so it renders outside `AppLayout`) in the prototype layout. Every control that needs something not built yet is `aria-disabled`, says why in its description and tooltip, and explains itself when pressed. Nothing pretends to work.
 
-**Canvas host.** The element that will host the canvas is `role="region"` named "Board canvas" with `data-testid="board-canvas"` (`BOARD_CANVAS_TEST_ID` in `src/board/CanvasPlaceholder.tsx`), inside the `Board` main landmark. A1-T4 mounts `CanvasView` into it and canvas e2e specs locate it with `getByTestId('board-canvas')`. The "can't be opened yet" notice is a sibling overlay, not a child, so mounting the canvas replaces nothing else.
-
-- **Catalogue** (`src/catalogue`): one frozen list of the 151 entries in `docs/modules/design-system/feature-inventory.md`, each with tray or group, ADR-021 integration category, owner, optional feature flag and a production status (`available`, `not-available` or `deferred`) with a reason. Reasons, labels and descriptions are plain teacher-facing language: they never contain backlog, ADR or change-request ids (a catalogue test enforces this). Tracking lives in `owner` (the backlog task, or `unassigned`) and the optional `tracking` field, neither of which is rendered. Currently 3 available, 136 not available yet, 12 deferred. `query.ts` searches it (case- and accent-insensitive, every word must match); `catalogue.test.ts` checks it against the inventory and `@cat/teaching-tools`. The dock trays, the Toolbox tab and the command bar all read this list, so a status changes in one place.
+- **Catalogue** (`src/catalogue`): one frozen list of the 151 entries in `docs/modules/design-system/feature-inventory.md`, each with tray or group, ADR-021 integration category, owner, optional feature flag and a production status (`available`, `not-available` or `deferred`) with a reason. Reasons, labels and descriptions are plain teacher-facing language: they never contain backlog, ADR or change-request ids (a catalogue test enforces this). Tracking lives in `owner` (the backlog task, or `deferred`) and the optional `tracking` field, neither of which is rendered. Currently 9 available, 130 not available yet, 12 deferred. `query.ts` searches it (case- and accent-insensitive, every word must match); `catalogue.test.ts` checks it against the inventory and `@cat/teaching-tools`. The dock trays, the Toolbox tab and the command bar all read this list, so a status changes in one place.
 - **Layout** (`src/board`): the dock (a toolbar with roving focus: Select, Pan, the eight trays, the Toolbox button) sits left by default, right or bottom per settings, and at the bottom below 1024 px; trays list available entries and fold the rest under "Not available yet" (open by default when nothing in the tray is available, still collapsible). Top bars hold the identity group and the action bar; bottom bars hold zoom and pages, with no fake numbers. The right sidebar has the four fixed tabs (ADR-023); below 1280 px it overlays the canvas and on phones it is a bottom sheet. At touch density the action bar moves to the bottom row and the sidebar starts lower. Ctrl/Cmd+K (or the find button) opens the command bar over the catalogue and the shell actions.
 - **UI store** (`src/board/board-ui-store.ts`, Zustand): open tray, Tools tab, sidebar open state and tab, command bar, dock side. Only the dock side is persisted (`cat.ui.board`, guarded storage access). No server data lives here.
 - **Window manager** (`src/windows`, Zustand): non-modal tool windows that open centred and cascade, raise on focus, move by pointer drag or with the arrow keys on the move handle, minimise and close (returning focus), and stay inside the board area. Settings (appearance, UI size, dock position, server feature status, planned settings marked "Not available yet") is the first window.
 - `@cat/ui` `Dialog` gained `initialFocusRef`, used by the command bar to focus its search field.
 
-### Entries without a backlog row (`owner: 'unassigned'`)
+### Catalogue ownership
 
-For the Lead Architect to assign. 51 entries; deferred ones are marked (d).
-
-- Draw: `find`, `smart-shapes` (d), `handwriting-recognition` (d), `partial-erase` (d).
-- Text: `note`.
-- Shapes: `custom-shapes` (d), `hand-drawn` (d).
-- Insert: `office-files` (d), `media-file`.
-- Maths: `number-line` (tracking: CR-003 d), `solver`, `fractions`, `units`, `stats`, `hundred`, `clock`, `practice`, `factors`, `sequence`, `probtree`, `written`.
-- Geometry: `triangle`, `mensuration`, `coordinates`.
-- Science: `periodic`, `solar`, `simulations` (d), `molar`, `lab`, `equation-balancer`, `atom`.
-- Geography: `world-map`, `world-clock`.
-- Classroom: `attendance` (d), `student-devices` (d).
-- Media and web: `web-page` (d).
-- Live lesson: `present`, `remote` (d), `replay`, `screen-capture`.
-- Pages and workspace: `split`, `snap`, `custom-surface` (d).
-- Share and export: `export-image`, `board-file`, `export-pdf`.
-- Appearance and access: `ink-aware`, `low-power`, `easy-read`, `high-contrast`, `reduce-motion`.
+The 51 entries A1-T6 left without an owner are assigned in `docs/agent-tasks/implementation-backlog.md` § Catalogue ownership. `CATALOGUE_OWNERSHIP` in `src/catalogue/catalogue.ts` mirrors that table (owner `deferred` means out of v1), and a test keeps every entry assigned. Statuses did not change: D1-scoped entries stay not available, (d) entries stay deferred.
 
 Checks: `src/catalogue/catalogue.test.ts`, `src/board/*.test.tsx`, `src/windows/window-manager.test.tsx`, `src/settings/settings.test.tsx`, and `e2e/specs/shell/board-workspace.spec.ts` (1440 px laptop light and dark, 1920 px touch panel, 1180 and 820 px touch tablets, 360 px phone: layout, target sizes, keyboard, axe). Set `CAT_CAPTURE_SCREENSHOTS=1` to write review screenshots to `docs/modules/design-system/review/a1-t6-2026-12-06/`.
+
+## Board list and board page (A1-T4)
+
+- **Board list** (`src/pages/BoardsPage.tsx`): TanStack Query over `GET /api/v1/boards` (`@cat/api-client` `boards.ts`, generated OpenAPI types). Search, pages of 48, create (opens the new board), rename and delete, with loading, empty, no-match, error-with-retry and signed-out states. `/boards/new` creates an "Untitled board" and replaces itself with it, which is the quickest route to an empty board (used by the canvas e2e specs).
+- **Board page** (`src/board/BoardWorkspace.tsx`): the canvas chunk (`src/board/canvas/BoardCanvas.tsx`, PixiJS) is lazy-loaded so it stays out of the initial bundle. `CanvasView` mounts at once with `engine={null}`; `openBoard` loads the document and any local recovery copy, then the engine is passed in. The host is `role="application"` named "Lesson board" with `data-status` (`ready` once drawing), inside `data-testid="board-canvas"`. Select, Pen, Highlighter, Eraser and Line are real engine tools; Undo and Redo use the engine history (Ctrl+Z, Ctrl+Shift+Z on the canvas). Tool choice is UI state in Zustand (`useCanvasTool`).
+- **Persistence** (`src/board/canvas/http-persistence-adapter.ts`): the persistence.md §9 adapter. GET reads the revision from the ETag; PUT sends `If-Match`. Errors map to `PersistenceError` kinds (412 conflict with `currentRevision`, 429 rate-limited with `retryAfterMs`, offline for network failures). `PersistenceSession`, the IndexedDB recovery store and `bindPageLifecycle` are wired per board; `clearLocalRecovery()` runs on sign-out. Assets resolve only to same-origin `/api/v1/assets/{id}/content`.
+- **Save status** (`src/board/save-status.ts`, `SaveStatus.tsx`): plain words for saved, saving, unsaved, offline, conflict and each error, with the next step (try again, resolve, sign in, reload). "Saved" appears only after the server confirms a save. A recovery dialog offers restore or discard; a conflict dialog offers reloading the saved board or saving this version as a copy. Leaving with unsaved changes asks first.
+
+Checks: unit tests next to each file, `packages/api-client/src/__tests__/boards.test.ts`, and `e2e/specs/board/board-flow.spec.ts` against the **real backend** (start PostgreSQL, object storage and `./gradlew bootRun`, then `CAT_E2E_BACKEND=1 pnpm e2e specs/board specs/canvas-engine`). Each test signs up a new account with a random email and password through `/register`. Without `CAT_E2E_BACKEND` these specs are skipped, because the CI e2e job has no backend.
 
 ## Backend proxy
 

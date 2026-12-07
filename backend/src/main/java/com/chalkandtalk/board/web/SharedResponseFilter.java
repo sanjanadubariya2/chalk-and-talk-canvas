@@ -2,6 +2,7 @@ package com.chalkandtalk.board.web;
 
 import com.chalkandtalk.board.internal.ShareLinkService;
 import com.chalkandtalk.board.internal.SharingProperties;
+import com.chalkandtalk.shared.api.ClientAddresses;
 import com.chalkandtalk.shared.api.FixedWindowRateLimiter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -17,18 +18,24 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 /**
  * Applies the sharing section 4 rules to every {@code /shared/**} response, including errors and
  * responses produced by the security chain: the privacy headers, and the per-client-IP limit of
- * requests per minute. Registered ahead of Spring Security by {@link SharingWebConfiguration}.
+ * requests per minute (in memory, per instance). Registered ahead of Spring Security by {@link
+ * SharingWebConfiguration}.
  */
 class SharedResponseFilter extends OncePerRequestFilter {
 
   private final FixedWindowRateLimiter limiter;
+  private final ClientAddresses clientAddresses;
   private final HandlerExceptionResolver exceptionResolver;
 
   SharedResponseFilter(
-      SharingProperties properties, Clock clock, HandlerExceptionResolver exceptionResolver) {
+      SharingProperties properties,
+      Clock clock,
+      ClientAddresses clientAddresses,
+      HandlerExceptionResolver exceptionResolver) {
     this.limiter =
         new FixedWindowRateLimiter(
             properties.viewerRequestsPerMinute(), Duration.ofMinutes(1), clock);
+    this.clientAddresses = clientAddresses;
     this.exceptionResolver = exceptionResolver;
   }
 
@@ -48,7 +55,7 @@ class SharedResponseFilter extends OncePerRequestFilter {
     response.setHeader("X-Robots-Tag", "noindex, nofollow");
     response.setHeader("X-Content-Type-Options", "nosniff");
 
-    FixedWindowRateLimiter.Decision decision = limiter.tryAcquire(request.getRemoteAddr());
+    FixedWindowRateLimiter.Decision decision = limiter.tryAcquire(clientAddresses.resolve(request));
     if (!decision.allowed()) {
       exceptionResolver.resolveException(
           request,

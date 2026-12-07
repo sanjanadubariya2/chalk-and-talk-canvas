@@ -14,7 +14,6 @@ import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
-import software.amazon.awssdk.services.s3.model.S3Object;
 
 /**
  * {@link ObjectStorage} on any S3-compatible service (ADR-007): S3 in production, PGSTY Silo for
@@ -67,14 +66,16 @@ public final class S3ObjectStorage implements ObjectStorage {
   }
 
   @Override
-  public List<String> list(String prefix, String startAfter, int limit) throws IOException {
+  public List<StoredObject> list(String prefix, String startAfter, int limit) throws IOException {
     ListObjectsV2Request.Builder request =
         ListObjectsV2Request.builder().bucket(bucket).prefix(prefix).maxKeys(limit);
     if (startAfter != null) {
       request.startAfter(startAfter);
     }
     try {
-      return client.listObjectsV2(request.build()).contents().stream().map(S3Object::key).toList();
+      return client.listObjectsV2(request.build()).contents().stream()
+          .map(object -> new StoredObject(object.key(), object.lastModified()))
+          .toList();
     } catch (SdkException e) {
       throw new IOException("Listing " + prefix + " failed", e);
     }

@@ -10,6 +10,7 @@ import com.chalkandtalk.asset.internal.storage.ObjectStorage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -77,13 +78,65 @@ class OrphanObjectSweeperTest {
   @Test
   void keepsObjectsThatNoRowReferencesYet() throws IOException {
     // An upload in progress stores its object before inserting its row.
-    String inFlight = AssetService.KEY_PREFIX + UUID.randomUUID();
-    storage.put(inFlight, file(AssetFixtures.png(1, 1)), "image/png");
+    String inFlight = unreferencedObject();
 
     sweeper.sweep();
+    assertThat(storage.exists(inFlight)).isTrue();
 
+    // Still too young just short of the minimum age.
+    sweeper.sweep(
+        Instant.now().plus(OrphanObjectSweeper.UNREFERENCED_MIN_AGE).minus(Duration.ofHours(1)));
     assertThat(storage.exists(inFlight)).isTrue();
     storage.delete(inFlight);
+  }
+
+  @Test
+  void removesAnObjectThatNoRowReferencesOnceOlderThanTheMinimumAge() throws IOException {
+    // An upload that stored its object and then failed before its row committed.
+    String abandoned = unreferencedObject();
+    String referenced = storedAsset(alice, AssetStatus.READY);
+    Instant later =
+        Instant.now().plus(OrphanObjectSweeper.UNREFERENCED_MIN_AGE).plus(Duration.ofHours(1));
+
+    assertThat(sweeper.sweep(later)).isGreaterThanOrEqualTo(1);
+
+    assertThat(storage.exists(abandoned)).isFalse();
+    assertThat(storage.exists(referenced)).as("a live row keeps an object of any age").isTrue();
+    sweeper.sweep(later); // idempotent
+    assertThat(storage.exists(abandoned)).isFalse();
+    storage.delete(referenced);
+  }
+
+  @Test
+  void rechecksAnOldUnreferencedObjectUnderTheStorageKeyLock() throws Exception {
+    String key = unreferencedObject();
+    CountDownLatch locked = new CountDownLatch(1);
+    CountDownLatch release = new CountDownLatch(1);
+
+    // A row for the key commits while the sweeper waits for the lock.
+    Future<?> writer =
+        Executors.newVirtualThreadPerTaskExecutor()
+            .submit(() ->
+                transactions.executeWithoutResult(status -> {
+                  store.lockStorageKey(key);
+                  insertRow(alice, key, AssetStatus.READY);
+                  locked.countDown();
+                  await(release);
+                }));
+    assertThat(locked.await(10, TimeUnit.SECONDS)).isTrue();
+
+    Instant later =
+        Instant.now().plus(OrphanObjectSweeper.UNREFERENCED_MIN_AGE).plus(Duration.ofHours(1));
+    Future<Integer> sweep =
+        Executors.newVirtualThreadPerTaskExecutor().submit(() -> sweeper.sweep(later));
+    Thread.sleep(300);
+    assertThat(sweep).isNotDone();
+    release.countDown();
+    writer.get(10, TimeUnit.SECONDS);
+    sweep.get(30, TimeUnit.SECONDS);
+
+    assertThat(storage.exists(key)).isTrue();
+    storage.delete(key);
   }
 
   @Test
@@ -106,7 +159,8 @@ class OrphanObjectSweeperTest {
 
     // The sweeper saw only the DELETED row when it listed, so it blocks on the lock and must
     // re-check once the reference has committed.
-    Future<Integer> sweep = Executors.newVirtualThreadPerTaskExecutor().submit(sweeper::sweep);
+    Future<Integer> sweep =
+        Executors.newVirtualThreadPerTaskExecutor().submit(() -> sweeper.sweep());
     Thread.sleep(300);
     assertThat(sweep).isNotDone();
     release.countDown();
@@ -137,6 +191,13 @@ class OrphanObjectSweeperTest {
     for (String key : orphans) {
       assertThat(storage.exists(key)).as(key).isFalse();
     }
+  }
+
+  /** A stored object that no row references; returns the key. */
+  private String unreferencedObject() throws IOException {
+    String key = AssetService.KEY_PREFIX + UUID.randomUUID();
+    storage.put(key, file(AssetFixtures.png(1, 1)), "image/png");
+    return key;
   }
 
   /** A stored object plus one row in {@code status} that references it; returns the key. */

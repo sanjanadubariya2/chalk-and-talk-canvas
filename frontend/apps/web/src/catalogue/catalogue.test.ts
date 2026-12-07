@@ -4,6 +4,7 @@ import { TOOL_CATALOGUE } from '@cat/teaching-tools';
 import { describe, expect, it } from 'vitest';
 import {
   CATALOGUE,
+  CATALOGUE_OWNERSHIP,
   CATALOGUE_GROUPS,
   DOCK_TRAYS,
   GROUP_INFO,
@@ -23,12 +24,18 @@ function inventoryNames(): Map<string, string[]> {
   for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
     const heading = /^## (.+?)(?: \((?:dock tray|tab in the Tools tray)\))?$/.exec(line);
     if (heading?.[1]) {
-      current =
-        heading[1].startsWith('Deferred') || heading[1].startsWith('Features that') ? null : [];
+      // The closing sections are bullet lists by ADR-021 category, not catalogue groups.
+      current = /^(Deferred|External services|Features that|In-app features)/.test(heading[1])
+        ? null
+        : [];
       if (current) sections.set(heading[1], current);
       continue;
     }
-    const row = /^\| ([^|]+?) \| (?:Existing|Newly|Requires|Deferred)/.exec(line);
+    // The second column is the ADR-021 category (master-product-definition §4.6).
+    const row =
+      /^\| ([^|]+?) \| [1-4]\. (?:In-app|External service, new tab|Needs backend or API integration|Deferred) \|/.exec(
+        line,
+      );
     if (row?.[1] && current) current.push(row[1]);
   }
   return sections;
@@ -58,7 +65,7 @@ describe('feature catalogue', () => {
   it('gives every entry an ADR-021 category, an owner and a description', () => {
     for (const e of CATALOGUE) {
       expect([1, 2, 3, 4], e.id).toContain(e.integration);
-      expect(e.owner, e.id).toMatch(/^(A[1-6]-T\d+|AR-T\d+|unassigned)$/);
+      expect(e.owner, e.id).toMatch(/^(A[1-6]-T\d+|AR-T\d+|deferred)$/);
       expect(e.description.trim(), e.id).not.toBe('');
     }
     // Deferred means category 4, and category 4 means deferred.
@@ -104,8 +111,18 @@ describe('feature catalogue', () => {
       CATALOGUE.filter((e) => e.status === 'available')
         .map((e) => e.id)
         .sort(),
-    ).toEqual(['ai-off', 'devices', 'themes']);
-    expect(countByStatus()).toEqual({ available: 3, 'not-available': 136, deferred: 12 });
+    ).toEqual([
+      'ai-off',
+      'devices',
+      'eraser',
+      'highlighter',
+      'lines',
+      'pen',
+      'select',
+      'themes',
+      'undo',
+    ]);
+    expect(countByStatus()).toEqual({ available: 9, 'not-available': 130, deferred: 12 });
   });
 
   it('fills every dock tray, and the Tools tray from its four subjects', () => {
@@ -145,5 +162,23 @@ describe('catalogue search', () => {
       'world-clock',
     ]);
     expect(searchCatalogue('zzzz')).toEqual([]);
+  });
+});
+
+describe('catalogue ownership (implementation-backlog.md § Catalogue ownership)', () => {
+  it('leaves no entry unassigned and names only real entries', () => {
+    expect(CATALOGUE.filter((e) => e.owner === 'unassigned').map((e) => e.id)).toEqual([]);
+    const ids = new Set(CATALOGUE.map((e) => e.id));
+    expect(Object.keys(CATALOGUE_OWNERSHIP).filter((id) => !ids.has(id))).toEqual([]);
+    expect(Object.keys(CATALOGUE_OWNERSHIP)).toHaveLength(51);
+  });
+
+  it('keeps D1 entries not available and (d) entries deferred', () => {
+    const byId = new Map(CATALOGUE.map((e) => [e.id, e]));
+    expect(byId.get('snap')?.status).toBe('not-available');
+    expect(byId.get('solver')?.status).toBe('not-available');
+    for (const id of ['simulations', 'smart-shapes', 'office-files', 'custom-surface']) {
+      expect(byId.get(id)?.status, id).toBe('deferred');
+    }
   });
 });

@@ -22,3 +22,11 @@ describe('tool catalogue honesty', () => {
     for (const t of TOOL_CATALOGUE) expect(t.persisted, t.id).toBe(t.kind === 'custom-element');
   });
 });
+
+describe('ADR-022 3D types', () => {
+  it('lists the solid drawing as Type 1 and the 3D model as Type 2', () => {
+    const type = (id: string) => TOOL_CATALOGUE.find((t) => t.id === id)?.threeDType;
+    expect(type('teaching-tools/solid')).toBe(1);
+    expect(type('teaching-tools/model-3d')).toBe(2);
+  });
+});

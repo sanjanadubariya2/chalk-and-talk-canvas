@@ -22,3 +22,29 @@ export async function stubCapabilities(page: Page, outcome: 'ok' | 'unavailable'
         }),
   );
 }
+
+/** Test fixture: a signed-in teacher, for specs about the shell rather than about signing in. */
+export const SIGNED_IN_USER = {
+  id: '0193a1b2-0000-7000-8000-000000000001',
+  email: 'teacher@example.test',
+  displayName: 'Ms Rivera',
+  role: 'TEACHER',
+  createdAt: '2026-12-06T09:00:00Z',
+};
+
+/**
+ * The fixture teacher has no boards. Without this, a running backend would answer the board list
+ * with 401 (the fixture session is not real) and send the shell specs to sign-in.
+ */
+export const EMPTY_BOARD_LIST = { items: [], page: 0, size: 48, totalItems: 0 };
+
+export async function stubSignedIn(page: Page) {
+  await page.route('**/api/v1/auth/me', (route) => route.fulfill({ json: SIGNED_IN_USER }));
+  await page.route(
+    (url) => url.pathname === '/api/v1/boards',
+    (route) =>
+      route.request().method() === 'GET'
+        ? route.fulfill({ json: EMPTY_BOARD_LIST })
+        : route.fallback(),
+  );
+}

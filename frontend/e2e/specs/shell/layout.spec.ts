@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoAxeViolations } from '../../support/axe';
-import { stubCapabilities } from '../../support/capabilities';
+import { stubCapabilities, stubSignedIn } from '../../support/capabilities';
 
 // A1-T5 layout check (ADR-025): phone, tablet, desktop and interactive flat panel widths.
 
@@ -26,6 +26,7 @@ test.describe('phone, 360 px, touch', () => {
 
   test('no horizontal scroll, navigation at the bottom, 44 px targets', async ({ page }) => {
     await stubCapabilities(page);
+    await stubSignedIn(page);
     await page.goto('/boards');
     await expect(page.getByRole('heading', { level: 1, name: 'Boards' })).toBeVisible();
     await noHorizontalScroll(page);
@@ -51,6 +52,7 @@ test.describe('phone, 360 px, touch', () => {
     page,
   }) => {
     await stubCapabilities(page, 'unavailable');
+    await stubSignedIn(page);
     await page.goto('/boards');
     await expect(page.getByRole('alert')).toContainText('Server features are unavailable.');
     await noHorizontalScroll(page);
@@ -63,6 +65,7 @@ test.describe('tablet portrait, 768 px, touch', () => {
 
   test('navigation moves into the top bar with 44 px targets', async ({ page }) => {
     await stubCapabilities(page);
+    await stubSignedIn(page);
     await page.goto('/boards');
     await expect(page.getByRole('heading', { level: 1, name: 'Boards' })).toBeVisible();
     await noHorizontalScroll(page);
@@ -77,6 +80,7 @@ test.describe('desktop, 1280 px, mouse', () => {
 
   test('navigation in the top bar, keyboard reachable, not-found page', async ({ page }) => {
     await stubCapabilities(page);
+    await stubSignedIn(page);
     await page.goto('/boards');
     await expect(page.getByRole('heading', { level: 1, name: 'Boards' })).toBeVisible();
     await noHorizontalScroll(page);
@@ -108,6 +112,7 @@ test.describe('interactive flat panel, 1920 px, touch', () => {
 
   test('touch density gives targets of at least 48 px', async ({ page }) => {
     await stubCapabilities(page);
+    await stubSignedIn(page);
     await page.goto('/boards');
     await expect(page.locator('html')).toHaveAttribute('data-density', 'touch');
     await noHorizontalScroll(page);

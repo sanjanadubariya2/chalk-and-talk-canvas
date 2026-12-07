@@ -1,6 +1,7 @@
 import { Icons } from '@cat/ui';
 import { Link, Outlet } from 'react-router';
 import { useSlot } from '../shell/use-slot';
+import { UserMenu } from '../auth/UserMenu';
 import { AppearanceMenu } from './AppearanceMenu';
 import { CapabilitiesNotice } from './CapabilitiesNotice';
 
@@ -43,6 +44,7 @@ export function AppLayout() {
         )}
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <AppearanceMenu />
+          <UserMenu />
         </div>
       </header>
       <CapabilitiesNotice />
