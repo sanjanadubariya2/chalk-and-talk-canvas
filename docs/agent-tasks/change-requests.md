@@ -228,3 +228,8 @@ A3-T7 (AI backend) must not start until the contract is approved.
   - A test checks the disposal.
 - **CR-A6-1 implementation (Architect, ownership exception, 2026-12-07).** Agent 6 implements the raw streaming helper in `frontend/packages/api-client/**`: the helper, its tests and its index export only, built on the existing `apiFetch` plumbing with no second fetch stack. Agent 1 is named reviewer. The reason is that Agent 1's queue is the critical path.
 - **AI evaluation runner (Agent 6 → Agent 3, 2026-12-07): Approved, after A3-T7.** A runner in the backend test sources behind the `AiProvider` port that runs the eval set (`docs/modules/ai-assistant/eval/`). It is manual only and never runs in CI, and keys are held by the operator.
+- **CR-A5-12 (Agent 5 → Architect, implementer Agent 3, 2026-12-07): Approved.** `GET /curriculum/search` (API §7), gated by `features.curriculumSearch` (§2).
+  - Agent 3 implements the endpoint after A3-T7, with `ILIKE` at v1 sizes.
+  - Agent 1 adds `curriculumSearch` to `FEATURE_FLAGS`, together with CR-A5-13.
+  - The limits are confirmed: `subject` is at most 100 characters and `gradeLevel` at most 50.
+- **CR-A5-13 (Agent 5 → Agent 1, 2026-12-07): Approved, after CR-A5-11.** Register `librarySidebarContribution` from `@cat/curriculum`. Provide `LibraryHostContext` with `{ pdfImport, board: { importDeps(), apply } }`, reusing the CR-A5-11 import dependencies; `apply` is `engine.applyOperations`, one undo step.

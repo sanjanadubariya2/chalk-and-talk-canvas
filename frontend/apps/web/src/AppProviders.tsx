@@ -1,8 +1,11 @@
 import { apiClient as defaultApiClient, type ApiClient } from '@cat/api-client';
 import { I18nProvider, ThemeProvider, ToastProvider, TooltipProvider } from '@cat/ui';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ApiClientContext } from './api/api-client-context';
+import { CommandRegistryContext } from './commands/command-context';
+import { createCommandRegistry, type CommandRegistry } from './commands/registry';
+import { ShellIntents } from './commands/ShellIntents';
 import { FeaturesProvider, type FeaturesProviderProps } from './features/FeaturesProvider';
 import { APP_CATALOGUES, detectAppLocale, reportMissingMessage } from './i18n/catalogues';
 import { AccessAttributes } from './settings/AccessAttributes';
@@ -14,6 +17,8 @@ export interface AppProvidersProps {
   registry: ShellRegistry;
   /** Defaults to the app's API client; tests pass a scripted one. */
   apiClient?: ApiClient;
+  /** Defaults to a new registry with the shell intents; tests may pass their own. */
+  commands?: CommandRegistry;
   /** Test seam for the capabilities client and client flags. */
   features?: Omit<FeaturesProviderProps, 'children'>;
   /** BCP 47 locale. Defaults to the browser's languages matched to the shipped catalogues. */
@@ -23,17 +28,20 @@ export interface AppProvidersProps {
 
 /**
  * Global providers. Only apps/web mounts these (module-boundaries §2): language, appearance,
- * server state (TanStack Query), the API client, feature flags, the shell registry, tooltips and
- * toasts.
+ * server state (TanStack Query), the API client, feature flags, the shell and command registries,
+ * tooltips and toasts.
  */
 export function AppProviders({
   queryClient,
   registry,
   apiClient = defaultApiClient,
   features,
+  commands,
   locale = detectAppLocale(),
   children,
 }: AppProvidersProps) {
+  const [ownCommands] = useState(createCommandRegistry);
+  const commandRegistry = commands ?? ownCommands;
   return (
     <ApiClientContext value={apiClient}>
       <I18nProvider locale={locale} catalogues={APP_CATALOGUES} onMissing={reportMissingMessage}>
@@ -42,9 +50,12 @@ export function AppProviders({
           <QueryClientProvider client={queryClient}>
             <FeaturesProvider {...features}>
               <ShellRegistryContext value={registry}>
-                <TooltipProvider>
-                  <ToastProvider>{children}</ToastProvider>
-                </TooltipProvider>
+                <CommandRegistryContext value={commandRegistry}>
+                  <ShellIntents />
+                  <TooltipProvider>
+                    <ToastProvider>{children}</ToastProvider>
+                  </TooltipProvider>
+                </CommandRegistryContext>
               </ShellRegistryContext>
             </FeaturesProvider>
           </QueryClientProvider>

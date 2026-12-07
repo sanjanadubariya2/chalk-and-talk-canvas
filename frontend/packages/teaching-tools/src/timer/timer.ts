@@ -207,3 +207,16 @@ export function parseDuration(text: string): number | null {
   const ms = Math.round(seconds * 1000);
   return ms > MAX_COUNTDOWN_MS ? null : ms;
 }
+
+/**
+ * Screen-reader announcement points for a running countdown (accessibility.md S5): every whole
+ * minute left, then 30 s and 10 s. Returns the checkpoint crossed between two readings of the
+ * remaining time, the latest one if a late tick crossed several, or null. Time up is separate
+ * (`tickCountdown(...).justFinished`).
+ */
+export function crossedCheckpoint(previousMs: number, remainingMs: number): number | null {
+  if (remainingMs <= 0 || remainingMs >= previousMs) return null;
+  for (const t of [10_000, 30_000]) if (remainingMs <= t && t < previousMs) return t;
+  const minute = Math.ceil(remainingMs / 60_000) * 60_000;
+  return minute < previousMs ? minute : null;
+}
