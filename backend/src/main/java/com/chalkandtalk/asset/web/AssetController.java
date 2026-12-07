@@ -1,9 +1,10 @@
 package com.chalkandtalk.asset.web;
 
 import com.chalkandtalk.asset.api.AssetContentStreamer;
+import com.chalkandtalk.asset.api.AssetResponse;
+import com.chalkandtalk.asset.internal.AssetResponses;
 import com.chalkandtalk.asset.internal.AssetService;
 import com.chalkandtalk.asset.internal.AssetView;
-import com.chalkandtalk.asset.web.AssetDtos.AssetResponse;
 import com.chalkandtalk.identity.api.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -61,13 +62,13 @@ class AssetController {
   ResponseEntity<AssetResponse> upload(@RequestPart("file") MultipartFile file) {
     AssetView asset = assets.upload(currentUser.requireId(), file);
     return ResponseEntity.created(URI.create("/api/v1/assets/" + asset.id()))
-        .body(AssetResponse.of(asset));
+        .body(AssetResponses.of(asset));
   }
 
   @GetMapping("/{id}")
   @Operation(summary = "Get an asset's metadata")
   AssetResponse get(@PathVariable UUID id) {
-    return AssetResponse.of(assets.get(currentUser.requireId(), id));
+    return AssetResponses.of(assets.get(currentUser.requireId(), id));
   }
 
   @GetMapping("/{id}/content")

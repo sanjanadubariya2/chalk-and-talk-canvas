@@ -124,6 +124,80 @@
         "required" : [ "canvasSchemaVersion", "features", "limits" ],
         "type" : "object"
       },
+      "CourseOutlineResponse" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "gradeLevel" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "subject" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "unitCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "units" : {
+            "items" : {
+              "$ref" : "#/components/schemas/UnitResponse"
+            },
+            "type" : "array"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "description", "gradeLevel", "id", "subject", "title", "unitCount", "units", "updatedAt" ],
+        "type" : "object"
+      },
+      "CourseResponse" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "gradeLevel" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "subject" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "unitCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "description", "gradeLevel", "id", "subject", "title", "unitCount", "updatedAt" ],
+        "type" : "object"
+      },
       "CreateBoardRequest" : {
         "properties" : {
           "title" : {
@@ -135,6 +209,73 @@
         "required" : [ "title" ],
         "type" : "object"
       },
+      "CreateCourseRequest" : {
+        "properties" : {
+          "description" : {
+            "maxLength" : 10000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "gradeLevel" : {
+            "maxLength" : 50,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "subject" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "title" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "title" ],
+        "type" : "object"
+      },
+      "CreateLessonRequest" : {
+        "properties" : {
+          "durationMinutes" : {
+            "exclusiveMinimum" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "notes" : {
+            "maxLength" : 10000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "objectives" : {
+            "maxLength" : 10000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "title" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "title" ],
+        "type" : "object"
+      },
+      "CreateResourceRequest" : {
+        "properties" : {
+          "assetId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "label" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "assetId", "label" ],
+        "type" : "object"
+      },
       "CreateShareLinkRequest" : {
         "properties" : {
           "expiresAt" : {
@@ -142,6 +283,17 @@
             "type" : [ "string", "null" ]
           }
         },
+        "type" : "object"
+      },
+      "CreateUnitRequest" : {
+        "properties" : {
+          "title" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "title" ],
         "type" : "object"
       },
       "CreatedShareLinkResponse" : {
@@ -210,6 +362,96 @@
         "required" : [ "ai", "curriculum", "pdfImport", "revisions", "sharing" ],
         "type" : "object"
       },
+      "LessonResourceResponse" : {
+        "properties" : {
+          "asset" : {
+            "$ref" : "#/components/schemas/AssetResponse"
+          },
+          "assetId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "position" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "asset", "assetId", "id", "label", "position" ],
+        "type" : "object"
+      },
+      "LessonResponse" : {
+        "properties" : {
+          "boardId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "durationMinutes" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "objectives" : {
+            "type" : "string"
+          },
+          "position" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "resources" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LessonResourceResponse"
+            },
+            "type" : "array"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "unitId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "boardId", "durationMinutes", "id", "notes", "objectives", "position", "resources", "title", "unitId" ],
+        "type" : "object"
+      },
+      "LessonSummaryResponse" : {
+        "properties" : {
+          "boardId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "durationMinutes" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "position" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "boardId", "durationMinutes", "id", "position", "title" ],
+        "type" : "object"
+      },
       "Limits" : {
         "properties" : {
           "maxDocumentBytes" : {
@@ -226,6 +468,16 @@
           }
         },
         "required" : [ "maxDocumentBytes", "maxImageBytes", "maxPdfBytes" ],
+        "type" : "object"
+      },
+      "LinkBoardRequest" : {
+        "properties" : {
+          "boardId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "boardId" ],
         "type" : "object"
       },
       "LoginRequest" : {
@@ -249,6 +501,30 @@
           "items" : {
             "items" : {
               "$ref" : "#/components/schemas/BoardSummaryResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems" ],
+        "type" : "object"
+      },
+      "PageResponseCourseResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CourseResponse"
             },
             "type" : "array"
           },
@@ -312,6 +588,36 @@
           }
         },
         "required" : [ "displayName", "email", "password" ],
+        "type" : "object"
+      },
+      "ReorderLessonsRequest" : {
+        "properties" : {
+          "lessonIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 1000,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "lessonIds" ],
+        "type" : "object"
+      },
+      "ReorderUnitsRequest" : {
+        "properties" : {
+          "unitIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 1000,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "unitIds" ],
         "type" : "object"
       },
       "RestoreRevisionResponse" : {
@@ -399,7 +705,97 @@
         "required" : [ "revision", "title", "updatedAt" ],
         "type" : "object"
       },
+      "UnitResponse" : {
+        "properties" : {
+          "courseId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lessons" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LessonSummaryResponse"
+            },
+            "type" : "array"
+          },
+          "position" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "courseId", "id", "lessons", "position", "title" ],
+        "type" : "object"
+      },
       "UpdateBoardRequest" : {
+        "properties" : {
+          "title" : {
+            "maxLength" : 200,
+            "minLength" : 1,
+            "pattern" : "(?s).*\\S.*",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "UpdateCourseRequest" : {
+        "properties" : {
+          "description" : {
+            "maxLength" : 10000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "gradeLevel" : {
+            "maxLength" : 50,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
+          "subject" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "maxLength" : 200,
+            "minLength" : 1,
+            "pattern" : "(?s).*\\S.*",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "UpdateLessonRequest" : {
+        "properties" : {
+          "durationMinutes" : {
+            "exclusiveMinimum" : 0,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "notes" : {
+            "maxLength" : 10000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "objectives" : {
+            "maxLength" : 10000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "title" : {
+            "maxLength" : 200,
+            "minLength" : 1,
+            "pattern" : "(?s).*\\S.*",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "UpdateUnitRequest" : {
         "properties" : {
           "title" : {
             "maxLength" : 200,
@@ -502,7 +898,7 @@
     "/api/v1/assets/{id}" : {
       "delete" : {
         "description" : "Marks the asset DELETED. The stored bytes are removed once no other asset row references them.",
-        "operationId" : "delete_1",
+        "operationId" : "delete_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -521,7 +917,7 @@
         "tags" : [ "Assets" ]
       },
       "get" : {
-        "operationId" : "get_3",
+        "operationId" : "get_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -701,7 +1097,7 @@
     },
     "/api/v1/boards" : {
       "get" : {
-        "operationId" : "list",
+        "operationId" : "list_1",
         "parameters" : [ {
           "in" : "query",
           "name" : "page",
@@ -750,7 +1146,7 @@
         "tags" : [ "Boards" ]
       },
       "post" : {
-        "operationId" : "create",
+        "operationId" : "create_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -779,7 +1175,7 @@
     },
     "/api/v1/boards/{id}" : {
       "delete" : {
-        "operationId" : "delete",
+        "operationId" : "delete_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -798,7 +1194,7 @@
         "tags" : [ "Boards" ]
       },
       "get" : {
-        "operationId" : "get_1",
+        "operationId" : "get_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -824,7 +1220,7 @@
         "tags" : [ "Boards" ]
       },
       "patch" : {
-        "operationId" : "update",
+        "operationId" : "update_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -975,7 +1371,7 @@
     },
     "/api/v1/boards/{id}/revisions" : {
       "get" : {
-        "operationId" : "list_2",
+        "operationId" : "list_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1025,7 +1421,7 @@
     },
     "/api/v1/boards/{id}/revisions/{rev}" : {
       "get" : {
-        "operationId" : "get_2",
+        "operationId" : "get_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1120,7 +1516,7 @@
         "tags" : [ "Sharing" ]
       },
       "get" : {
-        "operationId" : "list_1",
+        "operationId" : "list_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1150,7 +1546,7 @@
       },
       "post" : {
         "description" : "The url (with its token) is returned once and never again. At most 20 active links per board (409 reason SHARE_LINK_LIMIT). expiresAt, if set, must be in the future and at most 365 days ahead.",
-        "operationId" : "create_1",
+        "operationId" : "create_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1212,6 +1608,483 @@
         },
         "summary" : "Revoke a view link (a no-op if already revoked)",
         "tags" : [ "Sharing" ]
+      }
+    },
+    "/api/v1/courses" : {
+      "get" : {
+        "operationId" : "list",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "maximum" : 1000000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseCourseResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List the caller's courses, newest updatedAt first",
+        "tags" : [ "Curriculum" ]
+      },
+      "post" : {
+        "operationId" : "create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateCourseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CourseResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Create a course",
+        "tags" : [ "Curriculum" ]
+      }
+    },
+    "/api/v1/courses/{id}" : {
+      "delete" : {
+        "operationId" : "delete_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Deleted"
+          }
+        },
+        "summary" : "Soft-delete a course; its units and lessons become not found",
+        "tags" : [ "Curriculum" ]
+      },
+      "get" : {
+        "operationId" : "get_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CourseResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get a course",
+        "tags" : [ "Curriculum" ]
+      },
+      "patch" : {
+        "operationId" : "update_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateCourseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CourseResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update a course; absent fields are unchanged, null clears subject/gradeLevel",
+        "tags" : [ "Curriculum" ]
+      }
+    },
+    "/api/v1/courses/{id}/outline" : {
+      "get" : {
+        "operationId" : "outline",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CourseOutlineResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The course with its units and lesson summaries, in order",
+        "tags" : [ "Curriculum" ]
+      }
+    },
+    "/api/v1/courses/{id}/units" : {
+      "post" : {
+        "operationId" : "createUnit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateUnitRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UnitResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Append a unit to the course",
+        "tags" : [ "Curriculum" ]
+      }
+    },
+    "/api/v1/courses/{id}/units/order" : {
+      "put" : {
+        "description" : "unitIds must contain exactly the course's units, each once (400 otherwise). Returns the units in their new order.",
+        "operationId" : "reorderUnits",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReorderUnitsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/UnitResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Reorder the course's units",
+        "tags" : [ "Curriculum" ]
+      }
+    },
+    "/api/v1/lessons/{id}" : {
+      "delete" : {
+        "operationId" : "delete_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Deleted"
+          }
+        },
+        "summary" : "Delete a lesson with its resources; later lessons move up",
+        "tags" : [ "Curriculum" ]
+      },
+      "get" : {
+        "operationId" : "get_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LessonResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get a lesson with its resources",
+        "tags" : [ "Curriculum" ]
+      },
+      "patch" : {
+        "operationId" : "update_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateLessonRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LessonResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update a lesson; absent fields are unchanged, null clears durationMinutes",
+        "tags" : [ "Curriculum" ]
+      }
+    },
+    "/api/v1/lessons/{id}/board" : {
+      "post" : {
+        "description" : "The board is titled like the lesson. Any earlier link is replaced; the earlier board is kept.",
+        "operationId" : "createBoard",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BoardResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Create a board linked to the lesson",
+        "tags" : [ "Curriculum" ]
+      },
+      "put" : {
+        "description" : "boardId links the caller's board (404 if not theirs); null unlinks.",
+        "operationId" : "linkBoard",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LinkBoardRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LessonResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Link or unlink an existing board",
+        "tags" : [ "Curriculum" ]
+      }
+    },
+    "/api/v1/lessons/{id}/resources" : {
+      "post" : {
+        "description" : "An asset the caller does not own, or a deleted one, is 404.",
+        "operationId" : "addResource",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateResourceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LessonResourceResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Attach one of the caller's assets to the lesson",
+        "tags" : [ "Curriculum" ]
+      }
+    },
+    "/api/v1/lessons/{id}/resources/{resourceId}" : {
+      "delete" : {
+        "operationId" : "deleteResource",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "resourceId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Deleted"
+          }
+        },
+        "summary" : "Remove a resource from the lesson; the asset itself is kept",
+        "tags" : [ "Curriculum" ]
       }
     },
     "/api/v1/shared/{token}" : {
@@ -1352,6 +2225,143 @@
         },
         "summary" : "Server capabilities",
         "tags" : [ "System" ]
+      }
+    },
+    "/api/v1/units/{id}" : {
+      "delete" : {
+        "operationId" : "delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Deleted"
+          }
+        },
+        "summary" : "Delete a unit with its lessons; later units move up",
+        "tags" : [ "Curriculum" ]
+      },
+      "patch" : {
+        "operationId" : "update",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateUnitRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UnitResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Rename a unit",
+        "tags" : [ "Curriculum" ]
+      }
+    },
+    "/api/v1/units/{id}/lessons" : {
+      "post" : {
+        "operationId" : "createLesson",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateLessonRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LessonResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Append a lesson to the unit",
+        "tags" : [ "Curriculum" ]
+      }
+    },
+    "/api/v1/units/{id}/lessons/order" : {
+      "put" : {
+        "description" : "lessonIds must contain exactly the unit's lessons, each once (400 otherwise). Returns the lesson summaries in their new order.",
+        "operationId" : "reorderLessons",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReorderLessonsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LessonSummaryResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Reorder the unit's lessons",
+        "tags" : [ "Curriculum" ]
       }
     }
   },

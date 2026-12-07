@@ -85,12 +85,13 @@ host time-zone names such as `Asia/Calcutta`.
 
 | Area | Endpoints | Notes |
 |---|---|---|
-| System | `GET /api/v1/system/capabilities` *(public)*, `GET /actuator/health` *(public)*, `GET /actuator/info` *(public)* | All features `false` until implemented |
+| System | `GET /api/v1/system/capabilities` *(public)*, `GET /actuator/health` *(public)*, `GET /actuator/info` *(public)* | A feature is `true` only once implemented (curriculum, revisions, sharing) |
 | Auth (identity) | `GET /auth/csrf`, `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | Argon2id hashing (`{argon2}` delegating format), Spring Session JDBC, session-ID and CSRF-token rotation on login, login rate limit |
 | Boards | `GET/POST /boards`, `GET/PATCH/DELETE /boards/{id}` | Owner-only (404 otherwise), soft delete, `BoardDeleted` event, `q` search |
 | Revisions and duplicate | `GET /boards/{id}/revisions`, `GET /boards/{id}/revisions/{rev}`, `POST /boards/{id}/revisions/{rev}/restore`, `POST /boards/{id}/duplicate` | Owner-only. See "Revisions and duplicate" below |
 | Sharing | `GET/POST/DELETE /boards/{id}/share-links`, `DELETE /boards/{id}/share-links/{linkId}`, `GET /shared/{token}` *(public)*, `GET /shared/{token}/document` *(public)*, `GET /shared/{token}/assets/{assetId}/content` *(public)*, `POST /shared/{token}/copy` | See "Sharing" below |
 | Assets | `POST /assets`, `GET /assets/{id}`, `GET /assets/{id}/content`, `DELETE /assets/{id}` | Owner-only (404 otherwise). See "Assets" below |
+| Curriculum | `GET/POST /courses`, `GET/PATCH/DELETE /courses/{id}`, `GET /courses/{id}/outline`, `POST /courses/{id}/units`, `PUT /courses/{id}/units/order`, `PATCH/DELETE /units/{id}`, `POST /units/{id}/lessons`, `PUT /units/{id}/lessons/order`, `GET/PATCH/DELETE /lessons/{id}`, `POST/PUT /lessons/{id}/board`, `POST /lessons/{id}/resources`, `DELETE /lessons/{id}/resources/{resourceId}` | Owner-only. See "Curriculum" below |
 | Canvas document | `GET/PUT /boards/{id}/document` | `ETag`/`If-Match`, atomic compare-and-swap (`412` with `currentRevision`), `428`, `413` above 5 MB, `422` for an unsupported `schemaVersion`, full JSON Schema validation plus the invariants (see below) |
 
 All paths are under `/api/v1`. Errors are RFC 9457 `application/problem+json` with `code` and
@@ -108,11 +109,13 @@ verifies this in `ModularityTest`.
 - `shared`: error codes, problem-details advice, request IDs, UUID v7 `Ids`, `PageResponse`, clock
 - `identity`: `app_user`, sessions, security filter chain, `CurrentUser` (api)
 - `board`: `board`, `board_document`, `board_document_revision`, `board_share_link`,
-  `BoardDeleted` and `BoardDocumentQuery` (api)
+  `BoardDeleted`, `BoardDocumentQuery`, `BoardLinking` and `BoardResponse` (api)
 - `system`: capabilities
 - `asset`: `asset` table, upload validation, the `ObjectStorage` port and its adapters, and
-  `AssetCopier` and `AssetContentStreamer` (api) for Duplicate, Copy board and shared viewing
-- `curriculum`, `ai`: empty shells for later tasks (A3-T5, A3-T7)
+  `AssetCopier` and `AssetContentStreamer` (api) for Duplicate, Copy board and shared viewing,
+  and `AssetLookup` and `AssetResponse` (api) for lesson resources
+- `curriculum`: `course`, `course_unit`, `lesson`, `lesson_resource` (A3-T5)
+- `ai`: empty shell for a later task (A3-T7)
 
 Pages are not a table. Per ADR-005 they live inside the `jsonb` canvas document, which the
 backend validates on save but does not model element by element.
@@ -196,6 +199,35 @@ Evaluation stops early on hostile input, and the validator's error lists are bou
 - **Redaction:** problem `instance` values and logged paths replace the token segment with
   `redacted` (`RequestPaths`).
 - `capabilities.features.sharing` is now `true`.
+
+## Curriculum (A3-T5, API §7)
+
+- **Tables** (`V007__curriculum_create_tables`, database design §3.4): `course` (soft delete),
+  `course_unit`, `lesson` (`board_id` FK `ON DELETE SET NULL`) and `lesson_resource` (FK to
+  `asset`). Positions are 0-based and dense per parent; `UNIQUE (parent, position) DEFERRABLE
+  INITIALLY DEFERRED` lets a reorder or a gap-closing delete rewrite positions in one transaction.
+- **Ownership:** every lookup joins up to the course and requires `owner_id` = caller and
+  `deleted_at IS NULL`, so anything under another user's or a soft-deleted course is `404`
+  (AI contract R4 relies on this for lessons).
+- **Ordering:** new units, lessons and resources are appended. The parent row is locked
+  (`FOR UPDATE`: course for units, unit for lessons, lesson for resources), so concurrent appends
+  get distinct positions. `PUT …/order` must list exactly the current children once each
+  (`400`, `errors[0].field` = `unitIds`/`lessonIds`) and returns `200` with the list in its new
+  order. Deleting a child closes the gap.
+- **Boards:** `POST /lessons/{id}/board` creates a board titled like the lesson through
+  `board.api.BoardLinking` (same transaction) and replaces any earlier link; the earlier board is
+  kept. `PUT /lessons/{id}/board` takes `{ boardId }` (must be present; `null` unlinks); the board
+  must be the caller's live board (`404` otherwise) and is locked `FOR SHARE` until commit. A
+  board's soft delete (`BoardDeleted`, handled synchronously in the delete transaction) unlinks its
+  lessons; a hard delete is covered by `ON DELETE SET NULL`.
+- **Resources:** `assetId` must be the caller's live asset (`404` otherwise), looked up through
+  `asset.api.AssetLookup`; `LessonResource.asset` is the same `Asset` JSON as `GET /assets/{id}`.
+  A resource whose asset is later deleted is left out of responses (its row stays).
+- **Validation:** titles and labels are trimmed, 1–200 characters; `description`, `objectives` and
+  `notes` at most 10,000 characters; `subject` ≤ 100, `gradeLevel` ≤ 50 (blank → `null`);
+  `durationMinutes` > 0. In a `PATCH`, an absent field is unchanged and an explicit `null` clears a
+  nullable field (`subject`, `gradeLevel`, `durationMinutes`).
+- `capabilities.features.curriculum` is now `true`.
 
 ## Client IP behind a proxy
 

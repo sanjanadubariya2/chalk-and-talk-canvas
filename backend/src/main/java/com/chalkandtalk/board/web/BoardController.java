@@ -1,8 +1,9 @@
 package com.chalkandtalk.board.web;
 
+import com.chalkandtalk.board.api.BoardResponse;
+import com.chalkandtalk.board.internal.BoardResponses;
 import com.chalkandtalk.board.internal.BoardService;
 import com.chalkandtalk.board.internal.BoardView;
-import com.chalkandtalk.board.web.BoardDtos.BoardResponse;
 import com.chalkandtalk.board.web.BoardDtos.BoardSummaryResponse;
 import com.chalkandtalk.board.web.BoardDtos.CreateBoardRequest;
 import com.chalkandtalk.board.web.BoardDtos.DuplicateBoardRequest;
@@ -61,13 +62,13 @@ class BoardController {
   ResponseEntity<BoardResponse> create(@Valid @RequestBody CreateBoardRequest body) {
     BoardView created = boards.create(currentUser.requireId(), body.title());
     return ResponseEntity.created(URI.create("/api/v1/boards/" + created.id()))
-        .body(BoardResponse.of(created));
+        .body(BoardResponses.of(created));
   }
 
   @GetMapping("/{id}")
   @Operation(summary = "Get a board")
   BoardResponse get(@PathVariable UUID id) {
-    return BoardResponse.of(boards.get(currentUser.requireId(), id));
+    return BoardResponses.of(boards.get(currentUser.requireId(), id));
   }
 
   @PatchMapping("/{id}")
@@ -76,7 +77,7 @@ class BoardController {
     UUID ownerId = currentUser.requireId();
     BoardView view =
         body.title() == null ? boards.get(ownerId, id) : boards.rename(ownerId, id, body.title());
-    return BoardResponse.of(view);
+    return BoardResponses.of(view);
   }
 
   @PostMapping("/{id}/duplicate")
@@ -92,7 +93,7 @@ class BoardController {
     BoardView copy =
         boards.duplicate(currentUser.requireId(), id, body == null ? null : body.title());
     return ResponseEntity.created(URI.create("/api/v1/boards/" + copy.id()))
-        .body(BoardResponse.of(copy));
+        .body(BoardResponses.of(copy));
   }
 
   @DeleteMapping("/{id}")

@@ -68,6 +68,21 @@ class AssetStore {
         .optional();
   }
 
+  /** The caller's live assets among {@code ids}, without locks. */
+  List<AssetView> findAllOwned(Collection<UUID> ids, UUID ownerId) {
+    if (ids.isEmpty()) {
+      return List.of();
+    }
+    return jdbc.sql(
+            "SELECT "
+                + COLUMNS
+                + " FROM asset WHERE id IN (:ids) AND owner_id = :ownerId AND status <> 'DELETED'")
+        .param("ids", ids)
+        .param("ownerId", ownerId)
+        .query(AssetStore::map)
+        .list();
+  }
+
   /** {@link #findOwned} with a row lock held until the transaction ends. */
   Optional<AssetView> findOwnedForUpdate(UUID id, UUID ownerId) {
     return jdbc.sql(
