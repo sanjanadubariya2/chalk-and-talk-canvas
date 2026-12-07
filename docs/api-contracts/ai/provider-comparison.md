@@ -1,43 +1,43 @@
 # AI Provider Comparison (A6-T5, input to ADR-009)
 
-Status: **Published figures refreshed on 2026-12-07. No measured figures yet. The recommendation in §5 is for the product owner to decide (ADR-009); it is not a decision.** The Lead Architect asked for a recommendation on 2026-12-07. It rests on published figures only, so it is provisional: the CR-AR-4 completion gates in §5.3 are still open, and the §4 measured run can overturn it.
-Author: Agent 6 · Companions: [`ai-contract-proposal.md`](./ai-contract-proposal.md) (revision 4), [`provider-recommendation.md`](./provider-recommendation.md) (its §8 is superseded and is one input here)
-Last updated: 2026-12-07 (refresh of the 2026-11-23 draft)
+Status: **Proposal. Published figures only, read on 2026-12-07. No measured figures. This document does not choose or recommend a provider.** ADR-009 is decided by the product owner and the Lead Architect (delivery plan §4 "Agent 6" and §5; MPD §6 and §7 gate 5). §5 lists the trade-offs and the criteria that decide; it does not rank the candidates.
+Author: Agent 6 · Companions: [`ai-contract-proposal.md`](./ai-contract-proposal.md) (revision 4, approved), [`provider-recommendation.md`](./provider-recommendation.md) (cost model, latency targets, privacy rules and evaluation method; its §8 is superseded)
+Last updated: 2026-12-07 (revision 3 of this document)
 
 ## 0. Read this first
 
-- **Provider-independent (ADR-009, CR-AR-4).** The contract, the code and the defaults name no provider. This document compares candidates for the operator's `AI_PROVIDER` adapter. It does not change the contract, and nothing in it is configured anywhere.
-- **Published and measured figures are kept apart.** §3 holds only published figures, each with its source URL and the date it was read. §4 holds measured figures. **No measurement has been run.** No keys were used and no paid API was called.
-- **How the figures were collected.** On 2026-12-07 an automated fetch tool read the official provider pages listed under each table and summarised them. Unless a cell says otherwise, every figure was read on **2026-12-07**. A few facts could not be re-read on that day; they keep their 2026-11-23 date and say so. Prices and terms change often. **Before ADR-009 is decided, a person must re-check every figure against the linked page** (§6).
-- **What changed since 2026-11-23.**
-  - C1, C2 and C3 list prices are unchanged. Mistral no longer lists a cached-input price for Small 4.
-  - C5 (Google Gemini) is now partly verified. Its data-governance, residency, structured-output and rate-limit pages were read. The Vertex AI pricing and SLA pages still return only their titles, so the C5 prices come from Google's Gemini Developer API price list and are labelled as such.
-  - New facts: Anthropic's monthly spend caps per tier, its "Evaluation" starting tier and its two-year retention of flagged content; OpenAI's limit of regional processing in Australia, India and Japan to `gpt-6-luna`; Mistral's regional US endpoint.
-- **Disclosure.** This document was drafted by an AI agent running on an Anthropic model, and Anthropic is one of the candidates, and the §5 recommendation names it. The Architect and the product owner should allow for possible bias. The criteria and arithmetic are the same for every candidate. Under the decision rule (§5.4), measured results outrank this document's wording.
+- **Provider-independent (ADR-009, CR-AR-4).** The contract, the code and the defaults name no provider. This document compares candidates for the operator's `AI_PROVIDER` adapter behind the backend `AiProvider` port. It changes no contract and configures nothing.
+- **No choice is made here.** The previous revision (PR #45) carried a provisional recommendation that the Architect had asked for. The delivery plan (PR #79, §4 "Agent 6") now says Agent 6 does not choose, so that recommendation is **withdrawn**. §5 states the decision questions, the eligibility each answer leaves, and the trade-offs.
+- **Published and measured figures are kept apart.** §3 holds only published figures from the providers' own documentation, pricing and legal pages, each with its URL and the date it was read. §4 holds measured figures. **No measurement has been run, no API key was used and no paid API was called.** Every criterion that can only be measured (latency, valid-proposal rate) says "not measured".
+- **"n/f"** means the fact was not found on the official page that was read. **"Not available"** means the provider does not publish it, or the page could not be read; the cell says which.
+- **How the figures were collected.** An automated fetch tool read each official page and returned quotations and summaries. Pages marked **†** were re-read for this revision on 2026-12-07. The others were read for PR #45 earlier on 2026-12-07, or on 2026-11-23 where the cell says so. Prices and terms change often: **before ADR-009 is decided, a person must re-check every figure against the linked page** (§6).
+- **Disclosure.** This document was drafted by an AI agent that runs on an Anthropic model, and Anthropic is candidate C1. The Architect and the product owner should allow for possible bias. To limit it, every candidate is held to the same criteria and the same arithmetic, the document makes no ranking, and the §5.4 decision rule puts measured results above any published claim, including claims in this document.
 
-## 1. Candidates and basis of comparison
+## 1. Candidates and tiers
 
 | # | Candidate | Why it is included | Self-hosted or regional? |
 |---|---|---|---|
-| C1 | Anthropic API (first-party) | Strict tool use and structured outputs; considered in the superseded §8 | US-only inference option; no EU option (§3.4) |
-| C2 | OpenAI API | Widely used; strict structured outputs | Regional processing in the EU and other regions (§3.4) |
-| C3 | Mistral AI API (La Plateforme) | EU-based provider with an EU inference endpoint | **Regional:** EU and US endpoints (§3.4) |
-| C4 | Self-hosted open-weight model (for example Mistral Small 4, Apache 2.0) on infrastructure the operator chooses | Data stays on the operator's infrastructure | **Self-hosted** |
-| C5 | Google Gemini on Vertex AI (Google Cloud) | EU multi-region and UK processing under Google Cloud contracts | **Regional:** `eu` multi-region; some models in London (§3.4) |
+| C1 | Anthropic Claude API (first-party) | Constrained-decoding structured outputs and strict tools; considered in the superseded `provider-recommendation.md` §8 | Global or US-only inference; no EU or UK option on the first-party API (§3.4) |
+| C2 | OpenAI API | Widely used; strict structured outputs | EU (EEA and Switzerland) regional processing, and others (§3.4) |
+| C3 | Mistral AI API (Mistral AI Studio, formerly La Plateforme) | EU-headquartered provider with an EU endpoint | **Regional:** EU and US endpoints (§3.4) |
+| C4 | Self-hosted open-weight model, for example Mistral Small 4 (Apache 2.0), on infrastructure the operator chooses | Data stays on the operator's infrastructure | **Self-hosted** |
+| C5 | Google Gemini on Vertex AI (Google Cloud "Agent Platform") | EU multi-region and some UK processing under Google Cloud terms | **Regional:** `eu` multi-region; some models in London (§3.4) |
 
-Each hosted candidate is compared at two tiers, a low-cost tier and a mid tier. The model a deployment would actually use is chosen by the evaluation (`provider-recommendation.md` §7), not here.
+Not assessed in this revision: Claude served through Amazon Bedrock or Google Cloud, and OpenAI models served through Microsoft. Anthropic's pricing page says Bedrock offers "regional endpoints (guaranteed data routing through specific geographic regions)" and Google Cloud offers multi-region endpoints, at a 10 % premium†. These routes could change C1's regional eligibility (§5.1), so the Architect may ask for them to be added as candidates.
+
+Each hosted candidate is compared at a low-cost tier and a mid tier. Which tier a deployment would use is settled by the evaluation (§4), not here.
 
 | Candidate | Low-cost tier | Mid tier |
 |---|---|---|
 | C1 | Claude Haiku 5.5 | Claude Sonnet 5.5 |
-| C2 | gpt-6-luna | gpt-6.2-sol |
+| C2 | `gpt-6-luna` | `gpt-6.2-sol` |
 | C3 | Mistral Small 4 | Mistral Large 4 |
-| C4 | Mistral Small 4 (open weights) | Mistral Large 4 (Mistral Ecosystem Open Weight License; licence terms to review) |
+| C4 | Mistral Small 4 (open weights) | Mistral Large 4 (Mistral Ecosystem Open Weight License; terms to review) |
 | C5 | Gemini 3.5 Flash-Lite | Gemini 3.8 Flash |
 
-For C5, Google's newest listed Pro model is "Gemini 3.1 Pro Preview". It is a preview, so it is not used as the mid tier.
+For C5, Google also lists "Gemini 4 Hydrogen" at the same price as Gemini 3.8 Flash from 2027 ($1.50 / $7.50)†, so the C5 mid-tier cost rows would not change if the evaluation used it instead. Google's newest "Pro" model is "Gemini 3.1 Pro Preview"; it is a preview, so it is not a tier here.
 
-## 2. Request profiles (from the contract)
+## 2. Request profiles and method
 
 ### 2.1 Token profiles
 
@@ -45,112 +45,209 @@ Contract §8.2 caps the context at about 15,000 input tokens plus the system pro
 
 | Profile | Input tokens | Output tokens | Basis |
 |---|---|---|---|
-| **Typical** | 8,000 | 1,000 | Weighted average of the per-intent estimates in `provider-recommendation.md` §4.1 |
+| **Typical teaching request** | 8,000 | 1,000 | Weighted average of the per-intent estimates in `provider-recommendation.md` §4.1 (for example `WORKED_EXAMPLE` 7,000 / 1,000; `LESSON_NOTES` 12,000 / 1,500) |
 | **At the caps** | 17,500 | 4,000 | 15,000 context + 2,500 system prompt; output at its cap |
 
-Each provider's tokenizer counts the same request differently. For example, Anthropic says its Claude 4.7 and later tokenizer "produces approximately 30% more tokens for the same text" than its earlier one. The figures also leave out prompt caching, which lowers cost, and reasoning or "thinking" tokens billed as output, which raise it. Both must be measured (§4).
+### 2.2 Formula
 
-### 2.2 Teacher-month
+```
+cost per request = inputTokens × inputPrice / 1,000,000
+                 + outputTokens × outputPrice / 1,000,000
+```
 
-The assumption is 20 requests per teaching day for 20 days, which is **400 requests per active teacher per month**. This is a planning assumption, not an observation.
+This leaves out three effects, all of which must be measured (§4):
+- **Prompt caching** lowers cost (the system prompt and tool definition repeat on every request).
+- **Reasoning or "thinking" tokens** are billed as output and raise cost. Google states that its output prices include thinking tokens†.
+- **Tokenizers differ.** The same request is a different number of tokens on each provider. Anthropic says its Claude 4.7 and later tokenizer "produces approximately 30% more tokens for the same text"† than its earlier one; the other providers publish no comparable figure. §3.1 shows the effect of +30 % on C1 as a sensitivity row, because it is the only published figure.
 
-### 2.3 Quota ceiling
+### 2.3 Teacher-month and quota day
 
-With `AI_DAILY_TOKEN_QUOTA` = 300,000 and a 90 % input / 10 % output mix (270,000 in, 30,000 out), the most one user can cost per day is the "quota day" row in §3.1. Contract §11.1 allows a bounded overshoot of at most `AI_MAX_CONCURRENT_STREAMS` replies.
+- **Teacher-month:** 20 requests per teaching day for 20 days = **400 requests per active teacher per month**. This is a planning assumption, not an observation.
+- **Quota day:** with `AI_DAILY_TOKEN_QUOTA` = 300,000 and a 90 % input / 10 % output mix, that is 270,000 input and 30,000 output tokens: the most one user can cost per day. Contract §11.1 allows a bounded overshoot of at most `AI_MAX_CONCURRENT_STREAMS` replies.
 
-### 2.4 What is still not verified for C5
+### 2.4 Morning peak
 
-These official Google Cloud pages returned only their titles on 2026-12-07, so their content is **not available (not verified)**:
-- Vertex AI (Agent Platform) generative AI pricing: `https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing` (also served at `https://docs.cloud.google.com/vertex-ai/generative-ai/pricing`)
+`provider-recommendation.md` §4.3 asks that `teachers × 1 request per 30 s` fit the provider's limits. Per active teacher at the typical profile that is **2 requests, 16,000 input tokens and 2,000 output tokens per minute**. §3.5 divides each published limit by these figures.
+
+### 2.5 What could not be read
+
+These official Google Cloud pages returned only their titles to the fetch tool, again on 2026-12-07†, so their content is **not available**:
+- Vertex AI (Agent Platform) generative AI pricing: `https://cloud.google.com/vertex-ai/generative-ai/pricing`
 - Vertex AI SLA: `https://cloud.google.com/vertex-ai/sla`
 
-The C5 prices in §3.1 therefore come from the **Gemini Developer API** price list (`https://aistudio.google.com/docs/pricing`, which `ai.google.dev/gemini-api/docs/pricing` now redirects to). A web search result notes that "Google Cloud's Agent Platform pricing pages show separate Vertex AI rates, which can differ from the Developer API". Treat the C5 cost rows as an estimate until the Vertex price list is read.
+The C5 prices in §3.1 therefore come from the **Gemini Developer API** price list, which may differ from Vertex AI rates. Treat the C5 cost rows as an estimate until the Vertex price list is read.
 
 ## 3. Published figures
 
-All prices are list prices in USD per million tokens, standard (non-batch) tier. "n/f" means the fact was not found on the official page that was read.
+All prices are list prices in USD per million tokens, standard (non-batch) tier, short context.
 
-### 3.1 Cost
+### 3.1 Cost per typical teaching request, with the arithmetic
 
-| | C1 Haiku 5.5 | C1 Sonnet 5.5 | C2 gpt-6-luna | C2 gpt-6.2-sol | C3 Small 4 | C3 Large 4 | C5 3.5 Flash-Lite ⁴ | C5 3.8 Flash ⁴ ⁵ | C4 |
-|---|---|---|---|---|---|---|---|---|---|
-| Input | $0.10 ¹ | $2.00 | $0.10 | $2.00 | $0.15 | $0.70 | $0.30 | $1.50 ($0.75 until 2026-12-31) | Infrastructure cost, no per-token fee |
-| Cached input (read) | $0.01 | $0.10 | $0.01 | $0.10 | n/f | $0.07 | $0.03 | $0.15 ($0.075) | — |
-| Output | $0.50 ¹ | $10.00 | $0.50 | $10.00 | $0.60 | $2.10 | $2.50 | $7.50 ($3.75) | — |
-| Regional or residency uplift | ×1.1 for `inference_geo: "us"` | ×1.1 | ×1.1 on regional processing ² | ×1.1 ² | ×1.1 on the EU or US endpoint | ×1.1 | n/f (Vertex price list not read) | n/f | — |
-| **Per request, typical** | $0.0013 | $0.026 | $0.0013 | $0.026 | $0.0018 | $0.0077 | $0.0049 | $0.020 | n/a ³ |
-| **Per request, at the caps** | $0.0038 | $0.075 | $0.0038 | $0.075 | $0.0050 | $0.021 | $0.015 | $0.056 | n/a ³ |
-| **Per teacher-month, typical** (400 requests) | $0.52 | $10.40 | $0.52 | $10.40 | $0.72 | $3.08 | $1.96 | $7.80 | n/a ³ |
-| **Per teacher-month, at the caps** | $1.50 | $30.00 | $1.50 | $30.00 | $2.01 | $8.26 | $6.10 | $22.50 | n/a ³ |
-| **Quota day, maximum per user** (§2.3) | $0.042 | $0.84 | $0.042 | $0.84 | $0.059 | $0.25 | $0.16 | $0.63 | n/a ³ |
+**List prices†**
 
-Add 10 % to every computed row when a regional endpoint is required (C1, C2, C3).
+| Model | Input | Cached input (read) | Output | Regional or residency uplift |
+|---|---|---|---|---|
+| C1 Claude Haiku 5.5 (prompts ≤ 100,000 tokens) | $0.10 | $0.01 | $0.50 | ×1.1 with `inference_geo: "us"` |
+| C1 Claude Sonnet 5.5 | $2.00 | $0.10 | $10.00 | ×1.1 with `inference_geo: "us"` |
+| C2 `gpt-6-luna` | $0.10 | $0.01 | $0.50 | +10 % on regional processing endpoints (models released on or after 2026-03-05) |
+| C2 `gpt-6.2-sol` | $2.00 | $0.10 | $10.00 | +10 %, as above |
+| C3 Mistral Small 4 | $0.15 | not listed | $0.60 | "Regional inference (+10%)"; which columns it applies to is not stated |
+| C3 Mistral Large 4 | $0.70 | $0.07 | $2.10 | as above |
+| C5 Gemini 3.5 Flash-Lite ¹ | $0.30 | $0.03 (+ storage per hour) | $2.50 (includes thinking) | Not available (Vertex price list unread) |
+| C5 Gemini 3.8 Flash ¹ ² | $1.50 ($0.75 until 2026-12-31) | $0.15 ($0.075) | $7.50 ($3.75) (includes thinking) | Not available |
+| C4 self-hosted | no per-token fee | — | — | — |
 
-¹ Haiku 5.5 prices apply to prompts of up to 100,000 tokens, which covers every request this contract allows. Above that they are $0.50 / $2.50.
-² OpenAI applies the 10 % uplift to models released on or after 2026-03-05. Data residency is chosen per project at creation and needs a sales contact.
-³ Self-hosting cost is GPU hosting plus operations. It depends on hardware, utilisation and staffing, so it cannot be computed from a price list. To fill it in, size a deployment for the morning peak (`provider-recommendation.md` §4.3) and price it with the chosen host.
-⁴ Gemini **Developer API** paid-tier prices, not Vertex AI prices (§2.4). Google's free tier is excluded: its price card says "Content used to improve our products"; the paid card says "Content **not** used to improve our products".
-⁵ Gemini 3.8 Flash has introductory prices until 2026-12-31 and the higher prices from 2027-01-01. The computed rows use the **2027** prices, because no deployment would start before then.
+¹ Gemini **Developer API** paid-tier prices, not Vertex AI prices (§2.5). The free tier is excluded: Google's price list says free-tier content is used to improve its products and paid-tier content is not†.
+² Introductory prices end on 2026-12-31. The arithmetic uses the 2027 prices, because no deployment would start before then.
 
-Sources (read 2026-12-07): C1 `https://platform.claude.com/docs/en/about-claude/pricing`. C2 `https://developers.openai.com/api/docs/pricing` (short-context threshold ≤ 272K input tokens). C3 `https://docs.mistral.ai/inference/pricing` and `https://docs.mistral.ai/inference/regional-inference`. C5 `https://aistudio.google.com/docs/pricing`. C4 licences: `https://docs.mistral.ai/getting-started/models/models_overview/` (read 2026-11-23).
+**Typical request (8,000 input, 1,000 output tokens)**
+
+| Model | Input: 8,000 × price / 1M | Output: 1,000 × price / 1M | **Per request** | **Per teacher-month** (× 400) |
+|---|---|---|---|---|
+| C1 Haiku 5.5 | 8,000 × 0.10 = $0.00080 | 1,000 × 0.50 = $0.00050 | **$0.0013** | **$0.52** |
+| C1 Sonnet 5.5 | 8,000 × 2.00 = $0.01600 | 1,000 × 10.00 = $0.01000 | **$0.0260** | **$10.40** |
+| C2 `gpt-6-luna` | 8,000 × 0.10 = $0.00080 | 1,000 × 0.50 = $0.00050 | **$0.0013** | **$0.52** |
+| C2 `gpt-6.2-sol` | 8,000 × 2.00 = $0.01600 | 1,000 × 10.00 = $0.01000 | **$0.0260** | **$10.40** |
+| C3 Small 4 | 8,000 × 0.15 = $0.00120 | 1,000 × 0.60 = $0.00060 | **$0.0018** | **$0.72** |
+| C3 Large 4 | 8,000 × 0.70 = $0.00560 | 1,000 × 2.10 = $0.00210 | **$0.0077** | **$3.08** |
+| C5 3.5 Flash-Lite | 8,000 × 0.30 = $0.00240 | 1,000 × 2.50 = $0.00250 | **$0.0049** | **$1.96** |
+| C5 3.8 Flash (2027) | 8,000 × 1.50 = $0.01200 | 1,000 × 7.50 = $0.00750 | **$0.0195** | **$7.80** |
+| C4 | n/a ³ | n/a ³ | n/a ³ | n/a ³ |
+
+**At the caps (17,500 input, 4,000 output tokens)**
+
+| Model | Input | Output | **Per request** | **Per teacher-month** (× 400) |
+|---|---|---|---|---|
+| C1 Haiku 5.5 / C2 `gpt-6-luna` | 17,500 × 0.10 = $0.00175 | 4,000 × 0.50 = $0.00200 | **$0.0038** | **$1.50** |
+| C1 Sonnet 5.5 / C2 `gpt-6.2-sol` | 17,500 × 2.00 = $0.03500 | 4,000 × 10.00 = $0.04000 | **$0.0750** | **$30.00** |
+| C3 Small 4 | 17,500 × 0.15 = $0.00263 | 4,000 × 0.60 = $0.00240 | **$0.0050** | **$2.01** |
+| C3 Large 4 | 17,500 × 0.70 = $0.01225 | 4,000 × 2.10 = $0.00840 | **$0.0207** | **$8.26** |
+| C5 3.5 Flash-Lite | 17,500 × 0.30 = $0.00525 | 4,000 × 2.50 = $0.01000 | **$0.0153** | **$6.10** |
+| C5 3.8 Flash (2027) | 17,500 × 1.50 = $0.02625 | 4,000 × 7.50 = $0.03000 | **$0.0563** | **$22.50** |
+
+**Quota day, the most one user can cost per day (270,000 input, 30,000 output tokens)**
+
+| Model | Arithmetic | **Per user per day** |
+|---|---|---|
+| C1 Haiku 5.5 / C2 `gpt-6-luna` | 270,000 × 0.10 + 30,000 × 0.50 = $0.027 + $0.015 | **$0.042** |
+| C1 Sonnet 5.5 / C2 `gpt-6.2-sol` | $0.540 + $0.300 | **$0.84** |
+| C3 Small 4 | $0.0405 + $0.018 | **$0.059** |
+| C3 Large 4 | $0.189 + $0.063 | **$0.25** |
+| C5 3.5 Flash-Lite | $0.081 + $0.075 | **$0.16** |
+| C5 3.8 Flash (2027) | $0.405 + $0.225 | **$0.63** |
+
+**Adjustments**
+- **Regional endpoint:** multiply by 1.1 for C1 (`"us"` only), C2 and C3. Example: C2 `gpt-6-luna` in the EU, typical request: $0.0013 × 1.1 = **$0.00143**; teacher-month $0.57.
+- **Tokenizer sensitivity, C1 only (§2.2):** if the same request is 30 % more tokens on C1, the typical request is 10,400 input and 1,300 output tokens. Haiku 5.5: 10,400 × 0.10 + 1,300 × 0.50 = $0.00104 + $0.00065 = **$0.0017** (teacher-month $0.68). Sonnet 5.5: $0.0208 + $0.0130 = **$0.0338** (teacher-month $13.52). Whether the other providers' tokenizers count more or fewer tokens than the 8,000 / 1,000 estimate is not published; only measurement settles it.
+- **Caching example, C1 Haiku 5.5:** if the 2,500-token system prompt and tool definition are cache reads, input cost is 5,500 × 0.10 + 2,500 × 0.01 = $0.00055 + $0.000025 = $0.000575 instead of $0.00080. Cache writes cost extra (1.25× input for a 5-minute cache on C1†), so the saving depends on traffic. Every hosted candidate except C3 Small 4 lists a cache-read price.
+
+³ Self-hosting cost is GPU hosting plus operations. It depends on hardware, utilisation and staffing, so it cannot be computed from a price list. To fill it in, size a deployment for the §2.4 morning peak and price it with the chosen host.
+
+Sources: C1 `https://platform.claude.com/docs/en/about-claude/pricing`†. C2 `https://developers.openai.com/api/docs/pricing`† (short context ≤ 272K input tokens). C3 `https://docs.mistral.ai/inference/pricing`†. C5 `https://aistudio.google.com/docs/pricing`†. C4 licences: `https://docs.mistral.ai/getting-started/models/models_overview/` (read 2026-11-23).
 
 ### 3.2 Latency
 
 | | C1 | C2 | C3 | C4 | C5 |
 |---|---|---|---|---|---|
-| Published time to first token | n/f | n/f | n/f | Depends on hardware | n/f |
-| Published total time | n/f | n/f | n/f | Depends on hardware | n/f |
+| Published time to first token | Not available (not published) | Not available | Not available | Depends on hardware | Not available |
+| Published total time | Not available | Not available | Not available | Depends on hardware | Not available |
+| Measured (§4) | Not measured | Not measured | Not measured | Not measured | Not measured |
 
-None of the pages read publishes latency figures. Two published facts affect latency. Anthropic and OpenAI both say that the first request with a new schema adds latency while it is compiled, and Anthropic caches compiled grammars for 24 hours from last use. Latency is **only** available by measurement (§4). The targets to measure against are in `provider-recommendation.md` §4.2: time to first `delta` p95 ≤ 4 s, and a complete `WORKED_EXAMPLE` p95 ≤ 25 s.
+None of the official pages read publishes latency figures. Two published facts affect latency: Anthropic and OpenAI both say that the first request with a new schema adds latency while the schema is compiled, and Anthropic caches compiled grammars for up to 24 hours from last use†. Latency is **only** available by measurement. The targets are in `provider-recommendation.md` §4.2: time to first `delta` p95 ≤ 4 s; a complete `WORKED_EXAMPLE` with proposal p95 ≤ 25 s.
 
-### 3.3 Structured-output reliability
+### 3.3 Structured-output and tool-calling reliability
 
-The criterion is **valid proposals as a share of attempts** on the §7 evaluation set. That is a measured figure, and none exists yet (§4). The published capabilities that decide how proposals can be built are:
-
-| | C1 | C2 | C3 | C4 | C5 |
-|---|---|---|---|---|---|
-| JSON-schema output | Yes (`output_config.format`). "Structured outputs guarantee schema-compliant responses through constrained decoding." | Yes (`strict: true` with `json_schema`). Constrains "completed, non-refusal model output"; refusals and truncated replies fall outside the guarantee. | "Custom" structured outputs with a supplied schema; strict enforcement n/f (read 2026-11-23) | Depends on the serving stack | Yes (`response_format` with a schema). "While output is syntactically correct JSON, always validate values in your application." Several keywords are not enforced (`minLength`, `maxLength`, `uniqueItems` and others). |
-| Strict tool or function calling | Yes (`strict: true` on tools) | Yes (strict mode in function calling) | JSON-schema tool parameters; strict mode n/f (read 2026-11-23) | Depends on the serving stack | No strict mode documented. Combining structured output with function calling is "in preview" for Gemini 3 and 4 models. |
-| Works with streaming | Yes ("Structured outputs also work with streaming") | Not stated on the page read | n/f | Depends on the serving stack | Yes ("streamed chunks are valid partial JSON strings") |
-| Schema limits that matter to us | No recursive schemas, no `oneOf` (use `anyOf`), numeric bounds are dropped from the schema and must be checked afterwards | A documented subset of JSON Schema | n/f | — | "Very large or deeply nested schemas may be rejected" |
-| Measured valid-proposal rate | **Not measured** | **Not measured** | **Not measured** | **Not measured** | **Not measured** |
-
-Whatever the provider, the server must still validate every proposal against the canvas schema (contract §7.5). The published guarantees reduce retries; they do not replace validation.
-
-Sources (read 2026-12-07 unless noted): C1 `https://platform.claude.com/docs/en/build-with-claude/structured-outputs`. C2 `https://developers.openai.com/api/docs/guides/structured-outputs`. C3 `https://docs.mistral.ai/inference/conversations/structured-output` and `https://docs.mistral.ai/inference/conversations/function-calling` (read 2026-11-23). C5 `https://aistudio.google.com/docs/structured-output` (redirected from `ai.google.dev/gemini-api/docs/structured-output`).
-
-### 3.4 Availability
+The criterion is **valid proposals as a share of attempts** on the evaluation set (`provider-recommendation.md` §7.3: model tool-call validity ≥ 98 %). That is a measured figure, and none exists. What each provider publishes about its guarantees:
 
 | | C1 | C2 | C3 | C4 | C5 |
 |---|---|---|---|---|---|
-| Published uptime SLA | n/f on the pages read | No API uptime percentage found. Enterprise mentions "SLAs" with no figure. The Services Agreement provides the service "as is" (read 2026-11-23). | Enterprise only: "custom SLAs"; no figure (read 2026-11-23) | The operator's own | Not available (the SLA page did not load) |
-| Inference regions | `global` (default) or `us`. "Only `"us"` and `"global"` are available." **No EU option.** Workspace geography (data at rest) is `us` only. | Regional processing: US, Europe (EEA and Switzerland), Australia, Japan, India, UAE. Australia, India and Japan support only `gpt-6-luna`. Storage only: Canada, Singapore, South Korea, UK. | Global (no location commitment), EU (`api.eu.mistral.ai`, "data centers in EU and EFTA countries"), US (`api.us.mistral.ai`). "Regional inference does not make the Mistral control plane regional." | Wherever the operator deploys | `eu` multi-region "strictly covers data residency within EU member states". UK processing only for some models on `europe-west2` (London). Global endpoints "don't provide regional isolation or data residency guarantees". |
-| Rate limits | Tiers Start, Build, Scale, Custom; new organisations may begin in a lower "Evaluation" tier. Haiku 5.5 and Sonnet 5.5 on Start: 4,000 RPM, 2M input TPM, 400k output TPM. Cache reads do not count toward input TPM. Monthly spend caps: Start $500, Build $1,000, Scale $200,000. | Spend-based tiers (Free, Build, Launch, Grow). For example, Build: 5,000 RPM; 1M TPM, or 2M TPM for Luna (read 2026-11-23). | Tier figures n/f (the tier page returned 404 on 2026-11-23) | The operator's own capacity | Free, then Tier 1 to 3 by billing and cumulative spend ($100, then $1,000). Per-model RPM and TPM are shown only in the AI Studio console, not on the docs page. Vertex quotas not read. |
+| JSON-schema output | Yes. "Structured outputs guarantee schema-compliant responses through constrained decoding." | Yes (`strict: true` with `json_schema`). The guarantee covers "completed, non-refusal model output"; refusals and truncated replies fall outside it. | "Custom" structured outputs with a supplied schema, described as "more reliable". A `"strict": true` field appears in the example; the page does not say what it guarantees†. | Depends on the serving stack | Yes (`response_format` with a schema). "While output is syntactically correct JSON, always validate values in your application." Some keywords (`minLength`, `maxLength`, `uniqueItems` and others) are not enforced. |
+| Strict tool or function calling | Yes (`strict: true` on tools) | Yes (strict mode in function calling) | JSON-schema tool parameters; strict mode n/f (read 2026-11-23) | Depends on the serving stack | No strict mode documented. Structured output combined with function calling is "in preview" for Gemini 3 and 4 models. |
+| Works with streaming | Yes ("Structured outputs also work with streaming") | Not stated on the page read | Not stated† | Depends on the serving stack | Yes ("streamed chunks are valid partial JSON strings") |
+| Schema limits that matter to us | No recursive schemas; no `oneOf` (use `anyOf`); numeric bounds are not enforced and must be checked afterwards | A documented subset of JSON Schema | n/f | — | "Very large or deeply nested schemas may be rejected" |
+| **Measured valid-proposal rate** | **Not measured** | **Not measured** | **Not measured** | **Not measured** | **Not measured** |
+
+Whatever the provider, the server validates every proposal against the canvas schema (contract §7.5) and the client validates it again before preview. Published guarantees reduce retries; they do not replace validation.
+
+Sources: C1 `https://platform.claude.com/docs/en/build-with-claude/structured-outputs`. C2 `https://developers.openai.com/api/docs/guides/structured-outputs`. C3 `https://docs.mistral.ai/inference/conversations/structured-output`† and `https://docs.mistral.ai/inference/conversations/structured-output/custom`†; function calling `https://docs.mistral.ai/inference/conversations/function-calling` (2026-11-23). C5 `https://aistudio.google.com/docs/structured-output`.
+
+### 3.4 Availability and regions
+
+| | C1 | C2 | C3 | C4 | C5 |
+|---|---|---|---|---|---|
+| Published uptime SLA | n/f on the pages read | No API uptime percentage found; the Services Agreement provides the service "as is" (read 2026-11-23) | Enterprise only: "custom SLAs", no figure (read 2026-11-23) | The operator's own | Not available (the SLA page did not load†) |
+| Inference regions | `global` (default) or `us`. "Only `"us"` and `"global"` are available." Workspace geography (data at rest): "`"us"` is the only available workspace geo"†. **No EU or UK option.** | Regional processing: US; Europe (EEA and Switzerland); Australia, Japan and India (`gpt-6-luna` only); UAE (specific models, via sales). Storage only, inference may run elsewhere: Canada, Singapore, South Korea, **UK**†. | Global; EU (`api.eu.mistral.ai`, "data centers in EU and EFTA countries"); US. "Regional inference does not make the Mistral control plane regional." | Wherever the operator deploys | `eu` multi-region "strictly covers data residency within EU member states". UK processing only for some models on `europe-west2` (London). Global endpoints "don't provide regional isolation or data residency guarantees". |
+| How residency is enabled | Per request (`inference_geo`) or as a workspace default† | Contact sales for eligibility, then create a project with a region; the region cannot be changed after creation† | Use the regional endpoint | — | Choose the regional endpoint |
 | Status page | n/f | `https://status.openai.com` (linked, not read) | n/f | The operator's own | n/f |
 
-Sources (read 2026-12-07 unless noted): C1 `https://platform.claude.com/docs/en/manage-claude/data-residency` and `https://platform.claude.com/docs/en/api/rate-limits`. C2 `https://developers.openai.com/api/docs/guides/data-residency`, `https://developers.openai.com/api/docs/guides/rate-limits` (2026-11-23) and `https://openai.com/policies/services-agreement/` (2026-11-23). C3 `https://docs.mistral.ai/inference/regional-inference` and `https://mistral.ai/pricing` (2026-11-23). C5 `https://docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/data-residency`, `https://docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/locations` and `https://aistudio.google.com/docs/rate-limits`.
+Sources: C1 `https://platform.claude.com/docs/en/manage-claude/data-residency`†. C2 `https://developers.openai.com/api/docs/guides/data-residency`† and `https://openai.com/policies/services-agreement/` (2026-11-23). C3 `https://docs.mistral.ai/inference/regional-inference` and `https://mistral.ai/pricing` (2026-11-23). C5 `https://docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/data-residency` and `https://docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/locations`.
 
-The contract's per-user limits (contract §11) protect cost. They do not guarantee provider capacity. At the morning peak, check that `teachers × 1 request per 30 s` fits the tier's RPM and TPM (`provider-recommendation.md` §4.3). For C1, also check that the month's expected spend fits the tier's spend cap: when the cap is reached, requests fail until the first day of the next month unless the tier is raised.
+### 3.5 Rate limits
 
-### 3.5 Privacy
+| | C1 | C2 | C3 | C4 | C5 |
+|---|---|---|---|---|---|
+| Tiers | Start, Build, Scale, Custom. New organisations "may start in the Evaluation tier, with limits below the standard limits"† | Free, Build ($5 credit), Launch ($100), Grow ($500)† | Set by plan (Free, Pay-as-you-go, Pro, Education, Team); numeric limits are shown only in the Admin Panel†: **not available** publicly | The operator's capacity | Free, then Tier 1 to 3 by billing and cumulative spend. Per-model limits are shown only in the AI Studio console. Vertex quotas not read. |
+| Lowest paid tier, low-cost model | Haiku 5.5 on Start: 4,000 RPM, 2,000,000 input TPM, 400,000 output TPM† | `gpt-6-luna` on Build: 5,000 RPM, 2,000,000 TPM† | Not available | — | Not available |
+| Lowest paid tier, mid model | Sonnet 5.5 on Start: 4,000 RPM, 2,000,000 ITPM, 400,000 OTPM† | Sol family on Build: 5,000 RPM, 1,000,000 TPM† (the page does not map `gpt-6.2-sol` to a row by name) | Not available | — | Not available |
+| Monthly spend cap | Start $500, Build $1,000, Scale $200,000; at the cap requests fail until the next month unless the tier is raised† | Free $100, Build $500, Launch $5,000, Grow $200,000† | Not available | — | n/f |
+| Notes | Cache reads do not count toward input TPM†. Ramp limits can return 429 after a sharp rise in traffic†. | Confirm per model in the organisation's Limits page† | Requests per second and tokens per minute are enforced separately | — | — |
+
+**Morning-peak arithmetic (§2.4: 2 requests, 16,000 input and 2,000 output tokens per active teacher per minute), lowest paid tier, no caching:**
+
+| Model | Binding limit | Teachers at peak |
+|---|---|---|
+| C1 Haiku 5.5 or Sonnet 5.5, Start | 2,000,000 ITPM ÷ 16,000 | **125** (RPM allows 2,000; OTPM allows 200). Build tier: 5,000,000 ÷ 16,000 = 312. With the 2,500-token system prompt cached: 2,000,000 ÷ 11,000 = 181 on Start. |
+| C2 `gpt-6-luna`, Build | 2,000,000 TPM ÷ 18,000 (TPM assumed to count input and output) | **111** |
+| C2 Sol family, Build | 1,000,000 TPM ÷ 18,000 | **55** |
+| C3, C5 | Not published | Not available |
+
+Monthly spend caps also matter: at the typical profile on a mid model ($10.40 per teacher-month), C1's Start cap of $500 covers about 48 active teachers, and C2's Build cap of $500 the same. Low-cost models ($0.52) fit about 960 teachers under either cap. Higher tiers are reached by spend history, so a new deployment starts at the lowest limits.
+
+Sources: C1 `https://platform.claude.com/docs/en/api/rate-limits`†. C2 `https://developers.openai.com/api/docs/guides/rate-limits`†. C3 `https://docs.mistral.ai/admin/billing-usage/usage-limits`†. C5 `https://aistudio.google.com/docs/rate-limits`.
+
+### 3.6 Data retention
 
 | | C1 | C2 | C3 | C4 | C5 (Vertex AI) |
 |---|---|---|---|---|---|
-| Training on API data | "Retained data is never used for model training without your express permission." | "data sent to the OpenAI API is not used to train or improve OpenAI models" unless the customer opts in | **The DPA lets Mistral train as a controller "unless Customer is or has opted-out of training."** An opt-out is needed. Thumbs-up/down feedback may be used for training. | None (the operator's own deployment) | Google "won't use your data to train or fine-tune any AI/ML models without your prior permission or instruction." |
-| Default retention of prompts and outputs | "Conversation content … is not retained by default", except Covered Models (the Fable and Mythos 5.x families), which need 30 days. None of the §1 tiers is a Covered Model. Flagged content may be kept for up to 2 years. | "abuse monitoring logs … retained for up to 30 days" | For "the duration of the Agreement"; inaccessible 30 days after access ends | The operator's own policy | Caching on by default; cached data is "deleted no later than 24 hours after it's written" and can be turned off per project. Google "may log prompts to detect potential abuse"; no opt-out is described on the page. |
-| Zero data retention | Per organisation, through sales ("Legacy ZDR"). Covers the Messages API and structured outputs (the schema itself is cached up to 24 hours). Excludes Batch and Files. A new "Enterprise Frontier Safeguards" ZDR is in beta. | Needs OpenAI approval. Covers `/v1/chat/completions` and `/v1/responses`, among others. | On request, reviewed by Mistral ("may approve or deny"). Covers `/v1/chat/completions` (read 2026-11-23). | Not applicable | Possible if request-response logging stays off, caching is disabled, and some features (Grounding with Google Search, Maps, Deep Research) are not used. |
-| DPA | Not found on the pages read; Commercial Terms linked | Available for the API (form; `openai.com/policies/data-processing-addendum`, not read) | Available (`legal.mistral.ai/terms/data-processing-addendum`, effective 2026-07-27); SCCs for transfers; subprocessor list at `trust.mistral.ai/subprocessors` | The hosting provider's DPA applies | Google Cloud terms (not read in this task) |
-| Processing regions | See §3.4. No EU or UK inference on the first-party API. The cloud routes (Bedrock, Claude on Google Cloud) set the region by endpoint and were not assessed. | EU regional processing is available. UK is storage only. | EU inference is available (EU and EFTA data centres) | The operator's choice | EU multi-region; UK for some models |
-| Certifications noted | HIPAA readiness (BAA) | SOC 2 Type 2; BAA on request (read 2026-11-23) | n/f | The operator's own | n/f |
+| Default retention of prompts and outputs | "Conversation content (your prompts and Claude's outputs) is not retained by default"; the exception is "Covered Models" (the Fable and Mythos 5.x families), which need 30 days. No tier in §1 is a Covered Model†. | Abuse-monitoring logs "retained for up to 30 days", longer only if the law requires or to prevent harm† | No period stated in the Commercial Terms†. The DPA (read 2026-11-23) keeps data for "the duration of the Agreement"; inaccessible 30 days after access ends. | The operator's own policy | Caching is on by default and cached data is "deleted no later than 24 hours after it's written"; it can be turned off per project. Google "may log prompts to detect potential abuse"; no opt-out is described on the page. |
+| Retention regardless of arrangement | Flagged content: "Anthropic may retain inputs and outputs for up to 2 years"† | Longer retention where required by law† | n/f | — | n/f |
+| Zero data retention | Per organisation through sales ("Legacy ZDR"); covers the Messages API and structured outputs (only the JSON schema is cached, up to 24 hours); excludes Batch and Files. "Enterprise Frontier Safeguards" ZDR is in beta†. | "Subject to prior approval by OpenAI"; covers `/v1/chat/completions` and `/v1/responses`† | "Available on pay-as-you-go for supported stateless API calls"; "We review each request and may approve or deny it"; not for stateful APIs or preview models† | Not applicable | Possible if request-response logging stays off, caching is disabled and some features (Grounding with Google Search or Maps) are not used |
 
-**Suitability for schools, against `provider-recommendation.md` §5.5.** Pupils are never data subjects in prompts (contract §8.6), so the data at stake is teachers' text and board content. The open points per candidate are:
-- **C1:** strongest default retention position (nothing kept by default), but no EU or UK processing region on the first-party API, and the DPA was not read.
-- **C2:** EU processing needs a project created with residency through sales. The 30-day abuse-monitoring retention applies unless ZDR is approved. UK processing is not offered.
-- **C3:** training opt-out must be confirmed in the contract. Retention lasts for the agreement unless ZDR is approved, and ZDR is discretionary. EU endpoint processing may run in EFTA countries.
-- **C4:** strongest on data location, weakest on operations (uptime, scaling and security are the operator's). Licence terms for Mistral Large 4 need review.
-- **C5:** EU multi-region and some UK processing are available. Prompt logging for abuse detection has no documented opt-out. The Vertex price list and SLA are unread.
+Our own retention is separate and provider-independent: conversations are stored by the backend (contract §12) and can be deleted by the teacher (`DELETE /ai/conversations/{id}`, contract §4.5).
 
-Sources (read 2026-12-07 unless noted): C1 `https://platform.claude.com/docs/en/manage-claude/api-and-data-retention`. C2 `https://developers.openai.com/api/docs/guides/your-data` and `https://openai.com/enterprise-privacy/` (2026-11-23). C3 `https://legal.mistral.ai/terms/data-processing-addendum` and `https://docs.mistral.ai/admin/monitor-comply/zero-data-retention` (2026-11-23). C5 `https://docs.cloud.google.com/vertex-ai/generative-ai/docs/data-governance`.
+Sources: C1 `https://platform.claude.com/docs/en/manage-claude/api-and-data-retention`†. C2 `https://developers.openai.com/api/docs/guides/your-data`†. C3 `https://legal.mistral.ai/terms/commercial-terms-of-service`† (effective 2026-09-25), `https://docs.mistral.ai/admin/monitor-comply/privacy-data-controls`†, `https://legal.mistral.ai/terms/data-processing-addendum` (2026-11-23). C5 `https://docs.cloud.google.com/vertex-ai/generative-ai/docs/data-governance`.
+
+### 3.7 Use of data for training
+
+| | C1 | C2 | C3 | C4 | C5 |
+|---|---|---|---|---|---|
+| Training on API data | "Retained data is never used for model training without your express permission."† | "data sent to the OpenAI API is not used to train or improve OpenAI models" unless the customer opts in† | Commercial Terms §4.2: Mistral "will not use Customer Data or Outputs to train its artificial intelligence models except" in listed cases, which include "products that opt in by default when the customer has not opted out", Feedback, and Labs or Preview models†. The help centre describes an API opt-out toggle in the Admin panel ("Vibe and API opt-out toggles are separate") but does not state the API default†. The DPA (2026-11-23) lets Mistral train as a controller "unless Customer is or has opted-out". | None (the operator's own deployment) | Google Cloud Service Specific Terms §18: "Google will not use Customer Data to train or fine-tune any AI/ML models without Customer's prior permission or instruction."† |
+| Default | Off | Off | **Not stated for the API; set the opt-out explicitly and confirm it in the contract** | Off | Off (paid Vertex). The free Gemini Developer API tier is used to improve Google's products and is excluded (§3.1 ¹). |
+
+Sources: as §3.6, plus C3 `https://help.mistral.ai/en/articles/455207-can-i-opt-out-of-my-input-or-output-data-being-used-for-training`† and C5 `https://cloud.google.com/terms/service-terms`†.
+
+### 3.8 Privacy terms: DPA, processing regions, certifications
+
+| | C1 | C2 | C3 | C4 | C5 |
+|---|---|---|---|---|---|
+| DPA | Not found on the pages read; Commercial Terms linked | Available for the API (`openai.com/policies/data-processing-addendum`, not read) | Available (`legal.mistral.ai/terms/data-processing-addendum`, effective 2026-07-27); SCCs for transfers; subprocessor list at `trust.mistral.ai/subprocessors` | The hosting provider's DPA | Google Cloud terms (not read in this task) |
+| Processing regions | §3.4: no EU or UK inference on the first-party API | EU processing available; UK storage only | EU and EFTA data centres on the EU endpoint | The operator's choice | EU multi-region; UK for some models |
+| Certifications noted | HIPAA readiness (BAA) | SOC 2 Type 2; BAA on request (2026-11-23) | n/f | The operator's own | n/f |
+
+### 3.9 Education and child-data terms
+
+Context for these terms (MPD §1 and §4.2; contract §8.6):
+- Teachers are the only account holders, and only teachers use the Copilot. There are **no student accounts in v1**.
+- Pupils can still see the product. A board is shown on a classroom panel, and students may *view* a board read-only through a teacher's view link. AI output a teacher accepts becomes board content that pupils may see.
+- The server never sends user identity, asset names, pixels or PDF text (contract §8.6). What teachers type can still contain a pupil's name; the organisational rule against that is in `provider-recommendation.md` §5.
+
+| | C1 | C2 | C3 | C4 | C5 |
+|---|---|---|---|---|---|
+| Minimum age or restriction on minors | Organisations "providing minors with the ability to directly interact with products that incorporate our API(s)" must add safeguards: examples include age verification, content moderation, monitoring and reporting, educational resources and a child-safety system prompt Anthropic "may provide". "Organizations must disclose to their users that they are interacting with an AI system rather than a human." "Anthropic will periodically audit organizations for compliance with these safeguards."† (updated 2026-03-16) | "Organizations serving minors must comply with all applicable child protection, safety, and privacy laws", naming COPPA. "You should not use OpenAI services to process any personal data of children under 13 or the applicable age of digital consent without first implementing zero data retention in our API." Age assurance "where required by law or appropriate for the use case."† | Commercial Terms §2.2(c): the customer must not "include any personal information of children under 13 or the applicable age of digital consent as Customer Data" or "allow minors to use the Mistral AI Products without legally adequate consent from their parent or guardian"† | No provider terms. Mistral Small 4 is Apache 2.0 (no use restriction); Mistral Large 4's licence terms need review. The operator carries all compliance. | **Gemini API terms:** "You must be 18 years of age or older to use the APIs", and API clients must not be "directed towards or … likely to be accessed by individuals under the age of 18"† (effective 2026-03-23). **Google Cloud Service Specific Terms §20(d), which cover Vertex AI:** "Customer will not, and will not allow End Users to, use a Generative AI Service as part of a website, Customer Application, or other online service that is directed towards or is likely to be accessed by individuals under the age of 18."† |
+| Education-specific terms | n/f | n/f | The plan list includes an "Education" plan†; its terms were not read | — | n/f (Google Workspace for Education terms were not assessed) |
+| What it would mean for this product | Pupils do not interact with the Copilot directly, so the safeguards may not apply. Whether showing accepted output to pupils counts as "direct interaction" is a legal reading. | Keep pupils' personal data out of prompts (already the rule), or obtain ZDR before any under-13 data could be processed | Same as C2, without a ZDR route named for this case | The operator decides | **Potentially excluding.** If the product counts as "likely to be accessed by individuals under the age of 18" (pupils see boards in class and through view links), these terms forbid using C5 for it, unless Google agrees otherwise. This is a legal question for the product owner. |
+
+Sources: C1 `https://support.claude.com/en/articles/9307344-responsible-use-of-anthropic-s-models-guidelines-for-organizations-serving-minors`†. C2 `https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance`†. C3 `https://legal.mistral.ai/terms/commercial-terms-of-service`† and `https://docs.mistral.ai/admin/billing-usage/usage-limits`†. C5 `https://aistudio.google.com/docs/terms`† (redirected from `ai.google.dev/gemini-api/terms`) and `https://cloud.google.com/terms/service-terms`†. Not read: OpenAI Business Terms and Services Agreement (a search snippet shows a clause on personal information of children under 13 and parental consent; it needs reading in full), Anthropic Commercial Terms, Google Cloud education terms.
 
 ## 4. Measured figures
 
@@ -162,65 +259,89 @@ Sources (read 2026-12-07 unless noted): C1 `https://platform.claude.com/docs/en/
 |---|---|---|---|---|---|
 | Time to first `delta` (p50, p95) | Not measured | Not measured | Not measured | Not measured | Not measured |
 | Total time per intent (p50, p95) | Not measured | Not measured | Not measured | Not measured | Not measured |
-| Valid proposals / attempts (§7 set) | Not measured | Not measured | Not measured | Not measured | Not measured |
+| Valid proposals / attempts | Not measured | Not measured | Not measured | Not measured | Not measured |
 | Cost per case from reported usage | Not measured | Not measured | Not measured | Not measured | Not measured |
 | Teacher rubric, injection and over-refusal (`provider-recommendation.md` §7.3) | Not measured | Not measured | Not measured | Not measured | Not measured |
 
-**Proposed run, for approval (not started).** Use the 150-case evaluation set from `provider-recommendation.md` §7.2. Make three runs per candidate model, so latency percentiles are stable. That is 450 requests per model. At the "at the caps" figures in §3.1, which are an upper bound, each model costs:
+**Proposed run, for approval (not started).** Use the 150-case evaluation set from `provider-recommendation.md` §7.2, three runs per model so latency percentiles are stable: 450 requests per model. An upper bound at the "at the caps" figures in §3.1:
 
-| Model | 450 requests at the caps |
+| Model | 450 × per-request cost at the caps |
 |---|---|
-| C1 Haiku 5.5, C2 gpt-6-luna | about $1.70 each |
-| C3 Small 4 | about $2.30 |
-| C5 Gemini 3.5 Flash-Lite | about $6.90 |
-| C3 Large 4 | about $9.30 |
-| C5 Gemini 3.8 Flash (2027 price) | about $25 |
-| C1 Sonnet 5.5, C2 gpt-6.2-sol | about $34 each |
+| C1 Haiku 5.5, C2 `gpt-6-luna` | 450 × $0.00375 ≈ $1.70 each |
+| C3 Small 4 | 450 × $0.00503 ≈ $2.30 |
+| C5 3.5 Flash-Lite | 450 × $0.01525 ≈ $6.90 |
+| C3 Large 4 | 450 × $0.02065 ≈ $9.30 |
+| C5 3.8 Flash (2027) | 450 × $0.05625 ≈ $25 |
+| C1 Sonnet 5.5, C2 `gpt-6.2-sol` | 450 × $0.075 ≈ $34 each |
 
-The total for these eight hosted models is about **$115**, before regional uplift and reasoning tokens. Running only the low-cost tier of each hosted candidate costs about **$13**. C4 needs a GPU host for the run, priced separately. Two blockers come first: the evaluation set must be written (`docs/modules/ai-assistant/eval/`, Agent 6), and the runner must exist behind the `AiProvider` port (backend test sources, Agent 3, A3-T7).
+All eight hosted models: about **$115**, before regional uplift and thinking tokens. The low-cost tier of each hosted candidate only: about **$13**. C4 needs a GPU host for the run, priced separately.
 
-## 5. Recommendation: for the product owner to decide (ADR-009)
+Blockers before any run: the evaluation set must be written (`docs/modules/ai-assistant/eval/`, Agent 6; not yet started), and the runner must exist behind the `AiProvider` port (backend test sources, Agent 3, after A3-T7).
 
-> **For the product owner to decide (ADR-009). This is not a decision.** It is based on the published figures in §3 only. No measurement exists (§4), so the recommendation is provisional and the §5.4 decision rule overrides it. The author runs on an Anthropic model (§0).
+## 5. Trade-offs and the criteria that decide (no recommendation)
 
-### 5.1 First question for the product owner: must inference run in the EU or the UK?
+### 5.1 Decision questions for the product owner
 
-Privacy is a **gate before** cost. Which candidates are eligible depends on where the first deploying schools are and what their data protection officers require. Only the product owner and the deploying schools can answer that.
+The published facts make some candidates ineligible depending on answers that only the product owner (with the deploying schools and their legal advisers) can give. In order:
 
-| Requirement | Eligible candidates (published facts) |
-|---|---|
-| No regional requirement, or US processing is acceptable | C1, C2, C3, C5 (C4 if the operator wants to self-host) |
-| Inference must stay in the EU | C2 (EU project), C3 (EU endpoint, EU and EFTA data centres), C5 (`eu` multi-region), C4. **C1 first-party is excluded**: it has no EU inference option. |
-| Inference must stay in the UK | C5, only for the models offered on `europe-west2`; C4. C2 offers UK storage only. |
+| # | Question | Why it matters |
+|---|---|---|
+| Q1 | Must inference run in the EU, in the UK, or is any region acceptable? | Removes candidates outright (§3.4) |
+| Q2 | Is Chalk-and-Talk "directed towards or likely to be accessed by individuals under the age of 18" in the sense of Google's terms, given that pupils see boards in class and through view links? | If yes, C5 is excluded (§3.9) |
+| Q3 | Is up to 30 days of provider-side abuse-monitoring retention acceptable, or must retention be zero? | If zero, ZDR must be negotiated (C1, C2, C3 all need provider approval) or C4 is used (§3.6) |
+| Q4 | Is a training opt-out that must be set by the customer acceptable, or must training be off by default? | Affects C3 (§3.7) |
+| Q5 | What is the budget per active teacher-month? | Decides the tier, not usually the provider (§3.1) |
+| Q6 | Is the operator willing to run GPU infrastructure? | Required for C4 |
 
-### 5.2 Provisional recommendation
+### 5.2 Eligibility by answer (published facts only)
 
-1. **If there is no EU or UK requirement: Anthropic API (C1), starting with Claude Haiku 5.5, with Claude Sonnet 5.5 as the step-up if Haiku fails the §7.3 thresholds.**
-   - Cost: Haiku 5.5 ties with gpt-6-luna as the cheapest published price (about $0.52 per teacher-month, typical), and Sonnet 5.5 ties with gpt-6.2-sol.
-   - Privacy: it is the only hosted candidate that keeps no prompts or outputs by default. C2 keeps abuse-monitoring logs for up to 30 days, C3 keeps data for the agreement and trains unless the customer opts out, and C5 may log prompts for abuse detection.
-   - Structured output: it publishes a constrained-decoding guarantee for both JSON output and strict tools, and states that structured outputs work with streaming. C5 documents no strict tool mode, and C3's strict enforcement was not found.
-   - Integration: it has an official Java SDK, which suits Agent 3's backend (from the 2026-11-03 snapshot in `provider-recommendation.md` §3.1; re-verify).
-2. **If inference must stay in the EU: OpenAI API with an EU data-residency project (C2), starting with gpt-6-luna, with gpt-6.2-sol as the step-up.** It has the lowest EU price among the candidates with a published strict structured-output guarantee. The 30-day abuse-monitoring retention applies unless ZDR is approved, so the product owner should ask for ZDR. Mistral (C3, EU endpoint) is the alternative if an EU-headquartered processor is preferred, provided the training opt-out is written into the contract.
-3. **If inference must stay in the UK: Google Gemini on Vertex AI (C5) on `europe-west2`**, provided the chosen model is offered there and the Vertex price list and SLA are read first. Otherwise, self-host (C4).
-4. **In every case, run the low-cost tier of at least two eligible candidates through the §4 evaluation before enabling AI** (about $13 for all low-cost tiers). If the recommended candidate fails a §7.3 threshold and another passes, the other one wins under §5.4.
+| Answer | C1 | C2 | C3 | C4 | C5 |
+|---|---|---|---|---|---|
+| Q1: any region | Eligible | Eligible | Eligible | Eligible | Eligible |
+| Q1: EU only | **Not eligible** on the first-party API (cloud routes not assessed, §1) | Eligible (EU project, via sales) | Eligible (EU endpoint; EU and EFTA data centres) | Eligible | Eligible (`eu` multi-region) |
+| Q1: UK only | Not eligible | Not eligible (UK is storage only) | Not eligible (no UK endpoint published) | Eligible | Only models offered on `europe-west2` |
+| Q2: yes | Eligible (safeguard terms to read, §3.9) | Eligible | Eligible | Eligible | **Not eligible** without a different agreement with Google |
+| Q3: zero retention required | Needs Legacy ZDR (sales) | Needs ZDR (OpenAI approval) | Needs ZDR (Mistral may approve or deny) | Eligible | Needs logging and caching off; prompt logging for abuse detection has no documented opt-out |
+| Q4: training must be off by default | Eligible | Eligible | Not confirmed (API default not stated) | Eligible | Eligible (paid tier) |
 
-### 5.3 What is still open (the CR-AR-4 completion gates)
+### 5.3 Trade-offs per candidate
 
-The recommendation becomes final only when all of these hold:
-- [ ] The product owner answers §5.1.
-- [ ] The Vertex AI price list and SLA are read (§2.4), or C5 is withdrawn by the Architect.
-- [ ] Every "n/f" cell that matters for the eligible candidates is resolved, or confirmed "not available" with the provider.
+Each line is a published fact from §3; none is a measured result.
+
+- **C1 Anthropic.** For: no prompt or output retention by default (flagged content up to 2 years); training off; constrained-decoding guarantee for JSON output and strict tools, stated to work with streaming; lowest listed low-tier price, tied with C2. Against: no EU or UK inference on the first-party API; workspace data at rest in the US only; a minors-safeguards policy with audits whose reach over this product needs a legal reading; spend cap of $500 a month on the Start tier; tokenizer counts about 30 % more tokens than Anthropic's earlier one (cost sensitivity, §3.1).
+- **C2 OpenAI.** For: EU regional processing; training off; strict structured outputs and strict function calling; lowest listed low-tier price, tied with C1; the highest published RPM on the lowest paid tier for the low-cost model. Against: 30-day abuse-monitoring retention unless ZDR is approved; EU residency needs a sales contact and a new project; UK is storage only; Sol-family TPM on the Build tier is half the Luna figure; under-13 data needs ZDR first.
+- **C3 Mistral.** For: EU-headquartered; EU endpoint; low mid-tier price (Large 4 at $3.08 per teacher-month, typical). Against: the training default for the API is not stated, so an explicit opt-out is needed; retention for the duration of the agreement under the DPA; ZDR at Mistral's discretion; strict enforcement of structured output and tool calling not documented; no public rate-limit figures; no published SLA figure.
+- **C4 Self-hosted.** For: data never leaves the operator's infrastructure; no provider retention, training or minors terms; any region. Against: GPU hosting and operations cost that cannot be computed from a price list; uptime, scaling, security and model updates are the operator's; structured-output reliability depends on the serving stack; Mistral Large 4's licence needs review.
+- **C5 Google Vertex AI.** For: EU multi-region and some UK processing; training off on paid services; schema-constrained JSON with streaming. Against: Google's terms bar services "likely to be accessed by individuals under the age of 18" (Q2); no strict tool mode documented, and structured output with function calling is in preview; prompt logging for abuse detection with no documented opt-out; the Vertex price list and SLA could not be read; thinking tokens are billed as output.
+
+### 5.4 Which criteria decide, and in what order
+
+1. **Gates (product owner):** Q1 to Q4 in §5.1. A candidate that fails a gate is out, whatever it costs.
+2. **Measured quality (§4, thresholds in `provider-recommendation.md` §7.3):** tool-call validity ≥ 98 %, zero followed injections, over-refusal ≤ 1 in 10, zero wrong final answers in worked examples, teacher rubric mean ≥ 4.0. A candidate that fails a threshold is out.
+3. **Cost per completed task** among the candidates left (measured, not the §3.1 estimate).
+4. **p95 latency**, if costs are within 20 % of each other.
+5. If no candidate passes, AI stays disabled (`features.ai` false) and the results are reported.
+
+Steps 2 to 4 are `provider-recommendation.md` §7.4 unchanged. Published structured-output guarantees (§3.3) predict how step 2 is likely to go, but they do not replace it. Price differences between the low-cost tiers ($0.52 to $1.96 per teacher-month, typical) are small next to the differences on the gates, so in practice the gates and step 2 are likely to decide.
+
+## 6. Open items and re-verification checklist
+
+Before ADR-009 is decided:
+- [ ] The product owner answers Q1 to Q6 (§5.1); Q2 needs a legal reading.
+- [ ] The Vertex AI price list and SLA are read (§2.5), or C5 is withdrawn.
+- [ ] The Architect decides whether to add the cloud routes for C1 (Bedrock, Google Cloud) and C2 (Microsoft) as candidates (§1).
+- [ ] Each eligible candidate's DPA, commercial terms and minors clauses are read in full for the target region: Anthropic Commercial Terms, OpenAI Business Terms and Services Agreement, Mistral DPA and the API training default, Google Cloud terms and any education agreement.
+- [ ] The evaluation set is written (Agent 6) and the runner exists (Agent 3, after A3-T7).
 - [ ] The §4 measured runs are approved, run and recorded with dates.
-- [ ] Each eligible candidate's DPA is read for the target deployment region.
+- [ ] Every source in §3 is re-read on the day and its figures and dates updated. Gemini 3.8 Flash's introductory price ends on 2026-12-31. Facts still dated 2026-11-23 (C2 SLA, C3 function calling, C3 DPA, C4 licences) are re-read.
+- [ ] Model IDs in §1 are confirmed current and not deprecated.
+- [ ] The provider tier the deployment would start on is recorded with its rate limits and spend cap, and the §3.5 peak arithmetic is redone for the expected number of teachers.
+- [ ] The name of the person who verified, and the date, are recorded.
 
-### 5.4 Decision rule (unchanged)
+## Revision history
 
-`provider-recommendation.md` §7.4 still applies. Among the eligible candidates that pass every §7.3 threshold, choose the cheapest per completed task. If costs are within 20 %, choose the lower p95 latency. If none passes, AI stays disabled.
-
-## 6. Re-verification checklist (on the day ADR-009 is decided)
-
-- [ ] Re-read every source URL in §3 and update figures and dates.
-- [ ] Confirm the model IDs in §1 are current and not deprecated. Gemini 3.8 Flash's introductory price ends on 2026-12-31.
-- [ ] Re-read the facts that still carry the 2026-11-23 date (C2 rate limits and SLA, C3 structured output, rate limits and ZDR, C4 licences).
-- [ ] Record the provider tier the deployment would actually be on, its rate limits and, for C1, its monthly spend cap.
-- [ ] Record the name of the person who verified, and the date.
+| Revision | Date | Change |
+|---|---|---|
+| 1 | 2026-11-23 | Draft: published figures only, no recommendation |
+| 2 | 2026-12-07 | Refresh of sources (PR #45); added a provisional recommendation at the Architect's request |
+| 3 | 2026-12-07 | Recommendation withdrawn (delivery plan §4: Agent 6 does not choose); §5 replaced by decision questions, eligibility, trade-offs and deciding criteria. Added the cost arithmetic, rate-limit peak arithmetic, separate retention and training sections, and education and child-data terms (§3.9), including Google's under-18 restriction. Re-read the pages marked †. |
