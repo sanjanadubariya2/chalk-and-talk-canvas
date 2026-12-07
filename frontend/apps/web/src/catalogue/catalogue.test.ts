@@ -24,12 +24,18 @@ function inventoryNames(): Map<string, string[]> {
   for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
     const heading = /^## (.+?)(?: \((?:dock tray|tab in the Tools tray)\))?$/.exec(line);
     if (heading?.[1]) {
-      current =
-        heading[1].startsWith('Deferred') || heading[1].startsWith('Features that') ? null : [];
+      // The closing sections are bullet lists by ADR-021 category, not catalogue groups.
+      current = /^(Deferred|External services|Features that|In-app features)/.test(heading[1])
+        ? null
+        : [];
       if (current) sections.set(heading[1], current);
       continue;
     }
-    const row = /^\| ([^|]+?) \| (?:Existing|Newly|Requires|Deferred)/.exec(line);
+    // The second column is the ADR-021 category (master-product-definition §4.6).
+    const row =
+      /^\| ([^|]+?) \| [1-4]\. (?:In-app|External service, new tab|Needs backend or API integration|Deferred) \|/.exec(
+        line,
+      );
     if (row?.[1] && current) current.push(row[1]);
   }
   return sections;
