@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   assetContentPath,
   boardListQueryKey,
@@ -142,6 +142,15 @@ describe('board documents (API contract §4, persistence.md §9)', () => {
       status: 412,
       currentRevision: 9,
     });
+  });
+
+  it('leaves a 401 on the document to the board, not the global sign-in redirect', async () => {
+    const { c } = client(() => problem(401, { code: 'UNAUTHENTICATED' }));
+    const onUnauthorized = vi.fn();
+    c.onUnauthorized(onUnauthorized);
+    await expect(putBoardDocument(c, ID, {}, 5)).rejects.toMatchObject({ status: 401 });
+    await expect(fetchBoardDocument(c, ID)).rejects.toMatchObject({ status: 401 });
+    expect(onUnauthorized).not.toHaveBeenCalled();
   });
 
   it('builds same-origin asset URLs for asset ids only', () => {

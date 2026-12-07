@@ -1,6 +1,6 @@
-import { boardQueryKey, fetchBoard, isApiError, isUuid } from '@cat/api-client';
+import { boardQueryKey, boardsQueryKey, fetchBoard, isApiError, isUuid } from '@cat/api-client';
 import { Spinner, cn, getCanvasSurface } from '@cat/ui';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useState, type CSSProperties } from 'react';
 import { useParams } from 'react-router';
 import { useApiClient } from '../api/api-client-context';
@@ -54,6 +54,7 @@ export function BoardWorkspace() {
   const { boardId = '' } = useParams();
   const valid = isUuid(boardId);
   const client = useApiClient();
+  const queryClient = useQueryClient();
   const board = useQuery({
     queryKey: boardQueryKey(boardId),
     queryFn: ({ signal }) => fetchBoard(client, boardId, signal),
@@ -79,14 +80,16 @@ export function BoardWorkspace() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [setCommandBarOpen]);
 
-  // Trays, the command bar and the tool belong to this visit of the board screen.
+  // Trays, the command bar and the tool belong to this visit of the board screen. Edits change
+  // the list's order and "Edited" times, so the list is refetched on the way back.
   useEffect(
     () => () => {
       closeTray();
       setCommandBarOpen(false);
       resetCanvasTool();
+      void queryClient.invalidateQueries({ queryKey: boardsQueryKey });
     },
-    [closeTray, setCommandBarOpen],
+    [closeTray, setCommandBarOpen, queryClient],
   );
 
   const title = !valid

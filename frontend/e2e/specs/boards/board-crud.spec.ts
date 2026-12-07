@@ -85,7 +85,9 @@ test('create a board, draw on it, and the server keeps the drawing', async ({ pa
 
   // The pen is the starting tool; one stroke autosaves with If-Match.
   await expect(
-    page.getByRole('toolbar', { name: 'Board dock' }).getByRole('button', { name: 'Pen' }),
+    page
+      .getByRole('toolbar', { name: 'Board dock' })
+      .getByRole('button', { name: 'Pen', exact: true }),
   ).toHaveAttribute('aria-pressed', 'true');
   const saved = page.waitForResponse(
     (r) => r.url().endsWith(`/boards/${boardId}/document`) && r.request().method() === 'PUT',

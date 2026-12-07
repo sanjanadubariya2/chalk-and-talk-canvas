@@ -137,6 +137,8 @@ export async function fetchBoardDocument(
   const path = boardPath(id, '/document');
   const { data, response } = await client.request<unknown>(path, {
     cache: 'no-store',
+    // The board handles its own 401 (BoardOpenFailed offers sign-in) without leaving the page.
+    skipUnauthorizedHandler: true,
     ...(signal ? { signal } : {}),
   });
   const revision = parseRevisionEtag(response.headers.get('ETag'));
@@ -166,6 +168,9 @@ export async function putBoardDocument(
     method: 'PUT',
     json: doc,
     headers: { 'If-Match': `"${baseRevision}"` },
+    // A 401 while saving must not navigate away from unsaved work: the save status offers
+    // sign-in in a new tab and a retry instead (ADR-020).
+    skipUnauthorizedHandler: true,
   });
   if (
     !isRecord(body) ||

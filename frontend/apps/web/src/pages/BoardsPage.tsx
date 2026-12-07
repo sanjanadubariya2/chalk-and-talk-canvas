@@ -95,6 +95,8 @@ export function BoardsPage() {
   const remove = useMutation({
     mutationFn: (board: BoardSummary) => deleteBoard(client, board.id),
     onSuccess: (_, board) => {
+      // The last board on a later page: go back a page rather than show an empty one.
+      if (page > 0 && boards.data?.items.length === 1) setPage(page - 1);
       queryClient.removeQueries({ queryKey: boardQueryKey(board.id) });
       void invalidate();
       setDialog(null);

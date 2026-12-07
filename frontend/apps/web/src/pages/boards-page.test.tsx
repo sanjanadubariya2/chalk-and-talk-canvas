@@ -150,6 +150,24 @@ describe('board list (A1-T4)', () => {
     expect(backend.state.boards.map((b) => b.title)).toEqual(['Volcanoes']);
   });
 
+  it('goes back a page after deleting the last board on a later page', async () => {
+    const user = userEvent.setup();
+    const boards = Array.from({ length: 49 }, (_, i) => boardFixture(i + 1));
+    renderApp({ path: '/boards', boards });
+    await list();
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    // Board 1 is the oldest, so it is alone on page 2.
+    await screen.findByRole('link', { name: 'Board 1' });
+    await user.click(screen.getByRole('button', { name: 'Options for Board 1' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Delete “Board 1”?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete board' }));
+    await waitFor(async () =>
+      expect(within(await list()).getAllByRole('listitem')).toHaveLength(48),
+    );
+    expect(screen.queryByText('No boards yet')).toBeNull();
+  });
+
   it('keeps the delete dialog open with the reason when the server refuses', async () => {
     const user = userEvent.setup();
     renderApp({
