@@ -36,9 +36,9 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | — | Font resolver | PR (draft) | #102 |
 | — | Test time limits (flake fix) | PR | #110 |
 | — | Insert formats window (8 formats, unflagged) | PR | #115 (stacked on #102); agent-reported E2E pass |
-| A1-T8 | Copilot tab host and context wiring | Active | Agent 1; #47 package side done |
+| A1-T8 | Copilot tab host and context wiring | PR | #120 (stacked on #115); agent-reported E2E: AI-off state, no AI requests. Client set after #100 |
 | A1-T14 | Pages bar, present mode, find, print, File menu | Not started | Needs A2-T7 (#71) |
-| A1-T17 | Device layouts (ADR-025) | Not verified | Check status with Agent 1 |
+| A1-T17 | Device layouts (ADR-025) | Partly done | Density, responsive shell and 44 px targets in #13, #18, #32, #54. Missing: CI device matrix, a global coarse-pointer minimum, a hover-only check, phone pen E2E |
 | A1-T13 | Speech | Blocked | Product-owner choice A/B/C |
 | A1-T9 | Real IFP validation | Blocked | **Hardware** |
 | Pending CRs | CR-A4-7 overlays, CR-A4-8, CR-A4-9, CR-A4-10, CR-A5-11, CR-A5-13 | Not started | Queued after the PRs above |
