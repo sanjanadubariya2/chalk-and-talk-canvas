@@ -59,15 +59,33 @@ export type BoardFileParseResult =
       issues: { path: string; message: string }[];
     };
 
+/** UTF-8 encoded length without `TextEncoder`, so the package stays free of DOM and Node types. */
+export function utf8ByteLength(text: string): number {
+  let bytes = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c < 0x80) bytes += 1;
+    else if (c < 0x800) bytes += 2;
+    else if (c >= 0xd800 && c <= 0xdbff && i + 1 < text.length) {
+      const d = text.charCodeAt(i + 1);
+      if (d >= 0xdc00 && d <= 0xdfff) {
+        bytes += 4;
+        i++;
+      } else bytes += 3;
+    } else bytes += 3;
+  }
+  return bytes;
+}
+
 /**
  * Parses a board file's text (§4 steps 1 and 2). It never throws. The caller then migrates and
  * validates `file.document` with the canvas migrations and `parseCanvasDocument` (§4 step 3).
  */
 export function parseBoardFile(text: string): BoardFileParseResult {
-  // UTF-16 length is a lower bound on UTF-8 bytes; the exact check uses the encoded length.
+  // UTF-16 length is a lower bound on UTF-8 bytes; the exact check counts the encoded bytes.
   if (
     text.length > BOARD_FILE_LIMITS.maxFileBytes ||
-    new TextEncoder().encode(text).length > BOARD_FILE_LIMITS.maxFileBytes
+    utf8ByteLength(text) > BOARD_FILE_LIMITS.maxFileBytes
   ) {
     return { success: false, reason: 'too-large', issues: [] };
   }

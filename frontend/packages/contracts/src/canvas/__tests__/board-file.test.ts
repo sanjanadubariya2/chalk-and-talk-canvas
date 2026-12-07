@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOARD_FILE_LIMITS, BoardFileSchema, parseBoardFile } from '../board-file';
+import { BOARD_FILE_LIMITS, BoardFileSchema, parseBoardFile, utf8ByteLength } from '../board-file';
 import { BOARD, PAGE } from './fixtures';
 
 // Test fixture (labelled test data): a minimal v1 board file with one embedded 3-byte asset.
@@ -59,7 +59,7 @@ describe('board file v1 (AR-T12)', () => {
       assets: { [ASSET]: { ...file.assets[ASSET], ...patch } },
     });
     expect(BoardFileSchema.safeParse(badAsset({ sha256: 'ABC' })).success).toBe(false);
-    expect(BoardFileSchema.safeParse(badAsset({ data: 'AQ\nID' })).success).toBe(false);
+    expect(BoardFileSchema.safeParse(badAsset({ data: 'AQ\\nID' })).success).toBe(false);
     expect(BoardFileSchema.safeParse(badAsset({ data: 'AQI' })).success).toBe(false);
     expect(BoardFileSchema.safeParse(badAsset({ byteSize: -1 })).success).toBe(false);
     expect(
@@ -82,5 +82,24 @@ describe('board file v1 (AR-T12)', () => {
     expect(
       BoardFileSchema.safeParse({ ...file, document: { ...doc, schemaVersion: 7 } }).success,
     ).toBe(true);
+  });
+
+  it('counts UTF-8 bytes exactly, including astral characters and lone surrogates', () => {
+    // Expected values are what Buffer.byteLength(t, 'utf8') reports (a lone surrogate becomes
+    // U+FFFD, 3 bytes).
+    const ch = (...codes: number[]) => String.fromCharCode(...codes);
+    const eAcute = ch(0xe9);
+    const euro = ch(0x20ac);
+    const grin = ch(0xd83d, 0xde00);
+    const samples: [string, number][] = [
+      ['', 0],
+      ['abc', 3],
+      [eAcute, 2],
+      [euro, 3],
+      [grin, 4],
+      ['a' + euro + grin + eAcute, 10],
+      [ch(0xd800) + 'x', 4],
+    ];
+    for (const [t, bytes] of samples) expect(utf8ByteLength(t)).toBe(bytes);
   });
 });
