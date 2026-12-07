@@ -560,6 +560,11 @@ function AssistantMessage({
   readonly canvasPort: ProposalCanvasPort | undefined;
 }) {
   const demo = message.origin === 'demo';
+  // `done.proposalsRejected` (contract §9.10, revision 5) counts suggestions the server discarded.
+  // Suggestions this client rejected already show their own note, so only the rest is reported.
+  const shownRejections = message.blocks.filter((b) => b.type === 'proposal-rejected').length;
+  const serverRejected = message.proposalsRejected - shownRejections > 0;
+  const hasProposal = message.blocks.some((b) => b.type === 'proposal');
   return (
     <article aria-label={demo ? 'Demo recording' : 'Assistant answer'} className="grid gap-2">
       <p className="flex items-center gap-2 text-xs font-semibold text-text-subtle">
@@ -601,6 +606,13 @@ function AssistantMessage({
           }
         })}
       </div>
+      {serverRejected ? (
+        <p role="note" className="text-xs text-text-muted">
+          {hasProposal
+            ? 'Another board suggestion couldn’t be used, so it isn’t shown.'
+            : 'The board suggestion couldn’t be used, so this answer is text only.'}
+        </p>
+      ) : null}
       {message.finishReason === 'MAX_TOKENS' ? (
         <p role="note" className="text-xs text-text-muted">
           The answer was cut short.

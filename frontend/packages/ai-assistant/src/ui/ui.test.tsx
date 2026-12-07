@@ -289,6 +289,83 @@ describe('AssistantPanel', () => {
     expect(screen.getByText('Placed on the board. Use Undo to remove it.')).toBeInTheDocument();
   });
 
+  it.each([
+    {
+      name: 'with no proposal',
+      proposal: false,
+      rejected: 1,
+      note: 'The board suggestion couldn’t be used, so this answer is text only.',
+    },
+    {
+      name: 'next to a valid proposal',
+      proposal: true,
+      rejected: 2,
+      note: 'Another board suggestion couldn’t be used, so it isn’t shown.',
+    },
+  ])(
+    'tells the teacher when the server discarded a board suggestion ($name; contract §9.10)',
+    async ({ proposal, rejected, note }) => {
+      const done = fixtureJson('event.done') as { proposalsRejected: number };
+      render(
+        <AssistantPanel
+          client={liveClient(async function* () {
+            yield delta('Here are the steps as text.');
+            if (proposal) {
+              yield {
+                kind: 'proposal',
+                messageId: MSG,
+                blockIndex: 1,
+                proposal: fixtureJson('proposal.worked-example') as never,
+              };
+            }
+            yield { kind: 'done', event: { ...done, proposalsRejected: rejected } as never };
+          })}
+          aiEnabled
+          context={context}
+        />,
+      );
+      fireEvent.change(screen.getByLabelText('Message to the assistant'), {
+        target: { value: 'Hi' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+      expect(await screen.findByText(note)).toHaveAttribute('role', 'note');
+    },
+  );
+
+  it('adds no note when nothing was discarded, or only this client rejected a suggestion', async () => {
+    render(
+      <AssistantPanel
+        client={liveClient(async function* () {
+          yield delta('Text.');
+          yield {
+            kind: 'proposal-rejected',
+            messageId: MSG,
+            blockIndex: 1,
+            failure: {
+              source: 'client',
+              code: 'PROPOSAL_INVALID',
+              userMessage: 'This suggestion could not be applied safely, so it was hidden.',
+              retryable: false,
+            },
+            issues: [],
+          } as never;
+          yield { kind: 'done', event: fixtureJson('event.done') as never };
+        })}
+        aiEnabled
+        context={context}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText('Message to the assistant'), {
+      target: { value: 'Hi' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(
+      await screen.findByText('This suggestion could not be applied safely, so it was hidden.'),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument());
+    expect(screen.queryByText(/board suggestion couldn’t be used/)).toBeNull();
+  });
+
   it('deletes the conversation only after an inline confirmation (CC-4)', async () => {
     const client = liveClient(async function* () {
       yield delta('Hi');
