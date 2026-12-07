@@ -28,6 +28,8 @@ const TAB_ICONS: Readonly<Record<string, IconComponent>> = {
   Wrench: Icons.Wrench,
   Layers: Icons.Layers,
   GraduationCap: Icons.GraduationCap,
+  Ruler: Icons.Ruler,
+  Shapes: Icons.Shapes,
 };
 
 const pascal = (name: string) =>

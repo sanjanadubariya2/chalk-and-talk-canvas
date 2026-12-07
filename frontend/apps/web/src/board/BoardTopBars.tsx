@@ -253,7 +253,7 @@ export function BoardActions({ layout }: { layout: BoardLayout }) {
         label="Teach"
         variant="primary"
         icon={<Icons.MonitorPlay />}
-        reason="Teach mode isn’t built yet."
+        reason="Teach mode needs the board canvas, which isn’t connected yet."
         tooltipSide={side}
         {...(phone ? { text: null } : {})}
       />

@@ -1,10 +1,12 @@
-import { boardQueryKey, boardsQueryKey, createBoard } from '@cat/api-client';
+import { boardQueryKey, boardsQueryKey, createBoard, isApiError } from '@cat/api-client';
 import { Button, EmptyState, Icons, Spinner } from '@cat/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useApiClient } from '../api/api-client-context';
+import { loginPathFor } from '../auth/return-to';
 import { describeBoardsError } from './boards/describe-boards-error';
+import { linkButtonClass } from './link-button-class';
 
 /** Title of a board made from `/boards/new`; the teacher renames it from the board list. */
 export const NEW_BOARD_TITLE = 'Untitled board';
@@ -35,15 +37,29 @@ export function NewBoardPage() {
   }, [mutate]);
 
   if (create.isError) {
+    const signedOut = isApiError(create.error) && create.error.status === 401;
     return (
       <div role="alert">
         <EmptyState
           className="mt-6"
           tone="unavailable"
-          icon={<Icons.CloudOff />}
-          title="The board couldn’t be created"
-          description={describeBoardsError(create.error)}
-          action={<Button onClick={() => create.mutate()}>Try again</Button>}
+          icon={signedOut ? <Icons.LogIn /> : <Icons.CloudOff />}
+          title={signedOut ? 'Sign in to create a board' : 'The board couldn’t be created'}
+          description={
+            signedOut ? 'Boards are kept in your account.' : describeBoardsError(create.error)
+          }
+          action={
+            signedOut ? (
+              <Link
+                to={loginPathFor({ pathname: '/boards/new', search: '', hash: '' })}
+                className={linkButtonClass}
+              >
+                Sign in
+              </Link>
+            ) : (
+              <Button onClick={() => create.mutate()}>Try again</Button>
+            )
+          }
         />
       </div>
     );

@@ -34,8 +34,8 @@ export function useSignOut() {
     mutationFn: () => logout(client),
     onSuccess: () => {
       clearSession(queryClient);
-      // Shared classroom computers: the next teacher must not be offered this one's unsaved
-      // boards. Best effort; a browser without IndexedDB has nothing stored.
+      // Local board recovery is per browser, not per teacher (persistence.md §7): shared
+      // classroom computers must not keep the previous teacher's unsaved changes.
       void clearLocalRecovery().catch(() => undefined);
     },
   });

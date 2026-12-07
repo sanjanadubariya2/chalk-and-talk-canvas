@@ -67,10 +67,7 @@ export function ConflictDialog({
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (busy !== null) return;
-        // A later conflict starts without the last attempt's error.
-        if (!next) setFailure(null);
-        onOpenChange(next);
+        if (busy === null) onOpenChange(next);
       }}
       title="This board was changed somewhere else"
       description={

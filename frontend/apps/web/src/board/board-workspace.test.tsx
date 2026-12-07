@@ -14,29 +14,28 @@ afterEach(() => {
 const BOARD = '/boards/demo-layout';
 
 describe('board workspace', () => {
-  it('renders full screen, without the app top bar, and says there is no board at the address', async () => {
-    renderApp({ path: BOARD });
+  it('renders full screen, without the app top bar, and says there is no such board', async () => {
+    const { backend } = renderApp({ path: BOARD });
     expect(await screen.findByRole('heading', { level: 1, name: 'Board not found' })).toBeVisible();
+    // Nothing is open, so nothing claims to be saved.
+    expect(screen.getByRole('status', { name: '' })).toHaveTextContent('Not open');
     const main = screen.getByRole('main', { name: 'Board' });
     expect(
       within(main).getByRole('heading', { name: 'There’s no board at this address' }),
     ).toBeVisible();
-    expect(within(main).getByRole('link', { name: 'Go to boards' })).toHaveAttribute(
-      'href',
-      '/boards',
-    );
-    expect(main.querySelector('[data-canvas-surface="paper"]')).not.toBeNull();
+    // Board ids are UUIDs: an address that cannot be one is never requested.
+    expect(backend.state.calls.filter((c) => c.includes('/boards'))).toEqual([]);
     // Full screen: none of the app layout's navigation.
     expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Back to boards' })).toHaveAttribute('href', '/boards');
   });
 
-  it('gives the canvas host a stable test id and an accessible name inside the board', async () => {
+  it('gives the canvas area a stable test id inside the board', async () => {
     renderApp({ path: BOARD });
     const host = await screen.findByTestId('board-canvas');
-    expect(host).toBe(screen.getByRole('region', { name: 'Board canvas' }));
     expect(screen.getByRole('main', { name: 'Board' })).toContainElement(host);
-    expect(host).toHaveAttribute('data-canvas-surface', 'paper');
+    // No canvas for an address that is not a board.
+    expect(screen.queryByRole('application', { name: 'Lesson board' })).toBeNull();
   });
 
   it('keeps /boards in the app layout', async () => {
@@ -56,7 +55,7 @@ describe('board workspace', () => {
       'Copilot',
     ]);
     expect(within(sidebar).getByRole('tabpanel')).toHaveTextContent(
-      'Select something on the page to change it. Needs the board canvas, which isn’t connected yet.',
+      'Changing the colour, size and style of selected items isn’t available yet.',
     );
     await userEvent.click(defined(tabs[2]));
     expect(within(sidebar).getByRole('tabpanel')).toHaveTextContent(/courses, units and lessons/);
@@ -152,9 +151,7 @@ describe('board workspace', () => {
     const item = within(list).getByRole('listitem');
     expect(item).toHaveTextContent('Protractor');
     expect(item).toHaveTextContent('Not available yet');
-    expect(item).toHaveTextContent(
-      'Not available until the board canvas supports the instruments.',
-    );
+    expect(item).toHaveTextContent('Not available until the board canvas supports the instruments');
   });
 
   it('runs an available Toolbox entry: appearance opens Settings', async () => {

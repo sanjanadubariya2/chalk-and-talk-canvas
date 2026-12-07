@@ -56,12 +56,6 @@ type Phase =
   | { kind: 'ready'; live: Live }
   | { kind: 'failed'; error: PersistenceError };
 
-/**
- * Boards still saving after their canvas closed. Opening the same board again waits for that
- * save, so it loads the newest revision instead of an older one that the save then overtakes.
- */
-const closing = new Map<string, Promise<void>>();
-
 /** Long-frame diagnostics in development builds only (engine-architecture §11). */
 const DEBUG_LONG_FRAMES = import.meta.env.DEV;
 
@@ -104,21 +98,16 @@ export default function BoardCanvas({ boardId, title, client, onRuntime }: Board
   // 1. Open: the server copy first, then any local recovery (never the other way round).
   useEffect(() => {
     let cancelled = false;
-    (closing.get(boardId) ?? Promise.resolve())
-      .then(() =>
-        cancelled
-          ? null
-          : openBoard({
-              boardId,
-              adapter,
-              recovery: recoveryStore(),
-              onRecoveryError: () => {
-                if (!cancelled) setLocalCopyWorks(false);
-              },
-            }),
-      )
+    openBoard({
+      boardId,
+      adapter,
+      recovery: recoveryStore(),
+      onRecoveryError: () => {
+        if (!cancelled) setLocalCopyWorks(false);
+      },
+    })
       .then((opened) => {
-        if (cancelled || !opened) return;
+        if (cancelled) return;
         if (opened.recovery) {
           setPhase({ kind: 'offer', opened });
           return;
@@ -161,20 +150,14 @@ export default function BoardCanvas({ boardId, title, client, onRuntime }: Board
       window.removeEventListener('beforeunload', onBeforeUnload);
       const timer = window.setTimeout(() => {
         if (pendingDispose.current?.live === live) pendingDispose.current = null;
-        const done = session
-          .flush()
-          .catch(() => undefined)
-          .then(() => session.dispose())
-          .catch(() => undefined)
-          .finally(() => engine.dispose());
-        closing.set(boardId, done);
-        void done.finally(() => {
-          if (closing.get(boardId) === done) closing.delete(boardId);
+        void session.flush().finally(() => {
+          void session.dispose();
+          engine.dispose();
         });
       }, 0);
       pendingDispose.current = { live, timer };
     };
-  }, [live, boardId]);
+  }, [live]);
 
   // 3. Tell the chrome (save status, undo and redo, tools).
   const runtime = useMemo<BoardRuntime | null>(

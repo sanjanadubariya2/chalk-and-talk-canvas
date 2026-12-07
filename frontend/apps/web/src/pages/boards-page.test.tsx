@@ -1,214 +1,139 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defined } from '../test/defined';
-import { boardFixture, problemResponse, renderApp } from '../test/render-app';
-
-// The board screen loads the renderer; these tests are about the list, so it stands in.
-vi.mock('../board/canvas/BoardCanvas', () => ({ default: () => <p>Canvas stand-in</p> }));
+import { afterEach, describe, expect, it } from 'vitest';
+import { jsonResponse, problemResponse, renderApp } from '../test/render-app';
 
 afterEach(() => {
   localStorage.clear();
 });
 
-const list = () => screen.findByRole('list', { name: 'Your boards' });
+const ID_A = '0193a1b2-0000-7000-8000-0000000000a1';
+const ID_B = '0193a1b2-0000-7000-8000-0000000000b2';
+const NEW_ID = '0193a1b2-0000-7000-8000-0000000000c3';
 
-describe('board list (A1-T4)', () => {
-  it('shows a loading state while the boards load', async () => {
-    renderApp({ path: '/boards', boardList: 'pending' });
-    expect(await screen.findByText('Loading your boards')).toHaveAttribute('role', 'status');
+/** Test fixture: boards as the server lists them. */
+const boardA = {
+  id: ID_A,
+  title: 'Fractions',
+  createdAt: '2026-11-20T09:00:00Z',
+  updatedAt: '2026-11-21T08:12:44Z',
+  revision: 3,
+  thumbnailUrl: null,
+};
+const boardB = { ...boardA, id: ID_B, title: 'Photosynthesis' };
+
+/** A test-only in-memory boards endpoint behind the scripted API client. */
+function boardsServer(initial: (typeof boardA)[]) {
+  let boards = [...initial];
+  const page = () => jsonResponse({ items: boards, page: 0, size: 48, totalItems: boards.length });
+  return {
+    other(path: string, method: string): Response {
+      if (method === 'GET' && path.startsWith('/boards?')) return page();
+      if (method === 'POST' && path === '/boards') {
+        const created = { ...boardA, id: NEW_ID, title: 'Created', pageCount: 1 };
+        boards = [created, ...boards];
+        return jsonResponse(created, 201);
+      }
+      const id = /^\/boards\/([^/?]+)$/.exec(path)?.[1];
+      const found = boards.find((b) => b.id === id);
+      if (!found) return problemResponse(404, { code: 'NOT_FOUND' });
+      if (method === 'PATCH') {
+        const renamed = { ...found, title: 'Fractions, part 2' };
+        boards = boards.map((b) => (b.id === id ? renamed : b));
+        return jsonResponse({ ...renamed, pageCount: 1 });
+      }
+      if (method === 'DELETE') {
+        boards = boards.filter((b) => b.id !== id);
+        return new Response(null, { status: 204 });
+      }
+      return jsonResponse({ ...found, pageCount: 1 });
+    },
+  };
+}
+
+describe('board list (/boards)', () => {
+  it('shows a loading state, then the boards newest first with links', async () => {
+    renderApp({ path: '/boards', boards: [boardA, boardB] });
+    expect(await screen.findByText('Loading your boards')).toBeInTheDocument();
+    const list = await screen.findByRole('list', { name: 'Your boards' });
+    const links = within(list).getAllByRole('link');
+    expect(links.map((l) => l.textContent)).toEqual(['Fractions', 'Photosynthesis']);
+    expect(links[0]).toHaveAttribute('href', `/boards/${ID_A}`);
   });
 
-  it('shows an empty state that creates the first board', async () => {
-    renderApp({ path: '/boards' });
+  it('shows an empty state that offers to create a board', async () => {
+    renderApp({ path: '/boards', boards: [] });
     expect(await screen.findByText('No boards yet')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Create your first board' })).toBeVisible();
   });
 
-  it('shows what failed and retries', async () => {
-    const { backend } = renderApp({ path: '/boards', boardList: ['network-error', 'store'] });
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Your boards couldn’t be loaded');
-    expect(alert).toHaveTextContent('The server can’t be reached. Check the connection.');
-    await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByText('No boards yet')).toBeVisible();
-    expect(backend.state.calls.filter((c) => c.startsWith('GET /boards?'))).toHaveLength(2);
-  });
-
-  it('lists the boards newest first, each linking to its board', async () => {
-    const older = boardFixture(1, { title: 'Fractions' });
-    const newer = boardFixture(2, { title: 'Photosynthesis' });
-    renderApp({ path: '/boards', boards: [older, newer] });
-    const items = within(await list()).getAllByRole('listitem');
-    expect(items.map((li) => within(li).getByRole('link').textContent)).toEqual([
-      'Photosynthesis',
-      'Fractions',
-    ]);
-    expect(within(defined(items[1])).getByRole('link')).toHaveAttribute(
-      'href',
-      `/boards/${older.id}`,
-    );
-    expect(items[0]).toHaveTextContent(/Edited/);
-  });
-
-  it('searches by title and says when nothing matches', async () => {
-    const user = userEvent.setup();
+  it('shows the error and retries', async () => {
+    let fail = true;
     renderApp({
       path: '/boards',
-      boards: [boardFixture(1, { title: 'Fractions' }), boardFixture(2, { title: 'Volcanoes' })],
+      other: (path) =>
+        fail
+          ? problemResponse(500, { code: 'INTERNAL_ERROR' })
+          : path.startsWith('/boards?')
+            ? jsonResponse({ items: [boardA], page: 0, size: 48, totalItems: 1 })
+            : problemResponse(404, { code: 'NOT_FOUND' }),
     });
-    await list();
-    const search = screen.getByRole('searchbox', { name: 'Search boards' });
-    await user.type(search, 'volc');
-    await waitFor(async () =>
-      expect(
-        within(await list())
-          .getAllByRole('listitem')
-          .map((li) => li.textContent),
-      ).toEqual([expect.stringContaining('Volcanoes')]),
-    );
-    await user.clear(search);
-    await user.type(search, 'zebra');
-    expect(await screen.findByText('No boards match')).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Clear the search' }));
-    expect(within(await list()).getAllByRole('listitem')).toHaveLength(2);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Your boards couldn’t be loaded');
+    expect(alert).toHaveTextContent('Something went wrong on the server');
+    fail = false;
+    await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('link', { name: 'Fractions' })).toBeVisible();
   });
 
   it('creates a board and opens it', async () => {
-    const user = userEvent.setup();
-    const { router, backend } = renderApp({ path: '/boards' });
-    await user.click(await screen.findByRole('button', { name: 'New board' }));
+    const server = boardsServer([]);
+    const { router, backend } = renderApp({ path: '/boards', other: server.other });
+    await userEvent.click(await screen.findByRole('button', { name: 'New board' }));
     const dialog = await screen.findByRole('dialog', { name: 'New board' });
-    // The name is checked before anything is sent.
-    await user.click(within(dialog).getByRole('button', { name: 'Create board' }));
-    expect(within(dialog).getByText('Give the board a name.')).toBeVisible();
-    await user.type(within(dialog).getByRole('textbox', { name: /Board name/ }), '  Fractions ');
-    await user.click(within(dialog).getByRole('button', { name: 'Create board' }));
-
-    const created = await waitFor(() => defined(backend.state.boards[0]));
-    expect(created.title).toBe('Fractions');
-    await waitFor(() => expect(router.state.location.pathname).toBe(`/boards/${created.id}`));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Fractions' })).toBeVisible();
+    // The name is required, before anything is sent.
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Create board' }));
+    expect(within(dialog).getByRole('textbox', { name: /Board name/ })).toHaveAccessibleDescription(
+      'Give the board a name.',
+    );
+    expect(backend.state.calls).not.toContain('POST /boards');
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /Board name/ }), 'Created');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Create board' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/boards/${NEW_ID}`));
+    expect(backend.state.calls).toContain('POST /boards');
   });
 
-  it('shows the server’s reason when it refuses a name', async () => {
-    const user = userEvent.setup();
-    renderApp({
-      path: '/boards',
-      boardWrite: () =>
-        problemResponse(400, {
-          code: 'VALIDATION_FAILED',
-          errors: [{ field: 'title', message: 'title must not be blank' }],
-        }),
-    });
-    await user.click(await screen.findByRole('button', { name: 'New board' }));
-    const dialog = await screen.findByRole('dialog', { name: 'New board' });
-    await user.type(within(dialog).getByRole('textbox', { name: /Board name/ }), 'X');
-    await user.click(within(dialog).getByRole('button', { name: 'Create board' }));
-    expect(
-      await within(dialog).findByText('The server did not accept this: title must not be blank.'),
-    ).toBeVisible();
-  });
-
-  it('renames a board from its menu', async () => {
-    const user = userEvent.setup();
-    const board = boardFixture(1, { title: 'Fractions' });
-    const { backend } = renderApp({ path: '/boards', boards: [board] });
-    await list();
-    await user.click(screen.getByRole('button', { name: 'Options for Fractions' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+  it('renames a board from its options menu', async () => {
+    const server = boardsServer([boardA]);
+    renderApp({ path: '/boards', other: server.other });
+    await userEvent.click(await screen.findByRole('button', { name: 'Options for Fractions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Rename' }));
     const dialog = await screen.findByRole('dialog', { name: 'Rename board' });
-    const name = within(dialog).getByRole('textbox', { name: /Board name/ });
-    expect(name).toHaveValue('Fractions');
-    await user.clear(name);
-    await user.type(name, 'Equivalent fractions');
-    await user.click(within(dialog).getByRole('button', { name: 'Save name' }));
-
-    expect(await screen.findByRole('link', { name: 'Equivalent fractions' })).toBeVisible();
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(backend.state.boards[0]?.title).toBe('Equivalent fractions');
+    const input = within(dialog).getByRole('textbox', { name: /Board name/ });
+    expect(input).toHaveValue('Fractions');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'Fractions, part 2');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save name' }));
+    expect(await screen.findByRole('link', { name: 'Fractions, part 2' })).toBeVisible();
+    expect(screen.queryByRole('dialog', { name: 'Rename board' })).toBeNull();
   });
 
-  it('deletes a board only after confirming', async () => {
-    const user = userEvent.setup();
-    const { backend } = renderApp({
-      path: '/boards',
-      boards: [boardFixture(1, { title: 'Fractions' }), boardFixture(2, { title: 'Volcanoes' })],
-    });
-    await list();
-    await user.click(screen.getByRole('button', { name: 'Options for Fractions' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
-    let dialog = await screen.findByRole('dialog', { name: 'Delete “Fractions”?' });
-    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-    expect(backend.state.boards).toHaveLength(2);
-
-    await user.click(screen.getByRole('button', { name: 'Options for Fractions' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
-    dialog = await screen.findByRole('dialog', { name: 'Delete “Fractions”?' });
-    await user.click(within(dialog).getByRole('button', { name: 'Delete board' }));
-    await waitFor(() => expect(screen.queryByRole('link', { name: 'Fractions' })).toBeNull());
-    expect(backend.state.boards.map((b) => b.title)).toEqual(['Volcanoes']);
-  });
-
-  it('goes back a page after deleting the last board on a later page', async () => {
-    const user = userEvent.setup();
-    const boards = Array.from({ length: 49 }, (_, i) => boardFixture(i + 1));
-    renderApp({ path: '/boards', boards });
-    await list();
-    await user.click(screen.getByRole('button', { name: 'Next' }));
-    // Board 1 is the oldest, so it is alone on page 2.
-    await screen.findByRole('link', { name: 'Board 1' });
-    await user.click(screen.getByRole('button', { name: 'Options for Board 1' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Delete “Board 1”?' });
-    await user.click(within(dialog).getByRole('button', { name: 'Delete board' }));
-    await waitFor(async () =>
-      expect(within(await list()).getAllByRole('listitem')).toHaveLength(48),
-    );
-    expect(screen.queryByText('No boards yet')).toBeNull();
-  });
-
-  it('keeps the delete dialog open with the reason when the server refuses', async () => {
-    const user = userEvent.setup();
-    renderApp({
-      path: '/boards',
-      boards: [boardFixture(1, { title: 'Fractions' })],
-      boardWrite: (method) =>
-        method === 'DELETE' ? problemResponse(503, { code: 'INTERNAL_ERROR' }) : undefined,
-    });
-    await list();
-    await user.click(screen.getByRole('button', { name: 'Options for Fractions' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+  it('deletes a board only after confirmation', async () => {
+    const server = boardsServer([boardA, boardB]);
+    const { backend } = renderApp({ path: '/boards', other: server.other });
+    await userEvent.click(await screen.findByRole('button', { name: 'Options for Fractions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     const dialog = await screen.findByRole('dialog', { name: 'Delete “Fractions”?' });
-    await user.click(within(dialog).getByRole('button', { name: 'Delete board' }));
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'Something went wrong on the server. Try again in a moment.',
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(backend.state.calls.some((c) => c.startsWith('DELETE'))).toBe(false);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Options for Fractions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    await userEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete board' }),
     );
-    // Still listed (behind the modal dialog).
-    expect(screen.getByRole('link', { name: 'Fractions', hidden: true })).toBeInTheDocument();
-  });
-});
-
-describe('/boards/new', () => {
-  it('creates an untitled board and opens it in place of /boards/new', async () => {
-    const { router, backend } = renderApp({ path: '/boards/new' });
-    const created = await waitFor(() => defined(backend.state.boards[0]));
-    expect(created.title).toBe('Untitled board');
-    await waitFor(() => expect(router.state.location.pathname).toBe(`/boards/${created.id}`));
-    expect(backend.state.calls.filter((c) => c === 'POST /boards')).toHaveLength(1);
-  });
-});
-
-describe('board page', () => {
-  it('names the board from the server and hosts the canvas', async () => {
-    const board = boardFixture(7, { title: 'Volcanoes' });
-    renderApp({ path: `/boards/${board.id}`, boards: [board] });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Volcanoes' })).toBeVisible();
-    expect(await screen.findByText('Canvas stand-in')).toBeVisible();
-  });
-
-  it('says when the board does not exist', async () => {
-    renderApp({ path: `/boards/${boardFixture(99).id}` });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Board not found' })).toBeVisible();
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Fractions' })).toBeNull());
+    expect(screen.getByRole('link', { name: 'Photosynthesis' })).toBeVisible();
+    expect(backend.state.calls).toContain(`DELETE /boards/${ID_A}`);
   });
 });

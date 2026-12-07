@@ -7,6 +7,7 @@ describe('sidebar tab icons', () => {
     expect(iconNamed('Sparkles')).toBe(Icons.Sparkles);
     expect(iconNamed('sparkles')).toBe(Icons.Sparkles);
     expect(iconNamed('book-open')).toBe(Icons.BookOpen);
+    expect(iconNamed('Ruler')).toBe(Icons.Ruler);
   });
 
   it('returns nothing for unknown names, so the tab keeps its default icon', () => {

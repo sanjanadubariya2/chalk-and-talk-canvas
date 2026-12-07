@@ -13,7 +13,7 @@ export function BoardOpenFailed({
   onRetry?: () => void;
 }) {
   const text = describeOpenFailure(error);
-  const { pathname } = useLocation();
+  const location = useLocation();
   return (
     <div className="absolute inset-0 grid place-items-center bg-canvas p-4">
       <section
@@ -30,7 +30,7 @@ export function BoardOpenFailed({
         <p className="text-sm text-text-muted">{text.body}</p>
         <div className="flex flex-wrap gap-2 pt-1">
           {text.signIn && (
-            <Link to={loginPathFor({ pathname, search: '', hash: '' })} className={linkButtonClass}>
+            <Link to={loginPathFor(location)} className={linkButtonClass}>
               Sign in
             </Link>
           )}

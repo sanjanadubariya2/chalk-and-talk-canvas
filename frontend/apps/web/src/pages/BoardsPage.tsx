@@ -5,6 +5,7 @@ import {
   createBoard,
   deleteBoard,
   fetchBoards,
+  isApiError,
   renameBoard,
   type BoardSummary,
 } from '@cat/api-client';
@@ -25,8 +26,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useDeferredValue, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useApiClient } from '../api/api-client-context';
+import { loginPathFor } from '../auth/return-to';
 import { BoardTitleDialog, ConfirmDeleteDialog } from './boards/board-dialogs';
 import { describeBoardsError } from './boards/describe-boards-error';
+import { linkButtonClass } from './link-button-class';
 
 const PAGE_SIZE = 48;
 
@@ -95,8 +98,6 @@ export function BoardsPage() {
   const remove = useMutation({
     mutationFn: (board: BoardSummary) => deleteBoard(client, board.id),
     onSuccess: (_, board) => {
-      // The last board on a later page: go back a page rather than show an empty one.
-      if (page > 0 && boards.data?.items.length === 1) setPage(page - 1);
       queryClient.removeQueries({ queryKey: boardQueryKey(board.id) });
       void invalidate();
       setDialog(null);
@@ -104,6 +105,7 @@ export function BoardsPage() {
     },
   });
 
+  const signedOut = isApiError(boards.error) && boards.error.status === 401;
   const openDialog = (next: OpenDialog) => {
     create.reset();
     rename.reset();
@@ -112,7 +114,25 @@ export function BoardsPage() {
   };
 
   let body;
-  if (boards.isPending) {
+  if (signedOut) {
+    body = (
+      <EmptyState
+        className="mt-6"
+        tone="unavailable"
+        icon={<Icons.LogIn />}
+        title="Sign in to see your boards"
+        description="Boards are kept in your account, so they are there on any device you sign in on."
+        action={
+          <Link
+            to={loginPathFor({ pathname: '/boards', search: '', hash: '' })}
+            className={linkButtonClass}
+          >
+            Sign in
+          </Link>
+        }
+      />
+    );
+  } else if (boards.isPending) {
     body = (
       <div aria-busy="true" className="mt-6">
         <span role="status" className="sr-only">
@@ -234,25 +254,29 @@ export function BoardsPage() {
           <h1 className="font-heading text-2xl font-bold">Boards</h1>
           <p className="mt-1 text-text-muted">Your teaching boards, most recently edited first.</p>
         </div>
-        <Button icon={<Icons.Plus />} onClick={() => openDialog({ kind: 'create' })}>
-          New board
-        </Button>
+        {!signedOut && (
+          <Button icon={<Icons.Plus />} onClick={() => openDialog({ kind: 'create' })}>
+            New board
+          </Button>
+        )}
       </div>
-      <div className="mt-4 grid max-w-sm gap-1.5">
-        <label htmlFor={searchId} className="text-sm font-medium text-text">
-          Search boards
-        </label>
-        <Input
-          id={searchId}
-          type="search"
-          value={search}
-          placeholder="Board title"
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(0);
-          }}
-        />
-      </div>
+      {!signedOut && (
+        <div className="mt-4 grid max-w-sm gap-1.5">
+          <label htmlFor={searchId} className="text-sm font-medium text-text">
+            Search boards
+          </label>
+          <Input
+            id={searchId}
+            type="search"
+            value={search}
+            placeholder="Board title"
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(0);
+            }}
+          />
+        </div>
+      )}
       {body}
 
       <BoardTitleDialog

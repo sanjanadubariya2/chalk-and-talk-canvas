@@ -68,12 +68,13 @@ export function SaveStatus({
             href="/login"
             target="_blank"
             rel="noopener"
+            aria-label="Sign in (opens in a new tab)"
             className={cn(
               'inline-flex h-control items-center rounded-md px-2 text-sm font-medium text-primary-text underline',
               coarseTarget,
             )}
           >
-            Sign in<span className="sr-only"> (opens in a new tab)</span>
+            Sign in
           </a>
           {onRetry && (
             <Button size="sm" variant="ghost" className={coarseTarget} onClick={onRetry}>
