@@ -4,6 +4,7 @@ import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { ApiClientContext } from './api/api-client-context';
 import { FeaturesProvider, type FeaturesProviderProps } from './features/FeaturesProvider';
+import { AccessAttributes } from './settings/AccessAttributes';
 import type { ShellRegistry } from './shell/registry';
 import { ShellRegistryContext } from './shell/shell-context';
 
@@ -30,6 +31,7 @@ export function AppProviders({
 }: AppProvidersProps) {
   return (
     <ApiClientContext value={apiClient}>
+      <AccessAttributes />
       <ThemeProvider>
         <QueryClientProvider client={queryClient}>
           <FeaturesProvider {...features}>

@@ -33,6 +33,19 @@ The 51 entries A1-T6 left without an owner are assigned in `docs/agent-tasks/imp
 
 Checks: `src/catalogue/catalogue.test.ts`, `src/board/*.test.tsx`, `src/windows/window-manager.test.tsx`, `src/settings/settings.test.tsx`, and `e2e/specs/shell/board-workspace.spec.ts` (1440 px laptop light and dark, 1920 px touch panel, 1180 and 820 px touch tablets, 360 px phone: layout, target sizes, keyboard, axe). Set `CAT_CAPTURE_SCREENSHOTS=1` to write review screenshots to `docs/modules/design-system/review/a1-t6-2026-12-06/`.
 
+## Appearance and access settings (A1-T18)
+
+The Settings window has a **Reading and display** section with four switches: High contrast, Easy-read text, Reduce motion and Low-power mode.
+
+- **Where they live.** They are UI state in Zustand (`src/settings/access-settings.ts`), kept in this browser under `cat.ui.access`. Storage access is guarded: when storage is blocked, a change still applies for the visit and the window says so.
+- **How they apply.** `<AccessAttributes>` in `AppProviders` sets them as `data-*` attributes on `<html>`, and `@cat/ui` `access.css` styles those attributes. They change the interface only, never board content, ink or page backgrounds.
+- **Reduce motion.** When the switch is off, the device's reduced-motion setting still applies.
+- **Catalogue.** The four entries are available and open Settings.
+- **Ink.** Theme-aware ink is the `@cat/ui` `InkPalette` (each slot shown in the shade for the page surface, with the chosen hex resolved at creation per ADR-017). It stays "Not available yet" in the catalogue until the draw tray uses it with the canvas (A1-T4 onward).
+- **UI size.** UI size (ADR-025) is the existing density setting: Laptop, Tablet (44 px controls) and Flat panel (56 px). Automatic never guesses the physical panel size.
+
+Checks: `src/settings/access-settings.test.tsx`, `@cat/ui` `ink-palette.test.tsx` and `access-css.test.ts`.
+
 ## Backend proxy
 
 The dev (`pnpm dev`, port 5173) and preview (port 4173) servers forward `/api` and `/actuator` to `API_PROXY_TARGET` (default `http://localhost:8080`). Set it in `frontend/.env` (see `frontend/.env.example`) or the shell environment. It is read only by `vite.config.ts` and never reaches browser code.

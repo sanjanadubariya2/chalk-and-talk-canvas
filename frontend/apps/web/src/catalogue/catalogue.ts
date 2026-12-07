@@ -1193,7 +1193,11 @@ const APPEARANCE_ACCESS: CatalogueEntry[] = [
         'Shows when you are offline, keeps teaching tools working, and disables only what needs the internet.',
         { owner: 'A2-T4', reason: 'Needs saving and local recovery, which aren’t available yet.' },
       ],
-      ['low-power', 'Low-power mode', 'Turns off animations and effects for older panels.'],
+    ],
+  ),
+  ...(
+    [
+      ['low-power', 'Low-power mode', 'Turns off animations, shadows and blur for older panels.'],
       [
         'easy-read',
         'Easy-read text',
@@ -1207,14 +1211,19 @@ const APPEARANCE_ACCESS: CatalogueEntry[] = [
       [
         'reduce-motion',
         'Reduce motion',
-        'Stops animations and moving effects in the interface.',
-        {
-          reason:
-            'Not built yet as a setting. The interface already follows the device’s reduce-motion setting.',
-        },
+        'Stops animations and moving effects in the interface, whatever the device setting.',
       ],
-    ],
-  ),
+    ] as const
+  ).map(([id, label, description]): CatalogueEntry => ({
+    id,
+    label,
+    description: `${description} Change it in Settings.`,
+    group: 'appearance-access',
+    integration: 1,
+    owner: 'A1-T18',
+    status: 'available',
+    action: 'open-settings',
+  })),
 ];
 
 /**
