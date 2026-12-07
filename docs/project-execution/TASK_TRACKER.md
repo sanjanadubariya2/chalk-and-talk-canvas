@@ -28,7 +28,7 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | A1-T4 | Board list and page | Done | #53, #55 |
 | A1-T18 | Appearance and access settings | Done | #54 |
 | A1-T15 | i18n | Part 1 done | #59 framework and English. Languages blocked on D2 |
-| A1-T10 | External services, command registry | PR | #49 (CI running) |
+| A1-T10 | External services, command registry | Done | #49 (77fa28b) |
 | A1-T11 | Improve visibility UI | PR | #96 (stacked on #95); agent-reported E2E pass |
 | — | Core board tools | PR | #95; agent-reported E2E pass; fixed a tray-over-canvas defect |
 | A1-T7 | Share dialog and viewer | PR | #46; agent-reported S5 real-backend E2E 2 passed |
@@ -37,8 +37,8 @@ Status values: **Done** (merged to `main`, CI-verified unless noted), **PR** (op
 | — | Test time limits (flake fix) | PR | #110 |
 | — | Insert formats window (8 formats, unflagged) | PR | #115 (stacked on #102); agent-reported E2E pass |
 | A1-T8 | Copilot tab host and context wiring | PR | #120 (stacked on #115); agent-reported E2E: AI-off state, no AI requests. Client set after #100 |
-| A1-T14 | Pages bar, present mode, find, print, File menu | Not started | Needs A2-T7 (#71) |
-| A1-T17 | Device layouts (ADR-025) | Partly done | Density, responsive shell and 44 px targets in #13, #18, #32, #54. Missing: CI device matrix, a global coarse-pointer minimum, a hover-only check, phone pen E2E |
+| A1-T14 | Pages bar, present mode, find, print, File menu | Active | Agent 1; File menu after #71 |
+| A1-T17 | Device layouts (ADR-025) | PR | #123: 8 emulation projects (device spec only, about 1.5 min), @cat/ui 44 px coarse minimum, hover-only check, phone pen/pan/pinch E2E. Emulation only; hardware is A1-T9 |
 | A1-T13 | Speech | Blocked | Product-owner choice A/B/C |
 | A1-T9 | Real IFP validation | Blocked | **Hardware** |
 | Pending CRs | CR-A4-7 overlays, CR-A4-8, CR-A4-9, CR-A4-10, CR-A5-11, CR-A5-13 | Not started | Queued after the PRs above |
