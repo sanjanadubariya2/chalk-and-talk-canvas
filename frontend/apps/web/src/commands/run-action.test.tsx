@@ -10,6 +10,7 @@ afterEach(() => resetWindows());
 const selectTool = vi.fn();
 const undo = vi.fn();
 const openPageList = vi.fn();
+const startTeaching = vi.fn();
 
 describe('runCatalogueAction', () => {
   it('opens the external-service windows', () => {
@@ -20,7 +21,7 @@ describe('runCatalogueAction', () => {
       'open-translate',
       'open-meeting',
     ] as const) {
-      runCatalogueAction(action, { showSidebarTab, selectTool, undo, openPageList });
+      runCatalogueAction(action, { showSidebarTab, selectTool, undo, openPageList, startTeaching });
     }
     expect(useWindows.getState().windows.map((w) => [w.kind, w.title])).toEqual([
       ['youtube', 'YouTube video'],
@@ -33,13 +34,20 @@ describe('runCatalogueAction', () => {
 
   it('opens the Copilot tab and settings, keeping the focus return target', () => {
     const showSidebarTab = vi.fn();
-    runCatalogueAction('open-copilot-tab', { showSidebarTab, selectTool, undo, openPageList });
+    runCatalogueAction('open-copilot-tab', {
+      showSidebarTab,
+      selectTool,
+      undo,
+      openPageList,
+      startTeaching,
+    });
     expect(showSidebarTab).toHaveBeenCalledWith('copilot');
     runCatalogueAction('open-settings', {
       showSidebarTab,
       selectTool,
       undo,
       openPageList,
+      startTeaching,
       returnFocusId: 'dock-x',
     });
     expect(useWindows.getState().windows[0]).toMatchObject({
@@ -55,16 +63,25 @@ describe('runCatalogueAction on the board', () => {
     const pick = vi.fn();
     const undoLast = vi.fn();
     const pages = vi.fn();
-    const ctx = { showSidebarTab, selectTool: pick, undo: undoLast, openPageList: pages };
+    const teach = vi.fn();
+    const ctx = {
+      showSidebarTab,
+      selectTool: pick,
+      undo: undoLast,
+      openPageList: pages,
+      startTeaching: teach,
+    };
     runCatalogueAction('tool:pen', ctx);
     runCatalogueAction('tool:eraser', ctx);
     runCatalogueAction('tool:text', ctx);
     runCatalogueAction('tool:sticky-note', ctx);
     runCatalogueAction('undo', ctx);
     runCatalogueAction('open-page-list', ctx);
+    runCatalogueAction('start-teaching', ctx);
     expect(pick.mock.calls).toEqual([['pen'], ['eraser'], ['text'], ['sticky-note']]);
     expect(undoLast).toHaveBeenCalledTimes(1);
     expect(pages).toHaveBeenCalledTimes(1);
+    expect(teach).toHaveBeenCalledTimes(1);
     expect(useWindows.getState().windows).toEqual([]);
   });
 });
@@ -94,7 +111,7 @@ describe('shell windows with initial text', () => {
 
 describe('runCatalogueAction for shapes', () => {
   it('opens the Shapes window for the 2D shape library and regular polygons', () => {
-    const ctx = { showSidebarTab: vi.fn(), selectTool, undo, openPageList };
+    const ctx = { showSidebarTab: vi.fn(), selectTool, undo, openPageList, startTeaching };
     runCatalogueAction('open-shapes', ctx);
     runCatalogueAction('open-shapes', ctx);
     runCatalogueAction('open-background', ctx);
@@ -112,6 +129,7 @@ describe('runCatalogueAction for insert formats', () => {
       selectTool,
       undo,
       openPageList,
+      startTeaching,
       returnFocusId: 'tray-entry',
     };
     runCatalogueAction('insert:mindmap', ctx);

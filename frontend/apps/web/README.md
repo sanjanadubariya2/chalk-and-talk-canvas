@@ -135,6 +135,16 @@ The page bar (`src/board/pages/PageControls.tsx`, inside `PageBar` in `BoardBott
 - **Catalogue:** "Multiple pages" and "Duplicate, delete, rename and reorder pages" are available, and both open the page list (`open-page-list`). Page thumbnails aren't built yet, and the entry says so.
 - **Checks:** `page-controls.test.tsx` on a real `EngineCore`, `board-copilot-host.test.tsx`, `run-action.test.tsx`, `catalogue.test.ts`, and E2E `CAT_E2E_BACKEND=1 pnpm e2e specs/shell/pages`.
 
+## Teach mode (A1-T14, "Present")
+
+The Teach button in the board actions, and the catalogue's "Present (Teach mode)" (`start-teaching`), start Teach mode once the board is open. `src/board/teach/TeachMode.tsx` replaces the board chrome while `board-ui-store.teaching` is set.
+
+- **What's shown:** the canvas at full width, a bar with Pen, Highlighter and Eraser, the page number and "Stop teaching", and big Previous and Next page arrows at the sides. The dock, trays, sidebar, top and bottom bars, tool windows and the command bar (Ctrl K) are hidden. If the tool was something else, Teach mode starts on the pen, and focus goes to it.
+- **Pages:** the big arrows, `[` and `]`, and Page Up and Page Down from a presentation clicker (`usePageKeys` with `clicker`).
+- **Ending it:** press Escape or "Stop teaching". Focus goes back to the Teach button. Where the browser allows it, the board goes full screen, and leaving full screen also ends Teach mode. Where the browser refuses full screen, Teach mode still works.
+- **Saving:** the save status stays hidden while saves go through. It appears in the Teach bar, with Try again or Resolve, when saving needs attention (offline, an error, a conflict).
+- **Checks:** `teach-mode.test.tsx`, `run-action.test.tsx`, `catalogue.test.ts`, and E2E `CAT_E2E_BACKEND=1 pnpm e2e specs/shell/teach`.
+
 ## Backend proxy
 
 The dev (`pnpm dev`, port 5173) and preview (port 4173) servers forward `/api` and `/actuator` to `API_PROXY_TARGET` (default `http://localhost:8080`). Set it in `frontend/.env` (see `frontend/.env.example`) or the shell environment. It is read only by `vite.config.ts` and never reaches browser code.

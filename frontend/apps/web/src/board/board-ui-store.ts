@@ -4,7 +4,7 @@ import type { DockTrayId, ToolsTabId } from '../catalogue/catalogue';
 
 /**
  * Ephemeral UI state of the board screen (CLAUDE.md §4 state placement): which tray, sidebar tab,
- * command bar and page list are open, and where the dock sits. Never server data, never document state.
+ * command bar and page list are open, Teach mode, and where the dock sits. Never server data, never document state.
  * Only the dock position is remembered, per browser, with guarded storage access.
  */
 export type DockSidePreference = 'auto' | 'left' | 'right' | 'bottom';
@@ -26,6 +26,8 @@ export interface BoardUiState {
   commandBarOpen: boolean;
   /** The page list in the page bar (A1-T14), also opened from the catalogue. */
   pageListOpen: boolean;
+  /** Teach mode (A1-T14): only the pen, highlighter, eraser and big page arrows are shown. */
+  teaching: boolean;
   dockSide: DockSidePreference;
   /** False when the browser refused to store the dock position (it still applies for this visit). */
   dockSidePersisted: boolean;
@@ -39,6 +41,7 @@ export interface BoardUiState {
   setSidebarTab: (tab: SidebarTabId) => void;
   setCommandBarOpen: (open: boolean) => void;
   setPageListOpen: (open: boolean) => void;
+  setTeaching: (teaching: boolean) => void;
   setDockSide: (side: DockSidePreference) => void;
 }
 
@@ -81,6 +84,7 @@ function initialState() {
     sidebarTab: 'properties',
     commandBarOpen: false,
     pageListOpen: false,
+    teaching: false,
     dockSide: readDockSide(),
     dockSidePersisted: true,
   } satisfies Partial<BoardUiState>;
@@ -97,6 +101,13 @@ export const useBoardUi = create<BoardUiState>()((set) => ({
   setSidebarTab: (sidebarTab) => set({ sidebarTab }),
   setCommandBarOpen: (commandBarOpen) => set({ commandBarOpen }),
   setPageListOpen: (pageListOpen) => set({ pageListOpen }),
+  setTeaching: (teaching) =>
+    // Teach mode hides the trays, the command bar and the page list with the rest of the chrome.
+    set(
+      teaching
+        ? { teaching, openTray: null, commandBarOpen: false, pageListOpen: false }
+        : { teaching },
+    ),
   setDockSide: (dockSide) => set({ dockSide, dockSidePersisted: writeDockSide(dockSide) }),
 }));
 

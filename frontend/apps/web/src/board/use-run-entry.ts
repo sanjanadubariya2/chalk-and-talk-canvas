@@ -12,6 +12,7 @@ export function useRunEntry(): (entry: CatalogueEntry, returnFocusId?: string) =
   const closeTray = useBoardUi((s) => s.closeTray);
   const setCommandBarOpen = useBoardUi((s) => s.setCommandBarOpen);
   const setPageListOpen = useBoardUi((s) => s.setPageListOpen);
+  const setTeaching = useBoardUi((s) => s.setTeaching);
   const setTool = useCanvasTool((s) => s.setTool);
   const { runtime } = useBoardRuntime();
   return useCallback(
@@ -31,9 +32,13 @@ export function useRunEntry(): (entry: CatalogueEntry, returnFocusId?: string) =
           setCommandBarOpen(false);
           setPageListOpen(true);
         },
+        // Teach mode needs the open board; before that, nothing happens.
+        startTeaching: () => {
+          if (runtime) setTeaching(true);
+        },
         ...(returnFocusId ? { returnFocusId } : {}),
       });
     },
-    [showSidebarTab, closeTray, setCommandBarOpen, setPageListOpen, setTool, runtime],
+    [showSidebarTab, closeTray, setCommandBarOpen, setPageListOpen, setTeaching, setTool, runtime],
   );
 }

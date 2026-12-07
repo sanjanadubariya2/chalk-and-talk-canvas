@@ -5,3 +5,5 @@ export const dockButtonId = (tray: DockTrayId) => `board-dock-${tray}`;
 export const trayPanelId = (tray: DockTrayId) => `board-tray-${tray}`;
 export const MORE_BUTTON_ID = 'board-more';
 export const SIDEBAR_TOGGLE_ID = 'board-sidebar-toggle';
+/** The Teach button; focus goes back to it when Teach mode ends. */
+export const TEACH_BUTTON_ID = 'board-teach';
