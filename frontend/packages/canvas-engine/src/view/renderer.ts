@@ -88,6 +88,8 @@ export interface Renderer {
   setSelection(frame: SelectionFrame | null): void;
   /** Ghost previews of operation batches, drawn on the overlay layer (plugin-api.md §7). */
   setGhosts?(ghosts: readonly OperationGhost[]): void;
+  /** Elements not to draw, such as the text an editor overlay is showing instead. */
+  setHidden?(ids: ReadonlySet<ElementId>): void;
   /** Draw whatever is dirty. Called from the binding's single rAF loop. */
   renderFrame(): FrameResult;
   /** Called when async work (an asset load, a plugin's `invalidate`) needs another frame. */

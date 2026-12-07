@@ -2,6 +2,7 @@ import type { EngineCore } from '../engine-core';
 import type { CanvasPointerEvent } from '../input/pointer';
 import type { Box, Vec2 } from '../math/geometry';
 import type {
+  CustomElement,
   ElementId,
   FontFamily,
   LineElement,
@@ -74,6 +75,11 @@ export interface ToolContext {
   setPreview(preview: ToolPreview | null): void;
   /** Optional: the binding opens the text editor overlay. Absent in headless use. */
   requestTextEdit?(req: TextEditRequest): void;
+  /**
+   * Optional: the binding opens a custom element's editor (`openEditor`, plugin-api.md §8).
+   * Absent in headless use.
+   */
+  requestElementEdit?(el: CustomElement): void;
   /** Hit slop in screen pixels for selection (default 6). */
   hitSlopPx?: number;
 }
