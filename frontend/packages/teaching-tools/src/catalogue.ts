@@ -61,7 +61,7 @@ export const TOOL_CATALOGUE: readonly ToolDescriptor[] = [
     kind: 'overlay',
     persisted: false,
     availability: 'engine-only',
-    uiTask: 'A4-T2',
+    uiTask: 'A4-T2 (plugin built; shell registration and toolbar needed)',
   },
   {
     id: 'teaching-tools/protractor',
@@ -69,7 +69,15 @@ export const TOOL_CATALOGUE: readonly ToolDescriptor[] = [
     kind: 'overlay',
     persisted: false,
     availability: 'engine-only',
-    uiTask: 'A4-T2',
+    uiTask: 'A4-T2 (plugin built; shell registration and toolbar needed)',
+  },
+  {
+    id: 'teaching-tools/set-square',
+    name: 'Set square (45° and 30°-60°)',
+    kind: 'overlay',
+    persisted: false,
+    availability: 'engine-only',
+    uiTask: 'A4-T2 (plugin built; shell registration and toolbar needed)',
   },
   {
     id: 'teaching-tools/compass',
@@ -77,7 +85,7 @@ export const TOOL_CATALOGUE: readonly ToolDescriptor[] = [
     kind: 'overlay',
     persisted: false,
     availability: 'engine-only',
-    uiTask: 'A4-T2',
+    uiTask: 'A4-T2 (plugin built; shell registration and toolbar needed)',
   },
   {
     id: 'teaching-tools/divider',
