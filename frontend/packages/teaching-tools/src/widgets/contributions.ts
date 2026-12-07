@@ -3,6 +3,8 @@ import type { ComponentType } from 'react';
 import { DiceWidget } from '../classroom/DiceWidget';
 import { NamePickerWidget } from '../classroom/NamePickerWidget';
 import { TeamPointsWidget } from '../classroom/TeamPointsWidget';
+import { DocumentCameraWidget } from '../media/DocumentCameraWidget';
+import { ScreenRecorderWidget } from '../media/ScreenRecorderWidget';
 import { PendulumWidget } from '../simulations/PendulumWidget';
 import { ProjectileWidget } from '../simulations/ProjectileWidget';
 import { CalculatorWidget } from './CalculatorWidget';
@@ -12,10 +14,12 @@ import { TimerWidget } from './TimerWidget';
 import {
   CalculatorContent,
   DiceContent,
+  DocumentCameraContent,
   NamePickerContent,
   PendulumContent,
   ProjectileContent,
   ScientificCalculatorContent,
+  ScreenRecorderContent,
   StopwatchContent,
   TeamPointsContent,
   TimerContent,
@@ -30,7 +34,9 @@ type WidgetId =
   | 'teaching-tools/projectile'
   | 'teaching-tools/dice'
   | 'teaching-tools/name-picker'
-  | 'teaching-tools/team-points';
+  | 'teaching-tools/team-points'
+  | 'teaching-tools/screen-recording'
+  | 'teaching-tools/document-camera';
 
 /**
  * One widget, in the two forms a host can mount. Neither is persisted in the document, and the
@@ -114,6 +120,20 @@ export const TEACHING_TOOL_WIDGETS: readonly TeachingToolWidget[] = [
     width: 440,
     Content: TeamPointsContent,
     Panel: TeamPointsWidget,
+  },
+  {
+    id: 'teaching-tools/screen-recording',
+    title: 'Screen recording',
+    width: 420,
+    Content: ScreenRecorderContent,
+    Panel: ScreenRecorderWidget,
+  },
+  {
+    id: 'teaching-tools/document-camera',
+    title: 'Document camera',
+    width: 520,
+    Content: DocumentCameraContent,
+    Panel: DocumentCameraWidget,
   },
 ];
 

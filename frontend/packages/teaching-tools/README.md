@@ -18,10 +18,11 @@ Owner: **Agent 4 (Teaching tools)**. Import only from the package entry point (`
 | Stopwatch and timer                         | ✅ `src/timer/`                                                                                | ✅ widgets; ⏳ shell mounting (CR-A4-5) | not persisted                                                            |
 | Pointer and keyboard control of instruments | ✅ `src/interaction/`                                                                          | —                                       | ⏳ A2-T3                                                                 |
 | Dice, name picker and teams, team points    | ✅ `src/classroom/`                                                                            | ✅ widgets; ⏳ shell mounting (CR-A4-5) | not persisted                                                            |
+| Screen recording and document camera        | ✅ `src/media/`                                                                                | ✅ widgets; ⏳ shell mounting (CR-A4-5) | not persisted; nothing uploaded                                          |
 | Pendulum and projectile (ADR-022 Type 3)    | ✅ `src/simulations/physics.ts`                                                                | ✅ widgets; ⏳ shell mounting (CR-A4-5) | not persisted                                                            |
 | 3D solid drawings and nets (ADR-022 Type 1) | ✅ `src/solids/`                                                                               | ⏳ insert UI needs A1-T6                | ✅ `solidsPlugin` (`teaching-tools/solid`; customType awaiting approval) |
 
-The calculator, scientific calculator, timer and stopwatch widgets (`src/widgets/`, A4-T6 and A4-T1) the pendulum and projectile simulations (`src/simulations/`, A4-T8), and the dice, name picker and team points (`src/classroom/`, A4-T9) are built from `@cat/ui` and tested, and `TOOL_CATALOGUE` marks them `availability: 'component'`. The shell does not mount them yet (CR-A4-5), so they are still not offered as working. Every other tool is `'engine-only'` or `'planned'`. See `docs/modules/teaching-tools/widgets.md`.
+The calculator, scientific calculator, timer and stopwatch widgets (`src/widgets/`, A4-T6 and A4-T1) the pendulum and projectile simulations (`src/simulations/`, A4-T8), the dice, name picker and team points (`src/classroom/`, A4-T9), and the screen recorder and document camera (`src/media/`, A4-T9) are built from `@cat/ui` and tested, and `TOOL_CATALOGUE` marks them `availability: 'component'`. The shell does not mount them yet (CR-A4-5), so they are still not offered as working. Every other tool is `'engine-only'` or `'planned'`. See `docs/modules/teaching-tools/widgets.md`.
 
 ## Related docs
 
@@ -31,6 +32,7 @@ The calculator, scientific calculator, timer and stopwatch widgets (`src/widgets
 - `docs/modules/teaching-tools/catalogue.md`: tool catalogue (draft, awaiting Architect review)
 - `docs/modules/teaching-tools/widgets.md`: calculator, timer and stopwatch widgets, and what the shell still needs
 - `docs/modules/teaching-tools/classroom.md`: dice, name picker and teams, team points; privacy of names
+- `docs/modules/teaching-tools/media.md`: screen recording and document camera; permissions, no upload
 - `docs/modules/teaching-tools/simulations.md`: pendulum and projectile simulations: physics, accuracy and controls
 
 ## Commands

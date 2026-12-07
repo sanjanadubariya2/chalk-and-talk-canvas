@@ -1,6 +1,8 @@
 import { DiceWidget } from '../classroom/DiceWidget';
 import { NamePickerWidget } from '../classroom/NamePickerWidget';
 import { TeamPointsWidget } from '../classroom/TeamPointsWidget';
+import { DocumentCameraWidget } from '../media/DocumentCameraWidget';
+import { ScreenRecorderWidget } from '../media/ScreenRecorderWidget';
 import { PendulumWidget } from '../simulations/PendulumWidget';
 import { ProjectileWidget } from '../simulations/ProjectileWidget';
 import { CalculatorWidget } from './CalculatorWidget';
@@ -18,3 +20,5 @@ export const ProjectileContent = () => <ProjectileWidget framed={false} />;
 export const DiceContent = () => <DiceWidget framed={false} />;
 export const NamePickerContent = () => <NamePickerWidget framed={false} />;
 export const TeamPointsContent = () => <TeamPointsWidget framed={false} />;
+export const ScreenRecorderContent = () => <ScreenRecorderWidget framed={false} />;
+export const DocumentCameraContent = () => <DocumentCameraWidget framed={false} />;
