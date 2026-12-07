@@ -1,8 +1,10 @@
 import type { Application, Container, Graphics, RenderOptions, RenderTexture } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
+import type { Box } from '../math/geometry';
 import type { CanvasDocument, Element, ElementId, StrokeElement } from '../model/types';
 import { indexBetween } from '../ordering/fractional-order';
 import { docWith, PAGE_ID, stroke, testGeometry, uid } from '../test-support/fixtures';
+import { must } from '../util/must';
 import { PixiRenderer, warmUpPipelines } from './pixi-renderer';
 import type { OperationGhost } from './renderer';
 import type { ChangeSet } from '../store/patches';
@@ -319,5 +321,135 @@ describe('PixiRenderer operation ghosts (plugin-api.md §7)', () => {
     renderer.setViewport({ x: 0, y: 0, zoom: 2 });
     internals.drawOverlay();
     expect(internals.ghostContent.children[0]).not.toBe(node);
+  });
+});
+
+describe('PixiRenderer re-rasterisation over frames (performance.md §6)', () => {
+  interface RasterInternals {
+    entries: Map<ElementId, { node: Container; cacheRes: number | null }>;
+    inViewIds: Set<ElementId>;
+    textRes: number;
+    queueRaster(visible: Box): void;
+    drainRaster(): void;
+    now: () => number;
+    chunks: Container[];
+    ensureOrder(): void;
+  }
+
+  it('re-caches what is on screen first and spreads the rest over frames', () => {
+    const strokes = Array.from({ length: 120 }, (_, i) =>
+      stroke(uid(`t${i.toString(36)}`), { opacity: 0.5 }),
+    );
+    const onScreen = strokes.slice(-20).map((s) => s.id);
+    const renderer = new PixiRenderer({
+      geometry: testGeometry,
+      layoutText: () => ({ width: 0, height: 0, lineHeight: 0, lines: [] }),
+      queryVisible: () => onScreen,
+    });
+    const internals = renderer as unknown as RasterInternals;
+    let clock = 0;
+    internals.now = () => clock;
+    const tick = () => {
+      clock += 16;
+      internals.drainRaster();
+    };
+    renderer.setDocument(docWith(...strokes), PAGE_ID);
+    const res = (id: ElementId) => internals.entries.get(id)?.cacheRes;
+    expect(strokes.every((s) => res(s.id) === 1)).toBe(true);
+
+    // The zoom bucket changes to 4: every translucent element in view needs a new cache.
+    internals.textRes = 4;
+    internals.inViewIds = new Set(strokes.map((s) => s.id));
+    internals.queueRaster({ x: 0, y: 0, width: 100, height: 100 });
+    const doneAt = new Map<ElementId, number>();
+    let frames = 0;
+    do {
+      tick();
+      frames++;
+      for (const s of strokes) if (res(s.id) === 4 && !doneAt.has(s.id)) doneAt.set(s.id, frames);
+    } while (renderer.rasterPending() && frames < 1_000);
+    expect(strokes.every((s) => res(s.id) === 4)).toBe(true);
+    // Spread over frames, and everything on screen is done before anything off screen starts.
+    expect(frames).toBeGreaterThan(2);
+    const lastOnScreen = Math.max(...onScreen.map((id) => doneAt.get(id) ?? Infinity));
+    const firstOffScreen = Math.min(
+      ...strokes.filter((s) => !onScreen.includes(s.id)).map((s) => doneAt.get(s.id) ?? 0),
+    );
+    expect(lastOnScreen).toBeLessThanOrEqual(firstOffScreen);
+    expect(doneAt.get(must(onScreen[0]))).toBe(1);
+    // Settled: a new pass finds nothing to re-cache.
+    internals.queueRaster({ x: 0, y: 0, width: 100, height: 100 });
+    tick();
+    expect(renderer.rasterPending()).toBe(false);
+  });
+
+  it('works chunk by chunk, so one frame invalidates few chunks', () => {
+    const strokes = Array.from({ length: 600 }, (_, i) =>
+      stroke(uid(`u${i.toString(36)}`), { opacity: 0.5 }),
+    );
+    const renderer = new PixiRenderer({
+      geometry: testGeometry,
+      layoutText: () => ({ width: 0, height: 0, lineHeight: 0, lines: [] }),
+      queryVisible: () => [],
+    });
+    const internals = renderer as unknown as RasterInternals;
+    let clock = 0;
+    internals.now = () => clock;
+    const tick = () => {
+      clock += 16;
+      internals.drainRaster();
+    };
+    renderer.setDocument(docWith(...strokes), PAGE_ID);
+    internals.ensureOrder();
+    expect(internals.chunks).toHaveLength(3);
+    internals.textRes = 4;
+    // In-view order interleaves the chunks; the queue regroups them.
+    internals.inViewIds = new Set(
+      strokes.map((s, i) => strokes[(i * 257) % strokes.length]?.id ?? s.id),
+    );
+    internals.queueRaster({ x: 0, y: 0, width: 1, height: 1 });
+    const parentsPerFrame: number[] = [];
+    while (true) {
+      const before = new Set(strokes.filter((s) => internals.entries.get(s.id)?.cacheRes === 4));
+      tick();
+      const now = strokes.filter(
+        (s) => !before.has(s) && internals.entries.get(s.id)?.cacheRes === 4,
+      );
+      parentsPerFrame.push(new Set(now.map((s) => internals.entries.get(s.id)?.node.parent)).size);
+      if (!renderer.rasterPending()) break;
+    }
+    expect(Math.max(...parentsPerFrame)).toBeLessThanOrEqual(2);
+    expect(strokes.every((s) => internals.entries.get(s.id)?.cacheRes === 4)).toBe(true);
+  });
+
+  it('spends at most one budget per interval, whatever the refresh rate', () => {
+    const strokes = Array.from({ length: 300 }, (_, i) =>
+      stroke(uid(`v${i.toString(36)}`), { opacity: 0.5 }),
+    );
+    const renderer = new PixiRenderer({
+      geometry: testGeometry,
+      layoutText: () => ({ width: 0, height: 0, lineHeight: 0, lines: [] }),
+      queryVisible: () => [],
+    });
+    const internals = renderer as unknown as RasterInternals;
+    let clock = 0;
+    internals.now = () => clock;
+    renderer.setDocument(docWith(...strokes), PAGE_ID);
+    internals.textRes = 4;
+    internals.inViewIds = new Set(strokes.map((s) => s.id));
+    internals.queueRaster({ x: 0, y: 0, width: 1, height: 1 });
+    const done = () => strokes.filter((s) => internals.entries.get(s.id)?.cacheRes === 4).length;
+    internals.drainRaster();
+    const first = done();
+    expect(first).toBeGreaterThan(0);
+    // 300 Hz frames: nothing more until 16 ms have passed.
+    for (let i = 0; i < 4; i++) {
+      clock += 3.3;
+      internals.drainRaster();
+    }
+    expect(done()).toBe(first);
+    clock += 3.3;
+    internals.drainRaster();
+    expect(done()).toBeGreaterThan(first);
   });
 });

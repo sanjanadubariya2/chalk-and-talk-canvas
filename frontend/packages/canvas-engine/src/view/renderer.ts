@@ -66,7 +66,10 @@ export interface FrameResult {
   overlay: boolean;
   /** The live-ink layer was redrawn (a 2D canvas separate from the WebGL overlay). */
   ink: boolean;
-  /** The renderer needs another frame even if nothing else changes (ink-layer warm-up). */
+  /**
+   * The renderer needs another frame even if nothing else changes: ink-layer warm-up, or text still
+   * queued for re-rasterisation at a new zoom bucket.
+   */
   again?: boolean;
 }
 
