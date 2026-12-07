@@ -42,6 +42,14 @@ export interface ApiClient {
   fetch<T = unknown>(path: string, init?: ApiRequestInit): Promise<T>;
   /** Like `fetch`, but also returns the `Response`, for headers such as `ETag`. */
   request<T = unknown>(path: string, init?: ApiRequestInit): Promise<ApiResponse<T>>;
+  /**
+   * Like `request`, but resolves with the 2xx `Response` **unread**, so the caller can stream its
+   * body (for example `text/event-stream`). CSRF, the one CSRF retry, credentials, problem+json
+   * errors (`ApiError`) and the 401 handlers behave exactly as for `fetch`. Pass `signal` to abort.
+   * Set `Accept` for the media type you expect; keep `application/problem+json` in it so errors
+   * stay readable. The caller must read or cancel the body.
+   */
+  requestStream(path: string, init?: ApiRequestInit): Promise<Response>;
   /** Calls `GET /auth/csrf`. Concurrent calls share one request. */
   primeCsrf(): Promise<void>;
   /** Registers a handler for 401 responses. Returns a function that removes it. */
@@ -104,7 +112,11 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     return primed;
   }
 
-  async function request<T>(path: string, init: ApiRequestInit = {}): Promise<ApiResponse<T>> {
+  /** Sends the request with CSRF and error handling; resolves with the unread 2xx response. */
+  async function execute(
+    path: string,
+    init: ApiRequestInit,
+  ): Promise<{ response: Response; method: string }> {
     const {
       json,
       body,
@@ -134,7 +146,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
         body: json !== undefined ? JSON.stringify(json) : (body ?? null),
       });
 
-      if (response.ok) return { data: (await readBody(response, method, path)) as T, response };
+      if (response.ok) return { response, method };
 
       const error = await apiErrorFromResponse(response, method, path);
       if (error.code === 'CSRF_INVALID' && unsafe && attempt === 0) {
@@ -148,9 +160,16 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     }
   }
 
+  async function request<T>(path: string, init: ApiRequestInit = {}): Promise<ApiResponse<T>> {
+    const { response, method } = await execute(path, init);
+    return { data: (await readBody(response, method, path)) as T, response };
+  }
+
   return {
     fetch: async <T>(path: string, init?: ApiRequestInit) => (await request<T>(path, init)).data,
     request,
+    requestStream: async (path: string, init: ApiRequestInit = {}) =>
+      (await execute(path, init)).response,
     primeCsrf,
     onUnauthorized(handler) {
       unauthorizedHandlers.add(handler);
