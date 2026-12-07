@@ -29,7 +29,7 @@ Product scope: `../architecture/master-product-definition.md`. Task details: the
 | AR-T8 | Change-request consolidation | — | 0 | Done (2026-11-22) |
 | AR-T1 | CI: frontend install, lint, typecheck, test, build, e2e; backend test; OpenAPI freshness; secret scan | A1-T1, A3-T1 | 1 | **Done** (merged 2026-12-06, `.github/workflows/ci.yml`, PR #1 green) |
 | AR-T2 | `@cat/contracts` canvas types and Zod schemas, `canvas-document.schema.json` with `$defs/Element`, plus approved schema changes (CR-A1-4, CR-A1-5, CR-A2-2, CR-A3-5) | A1-T1 | 1 | **Done** (merged 2026-12-06, PR #2 green) |
-| AR-T10 | Approve the AI contract (revision 3 plus CR-A6-6 and CR-A6-7) and merge it into API §8; API §1 and DB §3.5 follow-ups | Agent 3 confirmation | 1 | Ready |
+| AR-T10 | Approve the AI contract (revision 3 plus CR-A6-6 and CR-A6-7) and merge it into API §8; API §1 and DB §3.5 follow-ups | Agent 3 confirmation | 1 | **Done** (PR for AR-T10, 2026-12-07: revision 4 binding; no provider chosen) |
 | AR-T11 | Speech audio-processing, retention and privacy assessment, for product-owner approval (ADR-024) | — | 3 | Ready |
 | AR-T9 | E2E acceptance suite S1 to S8 in CI | Per scenario | 2 to 5 | Blocked |
 | AR-T3 | Cross-module integration E2E (full lesson flow) | M3 | 5 | Blocked |
@@ -41,15 +41,15 @@ Product scope: `../architecture/master-product-definition.md`. Task details: the
 | ID | Title | Depends on | Phase | Status |
 |---|---|---|---|---|
 | A1-T1 | Workspace scaffold, lint boundaries, test harness | — | 1 | **Done** (merged 2026-12-06, `c1ab87f`) |
-| A1-T2 | Design system (revised): ADR-015 typography, light/dark/auto, three surfaces, ink palette and visibility mapping data, handwriting font registry | A1-T1 | 1 | In progress (uncommitted; fonts must switch) |
-| A1-T12 | Prototype-boundary lint rule (no imports from `prototype/`) and the CR-A2-3 spike ignore | A1-T1 | 1 | Ready after A1-T1 |
-| A1-T5 | Routing, providers, `apiFetch` (CSRF, problem+json with CC-2 members, `CSRF_INVALID` retry), slot and tab registries, `FeaturesProvider` | A1-T1, A1-T2 | 2 | Blocked |
-| A1-T6 | Production shell in the prototype layout (dock, trays, command bar, top and bottom bars, sidebar tabs, tool windows, IFP density) | A1-T5 | 2 | Blocked |
-| A1-T3 | Auth pages, protected routes, OpenAPI types | A1-T5, A3-T2 | 2 | Blocked |
-| A1-T4 | Board list and board page: lazy canvas, HTTP persistence adapter, save-status UI, recovery prompt, conflict dialog, unload warning | A1-T3, A3-T3, A2-T2, A2-T4 | 2 | Blocked |
+| A1-T2 | Design system (revised): ADR-015 typography, light/dark/auto, three surfaces, ink palette and visibility mapping data, handwriting font registry | A1-T1 | 1 | **Done** (merged) |
+| A1-T12 | Prototype-boundary lint rule (no imports from `prototype/`) and the CR-A2-3 spike ignore | A1-T1 | 1 | **Done** (merged) |
+| A1-T5 | Routing, providers, `apiFetch` (CSRF, problem+json with CC-2 members, `CSRF_INVALID` retry), slot and tab registries, `FeaturesProvider` | A1-T1, A1-T2 | 2 | **Done** (PR #18) |
+| A1-T6 | Production shell in the prototype layout (dock, trays, command bar, top and bottom bars, sidebar tabs, tool windows, IFP density) | A1-T5 | 2 | **Done** (PR #32) |
+| A1-T3 | Auth pages, protected routes, OpenAPI types | A1-T5, A3-T2 | 2 | **Done** (PR #38, verified against the real backend 2026-12-07) |
+| A1-T4 | Board list and board page: lazy canvas, HTTP persistence adapter, save-status UI, recovery prompt, conflict dialog, unload warning | A1-T3, A3-T3, A2-T2, A2-T4 | 2 | In progress (agent-1/a1-t4-board-page) |
 | A1-T7 | Share dialog and read-only viewer route `/s/{token}` with Copy to my boards | A1-T4, A3-T9 (builds against `sharing.md` before A3-T9 lands) | 3 | Blocked |
 | A1-T8 | Copilot tab host and context wiring (flush before send, placement) | A1-T6, A2-T4 | 3 | Blocked |
-| A1-T10 | External-service launchers with ADR-021 labels; command registry (no speech) | A1-T6 | 3 | Blocked |
+| A1-T10 | External-service launchers with ADR-021 labels; command registry (no speech) | A1-T6 | 3 | In progress (Agent 1) |
 | A1-T11 | Improve visibility UI (prompt, preview, confirm, cancel) | A2-T5, A1-T2 | 3 | Blocked |
 | A1-T13 | Speech features (dictation, captions, voice commands) behind the `speech` flag, off by default | A1-T10; enabling needs AR-T11 approved | 4 | Blocked |
 | A1-T17 | **Device layout support (ADR-025):** a responsive shell for laptops, tablets (both orientations), panels at 1080p and 4K, and phones (reduced layout); `pointer: coarse` handling; a UI size setting; 44 px touch targets; no hover-only actions; and a Playwright viewport and touch-emulation matrix in CI (1366×768, 1920×1080, 2560×1440, 3840×2160, 1920×1080 at DPR 2, 1024×768 and 768×1024 touch, 390×844 touch). Emulation results are labelled as emulation. | A1-T5, A1-T6 | 3 | Blocked (Phase 2) |
@@ -61,9 +61,9 @@ Product scope: `../architecture/master-product-definition.md`. Task details: the
 |---|---|---|---|---|
 | A2-T1 | Renderer spike, PixiJS vs Konva, including a low-end or IFP-class device | A1-T1 | 1 | **D1 done** (2026-12-06; PixiJS recommended, see system-architecture §9.4). D2, memory and real-pen latency outstanding: no hardware. |
 | A2-core | Merge the renderer-independent core (CR-A2-1) | A1-T1, AR-T2 types | 1 | In review (committed `f99480a`) |
-| A2-T2 | Renderer behind the `Renderer` interface, `<CanvasView>`, React binding. Acceptance includes: the ADR-004 conditions (a dedicated live-ink layer, latency ≤ the Konva spike figure; zoom-aware text, crisp at 400 %); **ADR-025 input and resolution** (mouse, touch and pen via Pointer Events, pen pressure, two-finger pan and pinch zoom, palm rejection, `ResizeObserver` resize, DPR changes, a capped backing resolution on 4K); and spike rows re-measured at 1920×1080 and 3840×2160 | A2-core merged; ADR-004 recommendation (§9.4) | 2 | **Ready** (product owner approved start without hardware, 2026-12-06) |
-| A2-T4 | Persistence adapter interface, autosave, save-status model, `412` handling, IndexedDB recovery, migrations on load | A2-core, A3-T3 | 2 | Blocked |
-| A2-T3 | Core tools and plugin API: `RenderContext` drawing (dashed lines), world-space DOM/WebGL overlay host, CR-A6-3 requirements. Also: touch-sized selection handles (ADR-025, 44 px hit area), the text-editor overlay, and `group` re-keying members contiguously at the top-most member's position, so no non-member paints between members (CR-A2-5 follow-up) | A2-T2 | 3 | Blocked |
+| A2-T2 | Renderer behind the `Renderer` interface, `<CanvasView>`, React binding. Acceptance includes: the ADR-004 conditions (a dedicated live-ink layer, latency ≤ the Konva spike figure; zoom-aware text, crisp at 400 %); **ADR-025 input and resolution** (mouse, touch and pen via Pointer Events, pen pressure, two-finger pan and pinch zoom, palm rejection, `ResizeObserver` resize, DPR changes, a capped backing resolution on 4K); and spike rows re-measured at 1920×1080 and 3840×2160 | A2-core merged; ADR-004 recommendation (§9.4) | 2 | **Done** (PRs #4, #12, #20) |
+| A2-T4 | Persistence adapter interface, autosave, save-status model, `412` handling, IndexedDB recovery, migrations on load | A2-core, A3-T3 | 2 | **Done** (PR #14) |
+| A2-T3 | Core tools and plugin API: `RenderContext` drawing (dashed lines), world-space DOM/WebGL overlay host, CR-A6-3 requirements. Also: touch-sized selection handles (ADR-025, 44 px hit area), the text-editor overlay, and `group` re-keying members contiguously at the top-most member's position, so no non-member paints between members (CR-A2-5 follow-up) | A2-T2 | 3 | In progress: plugin API merged (#25, #26, #29); applyOperations, previewOperations and overlays next |
 | A2-T5 | Background change and Improve visibility command (plan, preview overlay, one transaction) | A2-T2, A1-T2 mapping data | 3 | Blocked |
 | A2-T6 | Text rendering for `cursive` and `handwritingStyle`, plus the new core shape kinds | A2-T2, AR-T2 | 3 | Blocked |
 
@@ -71,13 +71,13 @@ Product scope: `../architecture/master-product-definition.md`. Task details: the
 
 | ID | Title | Depends on | Phase | Status |
 |---|---|---|---|---|
-| A3-T1 | Backend scaffold, Modulith, Flyway, compose (Silo), security baseline, capabilities | — | 1 | In review (committed `0b4808a`, not merged) |
-| A3-T2 | Identity and auth | A3-T1 | 1 | In progress (uncommitted) |
-| A3-T3 | Boards and document persistence, CAS, validation, `BoardDocumentQuery` | A3-T2 (AR-T2 for full validation) | 1 | In progress (uncommitted) |
-| A3-T4 | Assets: upload, validation, storage port, streaming; non-unique `storage_key` | A3-T2 | 3 | Blocked |
-| A3-T9 | Sharing backend (`sharing.md`): links, scoped viewer, scoped assets, Copy board | A3-T3, A3-T4 | 3 | Blocked |
-| A3-T6 | Revisions and duplicate | A3-T3 | 3 | Blocked |
-| A3-T5 | Curriculum API | A3-T3 | 4 | Blocked |
+| A3-T1 | Backend scaffold, Modulith, Flyway, compose (Silo), security baseline, capabilities | — | 1 | **Done** |
+| A3-T2 | Identity and auth | A3-T1 | 1 | **Done** |
+| A3-T3 | Boards and document persistence, CAS, validation, `BoardDocumentQuery` | A3-T2 (AR-T2 for full validation) | 1 | **Done** (A3-T3b schema validation: PR #16) |
+| A3-T4 | Assets: upload, validation, storage port, streaming; non-unique `storage_key` | A3-T2 | 3 | **Done** (PRs #22, #24) |
+| A3-T9 | Sharing backend (`sharing.md`): links, scoped viewer, scoped assets, Copy board | A3-T3, A3-T4 | 3 | **Done** (PR #31) |
+| A3-T6 | Revisions and duplicate | A3-T3 | 3 | **Done** (PR #28) |
+| A3-T5 | Curriculum API | A3-T3 | 4 | Queued after hardening (#35) and CR-A1-9 |
 | A3-T7 | AI backend (provider-independent port, SSE, quotas, DELETE, test stub) | AR-T10; provider choice for production only | 4 | Blocked |
 | A3-T8 | Board thumbnails | A3-T4 | 5 | Blocked |
 
@@ -85,11 +85,11 @@ Product scope: `../architecture/master-product-definition.md`. Task details: the
 
 | ID | Title | Depends on | Phase | Status |
 |---|---|---|---|---|
-| A4-T1, A4-T6 engines | Catalogue, geometry core, calculator engines | A1-T1 | 1 | In progress (uncommitted; toolchain must align, CR-A4-1) |
+| A4-T1, A4-T6 engines | Catalogue, geometry core, calculator engines | A1-T1 | 1 | **Done** (merged) |
 | A4-T6 widgets, A4-T1 timer | Calculator, scientific calculator, timer and stopwatch widgets | A1-T2, A1-T6 | 3 | Blocked |
 | A4-T2 | Ruler, protractor, set square, compass (overlays and tools) | A2-T3 | 3 | Blocked |
-| A4-T7 | **Type 1:** `teaching-tools/solid` element (2D drawings of solids, hidden edges dashed; nets) | A2-T3, AR-T2 | 3 | Blocked |
-| A4-T10 | Insert-format builders (table, mind map, tree, timeline, templates) as ordinary elements | A2-T3 | 3 | Blocked |
+| A4-T7 | **Type 1:** `teaching-tools/solid` element (2D drawings of solids, hidden edges dashed; nets) | A2-T3, AR-T2 | 3 | **Done** (PR #36) |
+| A4-T10 | Insert-format builders (table, mind map, tree, timeline, templates) as ordinary elements | A2-T3 | 3 | In review (PR #39) |
 | A4-T4 | **Type 2:** `teaching-tools/model-3d` interactive objects (solids explorer, molecules, planets, globe) | A2-T3 overlay host, A3-T4 for uploads | 5 | Blocked |
 | A4-T8 | **Type 3:** simulations (pendulum, projectile) | A1-T6 tool windows | 4 | Blocked |
 | A4-T9 | Screen recording, document camera, classroom widgets | A1-T6 | 4 | Blocked |
@@ -100,18 +100,18 @@ Product scope: `../architecture/master-product-definition.md`. Task details: the
 
 | ID | Title | Depends on | Phase | Status |
 |---|---|---|---|---|
-| A5-T0 | Curriculum foundations (logic only; no records) | A1-T1 | 1 | In progress (uncommitted; toolchain must align) |
-| A5-T3 | PDF import (`curriculum/pdf-page`) | A2-T3, A3-T4 | 3 | Blocked |
-| A5-T2 | Image import | A2-T3, A3-T4 | 3 | Blocked |
+| A5-T0 | Curriculum foundations (logic only; no records) | A1-T1 | 1 | **Done** (merged) |
+| A5-T3 | PDF import (`curriculum/pdf-page`) | A2-T3, A3-T4 | 3 | In review (PR #37) |
+| A5-T2 | Image import | A2-T3, A3-T4 | 3 | In review (PR #40) |
 | A5-T1 | Curriculum module UI | A1-T3, A3-T5 | 4 | Blocked |
 
 ### Agent 6: AI Copilot
 
 | ID | Title | Depends on | Phase | Status |
 |---|---|---|---|---|
-| A6-T1 | AI contract (revision 3) | — | 0 | In review (committed; AR-T10) |
-| A6-T0 | AI package foundations | A1-T1 | 1 | In review (committed; needs canonical workspace run) |
-| A6-T5 | **Provider comparison** (cost, latency, structured-output reliability, availability, privacy); no recommendation before it | — | 2 | Ready |
+| A6-T1 | AI contract (revision 3) | — | 0 | In review (AR-T10) |
+| A6-T0 | AI package foundations | A1-T1 | 1 | **Done** (merged) |
+| A6-T5 | **Provider comparison** (cost, latency, structured-output reliability, availability, privacy); no recommendation before it | — | 2 | In progress (Agent 6) |
 | A6-T2 | Panel in the prototype's Copilot tab, built on `@cat/ui`, with the honest unavailable state | A1-T2, A1-T8 | 3 | Blocked |
 | A6-T3 | Proposal preview and apply through the plugin API (one undo step) | A2-T3, A6-T2 | 4 | Blocked |
 | A6-T4 | End-to-end integration and E2E against the test-profile stub | A3-T7, A6-T3 | 4 | Blocked |
@@ -129,7 +129,7 @@ These rows come from the Prototype (4) reconciliation (§3) and from assigning t
 | A2-T8 | Ink behaviours (**D1**): marker, fading ink (never persisted), two-colour pen, palm eraser, snap to grid | A2-T3 | 4 | Blocked: D1 |
 | A4-T11 | Generative and classroom teaching tools (**D1** for the 2026-12-06 additions): number line, solver, fractions, units, statistics, hundred square, clock, practice generator, prime factors, sequences, probability tree, written methods, triangle, mensuration, coordinates, periodic table, solar system, molar mass, lab equipment, equation balancer, atoms and electrons, world map, world clock | A2-T3; D1 for the additions | 4 | Blocked |
 | A1-T15 | Internationalisation framework and the approved v1 languages, with native-speaker review | D2 | 5 | Blocked: D2 |
-| A1-T16 | Correct the stale statements S1–S8 in Agent 1's design docs and prototype notes (documentation only, no prototype redesign) | — | 3 | Ready |
+| A1-T16 | Correct the stale statements S1–S8 in Agent 1's design docs and prototype notes (documentation only, no prototype redesign) | — | 3 | In review (PR #42) |
 
 ### Catalogue ownership (the 51 entries A1-T6 left `unassigned`)
 

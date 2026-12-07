@@ -2,6 +2,8 @@
 
 Agent 1 (shell and design system) · 2026-11-22 · Status: delivered for product owner review
 
+> **Updated 2026-12-06.** Rounds 1b and 1c were added to the prototype on 2026-12-06, after the product owner approved it as the design reference on 2026-11-22. They are now recorded as backlog tasks (implementation-backlog.md, "Tasks added 2026-12-06"). Their v1 scope is still open (product-owner decision **D1**), and until it is decided they stay "Not available yet" in production. Corrected 2026-12-07 (A1-T16): §5 and §6 now reflect the decisions recorded since this report was written.
+
 The prototype is at `docs/modules/design-system/prototype` and can also be shared as a single file (`npm run build:single` → `dist/index.html`). It contains every existing and agreed feature, plus the features added after the HueCanvas research, organised into one coherent toolbox. Nothing in `frontend/` or any shared contract was changed in this round.
 
 ## 1. Research
@@ -77,6 +79,8 @@ Requested after the first delivery: an Insert option, Maths, Science and Geometr
 - Settings has "Clear saved data", with a confirmation.
 - If the browser blocks storage, the header says "Not saved on this device".
 - Saving to an account still needs the backend (A1-T4).
+
+> **Design note (production).** "Saved on this device" is a prototype label only. It must not become production behaviour. In production the server is the source of truth (ADR-020). The save statuses are `saved`, `saving`, `unsaved`, `offline`, `error` and `conflict`, and local storage is used only as a recovery fallback, offered on reopen when it is newer than the server copy.
 
 **From the second HueCanvas review** (the parts that need no login were checked: the pen and eraser panels, Insert, Hue, More, Settings, Menu and File):
 - **Draw tray:**
@@ -164,12 +168,12 @@ A single catalogue (`prototype/src/features.ts`) feeds the dock, the trays, the 
 
 Full list: [`feature-inventory.md`](feature-inventory.md), generated from the catalogue.
 
-| Status | Count |
+| Category (ADR-021) | Count |
 |---|---:|
-| Existing and represented | 26 |
-| Newly incorporated | 105 |
-| Requires a real backend or external integration | 6 |
-| Deferred, with reason | 14 |
+| 1. In-app (26 from earlier rounds, 105 added later, plus the YouTube embed) | 132 |
+| 2. External service, new tab (search, translate, meeting) | 3 |
+| 3. Needs backend or API integration (share link, notebook search) | 2 |
+| 4. Deferred, with reason | 14 |
 | **Total** | **151** |
 
 (Earlier rounds: 88 in the first delivery, 126 after the Insert, Tools and voice round, 143 after the canvas-first round.)
@@ -215,24 +219,26 @@ Full list: [`feature-inventory.md`](feature-inventory.md), generated from the ca
 - **YouTube:** uses the privacy-enhanced embed, which needs network access and a content-security policy that allows it. Where the host blocks it, the window says so, and "Open on YouTube" always works.
 - **Google search and Translate:** open Google in a new tab. In-board results need a search or translation API agreement.
 - **Join a meeting:** opens the provider's page. In-app calls need a provider SDK.
-- **Share a link:** the dialog states that no link is created, because sharing beyond the owner is deferred in the approved architecture.
+- **Share a link:** the dialog states that no link is created, because the prototype has no backend. v1 sharing is planned (ADR-019): revocable view links and Copy board. The backend shipped in A3-T9. Production keeps saying "Not available yet" until the share dialog (A1-T7) is merged.
 - **Notebook search while teaching:** searches clearly labelled fictional notebooks. Real teacher or institution storage needs the curriculum and storage APIs (A3-T4, A3-T5).
 
 **Prototype limitations:**
 - **Renderer:** the canvas is an SVG prototype renderer. Production uses the PixiJS engine (Agent 2, ADR-004). Performance on large boards is not representative.
 - **Hosted preview:** the hosted single-file preview runs in a sandbox. It may block embeds, downloads, camera and screen capture. The tools show their error states there. A local `npm run dev` run behaves fully.
-- **Translations:** the Hindi, Tamil and Spanish interface strings cover navigation, the dock and the sidebar. They need review by native speakers. Tool content is English.
-- **Persistence:** content resets on reload, except when it is exported or saved as a board file. Nothing calls a backend.
+- **Translations:** the Hindi, Tamil, Spanish, Telugu and Kannada interface strings (Telugu and Kannada since §1b) cover navigation, the dock and the sidebar. They need review by native speakers. Tool content is English. The v1 language scope is not decided: it is product-owner decision **D2** (A1-T15).
+- **Persistence:** boards are kept in this browser only (IndexedDB, §1b). There is no server persistence, and nothing calls a backend.
 - **Data:** moon counts and similar facts carry dates. Map boundaries are Natural Earth 1:110m, simplified, and some borders are disputed.
 
-## 6. Decisions and change requests for the product owner and Lead Architect
+## 6. Decisions and change requests (decided since)
 
-1. **Typography:** still open. The prototype uses Atkinson Hyperlegible Next and Bricolage Grotesque as a proposal; `@cat/ui` uses the earlier approved Inter and Plus Jakarta Sans.
-2. **CR-004:** a `cursive` value for `TextElement.fontFamily`.
-3. **CR-005 (new):** schema support for more 2D shapes, 3D solid drawings, sticky notes and measured lines. The prototype uses degrees for rotation; production keeps radians.
-4. **CR-006 (new):** owners for the media tools (recording, document camera, link-outs).
-4a. **CR-007 (new):** a privacy decision for speech recognition (the browser sends audio to its vendor), and ownership of the command registry shared with the AI assistant.
-5. **Flat-panel reach layout:** on panels the sidebar starts lower and the board actions move to the bottom. This needs a test on a real panel.
-6. **Ink shades and cursive variant:** confirm them (see the Design review).
+When this report was written, these items were open for the product owner and Lead Architect. All of them have been decided since; two still wait on an assessment or on hardware (below). The records are in `docs/architecture/system-architecture.md` (Decision Log) and `docs/agent-tasks/change-requests.md`.
 
-Until these are approved, the corresponding features remain prototype-only, and no production code depends on them.
+1. **Typography:** decided in **ADR-015**: Atkinson Hyperlegible Next for UI and body text, Bricolage Grotesque for headings, self-hosted. Inter and Plus Jakarta Sans are removed from `@cat/ui`.
+2. **CR-004 → CR-A1-4:** approved with an amendment (**ADR-016**): `'cursive'` plus an optional `handwritingStyle` registry id.
+3. **CR-005 → CR-A1-5:** approved and split: more shape values, 3D solids as a teaching-tools element (ADR-022), sticky notes as `shape: 'sticky-note'`, and measured lines as `LineElement.measure`. Production keeps radians.
+4. **CR-006 → CR-A1-6:** approved. Recording and document camera belong to Agent 4; link-outs belong to Agent 1.
+4a. **CR-007 → CR-A1-7:** speech is behind a feature flag that is off (**ADR-024**) until the privacy assessment is approved. The shell owns the command registry, and Agent 6 only invokes registered intents. Insert-format builders belong to Agent 4.
+5. **Flat-panel reach layout:** approved as part of the prototype layout. **ADR-025** extends it to every device size (44 px targets on coarse pointers, 48 px or more at flat-panel density, a UI size setting). Only validation on physical panels is outstanding (A1-T9).
+6. **Ink shades and cursive variant:** decided in **ADR-017** (surfaces and theme-aware ink) and **ADR-018** (a background change never recolours content; Improve visibility is optional). Cursive is decided in ADR-016.
+
+Still outstanding from this list: the speech privacy assessment (4a, ADR-024) and validation on physical panels (5, A1-T9). Rounds 1b and 1c raised two new product-owner decisions, D1 (their v1 scope) and D2 (v1 languages).
