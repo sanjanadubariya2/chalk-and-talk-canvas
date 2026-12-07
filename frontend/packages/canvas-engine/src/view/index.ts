@@ -9,7 +9,14 @@ export type { CanvasViewProps } from './CanvasView';
 export { CanvasController, browserEnv, KEY_PAN_PX, KEY_ZOOM_FACTOR } from './canvas-controller';
 export type { CanvasControllerOptions, ControllerEnv } from './canvas-controller';
 export { PixiRenderer } from './pixi-renderer';
-export type { AssetResolver, FrameResult, RenderSize, Renderer, RendererOptions } from './renderer';
+export type {
+  AssetResolver,
+  FrameResult,
+  OperationGhost,
+  RenderSize,
+  Renderer,
+  RendererOptions,
+} from './renderer';
 export { backingResolution, DEFAULT_MAX_BACKING_PIXELS, MIN_RESOLUTION } from './resolution';
 export { nextTextResolution, clampTextResolution } from './text-resolution';
 export { createCanvasMeasureString, createTextLayout } from './dom-text';

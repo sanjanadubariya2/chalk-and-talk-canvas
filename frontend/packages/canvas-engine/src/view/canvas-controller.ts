@@ -1,3 +1,5 @@
+import { checkOperations } from '../commands/commands';
+import type { ElementOperation } from '../commands/operations';
 import type { EngineCore } from '../engine-core';
 import { InputRouter, type RouterAction, type TouchPolicy } from '../input/input-router';
 import { normalizePointer, type RawPointerInput } from '../input/pointer';
@@ -21,7 +23,7 @@ import {
   type Viewport,
   type ZoomLimits,
 } from '../viewport/viewport';
-import type { FrameResult, RenderSize, Renderer } from './renderer';
+import type { FrameResult, OperationGhost, RenderSize, Renderer } from './renderer';
 import { backingResolution } from './resolution';
 
 /** Browser services, injectable so the controller is testable in jsdom. */
@@ -117,6 +119,7 @@ export class CanvasController {
   private started = false;
   private destroyed = false;
   private pageId: PageId;
+  private readonly ghosts = new Set<OperationGhost>();
 
   constructor(private readonly options: CanvasControllerOptions) {
     this.env = options.env ?? browserEnv();
@@ -202,6 +205,37 @@ export class CanvasController {
     this.schedule();
   }
 
+  /**
+   * Shows `operations` as a ghost over `pageId` without changing the document or the history
+   * (plugin-api.md §7, CR-A6-3): inserted and updated elements translucent with a dashed
+   * outline, deleted ones with a dashed red outline. World space, so it follows pan and zoom;
+   * drawn by the renderer, so it is not interactive and costs no layout. It shows while
+   * `pageId` is the current page. The batch is checked like `applyOperations` (page bounds,
+   * schemas, invariants, `LIMITS`) against the current document, and an invalid batch throws
+   * `CommandError`. The ghost is a snapshot: re-check before applying. Call the returned
+   * function to remove it (idempotent). The overlay host's `previewOperations` delegates here.
+   */
+  previewOperations(pageId: PageId, operations: readonly ElementOperation[]): () => void {
+    const plan = checkOperations(this.options.engine.doc, pageId, operations);
+    const ghost: OperationGhost = {
+      pageId,
+      shown: [...plan.inserted, ...plan.updated],
+      deleted: plan.deleted,
+    };
+    this.ghosts.add(ghost);
+    this.pushGhosts();
+    return () => {
+      if (!this.ghosts.delete(ghost)) return;
+      this.pushGhosts();
+    };
+  }
+
+  private pushGhosts(): void {
+    if (this.destroyed) return;
+    this.options.renderer.setGhosts?.([...this.ghosts]);
+    this.schedule();
+  }
+
   getViewport(): Viewport {
     return this.viewport;
   }
@@ -225,6 +259,7 @@ export class CanvasController {
     if (this.frameId !== null) this.env.cancelFrame(this.frameId);
     this.frameId = null;
     for (const c of this.cleanups.splice(0)) c();
+    this.ghosts.clear();
     this.unwatchDpr?.();
     this.options.renderer.destroy();
   }

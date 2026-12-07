@@ -1,7 +1,9 @@
 import { Application, Assets, Container, Graphics, RenderTexture, type Texture } from 'pixi.js';
+import { localBox } from '../geometry/element-geometry';
 import {
   boxCenter,
   boxContainsBox,
+  boxCorners,
   expandBox,
   rotateAbout,
   type Box,
@@ -31,7 +33,14 @@ import {
 import { checkAssetUrl } from './plugins/asset-url';
 import type { RenderHooks } from './plugins/pixi-render-context';
 import type { AssetState, BitmapSource } from './plugins/plugin-api';
-import type { FrameResult, RenderSize, Renderer, RendererOptions } from './renderer';
+import { dashPolyline } from './dash';
+import type {
+  FrameResult,
+  OperationGhost,
+  RenderSize,
+  Renderer,
+  RendererOptions,
+} from './renderer';
 import { strokeOutline } from './stroke-outline';
 import { clampTextResolution, nextTextResolution } from './text-resolution';
 
@@ -43,6 +52,11 @@ interface Entry extends ElementNode {
 }
 
 const SELECTION_COLOR = 0x2563eb;
+/** Operation ghosts (plugin-api.md §7): content alpha, outline colours and dash in screen px. */
+const GHOST_ALPHA = 0.45;
+const GHOST_DELETE_COLOR = 0xdc2626;
+const GHOST_DASH_PX: readonly number[] = [6, 4];
+const GHOST_OUTLINE_PX = 1.5;
 /**
  * No per-element visibility culling: committed elements of the page stay in the scene and
  * the GPU draws them all. Measured on D1 (renderer-spike §6): any `visible` change, add or remove
@@ -83,6 +97,17 @@ export class PixiRenderer implements Renderer {
   private readonly overlayScreen = new Graphics();
   private readonly liveInk = new Graphics();
   private previewNode: Container | null = null;
+  /** Ghosts of operation batches: translucent content, then dashed outlines, below previews. */
+  private readonly ghostContent = new Container();
+  private readonly ghostOutline = new Graphics();
+  private ghosts: readonly OperationGhost[] = [];
+  /** What the ghost layer was last built for; rebuilt when any of it changes. */
+  private ghostKey: {
+    ghosts: readonly OperationGhost[];
+    pageId: PageId | null;
+    zoom: number;
+    textRes: number;
+  } | null = null;
 
   private readonly entries = new Map<ElementId, Entry>();
   /**
@@ -130,7 +155,8 @@ export class PixiRenderer implements Renderer {
 
   constructor(private readonly options: RendererOptions) {
     this.world.addChild(this.background, this.elements);
-    this.overlayWorld.addChild(this.liveInk);
+    this.ghostContent.alpha = GHOST_ALPHA;
+    this.overlayWorld.addChild(this.ghostContent, this.ghostOutline, this.liveInk);
   }
 
   async mount(host: HTMLElement, size: RenderSize): Promise<void> {
@@ -281,6 +307,11 @@ export class PixiRenderer implements Renderer {
     this.overlayDirty = true;
   }
 
+  setGhosts(ghosts: readonly OperationGhost[]): void {
+    this.ghosts = ghosts;
+    this.overlayDirty = true;
+  }
+
   renderFrame(): FrameResult {
     const result: FrameResult = { scene: false, overlay: false, ink: false };
     if (!this.mounted || this.destroyed) return result;
@@ -330,6 +361,7 @@ export class PixiRenderer implements Renderer {
     for (const e of this.entries.values()) e.node.destroy({ children: true });
     this.entries.clear();
     this.clearGroupLayers();
+    this.clearGhosts();
     this.ink?.canvas.remove();
     this.ink = null;
     if (this.mounted) {
@@ -719,6 +751,7 @@ export class PixiRenderer implements Renderer {
       this.previewNode = null;
     }
 
+    this.drawGhosts();
     const p = this.preview;
     if (p?.kind === 'stroke' && !this.ink) {
       const outline = strokeOutline(p.element);
@@ -757,6 +790,67 @@ export class PixiRenderer implements Renderer {
     }
 
     if (this.selection) this.drawSelection(this.selection);
+  }
+
+  /**
+   * Operation ghosts (plugin-api.md §7): shown elements drawn translucent with a dashed outline,
+   * deleted ones with a dashed red outline, in world space so they follow pan and zoom. Custom
+   * elements get the outline only: plugin code does not run for a preview. Rebuilt only when
+   * the ghosts, the page, the zoom or the text resolution change.
+   */
+  private drawGhosts(): void {
+    const key = {
+      ghosts: this.ghosts,
+      pageId: this.pageId,
+      zoom: this.viewport.zoom,
+      textRes: this.textRes,
+    };
+    const k = this.ghostKey;
+    if (
+      k &&
+      k.ghosts === key.ghosts &&
+      k.pageId === key.pageId &&
+      k.zoom === key.zoom &&
+      k.textRes === key.textRes
+    ) {
+      return;
+    }
+    this.ghostKey = key;
+    this.clearGhosts();
+    const ctx: DrawContext = {
+      geometry: this.options.geometry,
+      layoutText: (el) => this.options.layoutText(el),
+      textResolution: this.textRes,
+      imageTexture: (assetId) => this.imageTexture(assetId),
+    };
+    const dash = GHOST_DASH_PX.map((d) => d / key.zoom);
+    const width = GHOST_OUTLINE_PX / key.zoom;
+    const outline = (el: Element, color: number) => {
+      const box = localBox(el, this.options.geometry);
+      if (!box) return;
+      const c = boxCenter(box);
+      const corners = boxCorners(box).map((q) => rotateAbout(q, c, el.rotation));
+      for (const run of dashPolyline([...corners, corners[0] as Vec2], dash)) {
+        const [first, ...rest] = run as [Vec2, ...Vec2[]];
+        this.ghostOutline.moveTo(first.x, first.y);
+        for (const q of rest) this.ghostOutline.lineTo(q.x, q.y);
+      }
+      this.ghostOutline.stroke({ width, color, alpha: 1, cap: 'butt' });
+    };
+    for (const ghost of this.ghosts) {
+      if (ghost.pageId !== this.pageId) continue;
+      for (const el of ghost.shown) {
+        const built = el.type === 'custom' ? null : drawElement(el, ctx);
+        if (built) this.ghostContent.addChild(built.node);
+        outline(el, SELECTION_COLOR);
+      }
+      for (const el of ghost.deleted) outline(el, GHOST_DELETE_COLOR);
+    }
+  }
+
+  private clearGhosts(): void {
+    for (const child of this.ghostContent.removeChildren()) child.destroy({ children: true });
+    this.ghostOutline.clear();
   }
 
   private screenBox(box: Box, style: { fill: number; stroke: number }): void {
