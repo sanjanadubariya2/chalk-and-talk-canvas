@@ -11,11 +11,11 @@ import org.springframework.stereotype.Service;
 public class CapabilitiesService {
 
   /**
-   * Curriculum (A3-T5), revisions (A3-T6) and sharing (A3-T9) are implemented. AI and PDF import
-   * are not yet, so their flags are {@code false}. Each later task flips its own flag once its
-   * backend works and is configured.
+   * Curriculum (A3-T5), curriculum search (CR-A5-12), revisions (A3-T6) and sharing (A3-T9) are
+   * implemented. AI and PDF import are not yet, so their flags are {@code false}. Each later task
+   * flips its own flag once its backend works and is configured.
    */
-  private static final Features FEATURES = new Features(false, true, false, true, true);
+  private static final Features FEATURES = new Features(false, true, true, false, true, true);
 
   private final LimitsProperties limits;
 
