@@ -155,6 +155,8 @@ export class CanvasController {
   private overlays: CanvasOverlays | null = null;
   /** The open editor (text overlay or a plugin's `openEditor`); one at a time. */
   private editor: { elementId: ElementId | null; close(): void } | null = null;
+  /** The display filter (`setDisplayFilter`, CR-A1-10): the only elements drawn, or null. */
+  private filter: ReadonlySet<ElementId> | null = null;
 
   constructor(private readonly options: CanvasControllerOptions) {
     this.env = options.env ?? browserEnv();
@@ -291,7 +293,7 @@ export class CanvasController {
   /** Opens the built-in text editor overlay (A2-T3). Closes any other editor first. */
   openTextEditor(req: TextEditRequest): void {
     const overlays = this.overlays;
-    if (!overlays || this.destroyed) return;
+    if (!overlays || this.destroyed || this.filter) return;
     this.closeEditor();
     const entry: { elementId: ElementId | null; close(): void } = {
       elementId: req.mode === 'edit' ? req.element.id : null,
@@ -317,7 +319,7 @@ export class CanvasController {
    */
   openElementEditor(el: CustomElement): void {
     const overlays = this.overlays;
-    if (!overlays || this.destroyed) return;
+    if (!overlays || this.destroyed || this.filter) return;
     const status = this.options.engine.customStatus(el);
     const def = this.options.plugins?.elementType?.(el.customType);
     if (status.kind !== 'ready' || !def?.openEditor) return;
@@ -343,6 +345,45 @@ export class CanvasController {
     } catch (err) {
       globalThis.reportError?.(err);
     }
+  }
+
+  /**
+   * A view-only display filter (CR-A1-10), for example to replay how a page was built: only the
+   * elements in `ids` are drawn; `null` clears the filter and draws everything again.
+   *
+   * While a filter is set the controller accepts no editing input: pointer input does not reach
+   * the active tool (an unfinished gesture is cancelled), tool and undo/redo keys are ignored and
+   * no editor opens (an open one is closed first). Navigation still works: wheel, pinch,
+   * two-finger, middle-button and space-drag pan, and the arrow and +/−/0 keys. Selection chrome
+   * shows only selected elements inside the filter.
+   *
+   * Nothing is persisted and the document, history and selection are not changed. Hit-testing
+   * (`engine.elementAt`), commands and export read the document and ignore the filter. Document
+   * changes made through the engine while a filter is set are applied, but an element is drawn
+   * only if its id is in `ids`. The filter stays set across `setPage`. Ids on other pages, or
+   * unknown ids, are ignored. Group elements draw nothing themselves: list their members.
+   */
+  setDisplayFilter(ids: Iterable<ElementId> | null): void {
+    if (this.destroyed || (ids === null && this.filter === null)) return;
+    const { renderer } = this.options;
+    if (!renderer.setDisplayFilter) {
+      throw new Error('This renderer does not support display filters (setDisplayFilter).');
+    }
+    const next = ids === null ? null : new Set(ids);
+    if (next && !this.filter) {
+      this.closeEditor();
+      this.tools.active.onPointerCancel(this.ctx);
+      renderer.setPreview(null);
+    }
+    this.filter = next;
+    renderer.setDisplayFilter(next);
+    if (this.started) this.syncSelection();
+    this.schedule();
+  }
+
+  /** The display filter that is set (`setDisplayFilter`), or null. */
+  get displayFilter(): ReadonlySet<ElementId> | null {
+    return this.filter;
   }
 
   setStyle(style: ToolStyle): void {
@@ -448,6 +489,7 @@ export class CanvasController {
     this.closeEditor();
     this.destroyed = true;
     this.visibilityPreview = null;
+    this.filter = null;
     if (this.frameId !== null) this.env.cancelFrame(this.frameId);
     this.frameId = null;
     for (const c of this.cleanups.splice(0)) c();
@@ -507,15 +549,18 @@ export class CanvasController {
 
   private syncSelection(): void {
     const { engine, renderer } = this.options;
+    const filter = this.filter;
     const leaves = resolveLeaves(engine.doc, engine.selection.get()).filter(
-      (el) => el.pageId === this.pageId,
+      (el) => el.pageId === this.pageId && (filter === null || filter.has(el.id)),
     );
     renderer.setSelection(selectionFrame(leaves, engine.geometry));
   }
 
   private dispatch(actions: readonly RouterAction[]): void {
-    if (actions.length === 0) return;
-    this.tools.dispatch(actions);
+    // A display filter blocks editing: only viewport actions (pan, pinch) get through.
+    const allowed = this.filter ? actions.filter((a) => a.type === 'viewport') : actions;
+    if (allowed.length === 0) return;
+    this.tools.dispatch(allowed);
     this.schedule();
   }
 
@@ -630,7 +675,7 @@ export class CanvasController {
       this.router.setSpaceHeld(true);
       return true;
     }
-    if (this.tools.keyDown(key, mods)) {
+    if (!this.filter && this.tools.keyDown(key, mods)) {
       this.schedule();
       return true;
     }

@@ -92,6 +92,11 @@ export interface Renderer {
   setGhosts?(ghosts: readonly OperationGhost[]): void;
   /** Elements not to draw, such as the text an editor overlay is showing instead. */
   setHidden?(ids: ReadonlySet<ElementId>): void;
+  /**
+   * Draw only these elements (`CanvasController.setDisplayFilter`, CR-A1-10); `null` draws all.
+   * Applies on top of `setHidden`. View only: no effect on the document or hit-testing.
+   */
+  setDisplayFilter?(ids: ReadonlySet<ElementId> | null): void;
   /** Draw whatever is dirty. Called from the binding's single rAF loop. */
   renderFrame(): FrameResult;
   /** Called when async work (an asset load, a plugin's `invalidate`) needs another frame. */
