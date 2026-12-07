@@ -24,7 +24,7 @@
     text-wrap: balance;
   }
   :focus-visible {
-    outline: 2px solid var(--cat-focus);
+    outline: var(--cat-focus-width, 2px) solid var(--cat-focus);
     outline-offset: 2px;
   }
   ::selection {

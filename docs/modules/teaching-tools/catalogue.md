@@ -25,7 +25,7 @@ Kinds:
 | Screen recording and document camera (A4-T9) | widget | Start only on request, with the browser's own prompt; denial and missing devices reported plainly; record, play back, save to the device or discard; camera with freeze, rotate, mirror and save a still. Nothing is uploaded. See `media.md`. | `src/media/` | none (slot or tool window) |
 | Spotlight and screen shade (A4-T9) | board overlay (planned) | Darken all but a movable circle; cover the board and reveal it step by step. | — | a screen-space overlay above the board (CR-A4-7) |
 | Pendulum and projectile simulations (**ADR-022 Type 3**, A4-T8) | widget | Release or Launch, Pause, Resume, Step, Reset; labelled number fields and gravity presets; the picture has a text name with the current state; low-power and reduced-motion refresh rates. See `simulations.md`. | `src/simulations/physics.ts` | none (slot or tool window) |
-| 3D model (**ADR-022 Type 2**) | custom element (proposed, A4-T4) | see schema §4.7 | — | `CustomElementDefinition`, DOM/WebGL overlay |
+| 3D model (**ADR-022 Type 2**) | custom element (proposed, A4-T4) `teaching-tools/model-3d` | A still picture on the board; opening it gives one live Three.js view to rotate and zoom with pointer or keyboard. Built-in models only in version 1 (solids, molecules, planets, a graticule globe), generated in code. See `proposals/model-3d-custom-element.md`. | — (blocked on the overlay host) | `CustomElementDefinition`, `RenderContext.bitmap`, `zoomDependent`, `invalidate`, overlay host (§8), `openEditor` |
 | Maths (LaTeX) | custom element (proposed, A4-T5) | see schema §4.7 | — | `CustomElementDefinition` |
 
 ## Proposed new `customType`

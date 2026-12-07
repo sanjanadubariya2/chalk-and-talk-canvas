@@ -1,17 +1,19 @@
 /**
  * Preview of an AI canvas proposal. Nothing reaches the board without the user pressing
- * "Place on board" after seeing what will be added; the plan is re-validated at that moment.
- * Without a canvas port (before A2-T3/A6-T3) the card shows the preview list only and says
- * that placing on the board is not available yet.
+ * "Place on board" after seeing what will be added; the plan is re-validated at that moment and
+ * the engine checks it again as it applies it (one undo step). Without a canvas port the card
+ * shows the preview list only and says that placing on the board is not available yet.
  */
 import { Button, Icons, cn } from '@cat/ui';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { CanvasProposal } from '../protocol/schemas';
 import {
   buildApplyPlan,
   reviewProposal,
+  type ApplyPlan,
   type ProposalCanvasPort,
 } from '../proposal/proposal-review';
+import type { ProposalCheck } from '../validation/proposal-validation';
 
 type CardStatus = 'reviewing' | 'applying' | 'applied' | 'dismissed' | 'failed';
 
@@ -28,6 +30,9 @@ export function ProposalPreviewCard({ proposal, canvasPort, demo }: ProposalPrev
     () => new Set(proposal.operations.map((_, i) => i)),
   );
   const [ghostOn, setGhostOn] = useState(false);
+  const [previewFailed, setPreviewFailed] = useState(false);
+  // Removes the ghost currently drawn on the board, if any.
+  const removeGhost = useRef<(() => void) | null>(null);
 
   const review = useMemo(
     () =>
@@ -42,10 +47,33 @@ export function ProposalPreviewCard({ proposal, canvasPort, demo }: ProposalPrev
     [proposal, canvasPort, accepted],
   );
 
+  // The ghost never outlives the card.
   useEffect(() => {
-    if (!ghostOn || !canvasPort || !plan?.ok || status !== 'reviewing') return undefined;
-    return canvasPort.showPreview(plan.value);
-  }, [ghostOn, canvasPort, plan, status]);
+    const ghost = removeGhost;
+    return () => {
+      ghost.current?.();
+      ghost.current = null;
+    };
+  }, []);
+
+  const hideGhost = () => {
+    removeGhost.current?.();
+    removeGhost.current = null;
+  };
+
+  /** Redraws the ghost for `next`. False when there is nothing to show or the engine refused. */
+  const drawGhost = (next: ProposalCheck<ApplyPlan> | null): boolean => {
+    hideGhost();
+    if (!canvasPort || !next?.ok) return false;
+    try {
+      removeGhost.current = canvasPort.showPreview(next.value);
+      setPreviewFailed(false);
+      return true;
+    } catch {
+      setPreviewFailed(true);
+      return false;
+    }
+  };
 
   if (status === 'dismissed') {
     return (
@@ -55,13 +83,34 @@ export function ProposalPreviewCard({ proposal, canvasPort, demo }: ProposalPrev
     );
   }
 
-  const toggle = (index: number) =>
-    setAccepted((prev) => {
-      const next = new Set(prev);
-      if (next.has(index)) next.delete(index);
-      else next.add(index);
-      return next;
-    });
+  const toggle = (index: number) => {
+    const next = new Set(accepted);
+    if (next.has(index)) next.delete(index);
+    else next.add(index);
+    setAccepted(next);
+    if (ghostOn && canvasPort) {
+      setGhostOn(
+        drawGhost(
+          buildApplyPlan(proposal, canvasPort.getSnapshot(), canvasPort.boardId, [...next]),
+        ),
+      );
+    }
+  };
+
+  const togglePreview = () => {
+    if (ghostOn) {
+      hideGhost();
+      setGhostOn(false);
+    } else {
+      setGhostOn(drawGhost(plan));
+    }
+  };
+
+  const dismiss = () => {
+    hideGhost();
+    setGhostOn(false);
+    setStatus('dismissed');
+  };
 
   const place = async () => {
     if (!canvasPort) return;
@@ -73,8 +122,9 @@ export function ProposalPreviewCard({ proposal, canvasPort, demo }: ProposalPrev
       setStatus('failed');
       return;
     }
-    setStatus('applying');
+    hideGhost();
     setGhostOn(false);
+    setStatus('applying');
     try {
       await canvasPort.apply(fresh.value);
       setStatus('applied');
@@ -147,7 +197,7 @@ export function ProposalPreviewCard({ proposal, canvasPort, demo }: ProposalPrev
             size="sm"
             icon={ghostOn ? <Icons.EyeOff /> : <Icons.Eye />}
             aria-pressed={ghostOn}
-            onClick={() => setGhostOn((v) => !v)}
+            onClick={togglePreview}
             disabled={!plan?.ok || status !== 'reviewing'}
           >
             {ghostOn ? 'Hide preview on board' : 'Preview on board'}
@@ -166,11 +216,16 @@ export function ProposalPreviewCard({ proposal, canvasPort, demo }: ProposalPrev
             size="sm"
             variant="ghost"
             icon={<Icons.X />}
-            onClick={() => setStatus('dismissed')}
+            onClick={dismiss}
             disabled={status === 'applying'}
           >
             Dismiss
           </Button>
+          {previewFailed ? (
+            <p role="alert" className="basis-full text-xs text-danger">
+              This suggestion can&apos;t be previewed on the board.
+            </p>
+          ) : null}
           {status === 'failed' ? (
             <p role="alert" className="basis-full text-xs text-danger">
               This suggestion could not be applied safely. Nothing was changed.

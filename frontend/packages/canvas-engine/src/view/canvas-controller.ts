@@ -3,8 +3,9 @@ import type { ElementOperation } from '../commands/operations';
 import type { EngineCore } from '../engine-core';
 import { InputRouter, type RouterAction, type TouchPolicy } from '../input/input-router';
 import { normalizePointer, type RawPointerInput } from '../input/pointer';
-import type { PageId } from '../model/types';
-import { resolveLeaves } from '../selection/selection';
+import type { CustomElement, ElementId, PageId } from '../model/types';
+import { previewVisibilityElements, type VisibilityPlan } from '../commands/visibility';
+import { resolveLeaves, selectableIdFor } from '../selection/selection';
 import { selectionFrame } from '../selection/transform';
 import {
   DEFAULT_TOOL_STYLE,
@@ -23,7 +24,12 @@ import {
   type Viewport,
   type ZoomLimits,
 } from '../viewport/viewport';
-import type { FrameResult, OperationGhost, RenderSize, Renderer } from './renderer';
+import type { ContentViolation } from './overlay/content-guard';
+import { CanvasOverlays } from './overlay/overlay-host';
+import { openTextEditor } from './overlay/text-editor';
+import type { FontStackResolver } from './text-layout';
+import type { CustomElementDefinition, OverlayDefinition, OverlayHost } from './plugins/plugin-api';
+import type { AssetResolver, FrameResult, OperationGhost, RenderSize, Renderer } from './renderer';
 import { backingResolution } from './resolution';
 
 /** Browser services, injectable so the controller is testable in jsdom. */
@@ -69,10 +75,34 @@ export interface CanvasControllerOptions {
   maxBackingPixels?: number;
   initialViewport?: Viewport;
   onViewportChange?(vp: Viewport): void;
+  /**
+   * Replaces the built-in text editor overlay (A2-T3) when given: the app opens its own editor
+   * and calls `commitTextEdit`.
+   */
   onTextEditRequest?(req: TextEditRequest): void;
+  /**
+   * The app's plugin registry (`createPluginRegistry`): overlays are mounted from it and custom
+   * element editors (`openEditor`) are looked up in it.
+   */
+  plugins?: CanvasPluginSource;
+  /** Resolves asset ids for `OverlayHost.asset` (checked with `checkAssetUrl`). */
+  resolveAsset?: AssetResolver;
+  /** Page origin for asset URL checks. Default `location.origin`. */
+  origin?: string;
+  /** Receives blocked world-layer content (plugin-api.md §8). Default: reported as an error. */
+  onContentViolation?(error: ContentViolation): void;
+  /** The app's font stacks (A2-T6) for the text editor overlay; same as the text layout's. */
+  fontStack?: FontStackResolver;
   /** Called after every rendered frame (metrics, tests). */
   onFrame?(result: FrameResult, time: number): void;
   env?: ControllerEnv;
+}
+
+/** What the canvas reads from the plugin registry (`AppPluginRegistry` satisfies it). */
+export interface CanvasPluginSource {
+  elementType?(customType: string): CustomElementDefinition | undefined;
+  overlays?(): readonly OverlayDefinition[];
+  subscribe?(listener: () => void): () => void;
 }
 
 /** The host's CSS size, DPR and capped backing resolution (ADR-025). */
@@ -119,7 +149,12 @@ export class CanvasController {
   private started = false;
   private destroyed = false;
   private pageId: PageId;
+  /** The Improve visibility preview being shown (A2-T5), if any. */
+  private visibilityPreview: { readonly cancel: () => void } | null = null;
   private readonly ghosts = new Set<OperationGhost>();
+  private overlays: CanvasOverlays | null = null;
+  /** The open editor (text overlay or a plugin's `openEditor`); one at a time. */
+  private editor: { elementId: ElementId | null; close(): void } | null = null;
 
   constructor(private readonly options: CanvasControllerOptions) {
     this.env = options.env ?? browserEnv();
@@ -139,7 +174,8 @@ export class CanvasController {
         options.renderer.setPreview(p);
         this.schedule();
       },
-      ...(options.onTextEditRequest ? { requestTextEdit: options.onTextEditRequest } : {}),
+      requestTextEdit: options.onTextEditRequest ?? ((req) => this.openTextEditor(req)),
+      requestElementEdit: (el) => this.openElementEditor(el),
     };
     this.tools = new ToolController(options.tool, this.ctx, (vp) => this.setViewport(vp));
   }
@@ -160,20 +196,56 @@ export class CanvasController {
     this.syncSelection();
 
     renderer.setFrameRequester?.(() => this.schedule());
+    const overlays = new CanvasOverlays({
+      host,
+      engine,
+      pageId: () => this.pageId,
+      viewport: () => this.viewport,
+      devicePixelRatio: () => this.size.dpr,
+      activeToolId: () => this.tools.active.id,
+      previewOperations: (pageId, operations) => this.previewOperations(pageId, operations),
+      focusCanvas: () => this.focusCanvas(),
+      requestFrame: () => this.schedule(),
+      ...(this.options.resolveAsset ? { resolveAsset: this.options.resolveAsset } : {}),
+      ...(this.options.origin ? { origin: this.options.origin } : {}),
+      ...(this.options.onContentViolation
+        ? { onContentViolation: this.options.onContentViolation }
+        : {}),
+    });
+    this.overlays = overlays;
+    const plugins = this.options.plugins;
+    overlays.sync(plugins?.overlays?.() ?? []);
+    const onOverlayKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && this.editor) {
+        e.preventDefault();
+        this.closeEditor();
+        this.focusCanvas();
+      }
+    };
+    overlays.root.addEventListener('keydown', onOverlayKey);
     this.cleanups.push(
       engine.onPluginsChange(() => {
         renderer.refreshCustom?.();
         this.schedule();
       }),
       engine.store.subscribe((doc, changes) => {
-        renderer.applyChanges(doc, changes);
+        // Any document change ends a visibility preview: it was made for the old content.
+        if (this.visibilityPreview) this.endVisibilityPreview();
+        else renderer.applyChanges(doc, changes);
         if (changes.elements.size > 0) this.syncSelection();
+        const editing = this.editor?.elementId;
+        if (editing && changes.elements.has(editing) && !doc.elements[editing]) this.closeEditor();
         this.schedule();
       }),
-      engine.selection.subscribe(() => {
+      engine.selection.subscribe((ids) => {
         this.syncSelection();
+        const editing = this.editor?.elementId;
+        const el = editing ? engine.doc.elements[editing] : undefined;
+        if (el?.type === 'custom' && !ids.has(selectableIdFor(el))) this.closeEditor();
         this.schedule();
       }),
+      plugins?.subscribe?.(() => overlays.sync(plugins.overlays?.() ?? [])) ?? (() => undefined),
+      () => overlays.root.removeEventListener('keydown', onOverlayKey),
       this.env.observeResize(host, () => this.handleResize()),
     );
     this.watchDpr();
@@ -186,9 +258,91 @@ export class CanvasController {
   }
 
   setTool(tool: Tool): void {
+    if (tool === this.tools.active) return;
+    this.closeEditor();
     this.tools.setTool(tool);
     this.options.renderer.setPreview(null);
+    this.overlays?.toolChanged(tool.id);
     this.schedule();
+  }
+
+  /**
+   * Lays out and redraws all text again, for example after a web font finished loading (call the
+   * text layout's `invalidate()` first). Rebuilds the spatial index, since text bounds change.
+   */
+  refreshText(): void {
+    if (!this.started || this.destroyed) return;
+    const { engine, renderer } = this.options;
+    engine.index.rebuild(engine.doc.elements);
+    renderer.setDocument(engine.doc, this.pageId);
+    this.syncSelection();
+    this.schedule();
+  }
+
+  /** The overlay host of this canvas (plugin-api.md §8), once started. */
+  get overlayHost(): OverlayHost | null {
+    return this.overlays?.api ?? null;
+  }
+
+  focusCanvas(): void {
+    this.options.host.focus({ preventScroll: true });
+  }
+
+  /** Opens the built-in text editor overlay (A2-T3). Closes any other editor first. */
+  openTextEditor(req: TextEditRequest): void {
+    const overlays = this.overlays;
+    if (!overlays || this.destroyed) return;
+    this.closeEditor();
+    const entry: { elementId: ElementId | null; close(): void } = {
+      elementId: req.mode === 'edit' ? req.element.id : null,
+      close: () => undefined,
+    };
+    this.editor = entry;
+    entry.close = openTextEditor(overlays.api, req, {
+      setHidden: (ids) => {
+        this.options.renderer.setHidden?.(ids);
+        this.schedule();
+      },
+      onClose: () => {
+        if (this.editor === entry) this.editor = null;
+      },
+      ...(this.options.fontStack ? { fontStack: this.options.fontStack } : {}),
+    });
+  }
+
+  /**
+   * Opens a custom element's editor (`openEditor`, plugin-api.md §8): on double-click or Enter
+   * with one custom element selected. Elements shown as placeholders (unknown, newer or invalid)
+   * are not editable. The editor closes on Esc, a tool or page switch, deselection or deletion.
+   */
+  openElementEditor(el: CustomElement): void {
+    const overlays = this.overlays;
+    if (!overlays || this.destroyed) return;
+    const status = this.options.engine.customStatus(el);
+    const def = this.options.plugins?.elementType?.(el.customType);
+    if (status.kind !== 'ready' || !def?.openEditor) return;
+    this.closeEditor();
+    try {
+      const close = def.openEditor(status.element, overlays.api);
+      this.editor = {
+        elementId: el.id,
+        close: typeof close === 'function' ? close : () => undefined,
+      };
+    } catch (err) {
+      globalThis.reportError?.(err);
+    }
+  }
+
+  /** Closes the open editor, if any (a text editor commits first). */
+  closeEditor(): void {
+    const e = this.editor;
+    this.editor = null;
+    if (!e) return;
+    try {
+      e.close();
+    } catch (err) {
+      globalThis.reportError?.(err);
+    }
   }
 
   setStyle(style: ToolStyle): void {
@@ -197,11 +351,46 @@ export class CanvasController {
 
   setPage(pageId: PageId): void {
     if (pageId === this.pageId) return;
+    this.closeEditor();
     this.tools.active.onPointerCancel(this.ctx);
     this.pageId = pageId;
     this.ctx.pageId = pageId;
     this.options.engine.selection.clear();
+    this.visibilityPreview = null;
     this.options.renderer.setDocument(this.options.engine.doc, pageId);
+    this.overlays?.viewportChanged();
+    this.schedule();
+  }
+
+  /**
+   * Improve visibility, step 2 (A2-T5, ADR-018): draws the page with the plan's proposed colours
+   * without changing the document or history. Returns a function that ends the preview (Cancel);
+   * apply with `engine.commands.applyVisibility(plan)` (Apply), which also ends it. Any document
+   * change or page switch ends it too, and a newer preview replaces it. Hit-testing and selection
+   * keep working on the real document, since only colours differ.
+   */
+  previewVisibility(plan: VisibilityPlan): () => void {
+    if (!this.started || this.destroyed) return () => undefined;
+    const { engine, renderer } = this.options;
+    const base = engine.doc;
+    const elements = { ...base.elements };
+    for (const [id, el] of previewVisibilityElements(base, plan)) elements[id] = el;
+    const entry = {
+      cancel: () => {
+        if (this.visibilityPreview === entry) this.endVisibilityPreview();
+      },
+    };
+    this.visibilityPreview = entry;
+    renderer.setDocument({ ...base, elements }, this.pageId);
+    this.schedule();
+    return entry.cancel;
+  }
+
+  private endVisibilityPreview(): void {
+    this.visibilityPreview = null;
+    if (this.destroyed) return;
+    this.options.renderer.setDocument(this.options.engine.doc, this.pageId);
+    this.syncSelection();
     this.schedule();
   }
 
@@ -245,6 +434,7 @@ export class CanvasController {
       return;
     this.viewport = vp;
     this.options.renderer.setViewport(vp);
+    this.overlays?.viewportChanged();
     this.syncSelection();
     this.options.onViewportChange?.(vp);
     this.schedule();
@@ -255,11 +445,15 @@ export class CanvasController {
   }
 
   destroy(): void {
+    this.closeEditor();
     this.destroyed = true;
+    this.visibilityPreview = null;
     if (this.frameId !== null) this.env.cancelFrame(this.frameId);
     this.frameId = null;
     for (const c of this.cleanups.splice(0)) c();
     this.ghosts.clear();
+    this.overlays?.destroy();
+    this.overlays = null;
     this.unwatchDpr?.();
     this.options.renderer.destroy();
   }
@@ -272,6 +466,7 @@ export class CanvasController {
     this.frameId = this.env.requestFrame((time) => {
       this.frameId = null;
       const result = this.options.renderer.renderFrame();
+      this.overlays?.flush();
       this.options.onFrame?.(result, time);
       if (result.again) this.schedule();
     });
@@ -295,6 +490,7 @@ export class CanvasController {
       return;
     this.size = next;
     this.options.renderer.resize(next);
+    this.overlays?.viewportChanged();
     this.schedule();
   }
 
@@ -364,8 +560,11 @@ export class CanvasController {
     };
     const event = (e: PointerEvent) =>
       normalizePointer(this.toRaw(e), this.viewport, this.origin());
+    // Events from interactive world layers belong to their overlay, not to the canvas (§8).
+    const mine = (e: Event) => !this.overlays?.owns(e);
 
     on('pointerdown', (e) => {
+      if (!mine(e)) return;
       if (e.pointerType === 'mouse' && e.button === 2) return;
       e.preventDefault();
       host.focus({ preventScroll: true });
@@ -376,13 +575,22 @@ export class CanvasController {
       }
       this.dispatch(this.router.pointerDown(event(e)));
     });
-    on('pointermove', (e) => this.dispatch(this.router.pointerMove(event(e))));
-    on('pointerup', (e) => this.dispatch(this.router.pointerUp(event(e))));
-    on('pointercancel', (e) => this.dispatch(this.router.pointerCancel(event(e))));
-    on('contextmenu', (e) => e.preventDefault());
+    on('pointermove', (e) => {
+      if (mine(e)) this.dispatch(this.router.pointerMove(event(e)));
+    });
+    on('pointerup', (e) => {
+      if (mine(e)) this.dispatch(this.router.pointerUp(event(e)));
+    });
+    on('pointercancel', (e) => {
+      if (mine(e)) this.dispatch(this.router.pointerCancel(event(e)));
+    });
+    on('contextmenu', (e) => {
+      if (mine(e)) e.preventDefault();
+    });
     on(
       'wheel',
       (e) => {
+        if (!mine(e)) return;
         e.preventDefault();
         const o = this.origin();
         this.setViewport(
@@ -403,6 +611,7 @@ export class CanvasController {
       { passive: false },
     );
     on('keydown', (e) => {
+      if (!mine(e)) return;
       if (
         this.handleKey(e.key, { shift: e.shiftKey, mod: e.ctrlKey || e.metaKey, alt: e.altKey })
       ) {
@@ -410,7 +619,7 @@ export class CanvasController {
       }
     });
     on('keyup', (e) => {
-      if (e.key === ' ') this.router.setSpaceHeld(false);
+      if (mine(e) && e.key === ' ') this.router.setSpaceHeld(false);
     });
     on('blur', () => this.router.setSpaceHeld(false));
   }

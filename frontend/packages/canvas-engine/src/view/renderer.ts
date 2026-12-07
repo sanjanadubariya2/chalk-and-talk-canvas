@@ -14,7 +14,7 @@ import type { ChangeSet } from '../store/patches';
 import type { ToolPreview } from '../tools/tool';
 import type { Viewport } from '../viewport/viewport';
 import type { CustomElementDefinition } from './plugins/plugin-api';
-import type { TextLayout } from './text-layout';
+import type { FontStackResolver, TextLayout } from './text-layout';
 
 /** CSS size of the view plus the backing resolution chosen by `backingResolution`. */
 export interface RenderSize {
@@ -44,6 +44,8 @@ export interface RendererOptions {
   customStatus?: (el: CustomElement) => CustomStatus;
   /** Page origin for the asset URL check (`checkAssetUrl`). Default `location.origin`. */
   origin?: string;
+  /** Font stacks for `RenderContext.text` (A2-T6); text elements use their layout's stack. */
+  fontStack?: FontStackResolver;
 }
 
 /**
@@ -88,6 +90,8 @@ export interface Renderer {
   setSelection(frame: SelectionFrame | null): void;
   /** Ghost previews of operation batches, drawn on the overlay layer (plugin-api.md §7). */
   setGhosts?(ghosts: readonly OperationGhost[]): void;
+  /** Elements not to draw, such as the text an editor overlay is showing instead. */
+  setHidden?(ids: ReadonlySet<ElementId>): void;
   /** Draw whatever is dirty. Called from the binding's single rAF loop. */
   renderFrame(): FrameResult;
   /** Called when async work (an asset load, a plugin's `invalidate`) needs another frame. */

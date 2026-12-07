@@ -1,7 +1,7 @@
 import type { EngineCommands } from '../commands/commands';
 import type { CanvasPointerEvent } from '../input/pointer';
 import { round2, type Vec2 } from '../math/geometry';
-import type { ElementId, PageId, RichText, TextElement } from '../model/types';
+import type { ElementId, PageId, RichText, TextElement, TextRun } from '../model/types';
 import { indicesOnTop } from '../ordering/fractional-order';
 import { worldTolerance, type Tool, type ToolContext, type ToolStyle } from './tool';
 import { must } from '../util/must';
@@ -58,6 +58,76 @@ export function plainTextToRichText(s: string): RichText {
 
 export function richTextToPlainText(t: RichText): string {
   return t.paragraphs.map((p) => p.runs.map((r) => r.text).join('')).join('\n');
+}
+
+type RunStyle = Pick<TextRun, 'bold' | 'italic' | 'underline'>;
+interface StyledChar {
+  ch: string;
+  style: RunStyle;
+}
+
+const styleOf = (r: TextRun): RunStyle => ({
+  ...(r.bold ? { bold: true } : {}),
+  ...(r.italic ? { italic: true } : {}),
+  ...(r.underline ? { underline: true } : {}),
+});
+
+const sameStyle = (a: RunStyle, b: RunStyle): boolean =>
+  !!a.bold === !!b.bold && !!a.italic === !!b.italic && !!a.underline === !!b.underline;
+
+/**
+ * The result of editing `original` as plain text into `next` (the text editor overlay is a plain
+ * `<textarea>`). Formatting survives where the text did not change: the unchanged prefix and
+ * suffix keep their run styles, and inserted characters take the style of the character before
+ * them (or after them, at the start). Code points are kept whole.
+ */
+export function editRichText(original: RichText, next: string): RichText {
+  // One entry per code point of the plain text; paragraph breaks are '\n' with no style.
+  const before: StyledChar[] = [];
+  original.paragraphs.forEach((p, i) => {
+    if (i > 0) before.push({ ch: '\n', style: {} });
+    for (const r of p.runs) for (const ch of r.text) before.push({ ch, style: styleOf(r) });
+  });
+  const after = [...next.replace(/\r\n?/gu, '\n')];
+  let start = 0;
+  while (start < before.length && start < after.length && before[start]?.ch === after[start]) {
+    start++;
+  }
+  let end = 0;
+  while (
+    end < before.length - start &&
+    end < after.length - start &&
+    before[before.length - 1 - end]?.ch === after[after.length - 1 - end]
+  ) {
+    end++;
+  }
+  const tail = before.slice(before.length - end);
+  const styled: StyledChar[] = [];
+  after.forEach((ch, i) => {
+    let style: RunStyle;
+    if (i < start) style = must(before[i]).style;
+    else if (i >= after.length - end) style = must(tail[i - (after.length - end)]).style;
+    else {
+      // Inserted: continue the style of the text it follows (paragraph breaks have none).
+      const prev = styled.findLast((c) => c.ch !== '\n');
+      const following = tail.find((c) => c.ch !== '\n');
+      style = prev?.style ?? following?.style ?? before.find((c) => c.ch !== '\n')?.style ?? {};
+    }
+    styled.push({ ch, style });
+  });
+  const paragraphs: RichText['paragraphs'] = [{ runs: [] }];
+  for (const { ch, style } of styled) {
+    if (ch === '\n') {
+      paragraphs.push({ runs: [] });
+      continue;
+    }
+    const runs = must(paragraphs[paragraphs.length - 1]).runs;
+    const last = runs[runs.length - 1];
+    if (last && sameStyle(styleOf(last), style))
+      runs[runs.length - 1] = { ...last, text: last.text + ch };
+    else runs.push({ text: ch, ...style });
+  }
+  return { paragraphs };
 }
 
 export function isRichTextEmpty(t: RichText): boolean {

@@ -5,11 +5,19 @@ import type { TouchPolicy } from '../input/input-router';
 import type { PageId, TextElement } from '../model/types';
 import type { TextEditRequest, Tool, ToolStyle } from '../tools/tool';
 import type { Viewport, ZoomLimits } from '../viewport/viewport';
-import { browserEnv, CanvasController, measureHost, type ControllerEnv } from './canvas-controller';
+import {
+  browserEnv,
+  CanvasController,
+  measureHost,
+  type CanvasPluginSource,
+  type ControllerEnv,
+} from './canvas-controller';
+import type { ContentViolation } from './overlay/content-guard';
+import { defaultFontStack } from './text-layout';
 import { PixiRenderer } from './pixi-renderer';
 import type { AssetResolver, FrameResult, Renderer, RendererOptions } from './renderer';
 import type { PluginRegistry } from './plugins/plugin-api';
-import type { TextLayout } from './text-layout';
+import type { FontStackResolver, TextLayout } from './text-layout';
 import {
   startLongFrameLogger,
   type LongFrameLogger,
@@ -29,6 +37,16 @@ export interface CanvasViewProps {
   tool: Tool;
   /** Text layout shared with the engine's `GeometryContext` (see `createTextLayout`). */
   layoutText(el: TextElement): TextLayout;
+  /**
+   * The app's font stacks per style and `handwritingStyle` (A2-T6, ADR-016). Pass the same
+   * resolver to `createTextLayout`. Default: the built-in `FONT_STACKS`.
+   */
+  fontStack?: FontStackResolver;
+  /**
+   * The text layout from `createTextLayout`: when given, text is laid out and drawn again after
+   * web fonts finish loading (`document.fonts`), so measurements match the bundled fonts.
+   */
+  textLayout?: { invalidate(): void };
   style?: ToolStyle;
   touchPolicy?: TouchPolicy;
   zoomLimits?: ZoomLimits;
@@ -38,11 +56,15 @@ export interface CanvasViewProps {
   resolveAsset?: AssetResolver;
   /**
    * The app's plugin registry (`createPluginRegistry`, plugin-api.md §3): custom elements are
-   * drawn by their plugins. Pass the same registry to `EngineCore`.
+   * drawn by their plugins, overlays are mounted and `openEditor` is used. Pass the same registry
+   * to `EngineCore`.
    */
-  plugins?: Pick<PluginRegistry, 'elementType'>;
+  plugins?: Pick<PluginRegistry, 'elementType'> & CanvasPluginSource;
   onViewportChange?(vp: Viewport): void;
+  /** Replaces the built-in text editor overlay when given (see `CanvasController`). */
   onTextEditRequest?(req: TextEditRequest): void;
+  /** Blocked world-layer content (plugin-api.md §8). Default: reported as an error. */
+  onContentViolation?(error: ContentViolation): void;
   onFrame?(result: FrameResult, time: number): void;
   /** Receives the controller once mounted (imperative API: viewport, keys); `null` on unmount. */
   onController?(controller: CanvasController | null): void;
@@ -126,6 +148,7 @@ export function CanvasView(props: CanvasViewProps) {
         queryVisible: (page, box) => latest.current.engine?.visibleIds(page, box) ?? [],
         customStatus: (el) => current().customStatus(el),
         plugins: { elementType: (type) => latest.current.plugins?.elementType(type) },
+        fontStack: (family, id) => (latest.current.fontStack ?? defaultFontStack)(family, id),
         ...(p.resolveAsset
           ? {
               resolveAsset: (id: string) =>
@@ -207,7 +230,26 @@ export function CanvasView(props: CanvasViewProps) {
       ...(p.initialViewport ? { initialViewport: p.initialViewport } : {}),
       ...(env ? { env } : {}),
       onViewportChange: (vp) => latest.current.onViewportChange?.(vp),
-      onTextEditRequest: (req) => latest.current.onTextEditRequest?.(req),
+      ...(p.onTextEditRequest
+        ? { onTextEditRequest: (req) => latest.current.onTextEditRequest?.(req) }
+        : {}),
+      plugins: {
+        elementType: (type) => latest.current.plugins?.elementType(type),
+        overlays: () => latest.current.plugins?.overlays?.() ?? [],
+        subscribe: (listener) => latest.current.plugins?.subscribe?.(listener) ?? (() => undefined),
+      },
+      ...(p.resolveAsset
+        ? {
+            resolveAsset: (id: string) =>
+              latest.current.resolveAsset?.(id) ?? Promise.resolve(null),
+          }
+        : {}),
+      fontStack: (family, id) => (latest.current.fontStack ?? defaultFontStack)(family, id),
+      onContentViolation: (err) => {
+        const handler = latest.current.onContentViolation;
+        if (handler) handler(err);
+        else globalThis.reportError?.(err);
+      },
       onFrame: (r, t) => {
         loggerRef.current?.noteFrame(r, t);
         latest.current.onFrame?.(r, t);
@@ -250,6 +292,19 @@ export function CanvasView(props: CanvasViewProps) {
   useEffect(() => {
     if (pageId) controllerRef.current?.setPage(pageId);
   }, [pageId]);
+
+  // Web fonts (the bundled handwriting fonts) change text metrics when they finish loading.
+  const { textLayout } = props;
+  useEffect(() => {
+    const fonts = hostRef.current?.ownerDocument.fonts;
+    if (!textLayout || !fonts || typeof fonts.addEventListener !== 'function') return;
+    const onLoaded = () => {
+      textLayout.invalidate();
+      controllerRef.current?.refreshText();
+    };
+    fonts.addEventListener('loadingdone', onLoaded);
+    return () => fonts.removeEventListener('loadingdone', onLoaded);
+  }, [textLayout]);
 
   useEffect(() => {
     controllerRef.current?.setTool(props.tool);
