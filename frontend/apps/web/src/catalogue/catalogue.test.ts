@@ -111,8 +111,18 @@ describe('feature catalogue', () => {
       CATALOGUE.filter((e) => e.status === 'available')
         .map((e) => e.id)
         .sort(),
-    ).toEqual(['ai-off', 'devices', 'themes']);
-    expect(countByStatus()).toEqual({ available: 3, 'not-available': 136, deferred: 12 });
+    ).toEqual([
+      'ai-off',
+      'devices',
+      'eraser',
+      'highlighter',
+      'lines',
+      'pen',
+      'select',
+      'themes',
+      'undo',
+    ]);
+    expect(countByStatus()).toEqual({ available: 9, 'not-available': 130, deferred: 12 });
   });
 
   it('fills every dock tray, and the Tools tray from its four subjects', () => {
