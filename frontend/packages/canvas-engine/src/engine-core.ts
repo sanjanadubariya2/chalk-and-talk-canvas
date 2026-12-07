@@ -7,8 +7,14 @@ import type { IdGenerator } from './model/ids';
 import type { CanvasDocument, CustomElement, Element, ElementId, PageId } from './model/types';
 import { formatIssues, validateDocument } from './model/validate';
 import { CustomElementResolver, type CustomStatus } from './plugins/custom-elements';
-import type { PluginCatalog } from './plugins/plugin-api';
-import { SelectionState } from './selection/selection';
+import type { ElementOperation } from './commands/operations';
+import type {
+  ApplyOperationsOptions,
+  ApplyOperationsResult,
+  EngineOperationsApi,
+  PluginCatalog,
+} from './plugins/plugin-api';
+import { SelectionState, selectableIdFor } from './selection/selection';
 import { SpatialIndex } from './spatial/spatial-index';
 import { DocumentStore } from './store/document-store';
 import { planVisibility, type VisibilityMapping, type VisibilityPlan } from './commands/visibility';
@@ -24,7 +30,7 @@ export interface EngineEnvironment {
   plugins?: PluginCatalog;
 }
 
-export class EngineCore {
+export class EngineCore implements EngineOperationsApi {
   readonly store: DocumentStore;
   readonly geometry: GeometryContext;
   readonly plugins: PluginCatalog | undefined;
@@ -109,6 +115,28 @@ export class EngineCore {
     mapping: VisibilityMapping,
   ): VisibilityPlan {
     return planVisibility(this.doc, pageId, targetSurface, mapping);
+  }
+
+  /**
+   * Applies a batch of element operations to `pageId` as one undo step (plugin-api.md §7,
+   * CR-A6-3), then selects the inserted elements (their groups, for grouped members) unless
+   * `selectInserted` is false. Bounded to the page and to `LIMITS`; a failing batch throws
+   * `CommandError` and changes nothing. See `EngineCommands.applyOperations`.
+   */
+  applyOperations(
+    pageId: PageId,
+    operations: readonly ElementOperation[],
+    options: ApplyOperationsOptions = {},
+  ): ApplyOperationsResult {
+    const inserted = this.commands.applyOperations(
+      pageId,
+      operations,
+      options.label === undefined ? {} : { label: options.label },
+    );
+    if (options.selectInserted !== false && inserted.length > 0) {
+      this.selection.set(new Set(inserted.map(selectableIdFor)));
+    }
+    return { inserted: inserted.filter((el) => el.groupId === undefined).map((el) => el.id) };
   }
 
   /** Top-most unlocked element at world point `p` on `pageId`. */
