@@ -79,7 +79,7 @@ Validation:
 - `password` must be 12–128 characters.
 - `displayName` must be 1–100 characters after trimming.
 
-`register` returns `409 CONFLICT` if the email is already taken. `login` returns `401` with a generic message for any failure. After 10 failures in 15 minutes for one email or IP, it returns `429`.
+`register` returns `409 CONFLICT` if the email is already taken. `login` returns `401` with a generic message for any failure. After 10 failures in 15 minutes for one email or IP, it returns `429`. `register` is limited per client IP to 50 attempts per hour by default (`AUTH_REGISTER_PER_HOUR_PER_IP`); every attempt counts, including ones that return `409`, so email probing is throttled too. The default allows a school's staff to sign up together from one network (operational readiness, 2026-12-07).
 
 ## 4. Boards
 
@@ -134,6 +134,8 @@ Revisions (phase 2):
 - `POST /boards/{id}/revisions/{rev}/restore` returns `{ revision }`.
 
 ## 5. Assets
+
+`POST /assets` is limited per user: 60 uploads per hour (`ASSET_UPLOADS_PER_HOUR`) and 1 GiB of uploaded bytes per UTC day (`ASSET_UPLOAD_BYTES_PER_DAY`). Over either limit it returns `429 RATE_LIMITED` with the CC-2 members (§1). Like the login, AI and sharing limits, these are kept in memory per instance (operational readiness, 2026-12-07).
 
 ```ts
 type Asset = { id: string; kind: 'IMAGE' | 'PDF' | 'MODEL_3D'; mimeType: string; byteSize: number;
