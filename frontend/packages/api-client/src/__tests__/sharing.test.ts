@@ -4,11 +4,13 @@ import {
   createApiClient,
   createShareLink,
   fetchSharedBoard,
+  fetchSharedDocument,
   isShareToken,
   listShareLinks,
   revokeAllShareLinks,
   revokeShareLink,
   shareLinksQueryKey,
+  sharedAssetContentPath,
 } from '../index';
 import { json, noContent, problem, scriptedFetch } from './helpers';
 
@@ -117,5 +119,28 @@ describe('sharing API (sharing.md)', () => {
     const signedOut = client(() => problem(401, { code: 'UNAUTHENTICATED' }));
     await expect(copySharedBoard(signedOut.c, TOKEN)).rejects.toMatchObject({ status: 401 });
     expect(signedOut.onUnauthorized).not.toHaveBeenCalled();
+  });
+
+  it('reads the shared document with its revision, and treats a dead link as null', async () => {
+    const doc = { schemaVersion: 1, pages: [] };
+    const { c, calls, onUnauthorized } = client(
+      () => json(doc, 200, { ETag: '"7"' }),
+      () => problem(404, { code: 'NOT_FOUND' }),
+    );
+    await expect(fetchSharedDocument(c, TOKEN)).resolves.toEqual({ doc, revision: 7 });
+    expect(calls[0]?.url).toBe(`/api/v1/shared/${TOKEN}/document`);
+    await expect(fetchSharedDocument(c, TOKEN)).resolves.toBeNull();
+    await expect(fetchSharedDocument(c, 'not-a-token')).resolves.toBeNull();
+    expect(calls).toHaveLength(2);
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
+  it('builds shared asset paths only for real tokens and asset ids', () => {
+    const asset = '0193a1b2-0000-7000-8000-0000000000bb';
+    expect(sharedAssetContentPath(TOKEN, asset)).toBe(
+      `/api/v1/shared/${TOKEN}/assets/${asset}/content`,
+    );
+    expect(sharedAssetContentPath(TOKEN, '../x')).toBeNull();
+    expect(sharedAssetContentPath('bad', asset)).toBeNull();
   });
 });

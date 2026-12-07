@@ -3,6 +3,7 @@ import { RegisterPage } from '../auth/RegisterPage';
 import { BoardWorkspace } from '../board/BoardWorkspace';
 import { BoardsNavLink } from '../layout/BoardsNavLink';
 import { BoardsPage } from '../pages/BoardsPage';
+import { SharedBoardPage } from '../pages/SharedBoardPage';
 import { NewBoardPage } from '../pages/NewBoardPage';
 import { createShellRegistry, type ShellRegistry } from './registry';
 
@@ -19,6 +20,18 @@ export function createAppRegistry(): ShellRegistry {
   );
   registry.registerRoute(
     { id: 'shell/register', path: '/register', component: RegisterPage, requiresAuth: false },
+    { layout: 'full-screen' },
+  );
+  // A1-T7: a board shared by view link, read-only (sharing.md §9). Public, full screen, and only
+  // while the server reports sharing; otherwise the route says it is not available.
+  registry.registerRoute(
+    {
+      id: 'shell/shared-board',
+      path: '/s/:token',
+      component: SharedBoardPage,
+      requiresAuth: false,
+      featureFlag: 'sharing',
+    },
     { layout: 'full-screen' },
   );
   // requiresAuth routes are wrapped in RequireAuth by the router.

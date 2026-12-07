@@ -11,8 +11,11 @@ import {
   PopoverTrigger,
   cn,
 } from '@cat/ui';
-import { useId, useRef } from 'react';
-import { Link } from 'react-router';
+import { boardQueryKey, fetchBoard, isUuid } from '@cat/api-client';
+import { useQuery } from '@tanstack/react-query';
+import { useId, useRef, useState } from 'react';
+import { Link, useParams } from 'react-router';
+import { useApiClient } from '../api/api-client-context';
 import { REASON_BOARD_NOT_OPEN, REASON_CANVAS } from '../catalogue/catalogue';
 import { useFeatures } from '../features/features';
 import { openSettingsWindow } from '../windows/open-window';
@@ -22,6 +25,7 @@ import { useBoardUi } from './board-ui-store';
 import { coarseTarget, unavailableClass } from './explain-unavailable';
 import { MORE_BUTTON_ID, SIDEBAR_TOGGLE_ID } from './ids';
 import { SaveStatus } from './SaveStatus';
+import { ShareDialog } from './share/ShareDialog';
 import { UnavailableButton, UnavailableIconButton } from './Unavailable';
 import type { BoardLayout } from './use-board-layout';
 
@@ -111,33 +115,51 @@ function HistoryButtons({ side }: { side: Side }) {
 function ShareButton({ compact, side }: { compact: boolean; side: Side }) {
   const { flags } = useFeatures();
   const headingId = useId();
+  const { boardId = '' } = useParams();
+  const [open, setOpen] = useState(false);
+  const client = useApiClient();
+  const board = useQuery({
+    queryKey: boardQueryKey(boardId),
+    queryFn: ({ signal }) => fetchBoard(client, boardId, signal),
+    enabled: false,
+  });
+  const button = (
+    <Button
+      variant="secondary"
+      icon={<Icons.Share2 />}
+      aria-label={compact ? 'Share' : undefined}
+      className={cn(coarseTarget, compact && 'w-control px-0')}
+      {...(flags.sharing && isUuid(boardId) ? { onClick: () => setOpen(true) } : {})}
+    >
+      {compact ? null : 'Share'}
+    </Button>
+  );
+  // Sharing on (sharing.md §8) and a real board: the Share dialog (A1-T7).
+  if (flags.sharing && isUuid(boardId)) {
+    return (
+      <>
+        {button}
+        <ShareDialog
+          boardId={boardId}
+          boardTitle={board.data?.title}
+          open={open}
+          onOpenChange={setOpen}
+        />
+      </>
+    );
+  }
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          variant="secondary"
-          icon={<Icons.Share2 />}
-          aria-label={compact ? 'Share' : undefined}
-          className={cn(coarseTarget, compact && 'w-control px-0')}
-        >
-          {compact ? null : 'Share'}
-        </Button>
-      </PopoverTrigger>
+      <PopoverTrigger asChild>{button}</PopoverTrigger>
       <PopoverContent side={side} aria-labelledby={headingId} className="grid w-80 gap-2">
         <h2 id={headingId} className="font-sans text-sm font-semibold">
           Share
         </h2>
-        {flags.sharing ? (
-          <p className="text-text-muted">
-            Share links aren’t available yet. No link is created, and nobody else can open this
-            board.
-          </p>
-        ) : (
-          <p className="text-text-muted">
-            Sharing isn’t available on this server yet. No link is created, and nobody else can open
-            this board.
-          </p>
-        )}
+        <p className="text-text-muted">
+          {flags.sharing
+            ? 'This board isn’t saved on the server, so it can’t be shared. No link is created.'
+            : 'Sharing isn’t available on this server yet. No link is created, and nobody else can open this board.'}
+        </p>
       </PopoverContent>
     </Popover>
   );

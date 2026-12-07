@@ -1,4 +1,5 @@
-import type { ApiClient } from './client';
+import { parseRevisionEtag, isUuid, type BoardDocumentResponse } from './boards';
+import { API_BASE_PATH, type ApiClient } from './client';
 import { ApiError, isApiError } from './problem';
 import { queryKey } from './query';
 
@@ -46,6 +47,7 @@ export const SHARING_LIMITS = {
 
 export const shareLinksQueryKey = (boardId: string) => queryKey('sharing', 'links', boardId);
 export const sharedBoardQueryKey = (token: string) => queryKey('sharing', 'view', token);
+export const sharedDocumentQueryKey = (token: string) => queryKey('sharing', 'document', token);
 
 /** A token as issued (32 random bytes, base64url: 43 characters, sharing.md §7). */
 export function isShareToken(value: string): boolean {
@@ -151,6 +153,43 @@ export async function fetchSharedBoard(
   if (!b || !isString(b['title']) || typeof b['revision'] !== 'number' || !isString(b['updatedAt']))
     throw unexpected('GET', path);
   return { title: b['title'], revision: b['revision'], updatedAt: b['updatedAt'] };
+}
+
+/**
+ * `GET /shared/{token}/document`: the board's current document, read-only, with the revision from
+ * the `ETag`. Resolves `null` for a link that doesn't work (sharing.md §4).
+ */
+export async function fetchSharedDocument(
+  client: ApiClient,
+  token: string,
+  signal?: AbortSignal,
+): Promise<BoardDocumentResponse | null> {
+  if (!isShareToken(token)) return null;
+  const path = `${sharedPath(token)}/document`;
+  try {
+    const { data, response } = await client.request<unknown>(path, {
+      cache: 'no-store',
+      skipUnauthorizedHandler: true,
+      ...(signal ? { signal } : {}),
+    });
+    const revision = parseRevisionEtag(response.headers.get('ETag'));
+    if (revision === undefined || data === null || typeof data !== 'object') {
+      throw unexpected('GET', path);
+    }
+    return { doc: data, revision };
+  } catch (error) {
+    if (isApiError(error) && error.status === 404) return null;
+    throw error;
+  }
+}
+
+/**
+ * Same-origin URL path of an asset seen through a link (sharing.md §5), or null for an id that
+ * isn't an asset id. The server serves it only while the current document references it.
+ */
+export function sharedAssetContentPath(token: string, assetId: string): string | null {
+  if (!isShareToken(token) || !isUuid(assetId)) return null;
+  return `${API_BASE_PATH}${sharedPath(token)}/assets/${assetId}/content`;
 }
 
 /**
