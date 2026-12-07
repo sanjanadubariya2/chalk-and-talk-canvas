@@ -106,6 +106,31 @@ bundlers put it in its own chunk, fetched the first time a model is drawn. `bund
 
 A budget on the web app's built initial chunk belongs to the shell's build (CR-A4-9).
 
+## Performance
+
+Target: at least 30 fps with the largest built-in model. Measured on 2026-12-07 on the development laptop, which is not the reference laptop.
+
+- **Machine:**
+  - AMD Ryzen 7 6800H, 16 GB RAM, Windows 11;
+  - Chromium 1248 (Playwright 1.64.1, headed);
+  - WebGL on the integrated AMD Radeon 680M (ANGLE Direct3D 11);
+  - the laptop also has an RTX 3060, which Chromium did not pick, so the figures are for the weaker GPU.
+- **Method:**
+  - a scratch Vite page draws the live view's path: the shared `createModelRenderer().drawFrame` into a 1280 × 720 2D canvas at DPR 1, once per `requestAnimationFrame`, turning the camera every frame;
+  - each model ran for 5 s;
+  - the page and its runner are not in the repository: they import `renderer.ts` directly and report frames per second and the 95th-percentile frame time.
+- **Results:**
+
+| Model | fps | p95 frame time |
+|---|---|---|
+| `sodium-chloride-lattice` (largest: 27 atoms, 54 bonds) | 171.5 | 7.1 ms |
+| `benzene` | 200.8 | 9.9 ms |
+| `saturn` | 276.8 | 3.7 ms |
+| `globe-graticule` | 287.2 | 3.5 ms |
+| `icosahedron` | 295.4 | 3.5 ms |
+
+Frames are not capped at the display rate in this run, so fps here is throughput. The largest model is more than 5 times over the target. The same Vite build put Three.js in its own chunk (`three.module-*.js`, 743 kB minified), separate from the page's entry chunk.
+
 ## Security (plugin-api.md §1.6)
 
 - DOM is built with `createElement` and `textContent`. There are no HTML sinks (`no-html-sinks.test.ts`).
@@ -124,7 +149,7 @@ A budget on the web app's built initial chunk belongs to the shell's build (CR-A
 
 ## Known gaps
 
-- The 30 fps target with the largest model (`sodium-chloride-lattice`) has not been measured on the reference laptop. The measurement includes the per-frame copy from the shared context into the live view's 2D canvas. The IFP figure waits for A1-T9 hardware.
+- The interactive flat panel (IFP) figure is still pending; it waits for A1-T9 hardware.
 - WebGL rendering itself is not covered by the unit tests, because jsdom has no WebGL. The tests use real Three.js scene objects with a recording renderer. A browser check comes with the Playwright spec.
 - Planets are flat-coloured spheres: the banding the proposal mentions (Jupiter, Saturn) is not drawn yet.
 - Uploaded GLB models (version 2) are not implemented.
