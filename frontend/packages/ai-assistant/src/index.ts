@@ -36,6 +36,15 @@ export {
   type ProposalCanvasPort,
   type ProposalReview,
 } from './proposal/proposal-review';
+// The port over the canvas engine (A6-T3): preview as a ghost, apply as one undo step.
+export {
+  createEngineProposalPort,
+  ProposalCanvasError,
+  PROPOSAL_UNDO_LABEL,
+  type EngineProposalPortOptions,
+  type OperationPreviewSurface,
+  type RevisionSource,
+} from './proposal/engine-port';
 
 export type {
   AiAssistantClient,
