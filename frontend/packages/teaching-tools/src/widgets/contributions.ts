@@ -1,11 +1,15 @@
 import type { OtherSlotContribution } from '@cat/contracts';
 import type { ComponentType } from 'react';
+import { PendulumWidget } from '../simulations/PendulumWidget';
+import { ProjectileWidget } from '../simulations/ProjectileWidget';
 import { CalculatorWidget } from './CalculatorWidget';
 import { ScientificCalculatorWidget } from './ScientificCalculatorWidget';
 import { StopwatchWidget } from './StopwatchWidget';
 import { TimerWidget } from './TimerWidget';
 import {
   CalculatorContent,
+  PendulumContent,
+  ProjectileContent,
   ScientificCalculatorContent,
   StopwatchContent,
   TimerContent,
@@ -15,7 +19,9 @@ type WidgetId =
   | 'teaching-tools/basic-calculator'
   | 'teaching-tools/scientific-calculator'
   | 'teaching-tools/timer'
-  | 'teaching-tools/stopwatch';
+  | 'teaching-tools/stopwatch'
+  | 'teaching-tools/pendulum'
+  | 'teaching-tools/projectile';
 
 /**
  * One widget, in the two forms a host can mount. Neither is persisted in the document, and the
@@ -64,6 +70,20 @@ export const TEACHING_TOOL_WIDGETS: readonly TeachingToolWidget[] = [
     width: 320,
     Content: StopwatchContent,
     Panel: StopwatchWidget,
+  },
+  {
+    id: 'teaching-tools/pendulum',
+    title: 'Pendulum simulation',
+    width: 400,
+    Content: PendulumContent,
+    Panel: PendulumWidget,
+  },
+  {
+    id: 'teaching-tools/projectile',
+    title: 'Projectile simulation',
+    width: 440,
+    Content: ProjectileContent,
+    Panel: ProjectileWidget,
   },
 ];
 

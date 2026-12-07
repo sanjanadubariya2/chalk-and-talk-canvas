@@ -5,13 +5,15 @@
  * number line, timers) and headless keyboard/pointer controllers, the
  * `teaching-tools/solid` canvas plugin (A4-T7, ADR-022 Type 1), and the
  * calculator, timer and stopwatch widgets (A4-T6, A4-T1), built from @cat/ui and
- * offered to the shell as flagged slot contributions.
+ * offered to the shell as flagged slot contributions, and the pendulum and projectile
+ * simulations (A4-T8, ADR-022 Type 3).
  */
 export * from './calculator';
 export * from './catalogue';
 export * from './geometry';
 export * from './interaction/instrument-pose';
 export * from './number-line/number-line';
+export * from './simulations';
 export * from './solids';
 export * from './timer/timer';
 export * from './widgets';

@@ -1,3 +1,5 @@
+import { PendulumWidget } from '../simulations/PendulumWidget';
+import { ProjectileWidget } from '../simulations/ProjectileWidget';
 import { CalculatorWidget } from './CalculatorWidget';
 import { ScientificCalculatorWidget } from './ScientificCalculatorWidget';
 import { StopwatchWidget } from './StopwatchWidget';
@@ -8,3 +10,5 @@ export const CalculatorContent = () => <CalculatorWidget framed={false} />;
 export const ScientificCalculatorContent = () => <ScientificCalculatorWidget framed={false} />;
 export const TimerContent = () => <TimerWidget framed={false} />;
 export const StopwatchContent = () => <StopwatchWidget framed={false} />;
+export const PendulumContent = () => <PendulumWidget framed={false} />;
+export const ProjectileContent = () => <ProjectileWidget framed={false} />;
