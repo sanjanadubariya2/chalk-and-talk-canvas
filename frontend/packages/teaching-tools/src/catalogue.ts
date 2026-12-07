@@ -114,12 +114,13 @@ export const TOOL_CATALOGUE: readonly ToolDescriptor[] = [
     threeDType: 1,
   },
   {
+    // The canvas plugin is implemented (A4-T4); nothing in the shell inserts it yet (CR-A4-9).
     id: 'teaching-tools/model-3d',
     name: '3D model',
     kind: 'custom-element',
     persisted: true,
-    availability: 'planned',
-    uiTask: 'A4-T4',
+    availability: 'engine-only',
+    uiTask: 'A4-T4 (plugin built; shell registration and insert picker needed, CR-A4-9)',
     threeDType: 2,
   },
   {
