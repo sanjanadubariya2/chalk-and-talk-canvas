@@ -58,6 +58,13 @@ export type {
   ImportPlan,
   UnresolvedAsset,
 } from './board-file/board-file';
+export { planVisibility } from './commands/visibility';
+export type {
+  VisibilityMapping,
+  VisibilityPlan,
+  VisibilityChange,
+  VisibilityTarget,
+} from './commands/visibility';
 export { EngineCore } from './engine-core';
 export type { EngineEnvironment } from './engine-core';
 
