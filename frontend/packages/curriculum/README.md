@@ -20,7 +20,7 @@ This package holds the curriculum library and textbook catalogue model, faceted 
   - A hosted file (`licensed-asset`) is allowed only if the licence permits redistribution. Otherwise the entry may only link out to the official site. We never scrape or redistribute restricted textbooks.
 - **Fixtures are fictional** and live only in `src/__tests__/__fixtures__/`. They are not exported from `src/index.ts`. They use the publisher "Fixture Press", "(fictional)" boards, the ISO user-assigned country `XA` and `example.org` domains.
 - **Annotations are not persisted yet.** `InMemoryAnnotationRepository.durability === 'session'`. The UI must say "Annotations are not saved yet" until a server API exists (CR-002).
-- **There is no uploader implementation.** `importFile` needs an injected `AssetUploader`, which A5-T2 and A5-T3 will provide using `@cat/api-client` and `POST /assets`.
+- **Uploads go to the real server only.** `createApiAssetUploader(client)` uploads with `POST /assets` through `@cat/api-client` and resolves only with a `READY` asset. Tests inject stand-in uploaders.
 
 ## Modules
 
@@ -91,10 +91,20 @@ Tests live in `src/__tests__/` (the workspace collects `packages/*/src/**/*.test
 - **`buildImageInsert({ asset, doc, pageId, newId, viewport? | origin? })`** turns an uploaded image asset into one core `image` element (schema §4.5) with `crop: null`. The element is scaled down, never up, to fit 80% of the visible board area and centred in it. It is returned as `InsertOperation[]`, keyed above the page's top element, validated, and checked against `LIMITS` and the 50 MP rule (`DocumentImportError`). The element holds only the asset id, and the canvas loads it through `resolveAsset` and the engine's URL check.
 - **Applying the batch is the shell's job** (A1-T4), the same way as for PDF pages above.
 
+## Importing into a board (A5-T2, A5-T3)
+
+The shell's insert menu, drop and paste handlers call **`importFileIntoBoard(file, origin, deps)`**. It checks the file (magic bytes, size limits from capabilities, the 50 MP rule), uploads it with **`createApiAssetUploader(apiClient)`**, and returns `{ status: 'ready', kind, asset, operations }`. The shell applies `operations` with `engine.applyOperations(pageId, operations)` as one undo step. Expected failures come back as `rejected`, `failed` or `cancelled` with a message to show; the function does not throw for them.
+
+- `deps`: `uploader`, `limits` (`capabilities.limits`), `target` (`{ doc: engine.doc, pageId, newId }`), and `viewport` (the visible world rectangle). Pictures are fitted into 80% of the viewport. PDF pages form a column 80% of the viewport wide.
+- `accept` limits what one entry takes. For example, `['pdf']` for "PDF document" rejects a picture before upload with `KIND_NOT_ALLOWED`. `BOARD_IMPORT_ACCEPT` has the matching `accept` strings for file inputs.
+- PDFs need `pdfLoader: browserPdfLoader` (pdf.js in a module Worker) and the documents plugin registered in the engine. Pass both only while `capabilities.features.pdfImport` is true. Without `pdfLoader`, PDFs are rejected before upload.
+- `pages` (for example `"1-3, 5"`) chooses PDF pages. The default is all pages, at most 100.
+- If placing fails after the upload succeeded, the asset stays on the server unused.
+
 ## Not in this package yet
 
-- **React UI** for the library, book details, reader and import.
-- **Upload UI and board insertion** for PDFs (A5-T3) and images (A5-T2). They need the board page (A1-T4).
+- **React UI** for the library, book details and reader (the Library sidebar tab is next).
+- **The insert-menu entries, drop and paste handlers** are the shell's (A1-T4 board page, CR-A5-11). This package provides `importFileIntoBoard` for them.
 - **Real catalogue data.** It waits for the textbook metadata source decision (backlog "Open decisions", CR-001).
 - **Annotation persistence** (CR-002).
 - **The browser Worker path** (`loadBrowserPdfJs`) is written but **unverified**. The Node path of pdf.js is covered by unit and integration tests (`src/__tests__/integration/`: loading, rendering, navigation, errors, large documents). The browser spec `frontend/e2e/specs/curriculum/pdf-worker.spec.ts` is `test.fixme` until the A1-T4 board page and a dev-only harness route that exposes `window.__catPdfHarness` exist.
