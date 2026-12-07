@@ -22,8 +22,6 @@ test.skip(
 );
 
 const STUB_LABEL = '[E2E stub reply]';
-const STREAM_NOT_FLUSHED =
-  'backend: the AI event stream is buffered until the reply ends (no incremental flush), see A6-T4 PR';
 const RATE_LIMIT = Number(process.env['CAT_E2E_AI_RATE_LIMIT'] ?? 0);
 
 let aiEnabled = false;
@@ -85,9 +83,6 @@ const idle = (panel: Locator) =>
 
 test('text arrives while the answer is still being written', async ({ page }) => {
   requireAi(true);
-  // Known backend gap (found with #130): the event stream is not flushed as it is written, so
-  // nothing, not even ": open", reaches the browser until the reply ends.
-  test.fixme(true, STREAM_NOT_FLUSHED);
   const { panel } = await openCopilot(page);
   // `[e2e:slow]`: the stub pauses 800 ms before each part, so the first part is on screen while
   // Stop is still offered.
@@ -119,14 +114,14 @@ test('Stop keeps the partial answer, and the conversation takes the next message
   page,
 }) => {
   requireAi(true);
-  // The same gap: the server notices a closed stream only when a write fails, so after Stop the
-  // conversation stays "in progress" (409) until the provider idle timeout.
-  test.fixme(true, STREAM_NOT_FLUSHED);
   const { panel } = await openCopilot(page);
 
+  // `[e2e:hang]`: the stub sends its text, then waits until the stream is cancelled.
   await send(panel, '[e2e:hang] Explain equivalent fractions.');
+  await expect(answers(panel).first()).toContainText(STUB_LABEL, { timeout: 20_000 });
   await panel.getByRole('button', { name: 'Stop', exact: true }).click();
   await expect(answers(panel).first().getByText('Stopped', { exact: true })).toBeVisible();
+  await expect(answers(panel).first()).toContainText(STUB_LABEL);
   await idle(panel);
 
   // The server has ended the cancelled stream: the next message is not refused as "in progress".
