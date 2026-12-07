@@ -24,7 +24,14 @@ describe('shell extension points (module-boundaries §3.2)', () => {
   });
 
   it('lists the feature flags, including speech (ADR-024)', () => {
-    expect(FEATURE_FLAGS).toEqual(['sharing', 'speech', 'ai', 'teachingTools']);
+    expect(FEATURE_FLAGS).toEqual([
+      'sharing',
+      'speech',
+      'ai',
+      'teachingTools',
+      'curriculum',
+      'pdfImport',
+    ]);
   });
 
   it('guards narrow unknown strings', () => {
