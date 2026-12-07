@@ -30,7 +30,6 @@ export type { TextLayout, LaidOutLine, LaidOutSegment, MeasureString } from './t
 export { strokeOutline } from './stroke-outline';
 
 // Plugin API, view half (A2-T3, approved 2026-12-06; docs/modules/canvas-engine/plugin-api.md).
-// Snap providers are not available yet (§12); registering them throws.
 export { createPluginRegistry } from './plugins/registry';
 export type { AppPluginRegistry } from './plugins/registry';
 export type {
