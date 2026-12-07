@@ -68,6 +68,14 @@ export function createPdfPageDefinition<C extends BitmapSource>(
     resize: 'keep-aspect',
     zoomDependent: true,
     describe: (el) => `PDF page ${el.data.pageNumber}`,
+    // Board-file export and import (board-file-format.md §5, CR-AR-5). The data references one
+    // asset and no elements. An asset the import could not upload has no entry in the map: the
+    // element keeps its old id and draws the "PDF not available" placeholder.
+    assetRefs: (data) => [data.assetId],
+    remapRefs(data, map) {
+      const assetId = map.assets.get(data.assetId);
+      return assetId === undefined ? data : { ...data, assetId };
+    },
     render(el, ctx) {
       const box = { x: 0, y: 0, width: el.width, height: el.height };
       // Pixels per PDF point for a sharp page at this zoom and backing resolution.
