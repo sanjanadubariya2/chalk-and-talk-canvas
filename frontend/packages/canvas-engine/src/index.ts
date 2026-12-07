@@ -28,12 +28,14 @@ export * from './viewport/viewport';
 
 // Store, history, commands
 export { DocumentStore } from './store/document-store';
+export type { PageKeys } from './store/page-keys';
 export type { StoreListener } from './store/document-store';
 export { applyPatches, emptyChangeSet, mergeChangeSets } from './store/patches';
 export type { Patch, ChangeSet, ApplyResult } from './store/patches';
 export { History } from './history/history';
 export type { HistoryEntry, HistoryOptions } from './history/history';
 export { EngineCommands, CommandError, checkInvariants } from './commands/commands';
+export type { InvariantBase } from './commands/commands';
 export type {
   ElementChanges,
   ElementUpdate,

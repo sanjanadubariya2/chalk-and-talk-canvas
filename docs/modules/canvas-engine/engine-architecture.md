@@ -113,7 +113,7 @@ world → local:   rotate by −rotation about rotationCenter(el)
 | `beginLiveEdit()` → `update / commit / cancel`                         | For continuous gestures. Updates render live. `commit` records **one compact history entry** (original → final value per touched element). `cancel` restores the originals exactly.                                                                                      |
 | `undo()` / `redo()`                                                    | Not allowed during a transaction or live edit                                                                                                                                                                                                                            |
 
-**Validation on every command.** The command computes the post-state purely (`applyPatches`), then runs `checkInvariants`, which covers schema §5 limited to the touched elements and pages plus one scan of each affected page. Only then does it commit. An invalid command throws a `CommandError` with readable `path: message` issues and leaves the document and history untouched. `validateDocument` performs the full §5 validation on load.
+**Validation on every command.** The command computes the post-state purely (`applyPatches`), then runs `checkInvariants`, which covers schema §5 limited to the touched elements and pages. The page checks (element count, duplicate `index`) read the store's per-page key bookkeeping (`PageKeys`, §14) instead of scanning the page. Only then does it commit. An invalid command throws a `CommandError` with readable `path: message` issues and leaves the document and history untouched. `validateDocument` performs the full §5 validation on load.
 
 ## 6. Undo/redo **[implemented]** (`history/history.ts`)
 
@@ -267,8 +267,10 @@ Open questions for the Architect's A2-T3 plugin API review (the proposed answers
 
 ## 14. Performance notes
 
-- Commands apply their patches once: `EngineCommands` validates the result of `applyPatches` and installs it with `DocumentStore.commit`, which rejects a result based on a stale document. Invariant checks scan each affected page but compare order keys only for the changed elements.
-- A 10,000-stroke document of the benchmark's strokes (about 1 kB each) is 10.1 MB and is rejected by the 5 MiB document limit, which stays for v1. 10,000 strokes are measured renderer-only (`renderer-spike.md` §6.8). If needed, per-page index maps can replace the page scan.
+- Commands apply their patches once: `EngineCommands` validates the result of `applyPatches` and installs it with `DocumentStore.commit`, which rejects a result based on a stale document.
+- `DocumentStore` keeps `PageKeys` for the current document: per page, the element count, which element holds each `index` key, and the top key. It is built on first use and advanced on every commit at O(changed elements); `replace` drops it. `checkInvariants(doc, changes, base)` uses it, so a command no longer scans the document: only adding or removing a group still scans, to check the members. Without `base` (`checkOperations`, callers outside the store) it scans as before. New elements on top take their keys from it (`EngineCommands.indicesOnTop`), not from sorting the page. At 10,000 elements this halved the engine command on D1 (append-stroke command p95 13.4 → 7.8 ms, move 15.9 → 8.2 ms, paired harness runs). The target is command p95 ≤ 10 ms at 10,000 elements on D1.
+- The remaining per-command cost at 10,000 elements is copying the element record in `applyPatches` (structural sharing of a 10,000-key object, about 5 ms on D1). It is a known item, not planned for v1: removing it needs in-place edits with lazily rebuilt snapshots, or a chunked or `Map`-based store, and either needs an ADR (and a contract change if `CanvasDocument.elements` changes shape).
+- A 10,000-stroke document of the benchmark's strokes (about 1 kB each) is 10.1 MB and is rejected by the 5 MiB document limit, which stays for v1. 10,000 strokes are measured renderer-only (`renderer-spike.md` §6.8).
 - Pen decimation runs at 0.75 screen px. The full 5,000-point split threshold is honoured.
 - Selector equality defaults to reference equality, relying on structural sharing.
 - Live edits avoid history growth during drags.
