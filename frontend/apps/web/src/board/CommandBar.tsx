@@ -10,6 +10,8 @@ import {
 } from '../catalogue/catalogue';
 import { entryIcon } from '../catalogue/icons';
 import { searchCatalogue } from '../catalogue/query';
+import { useCommandRegistry } from '../commands/command-context';
+import { UNKNOWN_COMMAND } from '../commands/registry';
 import { openSettingsWindow } from '../windows/open-window';
 import { useBoardUi } from './board-ui-store';
 import { StatusBadge } from './FeatureEntryItem';
@@ -96,6 +98,7 @@ function CommandBarBody({
   const sidebarOpen = useBoardUi((s) => s.sidebarOpen);
   const shell = useShellCommands(sidebarOpen ?? false);
   const runEntry = useRunEntry();
+  const registry = useCommandRegistry();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const [explained, setExplained] = useState<CatalogueEntry | null>(null);
@@ -103,7 +106,27 @@ function CommandBarBody({
   const optionId = (i: number) => `${listId}-${i}`;
 
   const q = query.trim();
+  // A typed phrase such as "search for volcanoes" or "play" and a YouTube link runs the intent it
+  // names (CR-A1-7b). It is offered first; the search results follow.
+  const interpretation = q ? registry.interpret(q) : null;
+  const phrase: ShellCommand[] =
+    interpretation?.kind === 'run'
+      ? [
+          {
+            kind: 'action',
+            id: `intent:${interpretation.intent.id}`,
+            label: interpretation.intent.label,
+            hint: `Run “${q}”`,
+            run: () => registry.execute(q),
+          },
+        ]
+      : [];
+  const refusal =
+    interpretation?.kind === 'refused' && interpretation.message !== UNKNOWN_COMMAND
+      ? interpretation.message
+      : null;
   const commands: Command[] = [
+    ...phrase,
     ...shell.filter((c) => matches(`${c.label} ${c.hint}`, q)),
     ...(q
       ? searchCatalogue(q)
@@ -210,7 +233,7 @@ function CommandBarBody({
         })}
       </ul>
       {q && commands.length === 0 && (
-        <p className="text-sm text-text-muted">Nothing matches “{q}”.</p>
+        <p className="text-sm text-text-muted">{refusal ?? `Nothing matches “${q}”.`}</p>
       )}
     </div>
   );
@@ -218,8 +241,9 @@ function CommandBarBody({
 
 /**
  * The command bar (Ctrl K or Cmd K, or the find button): typed search over the feature catalogue
- * and the board's shell actions. Choosing a feature that is not available explains why instead of
- * pretending. The full command registry with undoable intents is A1-T10; voice is A1-T13.
+ * and the board's shell actions, plus typed phrases from the command registry (A1-T10, for example
+ * "search for volcanoes"). Choosing a feature that is not available explains why instead of
+ * pretending. Voice is A1-T13.
  */
 export function CommandBar() {
   const open = useBoardUi((s) => s.commandBarOpen);
