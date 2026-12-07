@@ -1,5 +1,6 @@
 package com.chalkandtalk.board.web;
 
+import com.chalkandtalk.board.internal.BoardResponses;
 import com.chalkandtalk.board.internal.BoardView;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
@@ -39,9 +40,13 @@ final class BoardDtos {
       @Schema(nullable = true) String thumbnailUrl) {
 
     static BoardSummaryResponse of(BoardView view) {
-      // Thumbnails arrive with A3-T8; until then the contract value is null.
       return new BoardSummaryResponse(
-          view.id(), view.title(), view.createdAt(), view.updatedAt(), view.revision(), null);
+          view.id(),
+          view.title(),
+          view.createdAt(),
+          view.updatedAt(),
+          view.revision(),
+          BoardResponses.thumbnailUrl(view));
     }
   }
 

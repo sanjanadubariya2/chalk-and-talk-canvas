@@ -39,7 +39,7 @@ export interface paths {
          * Delete an asset
          * @description Marks the asset DELETED. The stored bytes are removed once no other asset row references them.
          */
-        delete: operations["delete_4"];
+        delete: operations["delete_5"];
         options?: never;
         head?: never;
         patch?: never;
@@ -192,7 +192,7 @@ export interface paths {
         put?: never;
         post?: never;
         /** Soft-delete a board (publishes BoardDeleted) */
-        delete: operations["delete_3"];
+        delete: operations["delete_4"];
         options?: never;
         head?: never;
         /** Update board metadata */
@@ -336,6 +336,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/boards/{id}/thumbnail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Upload the board's thumbnail
+         * @description A PNG or WebP image (checked by magic bytes) of at most 256 KB and 640 x 640 pixels, rendered by the client from board revision `revision`. It replaces the current thumbnail unless that was rendered from a newer revision (409 STALE_THUMBNAIL).
+         */
+        put: operations["put"];
+        post?: never;
+        /** Remove the board's thumbnail */
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/courses": {
         parameters: {
             query?: never;
@@ -366,7 +387,7 @@ export interface paths {
         put?: never;
         post?: never;
         /** Soft-delete a course; its units and lessons become not found */
-        delete: operations["delete_2"];
+        delete: operations["delete_3"];
         options?: never;
         head?: never;
         /** Update a course; absent fields are unchanged, null clears subject/gradeLevel */
@@ -439,7 +460,7 @@ export interface paths {
         put?: never;
         post?: never;
         /** Delete a lesson with its resources; later lessons move up */
-        delete: operations["delete_1"];
+        delete: operations["delete_2"];
         options?: never;
         head?: never;
         /** Update a lesson; absent fields are unchanged, null clears durationMinutes */
@@ -612,7 +633,7 @@ export interface paths {
         put?: never;
         post?: never;
         /** Delete a unit with its lessons; later units move up */
-        delete: operations["delete"];
+        delete: operations["delete_1"];
         options?: never;
         head?: never;
         /** Rename a unit */
@@ -925,6 +946,18 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        ThumbnailUploadForm: {
+            /**
+             * Format: binary
+             * @description PNG or WebP, at most 256 KB and 640 x 640 pixels
+             */
+            file: string;
+            /**
+             * Format: int64
+             * @description The board revision the thumbnail was rendered from
+             */
+            revision: number;
+        };
         UnitResponse: {
             /** Format: uuid */
             courseId: string;
@@ -1040,7 +1073,7 @@ export interface operations {
             };
         };
     };
-    delete_4: {
+    delete_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -1279,7 +1312,7 @@ export interface operations {
             };
         };
     };
-    delete_3: {
+    delete_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -1562,6 +1595,79 @@ export interface operations {
             };
         };
     };
+    put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ThumbnailUploadForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardResponse"];
+                };
+            };
+            /** @description reason STALE_THUMBNAIL: the stored thumbnail is from a newer revision */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardResponse"];
+                };
+            };
+            /** @description The file exceeds 256 KB or 640 x 640 pixels */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardResponse"];
+                };
+            };
+            /** @description The file is not a PNG or WebP image */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardResponse"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list: {
         parameters: {
             query?: {
@@ -1631,7 +1737,7 @@ export interface operations {
             };
         };
     };
-    delete_2: {
+    delete_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1773,7 +1879,7 @@ export interface operations {
             };
         };
     };
-    delete_1: {
+    delete_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -2023,7 +2129,7 @@ export interface operations {
             };
         };
     };
-    delete: {
+    delete_1: {
         parameters: {
             query?: never;
             header?: never;
