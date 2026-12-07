@@ -21,6 +21,9 @@
 // Rendering fidelity (performance.md §3):
 //   --scenario fidelity --label <name>   screenshots of bench/fidelity.ts at each view, with the
 //                                        selection and a hover, to bench/results/fidelity/<name>/
+//   --filter all|half                    with --scenario fidelity: draw through a display filter
+//                                        (CR-A1-10) listing every element (must match the normal
+//                                        view) or the first half by id
 //   --scene pdf                          with --scenario fidelity: the PDF scene (bench/pdf.ts) at
 //                                        zoom 0.6, 1.2 and 2.4 instead
 //                                        The standard scene also writes its page export: export-png.png
@@ -285,7 +288,10 @@ async function captureFidelity(base, label) {
       deviceScaleFactor: 1,
     });
     const scene = arg('scene', null);
-    await page.goto(`${base}?scenario=fidelity&dpr=1${scene ? `&scene=${scene}` : ''}`);
+    const filter = arg('filter', null);
+    await page.goto(
+      `${base}?scenario=fidelity&dpr=1${scene ? `&scene=${scene}` : ''}${filter ? `&filter=${filter}` : ''}`,
+    );
     await page.waitForFunction(() => window.__PERF__?.done === true, null, { timeout: 60_000 });
     const out = await page.evaluate(() => window.__PERF__);
     if (out.error) throw new Error(`fidelity: ${out.error}`);

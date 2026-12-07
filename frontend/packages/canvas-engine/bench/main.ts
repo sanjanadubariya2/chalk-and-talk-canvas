@@ -383,6 +383,17 @@ async function runFidelity(): Promise<Record<string, unknown>> {
   });
   await controller.start();
   engine.selection.set(new Set([scene.selected]));
+  // Display filter (CR-A1-10), as replay uses it: the first elements of the page by id (UUID v7
+  // ids sort in creation order). `filter=all` lists every element and must draw exactly the
+  // normal view; `filter=half` lists the first half (a check that the filter is applied).
+  const filter = params.get('filter');
+  if (filter === 'all' || filter === 'half') {
+    const ids = Object.values(engine.doc.elements)
+      .filter((e) => e.pageId === scene.pageId)
+      .map((e) => e.id)
+      .sort();
+    controller.setDisplayFilter(filter === 'all' ? ids : ids.slice(0, Math.ceil(ids.length / 2)));
+  }
   // At least 3 frames, then until the controller stops asking for frames (work the renderer
   // spreads over frames, such as text re-rasterisation, has settled).
   const render = async () => {

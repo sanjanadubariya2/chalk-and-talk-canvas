@@ -16,6 +16,7 @@ pnpm --filter @cat/canvas-engine bench -- --scenario fidelity --label before   #
 pnpm --filter @cat/canvas-engine bench -- --compare before,after                # pixel difference
 pnpm --filter @cat/canvas-engine bench -- --scenario pdf --runs 3                # PDF pages (§2), not in "all"
 pnpm --filter @cat/canvas-engine bench -- --scenario fidelity --scene pdf --label before   # PDF scene screenshots
+pnpm --filter @cat/canvas-engine bench -- --scenario fidelity --filter all --label filtered  # display filter (§3)
 ```
 
 The command:
@@ -113,6 +114,15 @@ The runner shows five views (zoom 1, zoom 2.5 on the ink, zoom 0.6, zoom 4 on th
 | ------------------------------------------------------------ | ------------------------------------------ | ----------------- |
 | Before against after the batching fix (#114)                 | 0, 0, 0, 0                                 | 0                 |
 | After against a repeat of after (determinism of the capture) | 0, 0, 0, 0                                 | 0                 |
+
+**Display filter** (CR-A1-10, #136): `--filter all|half` draws the standard scene through `CanvasController.setDisplayFilter`. `all` lists every element on the page and must match the normal capture; `half` lists the first half by id (UUID v7, so creation order, as replay uses it) and shows that the filter is applied.
+
+| Comparison (2026-12-07, D1, Chrome 158, 16:25 UTC) | Canvas views (of 921,600 px each)                         | Export PNG, export SVG, SVG text |
+| -------------------------------------------------- | --------------------------------------------------------- | -------------------------------- |
+| Normal against `--filter all`                      | 0, 0, 0, 0, 0                                             | 0, 0, identical                  |
+| Normal against `--filter half` (control)           | 104,807, 68,114, 184,367, 155,739, 287,889 (labels first) | 0, 0, identical                  |
+
+The export columns show that the filter does not reach export.
 
 **Export snapshots** (A2-T7, #71). For the standard scene the runner also writes the page export, so `--compare` covers both formats:
 
