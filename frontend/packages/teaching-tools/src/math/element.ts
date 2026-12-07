@@ -20,6 +20,7 @@ import {
   describeMath,
   type MathData,
 } from './data';
+import { openMathEditor } from './editor';
 import { approximateMeasure, layoutMath, type MathBox, type MeasureGlyphs } from './layout';
 import { parseMath } from './parse';
 
@@ -122,6 +123,7 @@ export const mathElementDefinition: CustomElementDefinition<MathData> = {
   getBounds: (el) => ({ x: el.x, y: el.y, width: el.width, height: el.height }),
   describe: (el) => describeMath(el.data),
   render: renderMath,
+  openEditor: (el, host) => openMathEditor(el, host),
 };
 
 /** Register with the app's plugin registry: `plugins.registerPlugin(mathPlugin)`. */

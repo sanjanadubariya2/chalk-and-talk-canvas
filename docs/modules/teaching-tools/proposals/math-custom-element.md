@@ -73,7 +73,15 @@ A simplified TeX box model (`layoutMath`):
 
 - `createMathElement({ id, pageId, index, centre, data })` returns a validated element sized to the formula, for `engine.commands.insertElements`. One insert is one undo step.
 - Edits are `updateElements` with new `data`. Invalid data is rejected by the engine and changes nothing.
-- An edit form needs `openEditor`, which the engine does not honour yet. Nothing in the shell inserts the element yet.
+- **Edit form (`openEditor`, `src/math/editor.ts`):** a double-click, or Enter with the formula selected, opens a form panel under it.
+  - Fields: LaTeX (a `<textarea>`), Size (8 to 200) and Colour.
+  - The formula is redrawn as it is typed. The box is resized to the new formula at the element's current scale, keeping its top-left corner.
+  - A polite live region reads the formula in words ("Maths: x squared").
+  - One editing session is one undo step ("Edit formula").
+  - Parser and size errors are shown beside their fields and are not written.
+  - Esc (handled by the canvas) or Done closes the panel.
+  - The panel uses the shared helper `src/editing/panel.ts`, which is identical in #106 and #107.
+- Nothing in the shell inserts the element yet.
 
 ## Not in version 1
 
